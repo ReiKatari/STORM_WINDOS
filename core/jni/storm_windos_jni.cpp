@@ -1,0 +1,416 @@
+#ifdef ANDROID
+
+#include <jni.h>
+#include <android/log.h>
+#include <android/native_window_jni.h>
+
+#include <algorithm>
+#include <cstdint>
+#include <cstring>
+#include <mutex>
+#include <string>
+#include <vector>
+
+#include "storm_windos_core.h"
+#include "storm_postprocess.hpp"
+
+#define LOGI(...) __android_log_print(ANDROID_LOG_INFO, "StormWindosJNI", __VA_ARGS__)
+#define LOGE(...) __android_log_print(ANDROID_LOG_ERROR, "StormWindosJNI", __VA_ARGS__)
+
+namespace storm {
+    bool android_audio_start(int sample_rate);
+    void android_audio_push(const int16_t* stereo_frames, int frame_count);
+    void android_audio_pause(bool paused);
+    void android_audio_stop();
+
+    bool gles_init(const std::string& custom_shader_source);
+    void gles_resize(int width, int height);
+    void gles_render(const uint32_t* rgba, int w, int h, int vp_x, int vp_y, int vp_w, int vp_h,
+                     int display_mode, float ghosting, float cc_strength, bool grayscale, bool integer_scaling);
+    void gles_set_rotation(int rot_deg);
+    void gles_destroy();
+    std::string gles_get_version_string();
+
+    bool librashader_is_available();
+    std::string librashader_status();
+    void librashader_set_preset(const std::string& path);
+
+    bool vk_probe_info(std::string& out_device_name, std::string& out_device_api_ver, std::string& out_instance_api_ver);
+    bool vk_probe_support(std::string& device_name);
+    bool vk_init(ANativeWindow* window, const std::string& custom_driver_path,
+                 const std::string& hook_lib_dir = "", const std::string& tmp_lib_dir = "");
+    void vk_resize(int w, int h);
+    void vk_render(const uint32_t* rgba, int w, int h, int vp_x, int vp_y, int vp_w, int vp_h,
+                   bool linear_filter, int rotation_deg);
+    void vk_destroy();
+}
+
+namespace {
+
+std::string jstring_to_std(JNIEnv* env, jstring s) {
+    if (!s) return "";
+    const char* c = env->GetStringUTFChars(s, nullptr);
+    if (!c) return "";
+    std::string out(c);
+    env->ReleaseStringUTFChars(s, c);
+    return out;
+}
+
+jstring safe_new_string_utf(JNIEnv* env, const char* str) {
+    return env->NewStringUTF(str ? str : "");
+}
+
+std::vector<uint32_t> g_render_scratch(1920 * 1200, 0xFF000000u);
+std::mutex g_render_mu;
+
+} // namespace
+
+extern "C" {
+
+JNIEXPORT jstring JNICALL
+Java_ru_stormgames_windos_NativeCore_nativeVersion(JNIEnv* env, jclass) {
+    return safe_new_string_utf(env, storm_windos_version());
+}
+
+JNIEXPORT jlong JNICALL
+Java_ru_stormgames_windos_NativeCore_nativeCreate(JNIEnv*, jclass) {
+    return reinterpret_cast<jlong>(storm_windos_create());
+}
+
+JNIEXPORT void JNICALL
+Java_ru_stormgames_windos_NativeCore_nativeDestroy(JNIEnv*, jclass, jlong handle) {
+    auto* ctx = reinterpret_cast<StormWindosContext*>(handle);
+    if (ctx) storm_windos_destroy(ctx);
+}
+
+JNIEXPORT void JNICALL
+Java_ru_stormgames_windos_NativeCore_nativeSetDirectories(JNIEnv* env, jclass, jlong handle, jstring systemDir, jstring saveDir) {
+    auto* ctx = reinterpret_cast<StormWindosContext*>(handle);
+    if (!ctx) return;
+    std::string sys = jstring_to_std(env, systemDir);
+    std::string sav = jstring_to_std(env, saveDir);
+    storm_windos_set_system_dir(ctx, sys.c_str());
+    storm_windos_set_save_dir(ctx, sav.c_str());
+}
+
+JNIEXPORT void JNICALL
+Java_ru_stormgames_windos_NativeCore_nativeSetOsDiskImage(JNIEnv* env, jclass, jlong handle, jstring path) {
+    auto* ctx = reinterpret_cast<StormWindosContext*>(handle);
+    if (!ctx) return;
+    std::string p = jstring_to_std(env, path);
+    storm_windos_set_os_disk_image(ctx, p.c_str());
+}
+
+JNIEXPORT void JNICALL
+Java_ru_stormgames_windos_NativeCore_nativeSetCoreOption(JNIEnv* env, jclass, jlong handle, jstring key, jstring value) {
+    auto* ctx = reinterpret_cast<StormWindosContext*>(handle);
+    if (!ctx) return;
+    std::string k = jstring_to_std(env, key);
+    std::string v = jstring_to_std(env, value);
+    storm_windos_set_core_option(ctx, k.c_str(), value ? v.c_str() : nullptr);
+}
+
+JNIEXPORT void JNICALL
+Java_ru_stormgames_windos_NativeCore_nativeSetCompilerMode(JNIEnv*, jclass, jlong handle, jint mode) {
+    auto* ctx = reinterpret_cast<StormWindosContext*>(handle);
+    storm_windos_set_compiler_mode(ctx, static_cast<int32_t>(mode));
+}
+
+JNIEXPORT jstring JNICALL
+Java_ru_stormgames_windos_NativeCore_nativeGetCompilerStatsJson(JNIEnv* env, jclass, jlong handle) {
+    auto* ctx = reinterpret_cast<StormWindosContext*>(handle);
+    StormWindosCompilerStats st{};
+    storm_windos_get_compiler_stats(ctx, &st);
+    char buf[512];
+    std::snprintf(buf, sizeof(buf),
+        "{\"mode\":%d,\"x86Blocks\":%llu,\"x86Hits\":%llu,\"x86Misses\":%llu,"
+        "\"x86CacheUsedKb\":%u,\"x86CacheCapKb\":%u,\"msxBlocks\":%llu,\"msxHits\":%llu,"
+        "\"speedMhz\":%.1f,\"backend\":\"%s\"}",
+        st.mode,
+        static_cast<unsigned long long>(st.x86_compiled_blocks),
+        static_cast<unsigned long long>(st.x86_fast_dispatch_hits),
+        static_cast<unsigned long long>(st.x86_fast_dispatch_misses),
+        st.x86_code_cache_used_kb,
+        st.x86_code_cache_capacity_kb,
+        static_cast<unsigned long long>(st.msx_superblock_compiled),
+        static_cast<unsigned long long>(st.msx_superblock_hits),
+        static_cast<double>(st.effective_speed_mhz),
+        st.backend_name
+    );
+    return safe_new_string_utf(env, buf);
+}
+
+JNIEXPORT jint JNICALL
+Java_ru_stormgames_windos_NativeCore_nativeDetectPlatform(JNIEnv* env, jclass, jstring path) {
+    std::string p = jstring_to_std(env, path);
+    return static_cast<jint>(storm_windos_detect_platform_file(p.c_str()));
+}
+
+JNIEXPORT jint JNICALL
+Java_ru_stormgames_windos_NativeCore_nativeLoadGame(JNIEnv* env, jclass, jlong handle, jstring path, jint platformOverride) {
+    auto* ctx = reinterpret_cast<StormWindosContext*>(handle);
+    if (!ctx) return -1;
+    std::string p = jstring_to_std(env, path);
+    return static_cast<jint>(storm_windos_load_game(ctx, p.c_str(), static_cast<int32_t>(platformOverride)));
+}
+
+JNIEXPORT void JNICALL
+Java_ru_stormgames_windos_NativeCore_nativeUnloadGame(JNIEnv*, jclass, jlong handle) {
+    auto* ctx = reinterpret_cast<StormWindosContext*>(handle);
+    if (ctx) storm_windos_unload_game(ctx);
+}
+
+JNIEXPORT void JNICALL
+Java_ru_stormgames_windos_NativeCore_nativeReset(JNIEnv*, jclass, jlong handle) {
+    auto* ctx = reinterpret_cast<StormWindosContext*>(handle);
+    if (ctx) storm_windos_reset(ctx);
+}
+
+JNIEXPORT jstring JNICALL
+Java_ru_stormgames_windos_NativeCore_nativeGetRomInfoJson(JNIEnv* env, jclass, jlong handle) {
+    auto* ctx = reinterpret_cast<StormWindosContext*>(handle);
+    if (!ctx) return safe_new_string_utf(env, "{}");
+    StormWindosRomInfo info{};
+    storm_windos_get_rom_info(ctx, &info);
+    char buf[768];
+    std::snprintf(buf, sizeof(buf),
+        "{\"platform\":%d,\"backend\":%d,\"title\":\"%s\",\"crc32\":%u,\"romSize\":%llu,\"core\":\"%s\",\"machine\":\"%s\"}",
+        info.platform, info.backend, info.title, info.crc32,
+        static_cast<unsigned long long>(info.rom_size), info.active_core, info.machine_name);
+    return safe_new_string_utf(env, buf);
+}
+
+JNIEXPORT void JNICALL
+Java_ru_stormgames_windos_NativeCore_nativeRunFrame(JNIEnv*, jclass, jlong handle) {
+    auto* ctx = reinterpret_cast<StormWindosContext*>(handle);
+    if (!ctx) return;
+    storm_windos_run_frame(ctx);
+    int16_t audio_tmp[4096 * 2];
+    int32_t frames = storm_windos_read_audio(ctx, audio_tmp, 4096);
+    if (frames > 0) {
+        storm::android_audio_push(audio_tmp, frames);
+    }
+}
+
+JNIEXPORT jfloat JNICALL
+Java_ru_stormgames_windos_NativeCore_nativeGetVideoInfo(JNIEnv* env, jclass, jlong handle, jintArray outWH) {
+    auto* ctx = reinterpret_cast<StormWindosContext*>(handle);
+    if (!ctx) return 60.0f;
+    StormWindosVideoInfo vi{};
+    storm_windos_get_video_info(ctx, &vi);
+    if (outWH && env->GetArrayLength(outWH) >= 2) {
+        jint wh[2] = { vi.width, vi.height };
+        env->SetIntArrayRegion(outWH, 0, 2, wh);
+    }
+    return static_cast<jfloat>(vi.fps);
+}
+
+JNIEXPORT jint JNICALL
+Java_ru_stormgames_windos_NativeCore_nativeGetAudioSampleRate(JNIEnv*, jclass, jlong handle) {
+    auto* ctx = reinterpret_cast<StormWindosContext*>(handle);
+    if (!ctx) return 44100;
+    StormWindosAudioInfo ai{};
+    storm_windos_get_audio_info(ctx, &ai);
+    return ai.sample_rate > 0 ? ai.sample_rate : 44100;
+}
+
+JNIEXPORT jint JNICALL
+Java_ru_stormgames_windos_NativeCore_nativeCopyFrame(JNIEnv* env, jclass, jlong handle, jintArray dstPixels, jint maxPixels, jint pixelFormat) {
+    auto* ctx = reinterpret_cast<StormWindosContext*>(handle);
+    if (!ctx || !dstPixels || maxPixels <= 0) return 0;
+    jint* ptr = env->GetIntArrayElements(dstPixels, nullptr);
+    if (!ptr) return 0;
+    int32_t w = 0, h = 0;
+    int32_t copied = storm_windos_copy_frame(ctx, reinterpret_cast<uint32_t*>(ptr), maxPixels, pixelFormat, &w, &h);
+    env->ReleaseIntArrayElements(dstPixels, ptr, 0);
+    return copied;
+}
+
+JNIEXPORT void JNICALL
+Java_ru_stormgames_windos_NativeCore_nativeSetGamepadState(JNIEnv*, jclass, jlong handle, jint port, jint buttonsMask, jshort lx, jshort ly, jshort rx, jshort ry) {
+    auto* ctx = reinterpret_cast<StormWindosContext*>(handle);
+    if (ctx) storm_windos_set_gamepad_state(ctx, port, static_cast<uint32_t>(buttonsMask), lx, ly, rx, ry);
+}
+
+JNIEXPORT void JNICALL
+Java_ru_stormgames_windos_NativeCore_nativeSendKeyEvent(JNIEnv*, jclass, jlong handle, jint retroKey, jboolean pressed, jint unicodeChar, jint modifiers) {
+    auto* ctx = reinterpret_cast<StormWindosContext*>(handle);
+    if (ctx) storm_windos_send_key_event(ctx, static_cast<uint32_t>(retroKey), pressed == JNI_TRUE ? 1 : 0, static_cast<uint32_t>(unicodeChar), static_cast<uint16_t>(modifiers));
+}
+
+JNIEXPORT void JNICALL
+Java_ru_stormgames_windos_NativeCore_nativeSendMouseEvent(JNIEnv*, jclass, jlong handle, jint dx, jint dy, jint absX, jint absY, jboolean isAbsolute, jint buttonsMask, jint wheelDelta) {
+    auto* ctx = reinterpret_cast<StormWindosContext*>(handle);
+    if (ctx) storm_windos_send_mouse_event(ctx, dx, dy, absX, absY, isAbsolute == JNI_TRUE ? 1 : 0, static_cast<uint32_t>(buttonsMask), wheelDelta);
+}
+
+JNIEXPORT jbyteArray JNICALL
+Java_ru_stormgames_windos_NativeCore_nativeSaveState(JNIEnv* env, jclass, jlong handle) {
+    auto* ctx = reinterpret_cast<StormWindosContext*>(handle);
+    if (!ctx) return nullptr;
+    size_t sz = storm_windos_get_state_size(ctx);
+    if (sz == 0) return nullptr;
+    std::vector<uint8_t> buf(sz);
+    if (!storm_windos_save_state(ctx, buf.data(), sz)) return nullptr;
+    jbyteArray arr = env->NewByteArray(static_cast<jsize>(sz));
+    if (arr) env->SetByteArrayRegion(arr, 0, static_cast<jsize>(sz), reinterpret_cast<const jbyte*>(buf.data()));
+    return arr;
+}
+
+JNIEXPORT jboolean JNICALL
+Java_ru_stormgames_windos_NativeCore_nativeLoadState(JNIEnv* env, jclass, jlong handle, jbyteArray stateData) {
+    auto* ctx = reinterpret_cast<StormWindosContext*>(handle);
+    if (!ctx || !stateData) return JNI_FALSE;
+    jsize len = env->GetArrayLength(stateData);
+    if (len <= 0) return JNI_FALSE;
+    jbyte* ptr = env->GetByteArrayElements(stateData, nullptr);
+    if (!ptr) return JNI_FALSE;
+    int32_t ok = storm_windos_load_state(ctx, ptr, static_cast<size_t>(len));
+    env->ReleaseByteArrayElements(stateData, ptr, JNI_ABORT);
+    return ok ? JNI_TRUE : JNI_FALSE;
+}
+
+/* Audio */
+JNIEXPORT jboolean JNICALL
+Java_ru_stormgames_windos_NativeCore_nativeAudioStart(JNIEnv*, jclass, jint sampleRate) {
+    return storm::android_audio_start(sampleRate) ? JNI_TRUE : JNI_FALSE;
+}
+
+JNIEXPORT void JNICALL
+Java_ru_stormgames_windos_NativeCore_nativeAudioPause(JNIEnv*, jclass, jboolean paused) {
+    storm::android_audio_pause(paused == JNI_TRUE);
+}
+
+JNIEXPORT void JNICALL
+Java_ru_stormgames_windos_NativeCore_nativeAudioStop(JNIEnv*, jclass) {
+    storm::android_audio_stop();
+}
+
+/* GLES3 */
+JNIEXPORT jboolean JNICALL
+Java_ru_stormgames_windos_NativeCore_nativeGlesInit(JNIEnv* env, jclass, jstring shaderSource) {
+    return storm::gles_init(jstring_to_std(env, shaderSource)) ? JNI_TRUE : JNI_FALSE;
+}
+
+JNIEXPORT void JNICALL
+Java_ru_stormgames_windos_NativeCore_nativeGlesResize(JNIEnv*, jclass, jint width, jint height) {
+    storm::gles_resize(width, height);
+}
+
+JNIEXPORT void JNICALL
+Java_ru_stormgames_windos_NativeCore_nativeGlesRender(JNIEnv*, jclass, jlong handle, jint vpX, jint vpY, jint vpW, jint vpH, jint displayMode) {
+    auto* ctx = reinterpret_cast<StormWindosContext*>(handle);
+    if (!ctx) return;
+    std::lock_guard<std::mutex> lock(g_render_mu);
+    int32_t w = 0, h = 0;
+    int32_t n = storm_windos_copy_frame(ctx, g_render_scratch.data(), static_cast<int32_t>(g_render_scratch.size()), STORM_PIXEL_FORMAT_RGBA8888, &w, &h);
+    if (n > 0 && w > 0 && h > 0) {
+        storm::gles_render(g_render_scratch.data(), w, h, vpX, vpY, vpW, vpH, displayMode, 0.0f, 1.0f, false, false);
+    }
+}
+
+JNIEXPORT void JNICALL
+Java_ru_stormgames_windos_NativeCore_nativeGlesDestroy(JNIEnv*, jclass) {
+    storm::gles_destroy();
+}
+
+JNIEXPORT jstring JNICALL
+Java_ru_stormgames_windos_NativeCore_nativeGetGlesVersion(JNIEnv* env, jclass) {
+    return safe_new_string_utf(env, storm::gles_get_version_string().c_str());
+}
+
+/* Librashader & PostProcess */
+JNIEXPORT jboolean JNICALL
+Java_ru_stormgames_windos_NativeCore_nativeIsLibrashaderAvailable(JNIEnv*, jclass) {
+    return storm::librashader_is_available() ? JNI_TRUE : JNI_FALSE;
+}
+
+JNIEXPORT jstring JNICALL
+Java_ru_stormgames_windos_NativeCore_nativeGetLibrashaderStatus(JNIEnv* env, jclass) {
+    return safe_new_string_utf(env, storm::librashader_status().c_str());
+}
+
+JNIEXPORT void JNICALL
+Java_ru_stormgames_windos_NativeCore_nativeSetRetroArchShader(JNIEnv* env, jclass, jstring presetPath) {
+    storm::librashader_set_preset(jstring_to_std(env, presetPath));
+}
+
+JNIEXPORT void JNICALL
+Java_ru_stormgames_windos_NativeCore_nativeSetPostProcess(JNIEnv*, jclass, jint fsrMode, jfloat rcasSharpness, jint fsrQuality, jboolean frameGenEnabled) {
+    auto& st = storm::post_process_state();
+    st.fsr_mode.store(std::clamp(static_cast<int>(fsrMode), 0, 2), std::memory_order_relaxed);
+    st.rcas_sharpness.store(std::clamp(static_cast<float>(rcasSharpness), 0.0f, 1.0f), std::memory_order_relaxed);
+    st.fsr_quality.store(std::clamp(static_cast<int>(fsrQuality), 0, 3), std::memory_order_relaxed);
+    st.frame_gen_enabled.store(frameGenEnabled == JNI_TRUE, std::memory_order_relaxed);
+}
+
+JNIEXPORT void JNICALL
+Java_ru_stormgames_windos_NativeCore_nativeSetDepth3d(JNIEnv*, jclass, jint mode, jfloat strength) {
+    auto& st = storm::post_process_state();
+    st.depth_3d_mode.store(std::clamp(static_cast<int>(mode), 0, 3), std::memory_order_relaxed);
+    st.depth_3d_strength.store(std::clamp(static_cast<float>(strength), 0.0f, 1.0f), std::memory_order_relaxed);
+}
+
+JNIEXPORT void JNICALL
+Java_ru_stormgames_windos_NativeCore_nativeSetDepth3dTilt(JNIEnv*, jclass, jfloat tiltX, jfloat tiltY) {
+    auto& st = storm::post_process_state();
+    st.depth_tilt_x.store(std::clamp(static_cast<float>(tiltX), -1.0f, 1.0f), std::memory_order_relaxed);
+    st.depth_tilt_y.store(std::clamp(static_cast<float>(tiltY), -1.0f, 1.0f), std::memory_order_relaxed);
+}
+
+/* Vulkan + Mali PanVK / Adreno Driver Support */
+JNIEXPORT jboolean JNICALL
+Java_ru_stormgames_windos_NativeCore_nativeIsVulkanSupported(JNIEnv*, jclass) {
+    std::string dev;
+    return storm::vk_probe_support(dev) ? JNI_TRUE : JNI_FALSE;
+}
+
+JNIEXPORT jstring JNICALL
+Java_ru_stormgames_windos_NativeCore_nativeGetVulkanInfo(JNIEnv* env, jclass) {
+    std::string dev, dev_ver, inst_ver;
+    if (!storm::vk_probe_info(dev, dev_ver, inst_ver)) {
+        return safe_new_string_utf(env, "||");
+    }
+    return safe_new_string_utf(env, (dev + "|" + dev_ver + "|" + inst_ver).c_str());
+}
+
+JNIEXPORT jboolean JNICALL
+Java_ru_stormgames_windos_NativeCore_nativeVkInit(JNIEnv* env, jclass, jobject surface, jstring customDriverPath, jstring hookLibDir, jstring tmpLibDir) {
+    if (!surface) return JNI_FALSE;
+    ANativeWindow* win = ANativeWindow_fromSurface(env, surface);
+    if (!win) return JNI_FALSE;
+    bool ok = storm::vk_init(
+        win,
+        jstring_to_std(env, customDriverPath),
+        jstring_to_std(env, hookLibDir),
+        jstring_to_std(env, tmpLibDir)
+    );
+    ANativeWindow_release(win);
+    return ok ? JNI_TRUE : JNI_FALSE;
+}
+
+JNIEXPORT void JNICALL
+Java_ru_stormgames_windos_NativeCore_nativeVkResize(JNIEnv*, jclass, jint width, jint height) {
+    storm::vk_resize(width, height);
+}
+
+JNIEXPORT void JNICALL
+Java_ru_stormgames_windos_NativeCore_nativeVkRender(JNIEnv*, jclass, jlong handle, jint vpX, jint vpY, jint vpW, jint vpH, jboolean linearFilter, jint rotDeg) {
+    auto* ctx = reinterpret_cast<StormWindosContext*>(handle);
+    if (!ctx) return;
+    std::lock_guard<std::mutex> lock(g_render_mu);
+    int32_t w = 0, h = 0;
+    int32_t n = storm_windos_copy_frame(ctx, g_render_scratch.data(), static_cast<int32_t>(g_render_scratch.size()), STORM_PIXEL_FORMAT_RGBA8888, &w, &h);
+    if (n > 0 && w > 0 && h > 0) {
+        storm::vk_render(g_render_scratch.data(), w, h, vpX, vpY, vpW, vpH, linearFilter == JNI_TRUE, rotDeg);
+    }
+}
+
+JNIEXPORT void JNICALL
+Java_ru_stormgames_windos_NativeCore_nativeVkDestroy(JNIEnv*, jclass) {
+    storm::vk_destroy();
+}
+
+} // extern "C"
+
+#endif

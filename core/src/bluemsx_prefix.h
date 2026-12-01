@@ -1,0 +1,30 @@
+#ifndef STORM_PREFIX_BMSX__H
+#define STORM_PREFIX_BMSX__H
+
+#define retro_set_environment bmsx_retro_set_environment
+#define retro_set_video_refresh bmsx_retro_set_video_refresh
+#define retro_set_audio_sample bmsx_retro_set_audio_sample
+#define retro_set_audio_sample_batch bmsx_retro_set_audio_sample_batch
+#define retro_set_input_poll bmsx_retro_set_input_poll
+#define retro_set_input_state bmsx_retro_set_input_state
+#define retro_init bmsx_retro_init
+#define retro_deinit bmsx_retro_deinit
+#define retro_api_version bmsx_retro_api_version
+#define retro_get_system_info bmsx_retro_get_system_info
+#define retro_get_system_av_info bmsx_retro_get_system_av_info
+#define retro_set_controller_port_device bmsx_retro_set_controller_port_device
+#define retro_reset bmsx_retro_reset
+#define retro_run bmsx_retro_run
+#define retro_serialize_size bmsx_retro_serialize_size
+#define retro_serialize bmsx_retro_serialize
+#define retro_unserialize bmsx_retro_unserialize
+#define retro_cheat_reset bmsx_retro_cheat_reset
+#define retro_cheat_set bmsx_retro_cheat_set
+#define retro_load_game bmsx_retro_load_game
+#define retro_load_game_special bmsx_retro_load_game_special
+#define retro_unload_game bmsx_retro_unload_game
+#define retro_get_region bmsx_retro_get_region
+#define retro_get_memory_data bmsx_retro_get_memory_data
+#define retro_get_memory_size bmsx_retro_get_memory_size
+
+#endif

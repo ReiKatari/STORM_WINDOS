@@ -1,0 +1,182 @@
+package ru.stormgames.windos
+
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+
+@Serializable
+data class RomInfo(
+    val platform: Int = NativeCore.PLATFORM_NONE,
+    val backend: Int = NativeCore.CORE_AUTO,
+    val title: String = "",
+    val crc32: Long = 0L,
+    val romSize: Long = 0L,
+    val core: String = "",
+    val machine: String = "",
+)
+
+@Serializable
+data class CompilerStats(
+    val mode: Int = NativeCore.COMPILER_TURBO,
+    val x86Blocks: Long = 0L,
+    val x86Hits: Long = 0L,
+    val x86Misses: Long = 0L,
+    val x86CacheUsedKb: Int = 0,
+    val x86CacheCapKb: Int = 0,
+    val msxBlocks: Long = 0L,
+    val msxHits: Long = 0L,
+    val speedMhz: Float = 0f,
+    val backend: String = "",
+)
+
+object NativeCore {
+    init {
+        System.loadLibrary("storm_windos_core")
+    }
+
+    private val json = Json { ignoreUnknownKeys = true }
+
+    // Gamepad bitmask (matches storm_windos_core.h)
+    const val KEY_B = 1 shl 0
+    const val KEY_Y = 1 shl 1
+    const val KEY_SELECT = 1 shl 2
+    const val KEY_START = 1 shl 3
+    const val KEY_UP = 1 shl 4
+    const val KEY_DOWN = 1 shl 5
+    const val KEY_LEFT = 1 shl 6
+    const val KEY_RIGHT = 1 shl 7
+    const val KEY_A = 1 shl 8
+    const val KEY_X = 1 shl 9
+    const val KEY_L = 1 shl 10
+    const val KEY_R = 1 shl 11
+    const val KEY_L2 = 1 shl 12
+    const val KEY_R2 = 1 shl 13
+    const val KEY_L3 = 1 shl 14
+    const val KEY_R3 = 1 shl 15
+
+    // Mouse buttons
+    const val MOUSE_LEFT = 1 shl 0
+    const val MOUSE_RIGHT = 1 shl 1
+    const val MOUSE_MIDDLE = 1 shl 2
+
+    // Platform IDs (matches storm_windos_core.h)
+    const val PLATFORM_NONE = 0
+    const val PLATFORM_MS_DOS = 1
+    const val PLATFORM_MSX = 2
+    const val PLATFORM_MSX2 = 3
+    const val PLATFORM_MSX2_PLUS = 4
+    const val PLATFORM_MSX_TURBO_R = 5
+    const val PLATFORM_WINDOWS_3X = 6
+    const val PLATFORM_WINDOWS_9X = 7
+
+    // Backends
+    const val CORE_AUTO = 0
+    const val CORE_DOSBOX_PURE = 1
+    const val CORE_BLUEMSX = 2
+
+    // STORM-Compiler modes
+    const val COMPILER_OFF = 0
+    const val COMPILER_BALANCED = 1
+    const val COMPILER_TURBO = 2
+    const val COMPILER_MAX = 3
+
+    // Pixel formats
+    const val PIXEL_FORMAT_RGBA8888 = 0
+    const val PIXEL_FORMAT_BGRA8888 = 1
+
+    // Video filters / GLES3 display modes
+    const val FILTER_NEAREST = 0
+    const val FILTER_BILINEAR = 1
+    const val FILTER_LCD_GRID = 2
+    const val FILTER_RGB_SUBPIXEL = 3
+    const val FILTER_XBRZ_LITE = 4
+    const val FILTER_CRT_SCANLINES = 5
+    const val FILTER_SHARP_BILINEAR = 6
+
+    // Common libretro keyboard codes (retro_key)
+    const val RETROK_BACKSPACE = 8
+    const val RETROK_TAB = 9
+    const val RETROK_RETURN = 13
+    const val RETROK_ESCAPE = 27
+    const val RETROK_SPACE = 32
+    const val RETROK_UP = 273
+    const val RETROK_DOWN = 274
+    const val RETROK_RIGHT = 275
+    const val RETROK_LEFT = 276
+    const val RETROK_INSERT = 277
+    const val RETROK_HOME = 278
+    const val RETROK_END = 279
+    const val RETROK_PAGEUP = 280
+    const val RETROK_PAGEDOWN = 281
+    const val RETROK_F1 = 282
+    const val RETROK_F2 = 283
+    const val RETROK_F3 = 284
+    const val RETROK_F4 = 285
+    const val RETROK_F5 = 286
+    const val RETROK_F6 = 287
+    const val RETROK_F7 = 288
+    const val RETROK_F8 = 289
+    const val RETROK_F9 = 290
+    const val RETROK_F10 = 291
+    const val RETROK_F11 = 292
+    const val RETROK_F12 = 293
+    const val RETROK_DELETE = 127
+    const val RETROK_LSHIFT = 304
+    const val RETROK_LCTRL = 306
+    const val RETROK_LALT = 308
+    const val RETROK_LSUPER = 311
+
+    @JvmStatic external fun nativeVersion(): String
+    @JvmStatic external fun nativeCreate(): Long
+    @JvmStatic external fun nativeDestroy(handle: Long)
+    @JvmStatic external fun nativeSetDirectories(handle: Long, systemDir: String, saveDir: String)
+    @JvmStatic external fun nativeSetOsDiskImage(handle: Long, path: String)
+    @JvmStatic external fun nativeSetCoreOption(handle: Long, key: String, value: String?)
+    @JvmStatic external fun nativeSetCompilerMode(handle: Long, mode: Int)
+    @JvmStatic external fun nativeGetCompilerStatsJson(handle: Long): String
+    @JvmStatic external fun nativeDetectPlatform(path: String): Int
+    @JvmStatic external fun nativeLoadGame(handle: Long, path: String, platformOverride: Int): Int
+    @JvmStatic external fun nativeUnloadGame(handle: Long)
+    @JvmStatic external fun nativeReset(handle: Long)
+    @JvmStatic external fun nativeGetRomInfoJson(handle: Long): String
+    @JvmStatic external fun nativeRunFrame(handle: Long)
+    @JvmStatic external fun nativeGetVideoInfo(handle: Long, outWH: IntArray): Float
+    @JvmStatic external fun nativeGetAudioSampleRate(handle: Long): Int
+    @JvmStatic external fun nativeCopyFrame(handle: Long, dstPixels: IntArray, maxPixels: Int, pixelFormat: Int): Int
+    @JvmStatic external fun nativeSetGamepadState(handle: Long, port: Int, buttonsMask: Int, lx: Short, ly: Short, rx: Short, ry: Short)
+    @JvmStatic external fun nativeSendKeyEvent(handle: Long, retroKey: Int, pressed: Boolean, unicodeChar: Int, modifiers: Int)
+    @JvmStatic external fun nativeSendMouseEvent(handle: Long, dx: Int, dy: Int, absX: Int, absY: Int, isAbsolute: Boolean, buttonsMask: Int, wheelDelta: Int)
+    @JvmStatic external fun nativeSaveState(handle: Long): ByteArray?
+    @JvmStatic external fun nativeLoadState(handle: Long, stateData: ByteArray): Boolean
+
+    @JvmStatic external fun nativeAudioStart(sampleRate: Int): Boolean
+    @JvmStatic external fun nativeAudioPause(paused: Boolean)
+    @JvmStatic external fun nativeAudioStop()
+
+    @JvmStatic external fun nativeGlesInit(shaderSource: String): Boolean
+    @JvmStatic external fun nativeGlesResize(width: Int, height: Int)
+    @JvmStatic external fun nativeGlesRender(handle: Long, vpX: Int, vpY: Int, vpW: Int, vpH: Int, displayMode: Int)
+    @JvmStatic external fun nativeGlesDestroy()
+    @JvmStatic external fun nativeGetGlesVersion(): String
+
+    @JvmStatic external fun nativeIsLibrashaderAvailable(): Boolean
+    @JvmStatic external fun nativeGetLibrashaderStatus(): String
+    @JvmStatic external fun nativeSetRetroArchShader(presetPath: String)
+    @JvmStatic external fun nativeSetPostProcess(fsrMode: Int, rcasSharpness: Float, fsrQuality: Int, frameGenEnabled: Boolean)
+    @JvmStatic external fun nativeSetDepth3d(mode: Int, strength: Float)
+    @JvmStatic external fun nativeSetDepth3dTilt(tiltX: Float, tiltY: Float)
+
+    @JvmStatic external fun nativeIsVulkanSupported(): Boolean
+    @JvmStatic external fun nativeGetVulkanInfo(): String
+    @JvmStatic external fun nativeVkInit(surface: android.view.Surface, customDriverPath: String, hookLibDir: String, tmpLibDir: String): Boolean
+    @JvmStatic external fun nativeVkResize(width: Int, height: Int)
+    @JvmStatic external fun nativeVkRender(handle: Long, vpX: Int, vpY: Int, vpW: Int, vpH: Int, linearFilter: Boolean, rotationDeg: Int)
+    @JvmStatic external fun nativeVkDestroy()
+
+    fun getRomInfo(handle: Long): RomInfo = runCatching {
+        json.decodeFromString<RomInfo>(nativeGetRomInfoJson(handle))
+    }.getOrDefault(RomInfo())
+
+    fun getCompilerStats(handle: Long): CompilerStats = runCatching {
+        json.decodeFromString<CompilerStats>(nativeGetCompilerStatsJson(handle))
+    }.getOrDefault(CompilerStats())
+}

@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Storm.AuroraFluid.Kit/Storm.AuroraFluid.Kit.csproj" />
+    <Project Path="src/StormWindos.Core/StormWindos.Core.csproj" />
+    <Project Path="src/StormWindos.UI/StormWindos.UI.csproj" />
+    <Project Path="src/StormWindos.Desktop/StormWindos.Desktop.csproj" />
+  </Folder>
+  <Folder Name="/installer/">
+    <Project Path="installer/StormWindos.Installer.csproj" />
+  </Folder>
+</Solution>
