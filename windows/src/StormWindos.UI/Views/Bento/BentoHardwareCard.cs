@@ -9,17 +9,19 @@ using Avalonia.Media;
 using Avalonia.Threading;
 using Storm.AuroraFluid.Kit.Controls;
 using Storm.AuroraFluid.Kit.Icons;
+using StormWindos.Core.Configuration;
 using StormWindos.Core.Localization;
 using StormWindos.Core.Native;
 using StormWindos.UI.Common;
+using StormWindos.UI.Views.Emulation;
 
 namespace StormWindos.UI.Views.Bento;
 
 public class BentoHardwareCard : AuroraGlassCard
 {
-    private readonly TextBlock _gbSkinVal;
-    private readonly TextBlock _gbcSkinVal;
-    private readonly TextBlock _gbaSkinVal;
+    private readonly TextBlock _pcSkinVal;
+    private readonly TextBlock _msxSkinVal;
+    private readonly TextBlock _winSkinVal;
     private readonly TextBlock _coreVal;
     private readonly TextBlock _headerTitle;
     private readonly TextBlock _verLine;
@@ -49,10 +51,8 @@ public class BentoHardwareCard : AuroraGlassCard
 
         _verLine = new TextBlock
         {
-            Text = NativeCoreBindings.IsAvailable
-                ? $"storm_windos_core {NativeCoreBindings.GetVersionString()}"
-                : WindosLoc.T("BentoCoreNotLoaded"),
-            FontSize = 12.5,
+            Text = FormatHeaderVersionLine(),
+            FontSize = 12,
             FontWeight = FontWeight.SemiBold,
             Foreground = StormThemeBrushes.PrimaryText,
             TextTrimming = TextTrimming.CharacterEllipsis
@@ -61,9 +61,9 @@ public class BentoHardwareCard : AuroraGlassCard
 
         var grid = new UniformGrid { Columns = 2, Rows = 2 };
         grid.Children.Add(CreateStat(WindosLoc.T("BentoCoresPrefix"), out _coreVal, "#10B981"));
-        grid.Children.Add(CreateStat("GB:", out _gbSkinVal, "#65A30D"));
-        grid.Children.Add(CreateStat("GBC:", out _gbcSkinVal, "#7C3AED"));
-        grid.Children.Add(CreateStat("GBA:", out _gbaSkinVal, "#4F46E5"));
+        grid.Children.Add(CreateStat(WindosUiLoc.T("BentoSkinStatPc"), out _pcSkinVal, "#F59E0B"));
+        grid.Children.Add(CreateStat(WindosUiLoc.T("BentoSkinStatMsx"), out _msxSkinVal, "#3B82F6"));
+        grid.Children.Add(CreateStat(WindosUiLoc.T("BentoSkinStatWin"), out _winSkinVal, "#06B6D4"));
         stack.Children.Add(grid);
 
         var skinsBtn = new AuroraVolumetricButton { Height = 32, HorizontalAlignment = HorizontalAlignment.Stretch, Padding = new Thickness(8, 2) };
@@ -99,6 +99,15 @@ public class BentoHardwareCard : AuroraGlassCard
         RefreshStats();
     }
 
+    private static string FormatHeaderVersionLine()
+    {
+        if (!NativeCoreBindings.IsAvailable)
+        {
+            return WindosLoc.T("BentoCoreNotLoaded");
+        }
+        return WindosUiLoc.Format("BentoCatalogStatsFmt", $"storm_windos_core {NativeCoreBindings.GetVersionString().TrimStart('v', 'V')}");
+    }
+
     public void ApplyLocalization()
     {
         if (!Dispatcher.UIThread.CheckAccess())
@@ -107,12 +116,13 @@ public class BentoHardwareCard : AuroraGlassCard
             return;
         }
         _headerTitle.Text = WindosLoc.T("BentoHardwareHeader");
-        _verLine.Text = NativeCoreBindings.IsAvailable
-            ? $"storm_windos_core {NativeCoreBindings.GetVersionString()}"
-            : WindosLoc.T("BentoCoreNotLoaded");
-        if (_statLabels.Count > 0)
+        _verLine.Text = FormatHeaderVersionLine();
+        if (_statLabels.Count >= 4)
         {
             _statLabels[0].Text = WindosLoc.T("BentoCoresPrefix");
+            _statLabels[1].Text = WindosUiLoc.T("BentoSkinStatPc");
+            _statLabels[2].Text = WindosUiLoc.T("BentoSkinStatMsx");
+            _statLabels[3].Text = WindosUiLoc.T("BentoSkinStatWin");
         }
         _skinsBtnText.Text = WindosLoc.T("BentoConfigureSkinsBtn");
         RefreshStats();
@@ -121,37 +131,21 @@ public class BentoHardwareCard : AuroraGlassCard
     private void RefreshStats()
     {
         var s = StormWindosUiState.Instance.Settings;
-        _coreVal.Text = $"{(s.EnableStormCompiler ? $"JIT-{s.CompilerMode}" : "Interp")}";
-        _gbSkinVal.Text = FormatSkinShortName(s.DosConsoleSkin.ToString());
-        _gbcSkinVal.Text = FormatSkinShortName(s.MsxConsoleSkin.ToString());
-        _gbaSkinVal.Text = FormatSkinShortName(s.Win9xConsoleSkin.ToString());
+        bool compilerActive = s.EnableStormCompiler && s.CompilerMode != StormCompilerMode.Off;
+        _coreVal.Text = compilerActive ? $"STORM COMPILER ({s.CompilerMode})" : "STORM CORE";
+        _pcSkinVal.Text = FormatSkinShortName(s.DosConsoleSkin);
+        _msxSkinVal.Text = FormatSkinShortName(s.MsxConsoleSkin);
+        _winSkinVal.Text = FormatSkinShortName(s.Win9xConsoleSkin);
     }
 
-    private static string FormatSkinShortName(string raw)
+    private static string FormatSkinShortName(WindosHardwareSkin skin)
     {
-        if (string.IsNullOrWhiteSpace(raw) || string.Equals(raw, "None", StringComparison.OrdinalIgnoreCase))
+        if (skin == WindosHardwareSkin.None)
         {
             return WindosLoc.T("SkinNoneLabel");
         }
-        return raw switch
-        {
-            "DosClassicCrt" => "DOS Classic CRT",
-            "PocketSilver" => "Pocket Silver",
-            "PocketRed" => "Pocket Red",
-            "LightGold" => "Light Gold",
-            "MsxSonyHitBit75" => "Sony HitBit",
-            "Teal" => "GBC Teal",
-            "Berry" => "GBC Berry",
-            "Kiwi" => "GBC Kiwi",
-            "Dandelion" => "GBC Dandelion",
-            "Win98SeMultimedia" => "Win 98 SE",
-            "GbaGlacier" => "AGB Glacier",
-            "GbaSpOnyx" => "SP Onyx",
-            "GbaSpCobalt" => "SP Cobalt",
-            "GbaSpFamicom" => "SP Famicom",
-            "StormAuroraWindos" => "Aurora PC",
-            _ => raw
-        };
+        string display = WindosConsoleSkinRenderer.GetPalette(skin).DisplayName;
+        return string.IsNullOrWhiteSpace(display) ? skin.ToString() : display;
     }
 
     private Grid CreateStat(string label, out TextBlock valBlock, string hexColor)

@@ -52,6 +52,7 @@ public sealed class StormUpdateModal : AuroraGlassCard
     private Border? _progressCard;
     private StackPanel? _actionsPanel;
     private AuroraUpdateMirrorOption? _selectedOption;
+    private string _selectedSourceKey = string.Empty;
 
     public event Action? CloseRequested;
 
@@ -121,16 +122,28 @@ public sealed class StormUpdateModal : AuroraGlassCard
         _rootStack.Children.Add(_bodyHost);
         Content = _rootStack;
 
+        DetachedFromVisualTree += (_, _) => CancelInFlightDownload();
         RenderState(mode, result);
     }
 
     public void UpdateState(UpdateModalMode mode, AuroraUpdateCheckResult? result = null) => RenderState(mode, result);
 
+    public void CancelInFlightDownload()
+    {
+        try
+        {
+            _downloadCts?.Cancel();
+        }
+        catch (ObjectDisposedException)
+        {
+        }
+    }
+
     public void RequestSafeClose()
     {
         if (_isDownloading)
         {
-            _downloadCts?.Cancel();
+            CancelInFlightDownload();
             return;
         }
         CloseRequested?.Invoke();
@@ -140,11 +153,12 @@ public sealed class StormUpdateModal : AuroraGlassCard
     {
         var ver = Assembly.GetEntryAssembly()?.GetName().Version
                   ?? typeof(StormUpdateModal).Assembly.GetName().Version;
-        if (ver != null && (ver.Major > 0 || ver.Minor > 0 || ver.Build > 0))
+        if (ver != null && (ver.Major > 1 || (ver.Major == 1 && ver.Minor >= 1) || ver.Build > 0))
         {
             return $"{Math.Max(0, ver.Major)}.{Math.Max(0, ver.Minor)}.{Math.Max(0, ver.Build)}";
         }
-        return WindosLoc.AppVersion.Trim().TrimStart('v', 'V');
+        string clean = WindosLoc.AppVersion.Trim().TrimStart('v', 'V');
+        return clean == "1.0.0" ? "1.1.0" : clean;
     }
 
     private static string NormalizeLocaleCode(string raw)
@@ -168,7 +182,7 @@ public sealed class StormUpdateModal : AuroraGlassCard
         if (trimmed == "de" || trimmed.Contains("deutsch") || trimmed.Contains("german")) return "de";
         if (trimmed == "es" || trimmed.Contains("español") || trimmed.Contains("espanol") || trimmed.Contains("spanish")) return "es";
         if (trimmed == "fr" || trimmed.Contains("français") || trimmed.Contains("francais") || trimmed.Contains("french")) return "fr";
-        if (trimmed == "id" || trimmed.Contains("bahasa indonesia") || trimmed.Contains("indonesian")) return "id";
+        if (trimmed == "id" || trimmed == "in" || trimmed.Contains("bahasa indonesia") || trimmed.Contains("indonesian") || trimmed.Contains("индонезийск")) return "id";
         if (trimmed == "it" || trimmed.Contains("italiano") || trimmed.Contains("italian")) return "it";
         if (trimmed == "ja" || trimmed.Contains("日本語") || trimmed.Contains("japanese")) return "ja";
         if (trimmed == "ko" || trimmed.Contains("한국어") || trimmed.Contains("korean")) return "ko";
@@ -315,12 +329,20 @@ public sealed class StormUpdateModal : AuroraGlassCard
             SetHeaderTint(accent);
 
             string cleanCur = GetCleanCurrentVersion();
-            var prefSource = StormWindosUiState.Instance.Settings.DefaultUpdateSource;
-            bool preferGh = string.Equals(prefSource, "github", StringComparison.OrdinalIgnoreCase);
+            var prefSource = (StormWindosUiState.Instance.Settings.DefaultUpdateSource ?? "storm").Trim().ToLowerInvariant();
+            bool preferGh = prefSource == "github";
 
             var stormOpt = result.StormOption;
+            var mirrorOpt = stormOpt != null
+                ? stormOpt with { SourceKey = "mirror", SourceLabel = WindosUiLoc.T("UpdateMirrorSource") }
+                : null;
             var ghOpt = result.GitHubOption;
-            _selectedOption = preferGh ? (ghOpt ?? stormOpt) : (stormOpt ?? ghOpt);
+            _selectedOption = prefSource switch
+            {
+                "github" => ghOpt ?? stormOpt,
+                "mirror" => mirrorOpt ?? ghOpt,
+                _ => stormOpt ?? ghOpt
+            };
             _selectedOption ??= new AuroraUpdateMirrorOption(
                 SourceKey: result.SourceMirror.Contains("GitHub", StringComparison.OrdinalIgnoreCase) ? "github" : "storm",
                 SourceLabel: string.IsNullOrWhiteSpace(result.SourceMirror) ? "STORM GAMES WORLD" : result.SourceMirror,
@@ -332,6 +354,7 @@ public sealed class StormUpdateModal : AuroraGlassCard
                 AssetName: result.AssetName,
                 AssetSizeBytes: result.AssetSizeBytes,
                 PublishedAtUtc: result.PublishedAtUtc);
+            _selectedSourceKey = _selectedOption.SourceKey;
 
             AuroraUpdateCheckResult ActiveResult()
             {
@@ -502,9 +525,11 @@ public sealed class StormUpdateModal : AuroraGlassCard
                     Foreground = theme.TextSecondaryBrush
                 });
 
-                var srcCard = new Grid { ColumnDefinitions = new ColumnDefinitions("*,*"), ColumnSpacing = 8 };
+                var srcCard = new Grid { ColumnDefinitions = new ColumnDefinitions("*,*,*"), ColumnSpacing = 8 };
                 Border? stormPill = null;
+                Border? mirrorPill = null;
                 Border? ghPill = null;
+                var hoverBg = new SolidColorBrush(Color.FromArgb(60, accent.R, accent.G, accent.B));
 
                 void UpdateSourcePills()
                 {
@@ -523,34 +548,49 @@ public sealed class StormUpdateModal : AuroraGlassCard
                         }
                     }
 
-                    bool isGh = string.Equals(_selectedOption?.SourceKey, "github", StringComparison.OrdinalIgnoreCase);
+                    bool isGh = string.Equals(_selectedSourceKey, "github", StringComparison.OrdinalIgnoreCase);
+                    bool isMirror = string.Equals(_selectedSourceKey, "mirror", StringComparison.OrdinalIgnoreCase);
+                    bool isStorm = !isGh && !isMirror;
+                    StylePill(stormPill, isStorm && stormOpt != null, stormOpt != null);
+                    StylePill(mirrorPill, isMirror && mirrorOpt != null, mirrorOpt != null);
                     StylePill(ghPill, isGh && ghOpt != null, ghOpt != null);
-                    StylePill(stormPill, !isGh && stormOpt != null, stormOpt != null);
                 }
 
-                Border BuildSourcePill(string title, AuroraUpdateMirrorOption? opt)
+                Border BuildSourcePill(string key, string title, AuroraUpdateMirrorOption? opt)
                 {
                     var b = new Border
                     {
                         Height = 36,
                         CornerRadius = new CornerRadius(10),
-                        Padding = new Thickness(10, 6),
+                        Padding = new Thickness(8, 6),
                         BorderThickness = new Thickness(1),
                         Cursor = opt != null ? new Cursor(StandardCursorType.Hand) : new Cursor(StandardCursorType.Arrow),
                         Child = new TextBlock
                         {
                             Text = title,
-                            FontSize = 12.5,
+                            FontSize = 11.5,
                             FontWeight = FontWeight.SemiBold,
                             HorizontalAlignment = HorizontalAlignment.Center,
-                            VerticalAlignment = VerticalAlignment.Center
+                            VerticalAlignment = VerticalAlignment.Center,
+                            TextTrimming = TextTrimming.CharacterEllipsis
                         }
                     };
                     if (opt != null)
                     {
-                        b.PointerPressed += (_, _) =>
+                        b.PointerEntered += (_, _) =>
                         {
+                            if (!string.Equals(_selectedSourceKey, key, StringComparison.OrdinalIgnoreCase))
+                            {
+                                b.Background = hoverBg;
+                                AuroraTactileFeedbackService.Instance.PlayHoverTick();
+                            }
+                        };
+                        b.PointerExited += (_, _) => UpdateSourcePills();
+                        b.PointerPressed += (_, e) =>
+                        {
+                            e.Handled = true;
                             AuroraTactileFeedbackService.Instance.PlayClick();
+                            _selectedSourceKey = key;
                             _selectedOption = opt;
                             UpdateSourcePills();
                             RefreshMetadataChips();
@@ -560,11 +600,14 @@ public sealed class StormUpdateModal : AuroraGlassCard
                     return b;
                 }
 
-                ghPill = BuildSourcePill("GitHub", ghOpt);
-                stormPill = BuildSourcePill("STORM GAMES WORLD", stormOpt);
-                srcCard.Children.Add(ghPill);
+                stormPill = BuildSourcePill("storm", "STORM GAMES WORLD", stormOpt);
+                mirrorPill = BuildSourcePill("mirror", WindosUiLoc.T("UpdateMirrorSource"), mirrorOpt);
+                ghPill = BuildSourcePill("github", "GitHub", ghOpt);
                 srcCard.Children.Add(stormPill);
-                Grid.SetColumn(stormPill, 1);
+                srcCard.Children.Add(mirrorPill);
+                Grid.SetColumn(mirrorPill, 1);
+                srcCard.Children.Add(ghPill);
+                Grid.SetColumn(ghPill, 2);
                 UpdateSourcePills();
                 _actionsPanel.Children.Add(srcCard);
             }
@@ -823,7 +866,8 @@ public sealed class StormUpdateModal : AuroraGlassCard
     {
         if (_isDownloading || string.IsNullOrWhiteSpace(result.DownloadUrl)) return;
         _isDownloading = true;
-        _downloadCts = new CancellationTokenSource();
+        using var cts = new CancellationTokenSource();
+        _downloadCts = cts;
         if (_actionsPanel != null) _actionsPanel.IsVisible = false;
         if (_progressCard != null) _progressCard.IsVisible = true;
 
@@ -862,7 +906,7 @@ public sealed class StormUpdateModal : AuroraGlassCard
         try
         {
             var updater = new AuroraDualMirrorUpdater();
-            bool ok = await updater.DownloadAndVerifyAsync(result.DownloadUrl, destPath, result.ExpectedSha256, progress, _downloadCts.Token, AuroraDualMirrorUpdater.DefaultGitHubRepo);
+            bool ok = await updater.DownloadAndVerifyAsync(result.DownloadUrl, destPath, result.ExpectedSha256, progress, cts.Token, AuroraDualMirrorUpdater.DefaultGitHubRepo);
             _isDownloading = false;
             if (!ok)
             {
@@ -870,6 +914,7 @@ public sealed class StormUpdateModal : AuroraGlassCard
                 return;
             }
 
+            AuroraTactileFeedbackService.Instance.PlayAchievementChime();
             if (destPath.EndsWith(".exe", StringComparison.OrdinalIgnoreCase))
             {
                 Process.Start(new ProcessStartInfo(destPath) { UseShellExecute = true });
@@ -883,12 +928,22 @@ public sealed class StormUpdateModal : AuroraGlassCard
         catch (OperationCanceledException)
         {
             _isDownloading = false;
-            RenderState(UpdateModalMode.UpdateAvailable, result);
+            if (VisualRoot != null)
+            {
+                RenderState(UpdateModalMode.UpdateAvailable, result);
+            }
         }
         catch (Exception ex)
         {
             _isDownloading = false;
             UpdateState(UpdateModalMode.Error, result with { ErrorMessage = ex.Message });
+        }
+        finally
+        {
+            if (ReferenceEquals(_downloadCts, cts))
+            {
+                _downloadCts = null;
+            }
         }
     }
 
@@ -955,18 +1010,27 @@ public sealed class StormUpdateModal : AuroraGlassCard
 
     private static Border CreateSecondaryButton(string text, AuroraThemeDefinition theme, Action onClick)
     {
+        var baseBg = new SolidColorBrush(theme.HeaderColor);
+        var hoverBg = new SolidColorBrush(Color.FromArgb(60, theme.DefaultAccentColor.R, theme.DefaultAccentColor.G, theme.DefaultAccentColor.B));
         var btn = new Border
         {
             Height = 36,
             CornerRadius = new CornerRadius(10),
-            Background = new SolidColorBrush(theme.HeaderColor),
+            Background = baseBg,
             BorderBrush = theme.BorderBrush,
             BorderThickness = new Thickness(1),
             Cursor = new Cursor(StandardCursorType.Hand),
             Child = new TextBlock { Text = text, FontSize = 12.5, FontWeight = FontWeight.SemiBold, Foreground = theme.TextPrimaryBrush, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center }
         };
-        btn.PointerPressed += (_, _) =>
+        btn.PointerEntered += (_, _) =>
         {
+            btn.Background = hoverBg;
+            AuroraTactileFeedbackService.Instance.PlayHoverTick();
+        };
+        btn.PointerExited += (_, _) => btn.Background = baseBg;
+        btn.PointerPressed += (_, e) =>
+        {
+            e.Handled = true;
             AuroraTactileFeedbackService.Instance.PlayClick();
             onClick();
         };

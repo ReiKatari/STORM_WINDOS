@@ -1,5 +1,9 @@
 package com.stormwindos.emulator.ui.settings
 
+import android.app.ActivityManager
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
@@ -10,6 +14,7 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -27,33 +32,44 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.Icon
 import androidx.compose.material.IconButton
 import androidx.compose.material.Slider
 import androidx.compose.material.SliderDefaults
+import androidx.compose.material.Surface
 import androidx.compose.material.Text
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AspectRatio
 import androidx.compose.material.icons.filled.Cable
 import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.CreateNewFolder
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Devices
+import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.Gamepad
 import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.material.icons.filled.LibraryBooks
 import androidx.compose.material.icons.filled.Memory
 import androidx.compose.material.icons.filled.Palette
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Restore
+import androidx.compose.material.icons.filled.Save
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Storage
 import androidx.compose.material.icons.filled.Tv
 import androidx.compose.material.icons.filled.Videocam
+import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -70,9 +86,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -83,14 +101,18 @@ import androidx.lifecycle.lifecycleScope
 import androidx.preference.PreferenceManager
 import com.stormwindos.emulator.BuildConfig
 import com.stormwindos.emulator.R
+import com.stormwindos.emulator.data.BoxArtRepository
+import com.stormwindos.emulator.data.RaPrefs
 import com.stormwindos.emulator.data.RetroArchShaderPreset
 import com.stormwindos.emulator.data.RomRepository
 import com.stormwindos.emulator.data.ShaderRepository
 import com.stormwindos.emulator.data.WindosPrefs
 import com.stormwindos.emulator.model.AppOrientation
 import com.stormwindos.emulator.model.ConsoleSystem
+import com.stormwindos.emulator.model.RomViewMode
 import com.stormwindos.emulator.ui.common.StormBottomBackBar
 import com.stormwindos.emulator.ui.common.StormChoiceOption
+import com.stormwindos.emulator.ui.common.StormModalDialog
 import com.stormwindos.emulator.ui.common.StormPreferenceCardRow
 import com.stormwindos.emulator.ui.common.StormSettingsChoiceDialog
 import com.stormwindos.emulator.ui.common.WatermelonCard
@@ -105,9 +127,11 @@ import com.stormwindos.emulator.ui.emulator.overlay.LayoutEditorActivity
 import com.stormwindos.emulator.ui.emulator.overlay.OverlayPickerDialog
 import com.stormwindos.emulator.ui.emulator.skin.ConsoleSkinPickerDialog
 import com.stormwindos.emulator.ui.emulator.skin.WindosSkinId
+import com.stormwindos.emulator.ui.ra.RetroAchievementsSettingsContent
 import com.stormwindos.emulator.ui.theme.ACCENT_PRESETS
 import com.stormwindos.emulator.ui.theme.AppOrientationManager
 import com.stormwindos.emulator.ui.theme.AppThemeManager
+import com.stormwindos.emulator.ui.theme.Manrope
 import com.stormwindos.emulator.ui.theme.SpaceGrotesk
 import com.stormwindos.emulator.ui.theme.StormWatermelonTheme
 import com.stormwindos.emulator.ui.theme.Theme
@@ -134,6 +158,7 @@ import org.json.JSONObject
 import ru.stormgames.windos.NativeCore
 import java.io.File
 import java.io.FileOutputStream
+import java.util.Locale
 import kotlin.math.roundToInt
 
 private enum class SettingsPage {
@@ -143,13 +168,54 @@ private enum class SettingsPage {
     AUDIO,
     CONTROLS,
     GAMEPAD,
+    RETRO_ACHIEVEMENTS,
     MULTIPLAYER,
     LIBRARY,
+    SAVES,
     GENERAL,
     ABOUT,
 }
 
+private data class SettingsSearchItem(
+    val title: String,
+    val subtitle: String,
+    val keywords: String,
+    val icon: ImageVector,
+    val page: SettingsPage,
+)
+
+private val OS_DISK_TARGETS = listOf(
+    ConsoleSystem.WINDOWS_3X to R.string.sys_os_disk_win3x,
+    ConsoleSystem.WINDOWS_9X to R.string.sys_os_disk_win9x,
+    ConsoleSystem.WINDOWS_NT to R.string.sys_os_disk_winnt,
+    ConsoleSystem.WINDOWS_2000 to R.string.sys_os_disk_win2000,
+    ConsoleSystem.WINDOWS_XP to R.string.sys_os_disk_winxp,
+    ConsoleSystem.IBM_OS2 to R.string.sys_os_disk_os2,
+)
+
+private val PHOSPHOR_PROFILES = listOf(
+    "color" to R.string.phosphor_standard,
+    "green_p1" to R.string.phosphor_green_p1,
+    "amber_p3" to R.string.phosphor_amber_p3,
+    "paper_white" to R.string.phosphor_paper_white,
+    "cga_composite" to R.string.phosphor_cga_composite,
+    "trinitron" to R.string.phosphor_trinitron,
+)
+
+private val CARD_STYLE_OPTIONS = listOf(
+    "glassmorphism" to R.string.rom_card_style_glass,
+    "solid" to R.string.rom_card_style_solid,
+    "3d_boxart" to R.string.rom_card_style_3d,
+    "flat_minimal" to R.string.rom_card_style_flat,
+)
+
 class SettingsActivity : AppCompatActivity() {
+    companion object {
+        const val KEY_IN_GAME = "in_game"
+        const val KEY_RETURN_DIRECT_TO_GAME = "return_direct_to_game"
+        const val KEY_INITIAL_PAGE = "initial_page"
+    }
+
     private val awaitingActionState = mutableStateOf<WindosPhysicalAction?>(null)
     private var pendingOsDiskTarget: ConsoleSystem? = null
     private var pendingShaderSystem: ConsoleSystem = ConsoleSystem.MS_DOS
@@ -162,14 +228,7 @@ class SettingsActivity : AppCompatActivity() {
             lifecycleScope.launch {
                 val destFile = withContext(Dispatchers.IO) { materializeOsDisk(uri, target) }
                 if (destFile != null) {
-                    val prefs = PreferenceManager.getDefaultSharedPreferences(applicationContext)
-                    if (target == ConsoleSystem.WINDOWS_3X) {
-                        WindosPrefs.win3xDiskPathState.value = destFile.absolutePath
-                        prefs.edit().putString("win3x_disk_path", destFile.absolutePath).apply()
-                    } else if (target == ConsoleSystem.WINDOWS_9X) {
-                        WindosPrefs.win9xDiskPathState.value = destFile.absolutePath
-                        prefs.edit().putString("win9x_disk_path", destFile.absolutePath).apply()
-                    }
+                    WindosPrefs.setOsDiskPathFor(target, destFile.absolutePath)
                     Toast.makeText(this@SettingsActivity, "${target.label}: ${destFile.name}", Toast.LENGTH_SHORT).show()
                 }
             }
@@ -190,7 +249,7 @@ class SettingsActivity : AppCompatActivity() {
             WindosPrefs.customSystemBiosDirState.value = resolved
             PreferenceManager.getDefaultSharedPreferences(applicationContext)
                 .edit().putString("custom_system_bios_dir", resolved).apply()
-            Toast.makeText(this, "BIOS dir: $resolved", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, resolved, Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -241,7 +300,7 @@ class SettingsActivity : AppCompatActivity() {
     private fun materializeOsDisk(uri: Uri, system: ConsoleSystem): File? {
         return runCatching {
             val docName = DocumentFile.fromSingleUri(this, uri)?.name
-                ?: "${system.name.lowercase()}_disk.img"
+                ?: "${system.name.lowercase(Locale.ROOT)}_disk.img"
             val safeName = docName.replace(Regex("[^a-zA-Z0-9._-]"), "_")
             val dir = File(filesDir, "os_disks").apply { mkdirs() }
             val outFile = File(dir, safeName)
@@ -259,12 +318,23 @@ class SettingsActivity : AppCompatActivity() {
         AppThemeManager.applyEdgeToEdgeTheme(this)
         AppThemeManager.applyImmersiveFullscreen(this)
 
+        val isInGame = intent.getBooleanExtra(KEY_IN_GAME, false)
+        val initialPage = intent.getStringExtra(KEY_INITIAL_PAGE)?.let { raw ->
+            runCatching { SettingsPage.valueOf(raw) }.getOrNull()
+        } ?: SettingsPage.HOME
+
         setContent {
             StormWatermelonTheme {
                 SettingsScreen(
+                    initialPage = initialPage,
+                    isInGame = isInGame,
                     awaitingAction = awaitingActionState.value,
                     shaderTick = shaderRefreshTick.intValue,
                     onCloseActivity = { finish() },
+                    onReturnToGame = {
+                        setResult(RESULT_OK, Intent().putExtra(KEY_RETURN_DIRECT_TO_GAME, true))
+                        finish()
+                    },
                     onPickOsDisk = { sys ->
                         pendingOsDiskTarget = sys
                         osDiskPicker.launch(arrayOf("*/*"))
@@ -325,10 +395,27 @@ class SettingsActivity : AppCompatActivity() {
 }
 
 @Composable
+private fun localizedPhosphorLabel(key: String): String {
+    val resId = PHOSPHOR_PROFILES.firstOrNull { it.first.equals(key, ignoreCase = true) }?.second
+        ?: R.string.phosphor_standard
+    return stringResource(resId)
+}
+
+@Composable
+private fun localizedCardStyleLabel(style: String): String {
+    val resId = CARD_STYLE_OPTIONS.firstOrNull { it.first.equals(style, ignoreCase = true) }?.second
+        ?: R.string.rom_card_style_glass
+    return stringResource(resId)
+}
+
+@Composable
 private fun SettingsScreen(
+    initialPage: SettingsPage,
+    isInGame: Boolean,
     awaitingAction: WindosPhysicalAction?,
     shaderTick: Int,
     onCloseActivity: () -> Unit,
+    onReturnToGame: () -> Unit,
     onPickOsDisk: (ConsoleSystem) -> Unit,
     onPickBiosFolder: () -> Unit,
     onImportShader: (ConsoleSystem) -> Unit,
@@ -345,12 +432,13 @@ private fun SettingsScreen(
     val prefs = remember(context) { PreferenceManager.getDefaultSharedPreferences(context.applicationContext) }
     val displayRefreshHz = remember { readDisplayRefreshHz(context) }
 
-    var currentPageName by rememberSaveable { mutableStateOf(SettingsPage.HOME.name) }
+    var currentPageName by rememberSaveable { mutableStateOf(initialPage.name) }
     val currentPage = remember(currentPageName) {
         runCatching { SettingsPage.valueOf(currentPageName) }.getOrDefault(SettingsPage.HOME)
     }
+    var searchOpen by rememberSaveable { mutableStateOf(false) }
+    var searchQuery by rememberSaveable { mutableStateOf("") }
 
-    var activeSystemTab by remember { mutableStateOf(ConsoleSystem.MS_DOS) }
     var controlsSystemTab by remember { mutableStateOf(ConsoleSystem.MS_DOS) }
     var shaderTabSystem by remember { mutableStateOf(ConsoleSystem.MS_DOS) }
     var skinDialogSystem by remember { mutableStateOf<ConsoleSystem?>(null) }
@@ -360,6 +448,24 @@ private fun SettingsScreen(
     var showFsrQualityChoice by remember { mutableStateOf(false) }
     var showDepth3dModeChoice by remember { mutableStateOf(false) }
     var showDepth3dStrengthChoice by remember { mutableStateOf(false) }
+    var showVfx1VrChoice by remember { mutableStateOf(false) }
+    var showPhosphorChoice by remember { mutableStateOf(false) }
+    var showPeriodicSaveChoice by remember { mutableStateOf(false) }
+    var showCreditsDialog by remember { mutableStateOf(false) }
+
+    // Live reactive preferences for dynamic HOME summaries & pages
+    var audioMuted by remember { mutableStateOf(prefs.getBoolean("audio_muted", false)) }
+    var audioVolume by remember { mutableFloatStateOf(prefs.getInt("audio_volume", 100).coerceIn(0, 100) / 100f) }
+    var audioDrc by remember { mutableStateOf(prefs.getBoolean("audio_drc", true)) }
+    var autoSaveOnExit by remember { mutableStateOf(prefs.getBoolean("auto_save_state_on_exit", false)) }
+    var autoLoadOnLaunch by remember { mutableStateOf(prefs.getBoolean("auto_load_state_on_launch", false)) }
+    var periodicSaveMin by remember { mutableIntStateOf(prefs.getInt("periodic_auto_save_interval_minutes", 0)) }
+    var enableLibretroCovers by remember { mutableStateOf(prefs.getBoolean("enable_libretro_covers", false)) }
+    var enableRaCovers by remember { mutableStateOf(prefs.getBoolean("enable_ra_covers", false)) }
+    var currentLangTag by remember { mutableStateOf(WindosPrefs.getAppLanguageTag()) }
+    var currentOrientation by remember {
+        mutableStateOf(AppOrientation.fromPrefValue(prefs.getString("app_orientation", AppOrientation.AUTO.prefValue)))
+    }
 
     var updateSourcePref by remember { mutableStateOf(prefs.getString("update_source_pref", "auto") ?: "auto") }
     var updateChannel by remember { mutableStateOf(prefs.getString("update_channel", "stable") ?: "stable") }
@@ -370,7 +476,9 @@ private fun SettingsScreen(
     var updateStatus by remember { mutableStateOf<String?>(null) }
     val sessionDownloadState by StormUpdateSession.state.collectAsState()
     val sessionBackgrounded by StormUpdateSession.isBackgrounded.collectAsState()
-    val cleanAppVer = remember { BuildConfig.VERSION_NAME.trim().removePrefix("v").removePrefix("V") }
+    val cleanAppVer = remember {
+        BuildConfig.VERSION_NAME.trim().removePrefix("v").removePrefix("V").ifBlank { "1.1.0" }
+    }
 
     val runManualUpdateCheck: () -> Unit = {
         updateStatus = context.getString(R.string.update_checking)
@@ -431,14 +539,15 @@ private fun SettingsScreen(
     val vkGpuName = gfxTelemetry.gpuName
 
     val handleBack: () -> Unit = {
-        if (awaitingAction != null) {
-            onCancelBindKey()
-        } else if (currentPage == SettingsPage.GAMEPAD) {
-            currentPageName = SettingsPage.CONTROLS.name
-        } else if (currentPage == SettingsPage.HOME) {
-            onCloseActivity()
-        } else {
-            currentPageName = SettingsPage.HOME.name
+        when {
+            awaitingAction != null -> onCancelBindKey()
+            searchOpen -> {
+                searchOpen = false
+                searchQuery = ""
+            }
+            currentPage == SettingsPage.GAMEPAD -> currentPageName = SettingsPage.CONTROLS.name
+            currentPage == SettingsPage.HOME -> onCloseActivity()
+            else -> currentPageName = SettingsPage.HOME.name
         }
     }
 
@@ -451,17 +560,228 @@ private fun SettingsScreen(
         SettingsPage.AUDIO -> stringResource(R.string.set_audio_title)
         SettingsPage.CONTROLS -> stringResource(R.string.set_controls_title)
         SettingsPage.GAMEPAD -> stringResource(R.string.ctrl_gamepad)
+        SettingsPage.RETRO_ACHIEVEMENTS -> stringResource(R.string.set_ra_title)
         SettingsPage.MULTIPLAYER -> stringResource(R.string.set_multiplayer_title)
         SettingsPage.LIBRARY -> stringResource(R.string.set_library_title)
+        SettingsPage.SAVES -> stringResource(R.string.set_saves_title)
         SettingsPage.GENERAL -> stringResource(R.string.set_general_title)
         SettingsPage.ABOUT -> stringResource(R.string.set_about_title)
     }
+
+    val pageIcon = when (currentPage) {
+        SettingsPage.HOME -> Icons.Filled.Settings
+        SettingsPage.SYSTEM -> Icons.Filled.Memory
+        SettingsPage.VIDEO -> Icons.Filled.Videocam
+        SettingsPage.AUDIO -> Icons.Filled.GraphicEq
+        SettingsPage.CONTROLS, SettingsPage.GAMEPAD -> Icons.Filled.Gamepad
+        SettingsPage.RETRO_ACHIEVEMENTS -> Icons.Filled.EmojiEvents
+        SettingsPage.MULTIPLAYER -> Icons.Filled.Cable
+        SettingsPage.LIBRARY -> Icons.Filled.Folder
+        SettingsPage.SAVES -> Icons.Filled.Save
+        SettingsPage.GENERAL -> Icons.Filled.Palette
+        SettingsPage.ABOUT -> Icons.Filled.Info
+    }
+
+    // Dynamic HOME summaries (live reactive, 100% localized)
+    val jitLabel = when (WindosPrefs.getEffectiveCompilerMode()) {
+        NativeCore.COMPILER_OFF -> stringResource(R.string.off_label)
+        NativeCore.COMPILER_BALANCED -> stringResource(R.string.opt_balanced)
+        NativeCore.COMPILER_MAX -> stringResource(R.string.compiler_mode_max)
+        else -> stringResource(R.string.compiler_mode_turbo)
+    }
+    val systemLiveSummary = stringResource(R.string.set_system_summary_fmt, jitLabel)
+
+    val rendererLabel = when (WindosPrefs.rendererBackendState.intValue) {
+        1 -> "Vulkan"
+        2 -> "GLES 3.2"
+        else -> stringResource(R.string.auto)
+    }
+    val fsrShortLabel = when (WindosPrefs.fsrModeState.intValue) {
+        1 -> "FSR 1"
+        2 -> "FSR 3"
+        else -> stringResource(R.string.off_label)
+    }
+    val phosphorLabel = localizedPhosphorLabel(WindosPrefs.monitorPhosphorState.value)
+    val videoLiveSummary = stringResource(R.string.set_video_summary_fmt, rendererLabel, fsrShortLabel, phosphorLabel)
+
+    val audioLiveSummary = stringResource(if (audioMuted) R.string.set_audio_muted else R.string.set_audio_enabled)
+
+    val dosOverlay = WindosPrefs.getOverlayProfile(ConsoleSystem.MS_DOS)
+    val dosSkinLabel = WindosSkinId.fromKey(WindosPrefs.getSkinKey(ConsoleSystem.MS_DOS), ConsoleSystem.MS_DOS).localizedLabel(context)
+    val directTouchLabel = stringResource(if (dosOverlay.directTouchMouse) R.string.rom_config_audio_enabled else R.string.off_label)
+    val controlsLiveSummary = stringResource(R.string.set_controls_summary_fmt, dosSkinLabel, directTouchLabel)
+
+    val raUsername = RaPrefs.getRaUsername()
+    val raEnabled = RaPrefs.isRaEnabled()
+    val raHardcore = RaPrefs.raHardcoreState.value
+    val raLiveSummary = when {
+        !raEnabled -> stringResource(R.string.set_ra_summary_disabled)
+        raUsername.isNotBlank() -> {
+            val modeLbl = stringResource(if (raHardcore) R.string.ra_mode_hardcore else R.string.ra_mode_casual)
+            "$raUsername \u2022 $modeLbl"
+        }
+        else -> stringResource(R.string.set_ra_summary_login)
+    }
+
+    val mpLiveSummary = stringResource(R.string.set_multiplayer_summary_val)
+
+    val romFoldersCount = WindosPrefs.romFoldersState.value.size
+    val viewModeStr = stringResource(
+        if (WindosPrefs.romViewModeState.value == RomViewMode.GRID) R.string.v793_view_mode_grid else R.string.v793_view_mode_list
+    )
+    val cardStyleStr = localizedCardStyleLabel(WindosPrefs.cardStyleState.value)
+    val libraryLiveSummary = stringResource(R.string.set_library_summary_fmt, romFoldersCount, viewModeStr, cardStyleStr)
+
+    val autoSaveTxt = stringResource(R.string.v793_summary_autosave)
+    val autoLoadTxt = stringResource(R.string.v793_summary_autoload)
+    val intervalTxt = stringResource(R.string.v793_summary_interval_save)
+    val standardSaveTxt = stringResource(R.string.v793_summary_standard_mode)
+    val savesLiveSummary = buildList {
+        if (autoSaveOnExit) add(autoSaveTxt)
+        if (autoLoadOnLaunch && !raHardcore) add(autoLoadTxt)
+        if (periodicSaveMin > 0) add(intervalTxt)
+        if (isEmpty()) add(standardSaveTxt)
+    }.joinToString(" \u2022 ")
+
+    val activeTheme = AppThemeManager.themeState.value
+    val themeDisplayName = if (activeTheme == Theme.SYSTEM) stringResource(R.string.theme_system_option) else activeTheme.displayName
+    val orientationDisplayName = when (currentOrientation) {
+        AppOrientation.AUTO -> stringResource(R.string.app_orientation_auto)
+        AppOrientation.PORTRAIT -> stringResource(R.string.app_orientation_portrait)
+        AppOrientation.LANDSCAPE -> stringResource(R.string.app_orientation_landscape)
+    }
+    val generalLiveSummary = "$themeDisplayName \u2022 $orientationDisplayName"
+    val aboutLiveSummary = "STORM WINDOS $cleanAppVer \u2022 Android ${Build.VERSION.RELEASE} \u2022 ${WindosPrefs.detectedPrimaryAbi}"
+
+    // Search Index (all settings across all 11 pages)
+    val searchItems = listOf(
+        SettingsSearchItem(
+            title = stringResource(R.string.sys_engine_section),
+            subtitle = systemLiveSummary,
+            keywords = "storm core compiler jit x86 z80 r800 turbo max balanced telemetry profile cpu",
+            icon = Icons.Filled.Memory,
+            page = SettingsPage.SYSTEM,
+        ),
+        SettingsSearchItem(
+            title = stringResource(R.string.sys_os_disks_section),
+            subtitle = "Windows 3x / 9x / NT / 2000 / XP / IBM OS-2",
+            keywords = "os disk image windows 3x 9x nt 2000 xp os2 warp img vhd iso msx bios",
+            icon = Icons.Filled.Storage,
+            page = SettingsPage.SYSTEM,
+        ),
+        SettingsSearchItem(
+            title = stringResource(R.string.sys_memory_rewind_section),
+            subtitle = stringResource(R.string.sys_rewind),
+            keywords = "memory storage run ahead rewind skip bios",
+            icon = Icons.Filled.Memory,
+            page = SettingsPage.SYSTEM,
+        ),
+        SettingsSearchItem(
+            title = stringResource(R.string.sys_show_fps),
+            subtitle = videoLiveSummary,
+            keywords = "fps counter hud overlay performance video",
+            icon = Icons.Filled.Videocam,
+            page = SettingsPage.VIDEO,
+        ),
+        SettingsSearchItem(
+            title = stringResource(R.string.vid_renderer_title),
+            subtitle = videoLiveSummary,
+            keywords = "video renderer vulkan opengl gles turnip driver gpu fsr rcas 3d depth",
+            icon = Icons.Filled.Videocam,
+            page = SettingsPage.VIDEO,
+        ),
+        SettingsSearchItem(
+            title = stringResource(R.string.vid_vfx1_section),
+            subtitle = stringResource(R.string.vid_vfx1_vr_mode),
+            keywords = "vfx1 vr headset stereo sbs anaglyph gyro head tracking",
+            icon = Icons.Filled.Visibility,
+            page = SettingsPage.VIDEO,
+        ),
+        SettingsSearchItem(
+            title = stringResource(R.string.vid_phosphor_title),
+            subtitle = phosphorLabel,
+            keywords = "crt monitor phosphor green amber paper white cga composite trinitron",
+            icon = Icons.Filled.Tv,
+            page = SettingsPage.VIDEO,
+        ),
+        SettingsSearchItem(
+            title = stringResource(R.string.vid_shaders),
+            subtitle = stringResource(if (librashaderReady) R.string.set_librashader_active else R.string.set_librashader_fallback),
+            keywords = "shader slangp retroarch librashader scanlines crt",
+            icon = Icons.Filled.GridView,
+            page = SettingsPage.VIDEO,
+        ),
+        SettingsSearchItem(
+            title = stringResource(R.string.set_audio_title),
+            subtitle = audioLiveSummary,
+            keywords = "audio sound soundblaster adlib psg mute volume drc",
+            icon = Icons.Filled.GraphicEq,
+            page = SettingsPage.AUDIO,
+        ),
+        SettingsSearchItem(
+            title = stringResource(R.string.set_controls_title),
+            subtitle = controlsLiveSummary,
+            keywords = "controls input skin overlay layout mouse touch keyboard screen",
+            icon = Icons.Filled.Gamepad,
+            page = SettingsPage.CONTROLS,
+        ),
+        SettingsSearchItem(
+            title = stringResource(R.string.ctrl_gamepad),
+            subtitle = stringResource(R.string.ctrl_gamepad_sub),
+            keywords = "gamepad bluetooth usb controller physical keys bindings",
+            icon = Icons.Filled.Gamepad,
+            page = SettingsPage.GAMEPAD,
+        ),
+        SettingsSearchItem(
+            title = stringResource(R.string.set_ra_title),
+            subtitle = raLiveSummary,
+            keywords = "retroachievements ra achievements hardcore softcore trophy login",
+            icon = Icons.Filled.EmojiEvents,
+            page = SettingsPage.RETRO_ACHIEVEMENTS,
+        ),
+        SettingsSearchItem(
+            title = stringResource(R.string.set_multiplayer_title),
+            subtitle = mpLiveSummary,
+            keywords = "multiplayer ipx udp lan wifi netplay serial com loopback printer",
+            icon = Icons.Filled.Cable,
+            page = SettingsPage.MULTIPLAYER,
+        ),
+        SettingsSearchItem(
+            title = stringResource(R.string.set_library_title),
+            subtitle = libraryLiveSummary,
+            keywords = "roms folders library card style glassmorphism solid 3d minimal badges covers exo",
+            icon = Icons.Filled.Folder,
+            page = SettingsPage.LIBRARY,
+        ),
+        SettingsSearchItem(
+            title = stringResource(R.string.set_saves_title),
+            subtitle = savesLiveSummary,
+            keywords = "save files state auto-save auto-load periodic interval directory",
+            icon = Icons.Filled.Save,
+            page = SettingsPage.SAVES,
+        ),
+        SettingsSearchItem(
+            title = stringResource(R.string.set_general_title),
+            subtitle = generalLiveSummary,
+            keywords = "theme system accent color language indonesian english russian orientation backup",
+            icon = Icons.Filled.Palette,
+            page = SettingsPage.GENERAL,
+        ),
+        SettingsSearchItem(
+            title = stringResource(R.string.set_about_title),
+            subtitle = aboutLiveSummary,
+            keywords = "about version diagnostics copy credits libraries license updates github mirror",
+            icon = Icons.Filled.Info,
+            page = SettingsPage.ABOUT,
+        ),
+    )
 
     Column(
         modifier = Modifier
             .fillMaxSize()
             .background(colors.bg),
     ) {
+        // Unified STORM DS Settings Header with Search + Return-to-Game toolbar button
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -483,12 +803,124 @@ private fun SettingsScreen(
                         .border(1.dp, colors.line, RoundedCornerShape(10.dp)),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Icon(Icons.Filled.Settings, contentDescription = null, tint = colors.green, modifier = Modifier.size(20.dp))
+                    Icon(pageIcon, contentDescription = null, tint = colors.green, modifier = Modifier.size(20.dp))
                 }
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
-                    Text(pageTitle, color = colors.text, fontFamily = SpaceGrotesk, fontSize = 17.sp, fontWeight = FontWeight.Bold)
-                    Text("STORM WINDOS $cleanAppVer", color = colors.green, fontFamily = WatermelonMono, fontSize = 11.sp)
+                    Text(
+                        text = pageTitle,
+                        color = colors.text,
+                        fontFamily = SpaceGrotesk,
+                        fontSize = 17.sp,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        text = "STORM WINDOS $cleanAppVer",
+                        color = colors.green,
+                        fontFamily = WatermelonMono,
+                        fontSize = 11.sp,
+                        maxLines = 1,
+                    )
+                }
+
+                if (isInGame) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(5.dp),
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(9.dp))
+                            .background(colors.greenDim)
+                            .border(1.dp, colors.green, RoundedCornerShape(9.dp))
+                            .clickable(onClick = onReturnToGame)
+                            .padding(horizontal = 10.dp, vertical = 7.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.PlayArrow,
+                            contentDescription = null,
+                            tint = colors.green,
+                            modifier = Modifier.size(16.dp),
+                        )
+                        Text(
+                            text = stringResource(R.string.return_to_game),
+                            color = colors.green,
+                            fontFamily = SpaceGrotesk,
+                            fontSize = 11.5.sp,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                        )
+                    }
+                    Spacer(Modifier.width(6.dp))
+                }
+
+                IconButton(
+                    onClick = {
+                        searchOpen = !searchOpen
+                        if (!searchOpen) searchQuery = ""
+                    },
+                    modifier = Modifier
+                        .size(36.dp)
+                        .clip(RoundedCornerShape(9.dp))
+                        .background(if (searchOpen) colors.greenDim else colors.surface2)
+                        .border(1.dp, if (searchOpen) colors.green else colors.line, RoundedCornerShape(9.dp)),
+                ) {
+                    Icon(
+                        imageVector = if (searchOpen) Icons.Filled.Close else Icons.Filled.Search,
+                        contentDescription = stringResource(R.string.settings_search_title),
+                        tint = if (searchOpen) colors.green else colors.text2,
+                        modifier = Modifier.size(18.dp),
+                    )
+                }
+            }
+
+            if (searchOpen) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .stormHorizontalSafePadding()
+                        .padding(start = 16.dp, end = 16.dp, bottom = 10.dp)
+                        .clip(RoundedCornerShape(11.dp))
+                        .background(colors.surface2)
+                        .border(1.dp, colors.green.copy(alpha = 0.6f), RoundedCornerShape(11.dp))
+                        .padding(horizontal = 12.dp, vertical = 9.dp),
+                ) {
+                    Icon(Icons.Filled.Search, contentDescription = null, tint = colors.green, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
+                    BasicTextField(
+                        value = searchQuery,
+                        onValueChange = { searchQuery = it },
+                        singleLine = true,
+                        textStyle = TextStyle(color = colors.text, fontFamily = Manrope, fontSize = 14.sp),
+                        cursorBrush = SolidColor(colors.green),
+                        decorationBox = { inner ->
+                            Box {
+                                if (searchQuery.isEmpty()) {
+                                    Text(
+                                        text = stringResource(R.string.settings_search_hint),
+                                        color = colors.text3,
+                                        fontFamily = Manrope,
+                                        fontSize = 13.5.sp,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                }
+                                inner()
+                            }
+                        },
+                        modifier = Modifier.weight(1f),
+                    )
+                    if (searchQuery.isNotEmpty()) {
+                        Icon(
+                            imageVector = Icons.Filled.Close,
+                            contentDescription = stringResource(R.string.close),
+                            tint = colors.text2,
+                            modifier = Modifier
+                                .size(18.dp)
+                                .clickable { searchQuery = "" },
+                        )
+                    }
                 }
             }
             WatermelonRowSeparator()
@@ -502,75 +934,238 @@ private fun SettingsScreen(
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp, vertical = 4.dp),
         ) {
-            when (currentPage) {
-                SettingsPage.HOME -> {
-                    WatermelonSectionLabel(stringResource(R.string.cat_emulation_hardware))
+            if (searchOpen && searchQuery.isNotBlank()) {
+                val q = searchQuery.trim().lowercase(Locale.ROOT)
+                val matches = searchItems.filter { item ->
+                    item.title.lowercase(Locale.ROOT).contains(q) ||
+                        item.subtitle.lowercase(Locale.ROOT).contains(q) ||
+                        item.keywords.lowercase(Locale.ROOT).contains(q)
+                }
+                WatermelonSectionLabel(stringResource(R.string.settings_search_title))
+                if (matches.isEmpty()) {
                     WatermelonCard {
-                        SettingsNavRow(Icons.Filled.Memory, stringResource(R.string.set_system_title), "STORM-Compiler, 7 Systems & OS Disks") {
-                            currentPageName = SettingsPage.SYSTEM.name
+                        Text(
+                            text = stringResource(R.string.settings_search_empty),
+                            color = colors.text2,
+                            fontFamily = Manrope,
+                            fontSize = 13.5.sp,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.fillMaxWidth().padding(24.dp),
+                        )
+                    }
+                } else {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        matches.forEach { item ->
+                            WatermelonCard {
+                                SettingsNavRow(item.icon, item.title, item.subtitle) {
+                                    searchOpen = false
+                                    searchQuery = ""
+                                    currentPageName = item.page.name
+                                }
+                            }
                         }
-                        WatermelonRowSeparator()
-                        SettingsNavRow(Icons.Filled.Videocam, stringResource(R.string.set_video_title), "Vulkan, Mali/Adreno Drivers, FSR & Shaders") {
-                            currentPageName = SettingsPage.VIDEO.name
+                    }
+                }
+            } else when (currentPage) {
+                SettingsPage.HOME -> {
+                    // Quick Search pill on HOME matching STORM DS
+                    Spacer(Modifier.height(10.dp))
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(13.dp))
+                            .background(colors.surface)
+                            .border(1.dp, colors.line, RoundedCornerShape(13.dp))
+                            .clickable { searchOpen = true }
+                            .padding(horizontal = 14.dp, vertical = 11.dp),
+                    ) {
+                        Icon(Icons.Filled.Search, contentDescription = null, tint = colors.green, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(10.dp))
+                        Text(
+                            text = stringResource(R.string.settings_search_hint),
+                            color = colors.text3,
+                            fontFamily = Manrope,
+                            fontSize = 13.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+
+                    WatermelonSectionLabel(stringResource(R.string.cat_emulation_hardware))
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        WatermelonCard {
+                            SettingsNavRow(Icons.Filled.Memory, stringResource(R.string.set_system_title), systemLiveSummary) {
+                                currentPageName = SettingsPage.SYSTEM.name
+                            }
                         }
-                        WatermelonRowSeparator()
-                        SettingsNavRow(Icons.Filled.GraphicEq, stringResource(R.string.set_audio_title), "SoundBlaster 16, AdLib, PSG & Audio Output") {
-                            currentPageName = SettingsPage.AUDIO.name
+                        WatermelonCard {
+                            SettingsNavRow(Icons.Filled.Videocam, stringResource(R.string.set_video_title), videoLiveSummary) {
+                                currentPageName = SettingsPage.VIDEO.name
+                            }
                         }
-                        WatermelonRowSeparator()
-                        SettingsNavRow(Icons.Filled.Gamepad, stringResource(R.string.set_controls_title), "31 Console Skins, Overlays, Keyboard & Mouse") {
-                            currentPageName = SettingsPage.CONTROLS.name
+                        WatermelonCard {
+                            SettingsNavRow(Icons.Filled.GraphicEq, stringResource(R.string.set_audio_title), audioLiveSummary) {
+                                currentPageName = SettingsPage.AUDIO.name
+                            }
+                        }
+                        WatermelonCard {
+                            SettingsNavRow(Icons.Filled.Gamepad, stringResource(R.string.set_controls_title), controlsLiveSummary) {
+                                currentPageName = SettingsPage.CONTROLS.name
+                            }
                         }
                     }
 
                     WatermelonSectionLabel(stringResource(R.string.cat_features_tools))
-                    WatermelonCard {
-                        SettingsNavRow(Icons.Filled.Cable, stringResource(R.string.set_multiplayer_title), "DOSBox IPX Over UDP, Serial & MSX Netplay") {
-                            currentPageName = SettingsPage.MULTIPLAYER.name
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        WatermelonCard {
+                            SettingsNavRow(Icons.Filled.EmojiEvents, stringResource(R.string.set_ra_title), raLiveSummary) {
+                                currentPageName = SettingsPage.RETRO_ACHIEVEMENTS.name
+                            }
+                        }
+                        WatermelonCard {
+                            SettingsNavRow(Icons.Filled.Cable, stringResource(R.string.set_multiplayer_title), mpLiveSummary) {
+                                currentPageName = SettingsPage.MULTIPLAYER.name
+                            }
                         }
                     }
 
                     WatermelonSectionLabel(stringResource(R.string.cat_library_data))
-                    WatermelonCard {
-                        SettingsNavRow(Icons.Filled.Folder, stringResource(R.string.set_library_title), stringResource(R.string.set_library_summary)) {
-                            currentPageName = SettingsPage.LIBRARY.name
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        WatermelonCard {
+                            SettingsNavRow(Icons.Filled.Folder, stringResource(R.string.set_library_title), libraryLiveSummary) {
+                                currentPageName = SettingsPage.LIBRARY.name
+                            }
+                        }
+                        WatermelonCard {
+                            SettingsNavRow(Icons.Filled.Save, stringResource(R.string.set_saves_title), savesLiveSummary) {
+                                currentPageName = SettingsPage.SAVES.name
+                            }
                         }
                     }
 
                     WatermelonSectionLabel(stringResource(R.string.cat_app_system))
-                    WatermelonCard {
-                        SettingsNavRow(Icons.Filled.Palette, stringResource(R.string.set_general_title), stringResource(R.string.set_general_summary)) {
-                            currentPageName = SettingsPage.GENERAL.name
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        WatermelonCard {
+                            SettingsNavRow(Icons.Filled.Palette, stringResource(R.string.set_general_title), generalLiveSummary) {
+                                currentPageName = SettingsPage.GENERAL.name
+                            }
                         }
-                        WatermelonRowSeparator()
-                        SettingsNavRow(Icons.Filled.Info, stringResource(R.string.set_about_title), stringResource(R.string.set_about_summary)) {
-                            currentPageName = SettingsPage.ABOUT.name
+                        WatermelonCard {
+                            SettingsNavRow(Icons.Filled.Info, stringResource(R.string.set_about_title), aboutLiveSummary) {
+                                currentPageName = SettingsPage.ABOUT.name
+                            }
                         }
                     }
                 }
 
                 SettingsPage.SYSTEM -> {
-                    // STORM-Compiler Switch + 4 Modes + Telemetry HUD
-                    WatermelonSectionLabel("STORM-Compiler (x86 / R800 / Z80 JIT)")
+                    // 1. Engine (STORM CORE & STORM COMPILER)
+                    WatermelonSectionLabel(stringResource(R.string.sys_engine_section))
                     WatermelonCard {
                         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            val compilerEnabled = WindosPrefs.stormCompilerEnabledState.value
-                            val compilerMode = WindosPrefs.getEffectiveCompilerMode()
-                            val recLabel = if (WindosPrefs.isLowEndDevice) "Balanced" else "Turbo"
-                            Text(
-                                text = stringResource(R.string.opt_device_info_fmt, WindosPrefs.detectedPrimaryAbi, WindosPrefs.detectedTotalRamMb, recLabel),
-                                color = colors.green,
-                                fontFamily = WatermelonMono,
-                                fontSize = 11.sp,
-                            )
-                            SettingsSwitchRow("Enable STORM-Compiler", compilerEnabled) { en ->
-                                WindosPrefs.setStormCompilerEnabled(en)
+                            // Unified STORM CORE active architecture card
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .background(colors.surface2)
+                                    .border(1.dp, colors.line, RoundedCornerShape(10.dp))
+                                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                                verticalArrangement = Arrangement.spacedBy(4.dp),
+                            ) {
+                                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                                    Text(
+                                        text = "STORM CORE $cleanAppVer",
+                                        color = colors.text,
+                                        fontFamily = SpaceGrotesk,
+                                        fontSize = 14.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                    Box(
+                                        modifier = Modifier
+                                            .clip(RoundedCornerShape(6.dp))
+                                            .background(colors.greenDim)
+                                            .border(0.8.dp, colors.green.copy(alpha = 0.65f), RoundedCornerShape(6.dp))
+                                            .padding(horizontal = 7.dp, vertical = 2.dp),
+                                    ) {
+                                        Text(
+                                            text = "21",
+                                            color = colors.green,
+                                            fontFamily = WatermelonMono,
+                                            fontSize = 10.5.sp,
+                                            fontWeight = FontWeight.Bold,
+                                        )
+                                    }
+                                }
+                                Text(
+                                    text = stringResource(R.string.sys_core_arch_subtitle),
+                                    color = colors.green,
+                                    fontFamily = WatermelonMono,
+                                    fontSize = 11.sp,
+                                )
                             }
+
+                            // Unified STORM CORE execution mode
+                            val prefBackend = WindosPrefs.preferredX86BackendState.intValue
+                            Text(
+                                text = stringResource(R.string.sys_core_mode_title),
+                                color = colors.text,
+                                fontFamily = SpaceGrotesk,
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.SemiBold,
+                            )
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                                listOf(
+                                    NativeCore.CORE_AUTO to stringResource(R.string.backend_auto),
+                                    NativeCore.CORE_DOSBOX_PURE to stringResource(R.string.backend_dosbox_pure),
+                                    NativeCore.CORE_PC86 to stringResource(R.string.backend_pc86),
+                                ).forEach { (id, lbl) ->
+                                    GridSelectChip(lbl, prefBackend == id, Modifier.weight(1f)) {
+                                        WindosPrefs.setPreferredX86Backend(id)
+                                    }
+                                }
+                            }
+
+                            var cyclesPref by remember { mutableStateOf(prefs.getString("dosbox_pure_cycles", "auto") ?: "auto") }
+                            Text(
+                                text = stringResource(R.string.sys_dosbox_cycles_title),
+                                color = colors.text,
+                                fontFamily = SpaceGrotesk,
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.SemiBold,
+                            )
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                                listOf(
+                                    "auto" to stringResource(R.string.auto),
+                                    "max" to stringResource(R.string.compiler_mode_max),
+                                    "3000" to "8086",
+                                    "25000" to "486",
+                                ).forEach { (valStr, lbl) ->
+                                    GridSelectChip(lbl, cyclesPref == valStr, Modifier.weight(1f)) {
+                                        cyclesPref = valStr
+                                        prefs.edit().putString("dosbox_pure_cycles", valStr).apply()
+                                    }
+                                }
+                            }
+
+                            WatermelonRowSeparator()
+
+                            // ONE 4-state STORM COMPILER selector (Off / Balanced / Turbo / Max)
+                            val compilerMode = WindosPrefs.getEffectiveCompilerMode()
+                            Text(
+                                text = stringResource(R.string.sys_compiler_section),
+                                color = colors.text,
+                                fontFamily = SpaceGrotesk,
+                                fontSize = 13.5.sp,
+                                fontWeight = FontWeight.Bold,
+                            )
                             val modes = listOf(
-                                NativeCore.COMPILER_OFF to "Off",
-                                NativeCore.COMPILER_BALANCED to "Balanced",
-                                NativeCore.COMPILER_TURBO to "Turbo",
-                                NativeCore.COMPILER_MAX to "Max",
+                                NativeCore.COMPILER_OFF to stringResource(R.string.off_label),
+                                NativeCore.COMPILER_BALANCED to stringResource(R.string.opt_balanced),
+                                NativeCore.COMPILER_TURBO to stringResource(R.string.compiler_mode_turbo),
+                                NativeCore.COMPILER_MAX to stringResource(R.string.compiler_mode_max),
                             )
                             modes.chunked(2).forEach { pair ->
                                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
@@ -581,93 +1176,183 @@ private fun SettingsScreen(
                                     }
                                 }
                             }
-                            SettingsSwitchRow("Compiler Telemetry HUD", WindosPrefs.showCompilerTelemetryState.value) { c ->
+
+                            // Optimization Profile
+                            val recLabel = stringResource(if (WindosPrefs.isLowEndDevice) R.string.opt_balanced else R.string.compiler_mode_turbo)
+                            Text(
+                                text = stringResource(R.string.opt_profile_title),
+                                color = colors.text,
+                                fontFamily = SpaceGrotesk,
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.SemiBold,
+                            )
+                            Text(
+                                text = stringResource(R.string.opt_device_info_fmt, WindosPrefs.detectedPrimaryAbi, WindosPrefs.detectedTotalRamMb, recLabel),
+                                color = colors.green,
+                                fontFamily = WatermelonMono,
+                                fontSize = 11.sp,
+                            )
+                            var optProfile by remember {
+                                mutableIntStateOf(prefs.getInt("optimization_profile", if (WindosPrefs.isLowEndDevice) 1 else 2))
+                            }
+                            listOf(
+                                0 to stringResource(R.string.opt_lite),
+                                1 to stringResource(R.string.opt_balanced),
+                                2 to stringResource(R.string.opt_performance),
+                                3 to stringResource(R.string.opt_accuracy),
+                            ).chunked(2).forEach { pair ->
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                                    pair.forEach { (id, lbl) ->
+                                        GridSelectChip(lbl, optProfile == id, Modifier.weight(1f)) {
+                                            optProfile = id
+                                            prefs.edit().putInt("optimization_profile", id).apply()
+                                        }
+                                    }
+                                }
+                            }
+
+                            SettingsSwitchRow(stringResource(R.string.sys_compiler_telemetry), WindosPrefs.showCompilerTelemetryState.value) { c ->
                                 WindosPrefs.showCompilerTelemetryState.value = c
                                 prefs.edit().putBoolean("show_compiler_telemetry", c).apply()
-                            }
-                            SettingsSwitchRow("Show FPS Counter", WindosPrefs.showFpsCounterState.value) { c ->
-                                WindosPrefs.showFpsCounterState.value = c
-                                prefs.edit().putBoolean("show_fps_counter", c).apply()
                             }
                         }
                     }
 
-                    // 7 System Tabs (MS-DOS, MSX, MSX2, MSX2+, Turbo R, Win 3x, Win 9x)
-                    WatermelonSectionLabel("Target System Configuration (7 Systems)")
+                    // 2. OS Disk Images & BIOS (compact expandable group)
+                    var osDisksExpanded by rememberSaveable { mutableStateOf(false) }
+                    val configuredDisksCount = OS_DISK_TARGETS.count { (osSystem, _) ->
+                        WindosPrefs.getOsDiskPathFor(osSystem).isNotBlank()
+                    }
+                    WatermelonSectionLabel(stringResource(R.string.sys_os_disks_section))
                     WatermelonCard {
                         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            SystemSelectorGrid(
-                                selectedSystem = activeSystemTab,
-                                onSelect = { activeSystemTab = it },
-                            )
-
-                            Text(
-                                text = activeSystemTab.fullName,
-                                color = Color(activeSystemTab.accentHex),
-                                fontFamily = SpaceGrotesk,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 14.sp,
-                            )
-
-                            when {
-                                activeSystemTab == ConsoleSystem.WINDOWS_3X -> {
-                                    val diskPath = WindosPrefs.win3xDiskPathState.value
-                                    OsDiskPickerCard(
-                                        title = "Windows 3x OS Disk (.img / .vhd)",
-                                        path = diskPath,
-                                        onPick = { onPickOsDisk(ConsoleSystem.WINDOWS_3X) },
-                                        onClear = {
-                                            WindosPrefs.win3xDiskPathState.value = ""
-                                            prefs.edit().putString("win3x_disk_path", "").apply()
-                                        },
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .clickable { osDisksExpanded = !osDisksExpanded }
+                                    .padding(vertical = 4.dp),
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(36.dp)
+                                        .clip(RoundedCornerShape(10.dp))
+                                        .background(colors.green.copy(alpha = 0.16f)),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Icon(Icons.Filled.Storage, contentDescription = null, tint = colors.green, modifier = Modifier.size(19.dp))
+                                }
+                                Spacer(Modifier.width(12.dp))
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = stringResource(R.string.sys_os_disks_section),
+                                        color = colors.text,
+                                        fontFamily = SpaceGrotesk,
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 14.sp,
+                                    )
+                                    Text(
+                                        text = stringResource(R.string.sys_os_disks_summary_fmt, configuredDisksCount),
+                                        color = colors.text2,
+                                        fontSize = 11.5.sp,
                                     )
                                 }
-                                activeSystemTab == ConsoleSystem.WINDOWS_9X -> {
-                                    val diskPath = WindosPrefs.win9xDiskPathState.value
-                                    OsDiskPickerCard(
-                                        title = "Windows 9x OS Disk (.img / .vhd)",
-                                        path = diskPath,
-                                        onPick = { onPickOsDisk(ConsoleSystem.WINDOWS_9X) },
-                                        onClear = {
-                                            WindosPrefs.win9xDiskPathState.value = ""
-                                            prefs.edit().putString("win9x_disk_path", "").apply()
-                                        },
-                                    )
-                                }
-                                activeSystemTab.isMsx -> {
+                                Icon(
+                                    imageVector = if (osDisksExpanded) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown,
+                                    contentDescription = null,
+                                    tint = colors.text2,
+                                    modifier = Modifier.size(22.dp),
+                                )
+                            }
+
+                            AnimatedVisibility(visible = osDisksExpanded) {
+                                Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+                                    WatermelonRowSeparator()
+                                    OS_DISK_TARGETS.forEachIndexed { idx, (osSystem, titleRes) ->
+                                        if (idx > 0) WatermelonRowSeparator()
+                                        OsDiskPickerCard(
+                                            title = stringResource(titleRes),
+                                            path = WindosPrefs.getOsDiskPathFor(osSystem),
+                                            onPick = { onPickOsDisk(osSystem) },
+                                            onClear = { WindosPrefs.setOsDiskPathFor(osSystem, "") },
+                                        )
+                                    }
+
+                                    WatermelonRowSeparator()
                                     val customDir = WindosPrefs.customSystemBiosDirState.value
                                     val bundledMsxOk = remember { File(context.filesDir, "msx_system/Machines").isDirectory }
                                     Text(
-                                        text = if (bundledMsxOk) "Bundled msx_system ROMs: Ready (1.0.0)" else "Bundled msx_system: Pending extraction",
+                                        text = stringResource(if (bundledMsxOk) R.string.sys_msx_bios_ready else R.string.sys_msx_bios_pending),
                                         color = colors.green,
                                         fontFamily = WatermelonMono,
                                         fontSize = 11.sp,
                                     )
                                     StormPreferenceCardRow(
-                                        title = "Custom MSX BIOS Directory",
-                                        summary = customDir.ifBlank { "Using bundled msx_system" },
+                                        title = stringResource(R.string.sys_msx_bios_custom_title),
+                                        summary = customDir.ifBlank { stringResource(R.string.sys_msx_bios_bundled_summary) },
                                         leadingIcon = Icons.Filled.Folder,
                                         onClick = onPickBiosFolder,
                                     )
                                     if (customDir.isNotBlank()) {
-                                        GridSelectChip("Reset to Bundled msx_system", false, Modifier.fillMaxWidth()) {
+                                        GridSelectChip(stringResource(R.string.sys_msx_bios_reset), false, Modifier.fillMaxWidth()) {
                                             WindosPrefs.customSystemBiosDirState.value = ""
                                             prefs.edit().putString("custom_system_bios_dir", "").apply()
                                         }
                                     }
                                 }
-                                else -> {
-                                    var cyclesPref by remember { mutableStateOf(prefs.getString("dosbox_pure_cycles", "auto") ?: "auto") }
-                                    Text("DOSBox Pure CPU Cycles", color = colors.text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                                        listOf("auto" to "Auto", "max" to "Max", "3000" to "8086", "25000" to "486").forEach { (valStr, lbl) ->
-                                            GridSelectChip(lbl, cyclesPref == valStr, Modifier.weight(1f)) {
-                                                cyclesPref = valStr
-                                                prefs.edit().putString("dosbox_pure_cycles", valStr).apply()
-                                            }
-                                        }
+                            }
+                        }
+                    }
+
+                    // 3. Memory & Storage / Run-Ahead / Rewind
+                    WatermelonSectionLabel(stringResource(R.string.sys_memory_rewind_section))
+                    WatermelonCard {
+                        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            var runAheadFrames by remember { mutableIntStateOf(prefs.getInt("run_ahead_frames", 0).coerceIn(0, 3)) }
+                            Text(
+                                text = stringResource(R.string.sys_run_ahead),
+                                color = colors.text,
+                                fontFamily = SpaceGrotesk,
+                                fontSize = 13.5.sp,
+                                fontWeight = FontWeight.SemiBold,
+                            )
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                                listOf(
+                                    0 to stringResource(R.string.off_label),
+                                    1 to "1",
+                                    2 to "2",
+                                    3 to "3",
+                                ).forEach { (frames, lbl) ->
+                                    GridSelectChip(lbl, runAheadFrames == frames, Modifier.weight(1f)) {
+                                        runAheadFrames = frames
+                                        prefs.edit().putInt("run_ahead_frames", frames).apply()
                                     }
                                 }
+                            }
+
+                            WatermelonRowSeparator()
+                            var enableRewind by remember { mutableStateOf(prefs.getBoolean("enable_rewind", true)) }
+                            SettingsSwitchSubRow(
+                                title = stringResource(R.string.sys_rewind),
+                                subtitle = stringResource(R.string.sys_rewind_sub),
+                                checked = enableRewind,
+                                horizontalPad = 0.dp,
+                            ) { c ->
+                                enableRewind = c
+                                prefs.edit().putBoolean("enable_rewind", c).apply()
+                            }
+
+                            WatermelonRowSeparator()
+                            var skipBios by remember { mutableStateOf(prefs.getBoolean("skip_bios", false)) }
+                            SettingsSwitchSubRow(
+                                title = stringResource(R.string.sys_skip_bios),
+                                subtitle = stringResource(R.string.sys_skip_bios_sub),
+                                checked = skipBios,
+                                horizontalPad = 0.dp,
+                            ) { c ->
+                                skipBios = c
+                                prefs.edit().putBoolean("skip_bios", c).apply()
                             }
                         }
                     }
@@ -750,6 +1435,12 @@ private fun SettingsScreen(
                                         }
                                     }
                                 }
+                            }
+
+                            WatermelonRowSeparator()
+                            SettingsSwitchRow(stringResource(R.string.sys_show_fps), WindosPrefs.showFpsCounterState.value) { c ->
+                                WindosPrefs.showFpsCounterState.value = c
+                                prefs.edit().putBoolean("show_fps_counter", c).apply()
                             }
                         }
                     }
@@ -861,7 +1552,54 @@ private fun SettingsScreen(
                         }
                     }
 
-                    // RetroArch .slangp Shaders across 7 systems
+                    // Forte VFX1 VR Headset
+                    val vfx1Mode = WindosPrefs.vfx1VrModeState.intValue.coerceIn(0, 2)
+                    val vfx1ModeLabel = when (vfx1Mode) {
+                        1 -> stringResource(R.string.vid_depth3d_mode_sbs)
+                        2 -> stringResource(R.string.vid_depth3d_mode_anaglyph)
+                        else -> stringResource(R.string.off_label)
+                    }
+                    WatermelonSectionLabel(stringResource(R.string.vid_vfx1_section))
+                    WatermelonCard {
+                        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            StormPreferenceCardRow(
+                                title = stringResource(R.string.vid_vfx1_vr_mode),
+                                summary = vfx1ModeLabel,
+                                leadingIcon = Icons.Filled.Visibility,
+                                onClick = { showVfx1VrChoice = true },
+                            )
+                            Text(
+                                text = stringResource(R.string.vid_vfx1_vr_mode_sub),
+                                color = colors.text3,
+                                fontFamily = Manrope,
+                                fontSize = 11.5.sp,
+                            )
+                            WatermelonRowSeparator()
+                            SettingsSwitchSubRow(
+                                title = stringResource(R.string.vid_vfx1_head_tracking),
+                                subtitle = stringResource(R.string.vid_vfx1_head_tracking_sub),
+                                checked = WindosPrefs.vfx1HeadTrackingState.value,
+                                horizontalPad = 0.dp,
+                            ) { enabled ->
+                                WindosPrefs.setVfx1HeadTracking(enabled)
+                            }
+                        }
+                    }
+
+                    // CRT Monitor Phosphor & Color
+                    WatermelonSectionLabel(stringResource(R.string.vid_phosphor_section))
+                    WatermelonCard {
+                        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            StormPreferenceCardRow(
+                                title = stringResource(R.string.vid_phosphor_title),
+                                summary = localizedPhosphorLabel(WindosPrefs.monitorPhosphorState.value),
+                                leadingIcon = Icons.Filled.Tv,
+                                onClick = { showPhosphorChoice = true },
+                            )
+                        }
+                    }
+
+                    // RetroArch .slangp Shaders across 21 systems
                     WatermelonSectionLabel(stringResource(R.string.vid_shaders))
                     WatermelonCard {
                         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -905,21 +1643,42 @@ private fun SettingsScreen(
                 }
 
                 SettingsPage.AUDIO -> {
-                    var audioMuted by remember { mutableStateOf(prefs.getBoolean("audio_muted", false)) }
                     WatermelonSectionLabel(stringResource(R.string.set_audio_title))
                     WatermelonCard {
                         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             SettingsSwitchRow(stringResource(R.string.aud_mute), audioMuted) { m ->
                                 audioMuted = m
                                 prefs.edit().putBoolean("audio_muted", m).apply()
-                                NativeCore.nativeAudioPause(m)
+                                runCatching { NativeCore.nativeAudioPause(m) }
+                            }
+                            WatermelonRowSeparator()
+                            Column(modifier = Modifier.fillMaxWidth().alpha(if (audioMuted) 0.45f else 1f)) {
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                    Text(stringResource(R.string.aud_master), color = colors.text, fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold)
+                                    Text("${(audioVolume * 100f).roundToInt()}%", color = colors.green, fontFamily = WatermelonMono, fontSize = 12.sp)
+                                }
+                                Slider(
+                                    value = audioVolume,
+                                    onValueChange = { audioVolume = it },
+                                    onValueChangeFinished = {
+                                        prefs.edit().putInt("audio_volume", (audioVolume * 100f).roundToInt().coerceIn(0, 100)).apply()
+                                    },
+                                    enabled = !audioMuted,
+                                    valueRange = 0f..1f,
+                                    colors = SliderDefaults.colors(thumbColor = colors.green, activeTrackColor = colors.green),
+                                )
+                            }
+                            WatermelonRowSeparator()
+                            SettingsSwitchRow(stringResource(R.string.aud_drc), audioDrc) { enabled ->
+                                audioDrc = enabled
+                                prefs.edit().putBoolean("audio_drc", enabled).apply()
                             }
                         }
                     }
                 }
 
                 SettingsPage.CONTROLS -> {
-                    WatermelonSectionLabel("Per-System Controls & Skins (7 Systems)")
+                    WatermelonSectionLabel(stringResource(R.string.ctrl_per_system_section))
                     WatermelonCard {
                         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             SystemSelectorGrid(
@@ -950,8 +1709,8 @@ private fun SettingsScreen(
                         ) { overlayDialogSystem = controlsSystemTab }
                         WatermelonRowSeparator()
                         SettingsSwitchSubRow(
-                            title = "Direct Touch Mouse Mode",
-                            subtitle = "Enable touch trackpad mouse automatically on launch",
+                            title = stringResource(R.string.ctrl_direct_touch_mouse),
+                            subtitle = stringResource(R.string.ctrl_direct_touch_mouse_sub),
                             checked = ov.directTouchMouse,
                         ) { c ->
                             WindosPrefs.saveOverlayProfile(controlsSystemTab, ov.copy(directTouchMouse = c))
@@ -976,7 +1735,13 @@ private fun SettingsScreen(
                     )
                 }
 
+                SettingsPage.RETRO_ACHIEVEMENTS -> {
+                    Spacer(Modifier.height(8.dp))
+                    RetroAchievementsSettingsContent()
+                }
+
                 SettingsPage.MULTIPLAYER -> {
+                    Spacer(Modifier.height(8.dp))
                     MultiplayerPanelContent(nativeHandle = 0L)
                 }
 
@@ -1044,6 +1809,149 @@ private fun SettingsScreen(
                             subtitle = stringResource(R.string.rom_folders_count_fmt, romFolders.size),
                         ) { onAddRomFolder() }
                     }
+
+                    // Card Style (Glassmorphism / Solid / 3D Box / Minimal)
+                    WatermelonSectionLabel(stringResource(R.string.rom_card_style_title))
+                    WatermelonCard {
+                        val activeCardStyle = WindosPrefs.cardStyleState.value
+                        Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            CARD_STYLE_OPTIONS.chunked(2).forEach { pair ->
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                                    pair.forEach { (styleKey, labelRes) ->
+                                        GridSelectChip(
+                                            label = stringResource(labelRes),
+                                            selected = activeCardStyle.equals(styleKey, ignoreCase = true),
+                                            modifier = Modifier.weight(1f),
+                                        ) {
+                                            WindosPrefs.setCardStyle(styleKey)
+                                            AppThemeManager.updateCardStyle(context, styleKey)
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // Card Badges Visibility Toggles
+                    WatermelonSectionLabel(stringResource(R.string.sec_badges))
+                    WatermelonCard {
+                        SettingsSwitchSubRow(
+                            title = stringResource(R.string.badge_show_platform),
+                            subtitle = stringResource(R.string.toggle_platform_badge),
+                            checked = WindosPrefs.showPlatformBadgeState.value,
+                        ) { WindosPrefs.setShowPlatformBadge(it) }
+                        WatermelonRowSeparator()
+                        SettingsSwitchSubRow(
+                            title = stringResource(R.string.badge_show_region),
+                            subtitle = stringResource(R.string.toggle_region_badge),
+                            checked = WindosPrefs.showRegionBadgeState.value,
+                        ) { WindosPrefs.setShowRegionBadge(it) }
+                        WatermelonRowSeparator()
+                        SettingsSwitchSubRow(
+                            title = stringResource(R.string.badge_show_hardware),
+                            subtitle = "",
+                            checked = WindosPrefs.showHardwareBadgeState.value,
+                        ) { WindosPrefs.setShowHardwareBadge(it) }
+                        WatermelonRowSeparator()
+                        SettingsSwitchSubRow(
+                            title = stringResource(R.string.badge_show_ra),
+                            subtitle = stringResource(R.string.toggle_ra_badge),
+                            checked = WindosPrefs.showRaBadgeState.value,
+                        ) { WindosPrefs.setShowRaBadge(it) }
+                    }
+
+                    // Cover Art Sources
+                    WatermelonSectionLabel(stringResource(R.string.sec_covers))
+                    WatermelonCard {
+                        SettingsSwitchSubRow(
+                            title = stringResource(R.string.toggle_libretro_covers),
+                            subtitle = stringResource(R.string.toggle_libretro_covers_sub),
+                            checked = enableLibretroCovers,
+                        ) { enabled ->
+                            enableLibretroCovers = enabled
+                            prefs.edit().putBoolean("enable_libretro_covers", enabled).apply()
+                        }
+                        WatermelonRowSeparator()
+                        SettingsSwitchSubRow(
+                            title = stringResource(R.string.toggle_ra_covers),
+                            subtitle = stringResource(R.string.toggle_ra_covers_sub),
+                            checked = enableRaCovers,
+                        ) { enabled ->
+                            enableRaCovers = enabled
+                            prefs.edit().putBoolean("enable_ra_covers", enabled).apply()
+                        }
+                        WatermelonRowSeparator()
+                        SettingsNavRow(
+                            icon = Icons.Filled.Delete,
+                            title = stringResource(R.string.clear_cover_cache),
+                            subtitle = "",
+                            iconTint = colors.red,
+                        ) {
+                            scope.launch {
+                                val deleted = withContext(Dispatchers.IO) { BoxArtRepository.clearAllCachedCovers(context) }
+                                Toast.makeText(context, context.getString(R.string.toast_covers_cleared, deleted), Toast.LENGTH_SHORT).show()
+                            }
+                        }
+                    }
+                }
+
+                SettingsPage.SAVES -> {
+                    val saveDirPath = remember { RomRepository.getSaveDir(context).absolutePath }
+                    WatermelonSectionLabel(stringResource(R.string.set_saves_title))
+                    WatermelonCard {
+                        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Icon(Icons.Filled.Folder, contentDescription = null, tint = colors.green, modifier = Modifier.size(18.dp))
+                                Text(
+                                    text = stringResource(R.string.save_directory_title),
+                                    color = colors.text,
+                                    fontFamily = SpaceGrotesk,
+                                    fontSize = 14.sp,
+                                    fontWeight = FontWeight.Bold,
+                                )
+                            }
+                            Text(
+                                text = saveDirPath,
+                                color = colors.text2,
+                                fontFamily = WatermelonMono,
+                                fontSize = 11.sp,
+                            )
+                        }
+                        WatermelonRowSeparator()
+                        SettingsSwitchSubRow(
+                            title = stringResource(R.string.save_auto_exit_title),
+                            subtitle = stringResource(R.string.save_auto_exit_summary),
+                            checked = autoSaveOnExit,
+                        ) { enabled ->
+                            autoSaveOnExit = enabled
+                            prefs.edit().putBoolean("auto_save_state_on_exit", enabled).apply()
+                        }
+                        WatermelonRowSeparator()
+                        SettingsSwitchSubRow(
+                            title = stringResource(R.string.save_auto_load_title),
+                            subtitle = if (raHardcore) {
+                                stringResource(R.string.v820_auto_load_ra_hardcore_notice)
+                            } else {
+                                stringResource(R.string.save_auto_load_summary)
+                            },
+                            checked = autoLoadOnLaunch && !raHardcore,
+                            enabled = !raHardcore,
+                        ) { enabled ->
+                            autoLoadOnLaunch = enabled
+                            prefs.edit().putBoolean("auto_load_state_on_launch", enabled).apply()
+                        }
+                        WatermelonRowSeparator()
+                        val periodicSummary = if (periodicSaveMin <= 0) {
+                            stringResource(R.string.save_periodic_off)
+                        } else {
+                            stringResource(R.string.save_periodic_min_fmt, periodicSaveMin)
+                        }
+                        SettingsNavRow(
+                            icon = Icons.Filled.Save,
+                            title = stringResource(R.string.save_periodic_title),
+                            subtitle = periodicSummary,
+                        ) { showPeriodicSaveChoice = true }
+                    }
                 }
 
                 SettingsPage.GENERAL -> {
@@ -1053,9 +1961,13 @@ private fun SettingsScreen(
                             Theme.entries.chunked(3).forEach { rowThemes ->
                                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                                     rowThemes.forEach { t ->
-                                        GridSelectChip(t.displayName, AppThemeManager.themeState.value == t, Modifier.weight(1f)) {
+                                        val label = if (t == Theme.SYSTEM) stringResource(R.string.theme_system_option) else t.displayName
+                                        GridSelectChip(label, AppThemeManager.themeState.value == t, Modifier.weight(1f)) {
                                             AppThemeManager.updateTheme(context, t)
                                         }
+                                    }
+                                    repeat(3 - rowThemes.size) {
+                                        Spacer(Modifier.weight(1f))
                                     }
                                 }
                             }
@@ -1088,27 +2000,27 @@ private fun SettingsScreen(
 
                     WatermelonSectionLabel(stringResource(R.string.language_title))
                     WatermelonCard {
-                        var currentLang by remember { mutableStateOf(WindosPrefs.getAppLanguageTag()) }
                         val langs = listOf(
                             "" to stringResource(R.string.language_system),
                             "en" to "English",
-                            "ru" to "Русский",
+                            "ru" to "\u0420\u0443\u0441\u0441\u043A\u0438\u0439",
                             "de" to "Deutsch",
-                            "fr" to "Français",
-                            "es" to "Español",
+                            "fr" to "Fran\u00E7ais",
+                            "es" to "Espa\u00F1ol",
                             "it" to "Italiano",
-                            "pt-BR" to "Português (BR)",
-                            "ja" to "日本語",
-                            "zh-Hans" to "简体中文",
-                            "ko" to "한국어",
-                            "hi" to "हिन्दी",
+                            "pt-BR" to "Portugu\u00EAs (BR)",
+                            "id" to "Bahasa Indonesia",
+                            "ja" to "\u65E5\u672C\u8A9E",
+                            "zh-Hans" to "\u7B80\u4F53\u4E2D\u6587",
+                            "ko" to "\uD55C\uAD6D\uC5B4",
+                            "hi" to "\u0939\u093F\u0928\u094D\u0926\u0940",
                         )
                         Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             langs.chunked(2).forEach { pair ->
                                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                                     pair.forEach { (tag, label) ->
-                                        GridSelectChip(label, currentLang == tag, Modifier.weight(1f)) {
-                                            currentLang = tag
+                                        GridSelectChip(label, currentLangTag.equals(tag, ignoreCase = true), Modifier.weight(1f)) {
+                                            currentLangTag = tag
                                             WindosPrefs.setAppLanguageTag(tag)
                                         }
                                     }
@@ -1120,9 +2032,6 @@ private fun SettingsScreen(
 
                     WatermelonSectionLabel(stringResource(R.string.app_orientation_title))
                     WatermelonCard {
-                        var currentOrientation by remember {
-                            mutableStateOf(AppOrientation.fromPrefValue(prefs.getString("app_orientation", AppOrientation.AUTO.prefValue)))
-                        }
                         val orientationOptions = listOf(
                             AppOrientation.AUTO to stringResource(R.string.app_orientation_auto),
                             AppOrientation.PORTRAIT to stringResource(R.string.app_orientation_portrait),
@@ -1159,15 +2068,58 @@ private fun SettingsScreen(
                         .trim()
                         .removePrefix("v")
                         .removePrefix("V")
+                        .ifBlank { cleanAppVer }
+                    val memSummary = remember(context) {
+                        val am = context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager
+                        val mi = ActivityManager.MemoryInfo()
+                        am?.getMemoryInfo(mi)
+                        val availGb = mi.availMem / (1024.0 * 1024.0 * 1024.0)
+                        val totalGb = mi.totalMem / (1024.0 * 1024.0 * 1024.0)
+                        String.format(Locale.US, "%.1f / %.1f GB", availGb, totalGb)
+                    }
+                    val vkStatusLabel = stringResource(
+                        if (vkSupported) R.string.v780_diagnostics_vulkan_supported else R.string.v780_diagnostics_vulkan_unsupported
+                    )
+                    val diagPreview = "${Build.MANUFACTURER} ${Build.MODEL} \u2022 Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT}) \u2022 RAM: $memSummary \u2022 Vulkan: $vkStatusLabel"
+
                     WatermelonSectionLabel("STORM WINDOS")
                     WatermelonCard {
                         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             Text("STORM WINDOS $cleanAppVer", color = colors.text, fontFamily = SpaceGrotesk, fontWeight = FontWeight.ExtraBold, fontSize = 18.sp)
-                            Text("DOSBox Pure + blueMSX + librashader + Oboe + Vulkan", color = colors.green, fontFamily = WatermelonMono, fontSize = 11.5.sp)
+                            Text(stringResource(R.string.about_core_engines_subtitle), color = colors.green, fontFamily = WatermelonMono, fontSize = 11.5.sp)
                             Spacer(Modifier.height(4.dp))
                             Text(stringResource(R.string.set_android_ver_fmt, Build.VERSION.RELEASE, Build.VERSION.SDK_INT), color = colors.text2, fontFamily = WatermelonMono, fontSize = 11.5.sp)
                             Text(stringResource(R.string.set_abi_ram_fmt, WindosPrefs.detectedPrimaryAbi, WindosPrefs.detectedTotalRamMb), color = colors.text2, fontFamily = WatermelonMono, fontSize = 11.5.sp)
                             Text(stringResource(R.string.set_core_ver_fmt, cleanCoreVer), color = colors.text2, fontFamily = WatermelonMono, fontSize = 11.5.sp)
+                        }
+                        WatermelonRowSeparator()
+                        SettingsNavRow(
+                            icon = Icons.Filled.ContentCopy,
+                            title = stringResource(R.string.v780_about_copy_diagnostics_title),
+                            subtitle = diagPreview,
+                        ) {
+                            val soc = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                                Build.SOC_MODEL.takeIf { !it.isNullOrBlank() } ?: Build.HARDWARE
+                            } else {
+                                Build.HARDWARE
+                            }
+                            val storagePath = context.getExternalFilesDir(null)?.absolutePath ?: context.filesDir.absolutePath
+                            val diagnosticsText = buildString {
+                                appendLine("STORM WINDOS $cleanAppVer")
+                                appendLine("Core: $cleanCoreVer")
+                                appendLine("Device: ${Build.MANUFACTURER} ${Build.MODEL} (${Build.DEVICE})")
+                                appendLine("SoC: $soc (Hardware: ${Build.HARDWARE})")
+                                appendLine("Android: ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})")
+                                appendLine("ABI: ${WindosPrefs.detectedPrimaryAbi} (Supported: ${Build.SUPPORTED_ABIS.joinToString(", ")})")
+                                appendLine("RAM: $memSummary")
+                                appendLine("GPU: ${vkGpuName.ifBlank { "Unknown" }}")
+                                appendLine("OpenGL ES: ${gfxTelemetry.glesVersion}")
+                                appendLine("Vulkan: $vkStatusLabel")
+                                appendLine("Storage: $storagePath")
+                            }.trimEnd()
+                            val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+                            clipboard?.setPrimaryClip(ClipData.newPlainText("STORM WINDOS Diagnostics", diagnosticsText))
+                            Toast.makeText(context, context.getString(R.string.v780_about_copy_diagnostics_success), Toast.LENGTH_SHORT).show()
                         }
                     }
 
@@ -1231,6 +2183,12 @@ private fun SettingsScreen(
 
                     WatermelonSectionLabel(stringResource(R.string.about_legal_section))
                     WatermelonCard {
+                        SettingsNavRow(
+                            icon = Icons.Filled.LibraryBooks,
+                            title = stringResource(R.string.about_credits_libraries_title),
+                            subtitle = stringResource(R.string.about_credits_libraries_sub),
+                        ) { showCreditsDialog = true }
+                        WatermelonRowSeparator()
                         SettingsNavRow(
                             icon = Icons.Filled.Info,
                             title = stringResource(R.string.about_privacy_policy),
@@ -1347,6 +2305,136 @@ private fun SettingsScreen(
         )
     }
 
+    if (showVfx1VrChoice) {
+        StormSettingsChoiceDialog(
+            title = stringResource(R.string.vid_vfx1_vr_mode),
+            subtitle = stringResource(R.string.vid_vfx1_vr_mode_sub),
+            icon = Icons.Filled.Visibility,
+            options = listOf(
+                StormChoiceOption(title = stringResource(R.string.off_label)),
+                StormChoiceOption(title = stringResource(R.string.vid_depth3d_mode_sbs)),
+                StormChoiceOption(title = stringResource(R.string.vid_depth3d_mode_anaglyph)),
+            ),
+            selectedIndex = WindosPrefs.vfx1VrModeState.intValue.coerceIn(0, 2),
+            onSelect = { idx -> WindosPrefs.setVfx1VrMode(idx) },
+            onDismiss = { showVfx1VrChoice = false },
+        )
+    }
+
+    if (showPhosphorChoice) {
+        val currentKey = WindosPrefs.monitorPhosphorState.value
+        val selIdx = PHOSPHOR_PROFILES.indexOfFirst { it.first.equals(currentKey, ignoreCase = true) }.coerceAtLeast(0)
+        StormSettingsChoiceDialog(
+            title = stringResource(R.string.vid_phosphor_title),
+            icon = Icons.Filled.Tv,
+            options = PHOSPHOR_PROFILES.map { (_, resId) -> StormChoiceOption(title = stringResource(resId)) },
+            selectedIndex = selIdx,
+            onSelect = { idx ->
+                PHOSPHOR_PROFILES.getOrNull(idx)?.let { (key, _) -> WindosPrefs.setMonitorPhosphor(key) }
+            },
+            onDismiss = { showPhosphorChoice = false },
+        )
+    }
+
+    if (showPeriodicSaveChoice) {
+        val intervals = listOf(0, 1, 3, 5, 10, 15)
+        val selIdx = intervals.indexOf(periodicSaveMin).coerceAtLeast(0)
+        StormSettingsChoiceDialog(
+            title = stringResource(R.string.save_periodic_title),
+            icon = Icons.Filled.Save,
+            options = intervals.map { m ->
+                StormChoiceOption(
+                    title = if (m <= 0) stringResource(R.string.save_periodic_off) else stringResource(R.string.save_periodic_min_fmt, m)
+                )
+            },
+            selectedIndex = selIdx,
+            onSelect = { idx ->
+                val chosen = intervals.getOrElse(idx) { 0 }
+                periodicSaveMin = chosen
+                prefs.edit().putInt("periodic_auto_save_interval_minutes", chosen).apply()
+            },
+            onDismiss = { showPeriodicSaveChoice = false },
+        )
+    }
+
+    if (showCreditsDialog) {
+        StormModalDialog(
+            onDismissRequest = { showCreditsDialog = false },
+            showBottomBackButton = true,
+            maxWidth = 480.dp,
+        ) {
+            Surface(
+                shape = RoundedCornerShape(18.dp),
+                color = colors.surface,
+                elevation = 20.dp,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .border(1.dp, colors.line, RoundedCornerShape(18.dp)),
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .verticalScroll(rememberScrollState())
+                        .padding(18.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Icon(Icons.Filled.LibraryBooks, contentDescription = null, tint = colors.green, modifier = Modifier.size(22.dp))
+                        Text(
+                            text = stringResource(R.string.about_credits_libraries_title),
+                            color = colors.text,
+                            fontFamily = SpaceGrotesk,
+                            fontSize = 16.5.sp,
+                            fontWeight = FontWeight.Bold,
+                        )
+                    }
+                    WatermelonRowSeparator()
+                    val creditLines = listOf(
+                        "- DOSBox-Pure (schellingb & DOSBox Team - MS-DOS / Windows 3x & 9x)",
+                        "- blueMSX & C-BIOS (MSX / MSX2 / MSX2+ / Turbo R / Zemmix / SVI)",
+                        "- Bochs PC86 Engine (Windows NT / 2000 / XP & IBM OS-2)",
+                        "- STORM COMPILER (x86 / Z80 / R800 Dynamic Recompiler)",
+                        "- Khronos Vulkan, OpenGL ES 3.2 & SPIR-V",
+                        "- Mesa Freedreno / Turnip & libadrenotools (bylaws)",
+                        "- librashader (SnowflakePowered) & Libretro Slang Shaders",
+                        "- AMD FidelityFX FSR 1 / FSR 3 & RCAS",
+                        "- Google Oboe (AAudio / OpenSL ES Low-Latency Audio)",
+                        "- rcheevos (RetroAchievements) & Libretro Thumbnails",
+                        "- Jetpack Compose, Material, AndroidX & Coil",
+                        "- Kotlin Coroutines, Serialization & OkHttp",
+                    )
+                    creditLines.forEach { entry ->
+                        Text(
+                            text = entry,
+                            color = colors.text2,
+                            fontFamily = Manrope,
+                            fontSize = 12.5.sp,
+                            lineHeight = 17.sp,
+                        )
+                    }
+                    Spacer(Modifier.height(4.dp))
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(11.dp))
+                            .background(colors.green)
+                            .clickable { showCreditsDialog = false }
+                            .padding(vertical = 11.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            text = stringResource(R.string.ok),
+                            color = Color(0xFF05060A),
+                            fontFamily = SpaceGrotesk,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Bold,
+                        )
+                    }
+                }
+            }
+        }
+    }
+
     val hostActivity = remember(context) { context.findComponentActivity() }
     val showProgModal = activeProgressVersion != null &&
         !sessionBackgrounded &&
@@ -1438,17 +2526,16 @@ private fun OsDiskPickerCard(
     onPick: () -> Unit,
     onClear: () -> Unit,
 ) {
-    val colors = watermelon
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         StormPreferenceCardRow(
             title = title,
-            summary = if (path.isBlank()) "No OS image selected" else File(path).name,
-            valuePill = if (path.isNotBlank()) "READY" else null,
+            summary = if (path.isBlank()) stringResource(R.string.os_disk_not_selected) else File(path).name,
+            valuePill = if (path.isNotBlank()) stringResource(R.string.os_disk_ready) else null,
             leadingIcon = Icons.Filled.Storage,
             onClick = onPick,
         )
         if (path.isNotBlank()) {
-            GridSelectChip("Clear OS Disk Image", false, Modifier.fillMaxWidth(), onClick = onClear)
+            GridSelectChip(stringResource(R.string.os_disk_clear), false, Modifier.fillMaxWidth(), onClick = onClear)
         }
     }
 }
@@ -1500,14 +2587,22 @@ private fun SettingsSwitchRow(title: String, checked: Boolean, onChanged: (Boole
 }
 
 @Composable
-private fun SettingsSwitchSubRow(title: String, subtitle: String, checked: Boolean, onChanged: (Boolean) -> Unit) {
+private fun SettingsSwitchSubRow(
+    title: String,
+    subtitle: String,
+    checked: Boolean,
+    enabled: Boolean = true,
+    horizontalPad: androidx.compose.ui.unit.Dp = 14.dp,
+    onChanged: (Boolean) -> Unit,
+) {
     val colors = watermelon
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .fillMaxWidth()
-            .clickable { onChanged(!checked) }
-            .padding(horizontal = 14.dp, vertical = 12.dp),
+            .alpha(if (enabled) 1f else 0.5f)
+            .clickable(enabled = enabled) { onChanged(!checked) }
+            .padding(horizontal = horizontalPad, vertical = 12.dp),
     ) {
         Column(modifier = Modifier.weight(1f)) {
             Text(title, color = colors.text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
@@ -1516,7 +2611,7 @@ private fun SettingsSwitchSubRow(title: String, subtitle: String, checked: Boole
             }
         }
         Spacer(Modifier.width(12.dp))
-        WatermelonSwitch(checked = checked, onCheckedChange = onChanged)
+        WatermelonSwitch(checked = checked, enabled = enabled, onCheckedChange = onChanged)
     }
 }
 

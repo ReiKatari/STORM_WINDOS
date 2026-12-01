@@ -8,10 +8,12 @@ Below is the inventory of open-source cores, native engines, shader pipelines, d
 
 | Component | Purpose | License | Upstream Repository |
 | :--- | :--- | :--- | :--- |
-| **DOSBox-Pure** | MS-DOS, Windows 3x & Windows 9x emulation core (`x86` / `3dfx Voodoo` / `SB16` / `ZIP` mount) | GPL-2.0+ | `https://codeberg.org/schelling/dosbox-pure` |
-| **blueMSX** | MSX, MSX2, MSX2+ & MSX Turbo R emulation core (`Z80` / `R800` / `V9958` / `OPLL` / `SCC`) | GPL-2.0+ | `https://github.com/libretro/blueMSX-libretro` |
-| **C-BIOS (`0.32`)** | Clean open-source MSX / MSX2 / MSX2+ / Turbo R BIOS ROMs | BSD-2-Clause | `https://cbios.sourceforge.net/` |
-| **STORM-Compiler** | Upgraded 4-tier `x86` / `Z80` / `R800` dynamic recompiler optimization engine | GPL-3.0 / STORM TEAM | `https://github.com/ReiKatari/STORM_WINDOS` |
+| **DOSBox-Pure** | MS-DOS, IBM PC/PCjr, Tandy VIS, Forte VFX1, Soviet PC/XT & Windows 3x/9x emulation core | GPL-2.0+ | `https://codeberg.org/schelling/dosbox-pure` |
+| **blueMSX** | MSX, MSX2, MSX2+, MSX Turbo R, Daewoo Zemmix & SpectraVideo SV-318/328 core (`Z80` / `R800` / `V9958`) | GPL-2.0+ | `https://github.com/libretro/blueMSX-libretro` |
+| **Bochs** | Full PC/AT hardware emulator layer (`PC86`, integrated inside **STORM CORE**) for Windows NT, Windows 2000, Windows XP & IBM OS-2 | LGPL-2.1 | `https://github.com/bochs-emu/Bochs` |
+| **SeaBIOS / LGPL VGABIOS** | Clean open-source PC BIOS and Cirrus/VBE VGABIOS ROMs for **STORM CORE** hardware PC mode | LGPL-2.1 / LGPL-3.0 | `https://www.seabios.org/` |
+| **C-BIOS** | Clean open-source MSX / MSX2 / MSX2+ / Turbo R BIOS ROMs | BSD-2-Clause | `https://cbios.sourceforge.net/` |
+| **STORM COMPILER** | Upgraded 4-tier `x86` / `Z80` / `R800` dynamic recompiler with 2-way `16384`-entry Fast-Dispatch JIT, O(1) page-epoch table & SIMD blitters | GPL-3.0 / STORM TEAM | `https://github.com/ReiKatari/STORM_WINDOS` |
 
 ## 2. RetroAchievements, Graphics, Shaders and Audio
 

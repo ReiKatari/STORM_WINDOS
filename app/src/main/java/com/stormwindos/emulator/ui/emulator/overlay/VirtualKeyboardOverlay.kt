@@ -21,9 +21,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.stormwindos.emulator.R
 import com.stormwindos.emulator.model.ConsoleSystem
 import ru.stormgames.windos.NativeCore
 
@@ -32,43 +34,94 @@ private data class VKeySpec(
     val retroKey: Int,
     val unicodeChar: Int = 0,
     val weight: Float = 1f,
+    val specialCode: Int = 0,
 )
+
+private const val KEY_ACTION_HIDE = -1
+private const val KEY_ACTION_LANG = -2
+private const val KEY_ACTION_SPECIAL = -3
+
+private fun isSovietSystem(system: ConsoleSystem): Boolean =
+    system == ConsoleSystem.ISKRA_1030 ||
+        system == ConsoleSystem.POISK ||
+        system == ConsoleSystem.ELEKTRONIKA_MS1502
+
+private fun isWorkstationSystem(system: ConsoleSystem): Boolean =
+    system.isWindows ||
+        system == ConsoleSystem.WINDOWS_NT ||
+        system == ConsoleSystem.WINDOWS_2000 ||
+        system == ConsoleSystem.WINDOWS_XP ||
+        system == ConsoleSystem.IBM_OS2
+
+private fun isMsxLikeSystem(system: ConsoleSystem): Boolean =
+    system.isMsx ||
+        system == ConsoleSystem.DAEWOO_ZEMMIX ||
+        system == ConsoleSystem.SPECTRAVIDEO_SV318 ||
+        system == ConsoleSystem.SPECTRAVIDEO_SV328
 
 @Composable
 fun VirtualKeyboardOverlay(
     system: ConsoleSystem,
     onSendRetroKey: (retroKey: Int, pressed: Boolean, unicodeChar: Int) -> Unit,
+    onSendSpecialKey: (Int) -> Unit = {},
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val accent = Color(system.accentHex)
-    val rows = remember(system) {
-        listOf(
+    var isCyrillic by remember(system) { mutableStateOf(isSovietSystem(system)) }
+    val hideLabel = stringResource(R.string.close)
+
+    val rows = remember(system, isCyrillic, hideLabel) {
+        val topRow = buildList {
+            add(VKeySpec("ESC", NativeCore.RETROK_ESCAPE, 27))
+            add(VKeySpec("F1", NativeCore.RETROK_F1))
+            add(VKeySpec("F2", NativeCore.RETROK_F2))
+            add(VKeySpec("F3", NativeCore.RETROK_F3))
+            add(VKeySpec("F5", NativeCore.RETROK_F5))
+            if (isWorkstationSystem(system)) {
+                add(VKeySpec("CAD", KEY_ACTION_SPECIAL, specialCode = 1, weight = 1.2f))
+                add(VKeySpec("WIN", KEY_ACTION_SPECIAL, specialCode = 3))
+            } else if (isMsxLikeSystem(system)) {
+                add(VKeySpec("GRAPH", NativeCore.RETROK_LALT, weight = 1.2f))
+                add(VKeySpec("STOP", NativeCore.RETROK_F1))
+            } else {
+                add(VKeySpec("F8", NativeCore.RETROK_F8))
+                add(VKeySpec("F10", NativeCore.RETROK_F10))
+            }
+            add(VKeySpec("DEL", NativeCore.RETROK_DELETE, 127))
+            add(VKeySpec(if (isCyrillic) "LAT" else "РУС", KEY_ACTION_LANG, weight = 1.15f))
+            add(VKeySpec(hideLabel.take(4).uppercase(), KEY_ACTION_HIDE, weight = 1.15f))
+        }
+
+        val numRow = listOf(
+            VKeySpec("1", '1'.code, '1'.code),
+            VKeySpec("2", '2'.code, '2'.code),
+            VKeySpec("3", '3'.code, '3'.code),
+            VKeySpec("4", '4'.code, '4'.code),
+            VKeySpec("5", '5'.code, '5'.code),
+            VKeySpec("6", '6'.code, '6'.code),
+            VKeySpec("7", '7'.code, '7'.code),
+            VKeySpec("8", '8'.code, '8'.code),
+            VKeySpec("9", '9'.code, '9'.code),
+            VKeySpec("0", '0'.code, '0'.code),
+            VKeySpec("BKSP", NativeCore.RETROK_BACKSPACE, 8, weight = 1.4f),
+        )
+
+        val alphaRow1 = if (isCyrillic) {
             listOf(
-                VKeySpec("ESC", NativeCore.RETROK_ESCAPE, 27),
-                VKeySpec("F1", NativeCore.RETROK_F1),
-                VKeySpec("F2", NativeCore.RETROK_F2),
-                VKeySpec("F3", NativeCore.RETROK_F3),
-                VKeySpec("F4", NativeCore.RETROK_F4),
-                VKeySpec("F5", NativeCore.RETROK_F5),
-                VKeySpec("F8", NativeCore.RETROK_F8),
-                VKeySpec("F10", NativeCore.RETROK_F10),
-                VKeySpec("DEL", NativeCore.RETROK_DELETE, 127),
-                VKeySpec("HIDE", -1),
-            ),
-            listOf(
-                VKeySpec("1", '1'.code, '1'.code),
-                VKeySpec("2", '2'.code, '2'.code),
-                VKeySpec("3", '3'.code, '3'.code),
-                VKeySpec("4", '4'.code, '4'.code),
-                VKeySpec("5", '5'.code, '5'.code),
-                VKeySpec("6", '6'.code, '6'.code),
-                VKeySpec("7", '7'.code, '7'.code),
-                VKeySpec("8", '8'.code, '8'.code),
-                VKeySpec("9", '9'.code, '9'.code),
-                VKeySpec("0", '0'.code, '0'.code),
-                VKeySpec("BKSP", NativeCore.RETROK_BACKSPACE, 8, weight = 1.4f),
-            ),
+                VKeySpec("Й", 'q'.code, 'й'.code),
+                VKeySpec("Ц", 'w'.code, 'ц'.code),
+                VKeySpec("У", 'e'.code, 'у'.code),
+                VKeySpec("К", 'r'.code, 'к'.code),
+                VKeySpec("Е", 't'.code, 'е'.code),
+                VKeySpec("Н", 'y'.code, 'н'.code),
+                VKeySpec("Г", 'u'.code, 'г'.code),
+                VKeySpec("Ш", 'i'.code, 'ш'.code),
+                VKeySpec("Щ", 'o'.code, 'щ'.code),
+                VKeySpec("З", 'p'.code, 'з'.code),
+                VKeySpec("Х", '['.code, 'х'.code),
+            )
+        } else {
             listOf(
                 VKeySpec("Q", 'q'.code, 'q'.code),
                 VKeySpec("W", 'w'.code, 'w'.code),
@@ -81,7 +134,25 @@ fun VirtualKeyboardOverlay(
                 VKeySpec("O", 'o'.code, 'o'.code),
                 VKeySpec("P", 'p'.code, 'p'.code),
                 VKeySpec("\\", '\\'.code, '\\'.code),
-            ),
+            )
+        }
+
+        val alphaRow2 = if (isCyrillic) {
+            listOf(
+                VKeySpec("Ф", 'a'.code, 'ф'.code),
+                VKeySpec("Ы", 's'.code, 'ы'.code),
+                VKeySpec("В", 'd'.code, 'в'.code),
+                VKeySpec("А", 'f'.code, 'а'.code),
+                VKeySpec("П", 'g'.code, 'п'.code),
+                VKeySpec("Р", 'h'.code, 'р'.code),
+                VKeySpec("О", 'j'.code, 'о'.code),
+                VKeySpec("Л", 'k'.code, 'л'.code),
+                VKeySpec("Д", 'l'.code, 'д'.code),
+                VKeySpec("Ж", ';'.code, 'ж'.code),
+                VKeySpec("Э", '\''.code, 'э'.code),
+                VKeySpec("ENT", NativeCore.RETROK_RETURN, 13, weight = 1.35f),
+            )
+        } else {
             listOf(
                 VKeySpec("A", 'a'.code, 'a'.code),
                 VKeySpec("S", 's'.code, 's'.code),
@@ -94,7 +165,24 @@ fun VirtualKeyboardOverlay(
                 VKeySpec("L", 'l'.code, 'l'.code),
                 VKeySpec(":", ':'.code, ':'.code),
                 VKeySpec("ENT", NativeCore.RETROK_RETURN, 13, weight = 1.5f),
-            ),
+            )
+        }
+
+        val alphaRow3 = if (isCyrillic) {
+            listOf(
+                VKeySpec("SHFT", NativeCore.RETROK_LSHIFT, 0, weight = 1.3f),
+                VKeySpec("Я", 'z'.code, 'я'.code),
+                VKeySpec("Ч", 'x'.code, 'ч'.code),
+                VKeySpec("С", 'c'.code, 'с'.code),
+                VKeySpec("М", 'v'.code, 'м'.code),
+                VKeySpec("И", 'b'.code, 'и'.code),
+                VKeySpec("Т", 'n'.code, 'т'.code),
+                VKeySpec("Ь", 'm'.code, 'ь'.code),
+                VKeySpec("Б", ','.code, 'б'.code),
+                VKeySpec("Ю", '.'.code, 'ю'.code),
+                VKeySpec("UP", NativeCore.RETROK_UP),
+            )
+        } else {
             listOf(
                 VKeySpec("SHFT", NativeCore.RETROK_LSHIFT, 0, weight = 1.3f),
                 VKeySpec("Z", 'z'.code, 'z'.code),
@@ -107,18 +195,21 @@ fun VirtualKeyboardOverlay(
                 VKeySpec(".", '.'.code, '.'.code),
                 VKeySpec("/", '/'.code, '/'.code),
                 VKeySpec("UP", NativeCore.RETROK_UP),
-            ),
-            listOf(
-                VKeySpec("CTRL", NativeCore.RETROK_LCTRL, 0, weight = 1.2f),
-                VKeySpec("ALT", NativeCore.RETROK_LALT, 0, weight = 1.1f),
-                VKeySpec("TAB", NativeCore.RETROK_TAB, 9, weight = 1.1f),
-                VKeySpec("SPACE", NativeCore.RETROK_SPACE, 32, weight = 3.2f),
-                VKeySpec("-", '-'.code, '-'.code),
-                VKeySpec("LEFT", NativeCore.RETROK_LEFT),
-                VKeySpec("DOWN", NativeCore.RETROK_DOWN),
-                VKeySpec("RGHT", NativeCore.RETROK_RIGHT),
-            ),
+            )
+        }
+
+        val bottomRow = listOf(
+            VKeySpec("CTRL", NativeCore.RETROK_LCTRL, 0, weight = 1.2f),
+            VKeySpec("ALT", NativeCore.RETROK_LALT, 0, weight = 1.1f),
+            VKeySpec("TAB", NativeCore.RETROK_TAB, 9, weight = 1.1f),
+            VKeySpec(if (isCyrillic) "ПРОБЕЛ" else "SPACE", NativeCore.RETROK_SPACE, 32, weight = 3.2f),
+            VKeySpec("-", '-'.code, '-'.code),
+            VKeySpec("LEFT", NativeCore.RETROK_LEFT),
+            VKeySpec("DOWN", NativeCore.RETROK_DOWN),
+            VKeySpec("RGHT", NativeCore.RETROK_RIGHT),
         )
+
+        listOf(topRow, numRow, alphaRow1, alphaRow2, alphaRow3, bottomRow)
     }
 
     Column(
@@ -134,43 +225,77 @@ fun VirtualKeyboardOverlay(
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 for (key in row) {
-                    if (key.retroKey == -1) {
-                        Box(
-                            modifier = Modifier
-                                .weight(key.weight)
-                                .clip(RoundedCornerShape(7.dp))
-                                .background(Color(0xFF7F1D1D))
-                                .border(1.dp, Color(0xFFEF4444), RoundedCornerShape(7.dp))
-                                .clickable(onClick = onClose)
-                                .padding(vertical = 8.dp),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Text(key.label, color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                    when (key.retroKey) {
+                        KEY_ACTION_HIDE -> {
+                            Box(
+                                modifier = Modifier
+                                    .weight(key.weight)
+                                    .clip(RoundedCornerShape(7.dp))
+                                    .background(Color(0xFF7F1D1D))
+                                    .border(1.dp, Color(0xFFEF4444), RoundedCornerShape(7.dp))
+                                    .clickable(onClick = onClose)
+                                    .padding(vertical = 8.dp),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Text(key.label, color = Color.White, fontSize = 9.5.sp, fontWeight = FontWeight.Bold)
+                            }
                         }
-                    } else {
-                        var down by remember { mutableStateOf(false) }
-                        Box(
-                            modifier = Modifier
-                                .weight(key.weight)
-                                .clip(RoundedCornerShape(7.dp))
-                                .background(if (down) accent else Color(0xFF1D1836))
-                                .border(1.dp, accent.copy(alpha = 0.45f), RoundedCornerShape(7.dp))
-                                .pointerInput(key.retroKey) {
-                                    awaitPointerEventScope {
-                                        while (true) {
-                                            val ev = awaitPointerEvent()
-                                            val isPressed = ev.changes.any { it.pressed }
-                                            if (isPressed != down) {
-                                                down = isPressed
-                                                onSendRetroKey(key.retroKey, isPressed, key.unicodeChar)
+
+                        KEY_ACTION_LANG -> {
+                            Box(
+                                modifier = Modifier
+                                    .weight(key.weight)
+                                    .clip(RoundedCornerShape(7.dp))
+                                    .background(if (isCyrillic) accent.copy(alpha = 0.35f) else Color(0xFF1D1836))
+                                    .border(1.dp, accent, RoundedCornerShape(7.dp))
+                                    .clickable { isCyrillic = !isCyrillic }
+                                    .padding(vertical = 8.dp),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Text(key.label, color = Color.White, fontSize = 9.5.sp, fontWeight = FontWeight.Bold)
+                            }
+                        }
+
+                        KEY_ACTION_SPECIAL -> {
+                            Box(
+                                modifier = Modifier
+                                    .weight(key.weight)
+                                    .clip(RoundedCornerShape(7.dp))
+                                    .background(Color(0xFF1E293B))
+                                    .border(1.dp, Color(0xFF38BDF8), RoundedCornerShape(7.dp))
+                                    .clickable { onSendSpecialKey(key.specialCode) }
+                                    .padding(vertical = 8.dp),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Text(key.label, color = Color.White, fontSize = 9.5.sp, fontWeight = FontWeight.Bold)
+                            }
+                        }
+
+                        else -> {
+                            var down by remember(key.label) { mutableStateOf(false) }
+                            Box(
+                                modifier = Modifier
+                                    .weight(key.weight)
+                                    .clip(RoundedCornerShape(7.dp))
+                                    .background(if (down) accent else Color(0xFF1D1836))
+                                    .border(1.dp, accent.copy(alpha = 0.45f), RoundedCornerShape(7.dp))
+                                    .pointerInput(key.retroKey, key.unicodeChar) {
+                                        awaitPointerEventScope {
+                                            while (true) {
+                                                val ev = awaitPointerEvent()
+                                                val isPressed = ev.changes.any { it.pressed }
+                                                if (isPressed != down) {
+                                                    down = isPressed
+                                                    onSendRetroKey(key.retroKey, isPressed, key.unicodeChar)
+                                                }
                                             }
                                         }
                                     }
-                                }
-                                .padding(vertical = 8.dp),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Text(key.label, color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
+                                    .padding(vertical = 8.dp),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Text(key.label, color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
+                            }
                         }
                     }
                 }

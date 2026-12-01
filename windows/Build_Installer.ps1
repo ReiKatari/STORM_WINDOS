@@ -15,7 +15,7 @@ $releasesDir = Join-Path $repoRoot "releases"
 if (-not (Test-Path $filesDir)) { New-Item -ItemType Directory -Path $filesDir | Out-Null }
 if (-not (Test-Path $releasesDir)) { New-Item -ItemType Directory -Path $releasesDir | Out-Null }
 
-$appVersion = "1.0.0"
+$appVersion = "1.1.0"
 try {
     [xml]$appProjXml = Get-Content $desktopProj
     $verFromProj = ($appProjXml.Project.PropertyGroup | ForEach-Object { $_.Version } | Where-Object { $_ } | Select-Object -First 1)
@@ -142,12 +142,12 @@ if ($sevenZip) {
 Copy-Item $portableZipFiles $portableZipReleases -Force
 
 # Step 4: Publish Single-File WinForms StormInstaller (33273a6b Cyber Dark UI)
-Write-Host "[4/5] Building StormInstaller (Cyber Dark 840x580 UI, 11 languages, 9 themes)..." -ForegroundColor Yellow
+Write-Host "[4/5] Building StormInstaller (Cyber Dark 840x580 UI, 12 languages, 9 themes)..." -ForegroundColor Yellow
 if (Test-Path (Join-Path $installerProjDir "bin")) { Remove-Item (Join-Path $installerProjDir "bin") -Recurse -Force -ErrorAction SilentlyContinue }
 if (Test-Path (Join-Path $installerProjDir "obj")) { Remove-Item (Join-Path $installerProjDir "obj") -Recurse -Force -ErrorAction SilentlyContinue }
 
 $env:STORM_CERT_PATH = $cerFiles
-dotnet publish $installerProj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -m:4 /nr:false
+dotnet publish $installerProj -c Release -r win-x64 --self-contained true -p:Version=$appVersion -p:AssemblyVersion=$appVersion.0 -p:FileVersion=$appVersion.0 -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -m:4 /nr:false
 if ($LASTEXITCODE -ne 0) { throw "dotnet publish StormWindos.Installer failed (rc=$LASTEXITCODE)" }
 
 $publishedInstaller = Join-Path $installerProjDir "bin\Release\net10.0-windows\win-x64\publish\StormInstaller.exe"

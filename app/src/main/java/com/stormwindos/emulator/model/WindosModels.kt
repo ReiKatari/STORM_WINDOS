@@ -16,24 +16,50 @@ enum class ConsoleSystem(
     MSX2_PLUS(NativeCore.PLATFORM_MSX2_PLUS, "MSX2+", "Microsoft MSX2+", 714, 0xFFD946EF),
     MSX_TURBO_R(NativeCore.PLATFORM_MSX_TURBO_R, "TURBO R", "Microsoft MSX Turbo R", 715, 0xFFF59E0B),
     WINDOWS_3X(NativeCore.PLATFORM_WINDOWS_3X, "WIN 3x", "Microsoft Windows 3x", 137, 0xFF14B8A6),
-    WINDOWS_9X(NativeCore.PLATFORM_WINDOWS_9X, "WIN 9x", "Microsoft Windows 9x", 138, 0xFF3B82F6);
+    WINDOWS_9X(NativeCore.PLATFORM_WINDOWS_9X, "WIN 9x", "Microsoft Windows 9x", 138, 0xFF3B82F6),
+    IBM_PC(NativeCore.PLATFORM_IBM_PC, "IBM PC", "IBM PC / XT", 109, 0xFF0EA5E9),
+    IBM_PCJR(NativeCore.PLATFORM_IBM_PCJR, "PCJR", "IBM PCjr", 110, 0xFF0284C7),
+    TANDY_VIS(NativeCore.PLATFORM_TANDY_VIS, "VIS", "Tandy / Memorex VIS", 596, 0xFFEC4899),
+    FORTE_VFX1(NativeCore.PLATFORM_FORTE_VFX1, "VFX1", "Forte VFX1 VR", 808, 0xFF22D3EE),
+    ISKRA_1030(NativeCore.PLATFORM_ISKRA_1030, "ISKRA", "Iskra-1030", 760, 0xFFEF4444),
+    POISK(NativeCore.PLATFORM_POISK, "POISK", "Poisk-1", 757, 0xFFF97316),
+    ELEKTRONIKA_MS1502(NativeCore.PLATFORM_ELEKTRONIKA_MS1502, "MS-1502", "Elektronika MS-1502", 759, 0xFFEAB308),
+    WINDOWS_NT(NativeCore.PLATFORM_WINDOWS_NT, "WIN NT", "Microsoft Windows NT", 694, 0xFF2563EB),
+    WINDOWS_2000(NativeCore.PLATFORM_WINDOWS_2000, "WIN 2000", "Microsoft Windows 2000", 695, 0xFF1D4ED8),
+    WINDOWS_XP(NativeCore.PLATFORM_WINDOWS_XP, "WIN XP", "Microsoft Windows XP", 696, 0xFF10B981),
+    IBM_OS2(NativeCore.PLATFORM_IBM_OS2, "OS/2", "IBM OS/2 Warp", 705, 0xFF0D9488),
+    DAEWOO_ZEMMIX(NativeCore.PLATFORM_DAEWOO_ZEMMIX, "ZEMMIX", "Daewoo Zemmix", 81, 0xFFA855F7),
+    SPECTRAVIDEO_SV318(NativeCore.PLATFORM_SPECTRAVIDEO_SV318, "SVI-318", "Spectravideo SVI-318", 279, 0xFF7C3AED),
+    SPECTRAVIDEO_SV328(NativeCore.PLATFORM_SPECTRAVIDEO_SV328, "SVI-328", "Spectravideo SVI-328", 280, 0xFF6D28D9);
 
     val isMsx: Boolean
-        get() = this == MSX || this == MSX2 || this == MSX2_PLUS || this == MSX_TURBO_R
+        get() = this == MSX ||
+            this == MSX2 ||
+            this == MSX2_PLUS ||
+            this == MSX_TURBO_R ||
+            this == DAEWOO_ZEMMIX ||
+            this == SPECTRAVIDEO_SV318 ||
+            this == SPECTRAVIDEO_SV328
 
     val isWindows: Boolean
-        get() = this == WINDOWS_3X || this == WINDOWS_9X
+        get() = this == WINDOWS_3X ||
+            this == WINDOWS_9X ||
+            this == WINDOWS_NT ||
+            this == WINDOWS_2000 ||
+            this == WINDOWS_XP
+
+    val isSovietPc: Boolean
+        get() = this == ISKRA_1030 || this == POISK || this == ELEKTRONIKA_MS1502
+
+    val isPc86Default: Boolean
+        get() = this == WINDOWS_NT ||
+            this == WINDOWS_2000 ||
+            this == WINDOWS_XP ||
+            this == IBM_OS2
 
     companion object {
-        fun fromPlatform(platform: Int): ConsoleSystem = when (platform) {
-            NativeCore.PLATFORM_MSX -> MSX
-            NativeCore.PLATFORM_MSX2 -> MSX2
-            NativeCore.PLATFORM_MSX2_PLUS -> MSX2_PLUS
-            NativeCore.PLATFORM_MSX_TURBO_R -> MSX_TURBO_R
-            NativeCore.PLATFORM_WINDOWS_3X -> WINDOWS_3X
-            NativeCore.PLATFORM_WINDOWS_9X -> WINDOWS_9X
-            else -> MS_DOS
-        }
+        fun fromPlatform(platform: Int): ConsoleSystem =
+            entries.firstOrNull { it.platformId == platform } ?: MS_DOS
 
         fun fromSgwId(sgwId: Int): ConsoleSystem? = entries.firstOrNull { it.sgwPlatformId == sgwId }
     }
@@ -45,6 +71,7 @@ enum class RomFilter {
     RECENTLY_PLAYED,
     UNPLAYED,
     HAS_SAVES,
+    EXO_COLLECTIONS,
     MS_DOS,
     MSX,
     MSX2,
@@ -52,6 +79,20 @@ enum class RomFilter {
     MSX_TURBO_R,
     WINDOWS_3X,
     WINDOWS_9X,
+    IBM_PC,
+    IBM_PCJR,
+    TANDY_VIS,
+    FORTE_VFX1,
+    ISKRA_1030,
+    POISK,
+    ELEKTRONIKA_MS1502,
+    WINDOWS_NT,
+    WINDOWS_2000,
+    WINDOWS_XP,
+    IBM_OS2,
+    DAEWOO_ZEMMIX,
+    SPECTRAVIDEO_SV318,
+    SPECTRAVIDEO_SV328,
     RUS_TRANSLATIONS,
 }
 
@@ -71,6 +112,12 @@ enum class OverlayLayoutPreset(val key: String) {
     PC_GAMEPAD("pc_gamepad"),
     MSX_COMPUTER("msx_computer"),
     WINDOWS_MOUSE("windows_mouse"),
+    TANDY_VIS_REMOTE("tandy_vis_remote"),
+    FORTE_VFX1_PUCK("forte_vfx1_puck"),
+    ZEMMIX_CONSOLE("zemmix_console"),
+    SVI_JOYSTICK("svi_joystick"),
+    SOVIET_CYRILLIC("soviet_cyrillic"),
+    WORKSTATION_NT("workstation_nt"),
     COMPACT_MINIMAL("compact_minimal"),
     CUSTOM("custom");
 
@@ -185,7 +232,9 @@ data class RomEntry(
     val gameCode: String = "",
     val region: String = "",
     val softPatchUri: String = "",
+    val isExoCollection: Boolean = false,
 ) {
+    val isExo: Boolean get() = isExoCollection
     val uriString: String get() = path
     val displayTitle: String get() = title
     val internalTitle: String get() = title

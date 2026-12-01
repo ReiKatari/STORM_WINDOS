@@ -8,17 +8,22 @@ using Avalonia.Media;
 using Avalonia.Threading;
 using Storm.AuroraFluid.Kit.Icons;
 using Storm.AuroraFluid.Kit.Services;
+using StormWindos.Core.Configuration;
 using StormWindos.Core.Engine;
 using StormWindos.Core.Library;
 using StormWindos.Core.Localization;
-using StormWindos.Core.Configuration;
 using StormWindos.UI.Common;
 
 namespace StormWindos.UI.Views.StatusBar;
 
+/// <summary>
+/// Canonical localized Bottom Status Bar with 3 middle telemetry items
+/// (Core Backend Tier, Audio Mute &amp; Latency, Live Emulation/Network Status) and dd.MM.yyyy HH:mm clock.
+/// </summary>
 public class StormStatusBar : Border
 {
     private readonly TextBlock _countText;
+    private readonly TextBlock _coreTierText;
     private readonly TextBlock _audioText;
     private readonly TextBlock _statusText;
     private readonly TextBlock _clockText;
@@ -48,14 +53,23 @@ public class StormStatusBar : Border
             VerticalAlignment = VerticalAlignment.Center
         };
 
+        // 1. Core / GPU Backend Tier
+        var coreRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4 };
+        coreRow.Children.Add(new AuroraVectorIcon { Kind = AuroraIconKind.VulkanFlame, Size = 13, VerticalAlignment = VerticalAlignment.Center });
+        _coreTierText = new TextBlock { Text = FormatCoreTierText(), FontSize = 10.5, VerticalAlignment = VerticalAlignment.Center };
+        coreRow.Children.Add(_coreTierText);
+        midStack.Children.Add(coreRow);
+
+        // 2. Audio Mute & Latency
         var audioRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4 };
         audioRow.Children.Add(new AuroraVectorIcon { Kind = AuroraIconKind.AudioWaveDsp, Size = 13, VerticalAlignment = VerticalAlignment.Center });
-        _audioText = new TextBlock { Text = WindosLoc.T("StatusAudioDsp"), FontSize = 10.5, VerticalAlignment = VerticalAlignment.Center };
+        _audioText = new TextBlock { Text = FormatAudioText(), FontSize = 10.5, VerticalAlignment = VerticalAlignment.Center };
         audioRow.Children.Add(_audioText);
         midStack.Children.Add(audioRow);
 
+        // 3. Live Session / Cores Status
         var msgRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4 };
-        msgRow.Children.Add(new AuroraVectorIcon { Kind = AuroraIconKind.ShieldVerified, Size = 13, VerticalAlignment = VerticalAlignment.Center });
+        msgRow.Children.Add(new AuroraVectorIcon { Kind = AuroraIconKind.WifiGlobe, Size = 13, VerticalAlignment = VerticalAlignment.Center });
         _statusText = new TextBlock { Text = WindosLoc.T("StatusCoresReady"), FontSize = 10.5, VerticalAlignment = VerticalAlignment.Center };
         msgRow.Children.Add(_statusText);
         midStack.Children.Add(msgRow);
@@ -74,12 +88,18 @@ public class StormStatusBar : Border
 
         Child = grid;
 
-        _timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
-        _timer.Tick += (_, _) => _clockText.Text = $"{DateTime.Now:dd.MM.yyyy HH:mm}";
+        _timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(500) };
+        _timer.Tick += (_, _) =>
+        {
+            _clockText.Text = $"{DateTime.Now:dd.MM.yyyy HH:mm}";
+            _audioText.Text = FormatAudioText();
+            _coreTierText.Text = FormatCoreTierText();
+        };
         _timer.Start();
 
         StormWindosUiState.Instance.Library.LibraryChanged += UpdateCount;
         StormWindosUiState.Instance.FilterChanged += UpdateCount;
+        StormWindosUiState.Instance.SettingsSaved += () => Dispatcher.UIThread.Post(RefreshLiveIndicators);
         StormWindosUiState.Instance.StatusNotification += msg =>
         {
             if (!string.IsNullOrWhiteSpace(msg))
@@ -125,6 +145,9 @@ public class StormStatusBar : Border
             Background = StormThemeBrushes.ChromeSurface;
             BorderBrush = StormThemeBrushes.SubtleBorder;
             _countText.Foreground = StormThemeBrushes.BodyText;
+            _coreTierText.Foreground = StormThemeBrushes.IsDark
+                ? new SolidColorBrush(Color.Parse("#10B981"))
+                : new SolidColorBrush(Color.Parse("#047857"));
             _audioText.Foreground = StormThemeBrushes.IsDark
                 ? StormThemeBrushes.Accent
                 : new SolidColorBrush(Color.Parse("#0369A1"));
@@ -137,14 +160,48 @@ public class StormStatusBar : Border
         UpdateCount();
     }
 
+    private static string FormatCoreTierText()
+    {
+        var state = StormWindosUiState.Instance;
+        if (state.IsEmulationActive)
+        {
+            var m = state.LastMetrics;
+            if (!string.IsNullOrWhiteSpace(m.ActiveCore)) return m.ActiveCore;
+        }
+        return state.SelectedRom != null
+            ? state.ResolveEffectiveCoreName(state.SelectedRom.Platform)
+            : "STORM CORE";
+    }
+
+    private static string FormatAudioText()
+    {
+        var state = StormWindosUiState.Instance;
+        if (state.Settings.AudioMuted)
+        {
+            return WindosUiLoc.T("StatusAudioMuted");
+        }
+        int latencyMs = state.Settings.DynamicRateControl ? 16 : 24;
+        return $"{WindosLoc.T("StatusAudioDsp")} | {WindosUiLoc.Format("StatusAudioLatencyFmt", latencyMs)}";
+    }
+
     private void OnEmulationStarted(WindosRomRecord _)
     {
-        Dispatcher.UIThread.Post(ResetIdleStatusText);
+        Dispatcher.UIThread.Post(RefreshLiveIndicators);
     }
 
     private void OnEmulationStopped()
     {
-        Dispatcher.UIThread.Post(ResetIdleStatusText);
+        Dispatcher.UIThread.Post(RefreshLiveIndicators);
+    }
+
+    private void RefreshLiveIndicators()
+    {
+        _coreTierText.Text = FormatCoreTierText();
+        _audioText.Text = FormatAudioText();
+        if (Environment.TickCount64 >= _notificationUntilTickMs)
+        {
+            ResetIdleStatusText();
+        }
     }
 
     private void OnFrameCompleted(GbcaFrameMetrics metrics)
@@ -158,6 +215,7 @@ public class StormStatusBar : Border
         Dispatcher.UIThread.Post(() =>
         {
             if (!StormWindosUiState.Instance.IsEmulationActive || Environment.TickCount64 < _notificationUntilTickMs) return;
+            _coreTierText.Text = string.IsNullOrWhiteSpace(metrics.ActiveCore) ? FormatCoreTierText() : metrics.ActiveCore;
             _statusText.Text = WindosLoc.Format("StatusMetricsFmt", metrics.ActiveCore, metrics.MeasuredFps, metrics.FrameTimeMs);
         });
     }
@@ -172,11 +230,7 @@ public class StormStatusBar : Border
             return;
         }
         UpdateCount();
-        _audioText.Text = WindosLoc.T("StatusAudioDsp");
-        if (Environment.TickCount64 >= _notificationUntilTickMs)
-        {
-            ResetIdleStatusText();
-        }
+        RefreshLiveIndicators();
     }
 
     private void ResetIdleStatusText()

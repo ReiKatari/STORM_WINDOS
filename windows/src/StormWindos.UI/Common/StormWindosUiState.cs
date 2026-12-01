@@ -46,6 +46,11 @@ public sealed class StormWindosUiState
 
     public NavSectionKind ActiveNavSection { get; private set; } = NavSectionKind.Library;
     public GbcaPlatformFilter ActiveFilter { get; private set; } = GbcaPlatformFilter.All;
+    public string? ActivePlatformGroupFilter { get; private set; }
+    public WindosPlatform? ActivePlatformFilter { get; private set; }
+    public bool IsFavoritesFilterActive { get; private set; }
+    public bool IsExoFilterActive { get; private set; }
+    public bool IsWithAchievementsFilterActive { get; private set; }
     public string? ActiveModFilter { get; private set; }
     public GbcaSortMode ActiveSort { get; private set; } = GbcaSortMode.Title;
     public GbcaViewMode ActiveViewMode { get; private set; } = GbcaViewMode.BentoCards;
@@ -212,11 +217,17 @@ public sealed class StormWindosUiState
         if (section == NavSectionKind.Favorites)
         {
             ActiveFilter = GbcaPlatformFilter.Favorites;
+            ActivePlatformGroupFilter = null;
+            ActivePlatformFilter = null;
+            IsFavoritesFilterActive = true;
+            IsExoFilterActive = false;
+            IsWithAchievementsFilterActive = false;
             FilterChanged?.Invoke();
         }
-        else if (section == NavSectionKind.Library && ActiveFilter == GbcaPlatformFilter.Favorites)
+        else if (section is NavSectionKind.Library or NavSectionKind.Recent && (ActiveFilter == GbcaPlatformFilter.Favorites || IsFavoritesFilterActive))
         {
             ActiveFilter = GbcaPlatformFilter.All;
+            IsFavoritesFilterActive = false;
             FilterChanged?.Invoke();
         }
         NavSectionChanged?.Invoke(section);
@@ -226,10 +237,95 @@ public sealed class StormWindosUiState
     public void SetFilter(GbcaPlatformFilter filter)
     {
         ActiveFilter = filter;
+        IsFavoritesFilterActive = filter == GbcaPlatformFilter.Favorites;
+        IsExoFilterActive = false;
+        IsWithAchievementsFilterActive = false;
+        ActivePlatformGroupFilter = null;
+        ActivePlatformFilter = filter switch
+        {
+            GbcaPlatformFilter.MsDos => WindosPlatform.MsDos,
+            GbcaPlatformFilter.Msx => WindosPlatform.Msx,
+            GbcaPlatformFilter.Msx2 => WindosPlatform.Msx2,
+            GbcaPlatformFilter.Msx2Plus => WindosPlatform.Msx2Plus,
+            GbcaPlatformFilter.MsxTurboR => WindosPlatform.MsxTurboR,
+            GbcaPlatformFilter.Windows3x => WindosPlatform.Windows3x,
+            GbcaPlatformFilter.Windows9x => WindosPlatform.Windows9x,
+            _ => null
+        };
         if (filter == GbcaPlatformFilter.All)
         {
             ActiveModFilter = null;
         }
+        FilterChanged?.Invoke();
+        StateChanged?.Invoke();
+    }
+
+    public void SetPlatformGroupFilter(string? groupKey)
+    {
+        if (string.IsNullOrWhiteSpace(groupKey) ||
+            string.Equals(ActivePlatformGroupFilter, groupKey, StringComparison.OrdinalIgnoreCase))
+        {
+            ActivePlatformGroupFilter = null;
+            ActivePlatformFilter = null;
+        }
+        else
+        {
+            ActivePlatformGroupFilter = groupKey;
+            ActivePlatformFilter = null;
+        }
+        FilterChanged?.Invoke();
+        StateChanged?.Invoke();
+    }
+
+    public void SetPlatformFilter(
+        WindosPlatform? platform,
+        bool favoritesOnly = false,
+        bool exoOnly = false,
+        bool? withAchievementsOnly = null,
+        string? platformGroup = null)
+    {
+        ActivePlatformFilter = platform;
+        ActivePlatformGroupFilter = platform.HasValue
+            ? WindosUiLoc.GetPlatformGroupKey(platform.Value)
+            : platformGroup;
+        IsFavoritesFilterActive = favoritesOnly;
+        IsExoFilterActive = exoOnly;
+        if (withAchievementsOnly.HasValue)
+        {
+            IsWithAchievementsFilterActive = withAchievementsOnly.Value;
+        }
+        ActiveFilter = favoritesOnly
+            ? GbcaPlatformFilter.Favorites
+            : platform switch
+            {
+                WindosPlatform.MsDos => GbcaPlatformFilter.MsDos,
+                WindosPlatform.Msx => GbcaPlatformFilter.Msx,
+                WindosPlatform.Msx2 => GbcaPlatformFilter.Msx2,
+                WindosPlatform.Msx2Plus => GbcaPlatformFilter.Msx2Plus,
+                WindosPlatform.MsxTurboR => GbcaPlatformFilter.MsxTurboR,
+                WindosPlatform.Windows3x => GbcaPlatformFilter.Windows3x,
+                WindosPlatform.Windows9x => GbcaPlatformFilter.Windows9x,
+                _ => GbcaPlatformFilter.All
+            };
+        if (platform == null && string.IsNullOrWhiteSpace(ActivePlatformGroupFilter) &&
+            !favoritesOnly && !exoOnly && !IsWithAchievementsFilterActive)
+        {
+            ActiveModFilter = null;
+        }
+        FilterChanged?.Invoke();
+        StateChanged?.Invoke();
+    }
+
+    public void ToggleExoFilter()
+    {
+        IsExoFilterActive = !IsExoFilterActive;
+        FilterChanged?.Invoke();
+        StateChanged?.Invoke();
+    }
+
+    public void ToggleWithAchievementsFilter()
+    {
+        IsWithAchievementsFilterActive = !IsWithAchievementsFilterActive;
         FilterChanged?.Invoke();
         StateChanged?.Invoke();
     }
@@ -481,14 +577,32 @@ public sealed class StormWindosUiState
 
     public IReadOnlyList<WindosRomRecord> GetFilteredRoms()
     {
-        var list = Library.Query(SearchQuery, ActiveFilter, ActiveSort);
+        var list = Library.Query(SearchQuery, GbcaPlatformFilter.All, ActiveSort);
+        if (ActivePlatformFilter.HasValue)
+        {
+            var plat = ActivePlatformFilter.Value;
+            list = list.Where(r => r.Platform == plat).ToList();
+        }
+        else if (!string.IsNullOrWhiteSpace(ActivePlatformGroupFilter))
+        {
+            var groupKey = ActivePlatformGroupFilter;
+            list = list.Where(r => string.Equals(WindosUiLoc.GetPlatformGroupKey(r.Platform), groupKey, StringComparison.OrdinalIgnoreCase)).ToList();
+        }
+        if (IsFavoritesFilterActive || ActiveNavSection == NavSectionKind.Favorites)
+        {
+            list = list.Where(r => r.IsFavorite).ToList();
+        }
+        if (IsExoFilterActive)
+        {
+            list = list.Where(r => r.IsExoCollection).ToList();
+        }
+        if (IsWithAchievementsFilterActive)
+        {
+            list = list.Where(r => r.RaGameId > 0 || !string.IsNullOrWhiteSpace(r.RaHash)).ToList();
+        }
         if (!string.IsNullOrWhiteSpace(ActiveModFilter))
         {
             list = list.Where(r => RomModTagExtractor.MatchesFilter(r.FileName, r.Title, ActiveModFilter)).ToList();
-        }
-        if (ActiveNavSection == NavSectionKind.Favorites)
-        {
-            return list.Where(r => r.IsFavorite).ToList();
         }
         if (ActiveNavSection == NavSectionKind.Recent)
         {
@@ -497,15 +611,35 @@ public sealed class StormWindosUiState
         return list;
     }
 
+    public string ResolveEffectiveCoreName(WindosPlatform platform)
+    {
+        _ = platform;
+        return "STORM CORE";
+    }
+
     public static Color GetPlatformBadgeColor(WindosPlatform platform) => platform switch
     {
         WindosPlatform.MsDos => Color.Parse("#F59E0B"),
+        WindosPlatform.IbmPc => Color.Parse("#D97706"),
+        WindosPlatform.IbmPcJr => Color.Parse("#FB923C"),
+        WindosPlatform.TandyVis => Color.Parse("#14B8A6"),
+        WindosPlatform.ForteVfx1 => Color.Parse("#E11D48"),
+        WindosPlatform.Iskra1030 => Color.Parse("#EF4444"),
+        WindosPlatform.Poisk => Color.Parse("#F97316"),
+        WindosPlatform.ElektronikaMs1502 => Color.Parse("#DC2626"),
+        WindosPlatform.Windows3x => Color.Parse("#06B6D4"),
+        WindosPlatform.Windows9x => Color.Parse("#10B981"),
+        WindosPlatform.WindowsNt => Color.Parse("#0EA5E9"),
+        WindosPlatform.Windows2000 => Color.Parse("#0284C7"),
+        WindosPlatform.WindowsXp => Color.Parse("#22C55E"),
+        WindosPlatform.IbmOs2 => Color.Parse("#4F46E5"),
         WindosPlatform.Msx => Color.Parse("#3B82F6"),
         WindosPlatform.Msx2 => Color.Parse("#6366F1"),
         WindosPlatform.Msx2Plus => Color.Parse("#8B5CF6"),
         WindosPlatform.MsxTurboR => Color.Parse("#EC4899"),
-        WindosPlatform.Windows3x => Color.Parse("#06B6D4"),
-        WindosPlatform.Windows9x => Color.Parse("#10B981"),
+        WindosPlatform.DaewooZemmix => Color.Parse("#A855F7"),
+        WindosPlatform.SpectraVideoSv318 => Color.Parse("#2DD4BF"),
+        WindosPlatform.SpectraVideoSv328 => Color.Parse("#0D9488"),
         _ => Color.Parse("#64748B"),
     };
 }

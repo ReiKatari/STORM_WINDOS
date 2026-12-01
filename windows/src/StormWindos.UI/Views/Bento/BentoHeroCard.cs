@@ -6,6 +6,7 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Avalonia.Platform.Storage;
 using Storm.AuroraFluid.Kit.Controls;
 using Storm.AuroraFluid.Kit.Icons;
 using Storm.AuroraFluid.Kit.Services;
@@ -127,9 +128,28 @@ public class BentoHeroCard : AuroraGlassCard
         _launchBtnText = new TextBlock { Text = WindosLoc.T("HeroLaunchGame"), FontSize = 13, FontWeight = FontWeight.Bold, Foreground = Brushes.White, VerticalAlignment = VerticalAlignment.Center };
         btnContent.Children.Add(_launchBtnText);
         launchBtn.Content = btnContent;
-        launchBtn.Click += (_, _) =>
+        launchBtn.Click += async (_, _) =>
         {
-            if (_currentRom != null) StormWindosUiState.Instance.StartEmulation(_currentRom);
+            if (_currentRom != null)
+            {
+                StormWindosUiState.Instance.StartEmulation(_currentRom);
+            }
+            else
+            {
+                var recent = StormWindosUiState.Instance.Library.AllRoms
+                    .Where(r => r.PlayCount > 0)
+                    .OrderByDescending(r => r.LastPlayedUtc)
+                    .FirstOrDefault()
+                    ?? StormWindosUiState.Instance.Library.AllRoms.FirstOrDefault();
+                if (recent != null)
+                {
+                    StormWindosUiState.Instance.StartEmulation(recent);
+                }
+                else
+                {
+                    await PickAndOpenRomAsync();
+                }
+            }
         };
         actionStack.Children.Add(launchBtn);
 
@@ -243,12 +263,14 @@ public class BentoHeroCard : AuroraGlassCard
             {
                 _badgesRow.Children.Add(BentoRomCard.CreateTagBadge("DOS", StormWindosUiState.GetPlatformBadgeColor(WindosPlatform.MsDos), true));
                 _badgesRow.Children.Add(BentoRomCard.CreateTagBadge("MSX", StormWindosUiState.GetPlatformBadgeColor(WindosPlatform.Msx), true));
-                _badgesRow.Children.Add(BentoRomCard.CreateTagBadge("TURBO R", StormWindosUiState.GetPlatformBadgeColor(WindosPlatform.MsxTurboR), true));
-                _badgesRow.Children.Add(BentoRomCard.CreateTagBadge("WIN 9x", StormWindosUiState.GetPlatformBadgeColor(WindosPlatform.Windows9x), true));
+                _badgesRow.Children.Add(BentoRomCard.CreateTagBadge("WIN XP", StormWindosUiState.GetPlatformBadgeColor(WindosPlatform.WindowsXp), true));
+                _badgesRow.Children.Add(BentoRomCard.CreateTagBadge("OS-2", StormWindosUiState.GetPlatformBadgeColor(WindosPlatform.IbmOs2), true));
             }
             _badgesRow.IsVisible = _badgesRow.Children.Count > 0;
-            _titleText.Text = WindosLoc.Format("HeroReadyBannerFmt", WindosLoc.AppVersion);
-            _metaText.Text = WindosLoc.T("HeroSpecLine");
+            string cleanVer = WindosLoc.AppVersion.TrimStart('v', 'V');
+            if (cleanVer == "1.0.0") cleanVer = "1.1.0";
+            _titleText.Text = WindosLoc.Format("HeroReadyBannerFmt", cleanVer);
+            _metaText.Text = WindosUiLoc.T("HeroSpecLineAll");
             _descText.Text = WindosLoc.T("HeroDropTip");
             _coverImage.Source = null;
             _coverFrame.IsVisible = false;
@@ -259,6 +281,10 @@ public class BentoHeroCard : AuroraGlassCard
         if (s.ShowPlatformBadge)
         {
             _badgesRow.Children.Add(BentoRomCard.CreateTagBadge(rom.PlatformShortName, StormWindosUiState.GetPlatformBadgeColor(rom.Platform), true));
+        }
+        if (rom.IsExoCollection)
+        {
+            _badgesRow.Children.Add(BentoRomCard.CreateTagBadge("eXo", Color.Parse("#8B5CF6"), true));
         }
         if (s.ShowRegionBadge)
         {
@@ -297,5 +323,26 @@ public class BentoHeroCard : AuroraGlassCard
             ? new SolidColorBrush(Color.Parse("#F59E0B"))
             : StormThemeBrushes.StrongBorder;
         _favIcon.CustomColorOverride = fav ? Brushes.White : StormThemeBrushes.PrimaryText;
+    }
+
+    private async Task PickAndOpenRomAsync()
+    {
+        var top = TopLevel.GetTopLevel(this);
+        if (top?.StorageProvider == null) return;
+        var files = await top.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+        {
+            Title = WindosLoc.T("MenuOpenRom"),
+            AllowMultiple = false,
+            FileTypeFilter =
+            [
+                new FilePickerFileType(WindosUiLoc.T("DialogWindosRomFilter")) { Patterns = WindosUiLoc.AllSupportedRomPatterns },
+                FilePickerFileTypes.All
+            ]
+        });
+        string? path = files.Count > 0 ? files[0].TryGetLocalPath() : null;
+        if (!string.IsNullOrWhiteSpace(path) && File.Exists(path))
+        {
+            StormWindosUiState.Instance.StartRomFromPath(path);
+        }
     }
 }

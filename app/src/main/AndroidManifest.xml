@@ -59,6 +59,8 @@
 
         <activity
             android:name=".ui.library.MainActivity"
+            android:label="@string/app_name"
+            android:theme="@style/SplashTheme"
             android:launchMode="singleTop"
             android:configChanges="orientation|screenSize|screenLayout|keyboardHidden"
             android:exported="true">
@@ -80,6 +82,10 @@
                 <data android:pathPattern=".*\\.ZIP" />
                 <data android:pathPattern=".*\\.dosz" />
                 <data android:pathPattern=".*\\.DOSZ" />
+                <data android:pathPattern=".*\\.7z" />
+                <data android:pathPattern=".*\\.7Z" />
+                <data android:pathPattern=".*\\.exo" />
+                <data android:pathPattern=".*\\.EXO" />
                 <data android:pathPattern=".*\\.exe" />
                 <data android:pathPattern=".*\\.EXE" />
                 <data android:pathPattern=".*\\.com" />
@@ -90,6 +96,12 @@
                 <data android:pathPattern=".*\\.IMG" />
                 <data android:pathPattern=".*\\.vhd" />
                 <data android:pathPattern=".*\\.VHD" />
+                <data android:pathPattern=".*\\.vhdx" />
+                <data android:pathPattern=".*\\.VHDX" />
+                <data android:pathPattern=".*\\.vmdk" />
+                <data android:pathPattern=".*\\.VMDK" />
+                <data android:pathPattern=".*\\.vdi" />
+                <data android:pathPattern=".*\\.VDI" />
                 <data android:pathPattern=".*\\.iso" />
                 <data android:pathPattern=".*\\.ISO" />
                 <data android:pathPattern=".*\\.cue" />
@@ -108,11 +120,14 @@
                 <data android:pathPattern=".*\\.CAS" />
                 <data android:pathPattern=".*\\.m3u" />
                 <data android:pathPattern=".*\\.M3U" />
+                <data android:pathPattern=".*\\.jrc" />
+                <data android:pathPattern=".*\\.JRC" />
             </intent-filter>
         </activity>
 
         <activity
             android:name=".ui.emulator.EmulatorActivity"
+            android:label="@string/app_name"
             android:theme="@style/EmulatorTheme"
             android:launchMode="singleTop"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|keyboard|navigation"
@@ -121,21 +136,25 @@
 
         <activity
             android:name=".ui.settings.SettingsActivity"
+            android:label="@string/settings"
             android:configChanges="orientation|screenSize|screenLayout|keyboardHidden"
             android:exported="false" />
 
         <activity
             android:name=".ui.sgw.StormGamesWorldActivity"
+            android:label="@string/sgw_store_title"
             android:configChanges="orientation|screenSize|screenLayout|keyboardHidden"
             android:exported="false" />
 
         <activity
             android:name=".ui.romdetails.RomDetailsActivity"
+            android:label="@string/info_title"
             android:configChanges="orientation|screenSize|screenLayout|keyboardHidden"
             android:exported="false" />
 
         <activity
             android:name=".ui.emulator.overlay.LayoutEditorActivity"
+            android:label="@string/overlay_title"
             android:theme="@style/EmulatorTheme"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden"
             android:exported="false" />

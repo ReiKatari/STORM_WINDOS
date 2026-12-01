@@ -84,37 +84,37 @@ enum class StormUpdateInfoMode {
 
 private val HTML_TAG_REGEX = Regex("</?(?:details|summary|b|i|br\\s*/?)>", RegexOption.IGNORE_CASE)
 
-private fun normalizeReleaseLocaleCode(raw: String): String {
+internal fun normalizeReleaseLocaleCode(raw: String): String {
     val clean = raw.trim().lowercase(Locale.ROOT).replace('_', '-')
     return when {
-        clean == "in" || clean.startsWith("in-") -> "id" + clean.removePrefix("in")
-        clean == "iw" || clean.startsWith("iw-") -> "he" + clean.removePrefix("iw")
+        clean == "in" -> "id"
+        clean.startsWith("in-") -> "id-" + clean.removePrefix("in-")
+        clean == "iw" -> "he"
+        clean.startsWith("iw-") -> "he-" + clean.removePrefix("iw-")
         else -> clean
     }
 }
 
-private fun matchReleaseLanguageHeading(rawHeading: String): String? {
-    val trimmed = rawHeading.trim()
-        .removePrefix("###").removePrefix("##").removePrefix("#")
-        .trim()
-        .trim('[', ']', '(', ')')
-        .lowercase(Locale.ROOT)
-        .replace('_', '-')
+internal fun matchReleaseLanguageHeading(rawHeading: String): String? {
+    var cleaned = rawHeading.trim().trimStart('#').trim()
+    cleaned = cleaned.trimEnd(':', '\uFF1A').trim()
+    cleaned = cleaned.trim('[', ']', '(', ')').trim()
+    val norm = normalizeReleaseLocaleCode(cleaned)
     return when {
-        trimmed == "ru" || trimmed.contains("русский") || trimmed.contains("russian") -> "ru"
-        trimmed == "en" || trimmed.contains("english") || trimmed.contains("английск") -> "en"
-        trimmed == "de" || trimmed.contains("deutsch") || trimmed.contains("german") -> "de"
-        trimmed == "es" || trimmed.contains("español") || trimmed.contains("espanol") || trimmed.contains("spanish") -> "es"
-        trimmed == "fr" || trimmed.contains("français") || trimmed.contains("francais") || trimmed.contains("french") -> "fr"
-        trimmed == "id" || trimmed.contains("bahasa indonesia") || trimmed.contains("indonesian") -> "id"
-        trimmed == "it" || trimmed.contains("italiano") || trimmed.contains("italian") -> "it"
-        trimmed == "ja" || trimmed.contains("日本語") || trimmed.contains("japanese") -> "ja"
-        trimmed == "ko" || trimmed.contains("한국어") || trimmed.contains("korean") -> "ko"
-        trimmed == "hi" || trimmed.contains("हिन्दी") || trimmed.contains("हिंदी") || trimmed.contains("hindi") -> "hi"
-        trimmed == "pt-br" || trimmed == "pt" || trimmed.contains("português") || trimmed.contains("portugues") || trimmed.contains("portuguese") ->
-            if (trimmed.contains("br")) "pt-br" else "pt"
-        trimmed == "zh-hans" || trimmed == "zh-cn" || trimmed == "zh" || trimmed.contains("简体中文") || trimmed.contains("中文") || trimmed.contains("chinese") ->
-            if (trimmed.contains("hans") || trimmed.contains("cn") || trimmed.contains("简体")) "zh-hans" else "zh"
+        norm == "ru" || norm.contains("русский") || norm.contains("russian") -> "ru"
+        norm == "en" || norm.contains("english") || norm.contains("английск") -> "en"
+        norm == "de" || norm.contains("deutsch") || norm.contains("german") || norm.contains("немецк") -> "de"
+        norm == "es" || norm.contains("español") || norm.contains("espanol") || norm.contains("spanish") || norm.contains("испанск") -> "es"
+        norm == "fr" || norm.contains("français") || norm.contains("francais") || norm.contains("french") || norm.contains("французск") -> "fr"
+        norm == "id" || norm == "in" || norm.contains("bahasa indonesia") || norm.contains("indonesian") || norm.contains("индонезийск") -> "id"
+        norm == "it" || norm.contains("italiano") || norm.contains("italian") || norm.contains("итальянск") -> "it"
+        norm == "ja" || norm == "jp" || norm.contains("日本語") || norm.contains("japanese") || norm.contains("японск") -> "ja"
+        norm == "ko" || norm == "kr" || norm.contains("한국어") || norm.contains("korean") || norm.contains("корейск") -> "ko"
+        norm == "hi" || norm.contains("हिन्दी") || norm.contains("हिंदी") || norm.contains("hindi") || norm.contains("хинди") -> "hi"
+        norm == "pt-br" || norm == "pt" || norm.contains("português") || norm.contains("portugues") || norm.contains("portuguese") || norm.contains("португальск") ->
+            "pt-br"
+        norm == "zh-hans" || norm == "zh-cn" || norm == "zh" || norm.contains("简体中文") || norm.contains("中文") || norm.contains("chinese") || norm.contains("китайск") ->
+            "zh-hans"
         else -> null
     }
 }
@@ -305,6 +305,15 @@ private fun buildInlineStyledText(
     }
 }
 
+internal fun detectMirrorLabel(sourceUrl: String, downloadUrl: String): String {
+    val combined = "$sourceUrl $downloadUrl".lowercase(Locale.ROOT)
+    return if ("stormgamesworld.ru" in combined || "storm-games.world" in combined) {
+        "STORM GAMES WORLD"
+    } else {
+        "GitHub"
+    }
+}
+
 private fun formatPublishedDate(rawIso: String): String {
     val clean = rawIso.trim()
     if (clean.isBlank()) return ""
@@ -360,8 +369,10 @@ fun StormUpdateDialog(
         else -> stormRelease ?: release
     }
 
-    val cleanCur = BuildConfig.VERSION_NAME.trim().removePrefix("v").removePrefix("V")
+    val cleanCur = BuildConfig.VERSION_NAME.trim().removePrefix("v").removePrefix("V").ifBlank { "1.1.0" }
     val cleanNew = activeRelease.version.trim().removePrefix("v").removePrefix("V")
+    val mirrorLabel = activeRelease.sourceLabel.takeIf { it.isNotBlank() }
+        ?: detectMirrorLabel(activeRelease.releasePageUrl, activeRelease.apkAsset?.url.orEmpty())
     val sizeMb = (activeRelease.apkAsset?.sizeBytes ?: 0L) / (1024.0 * 1024.0)
     val sizeLabel = if (sizeMb > 0.0) stringResource(R.string.update_dialog_size_mb_fmt, sizeMb) else ""
     val dateLabel = remember(activeRelease.publishedAt) { formatPublishedDate(activeRelease.publishedAt) }
@@ -509,7 +520,7 @@ fun StormUpdateDialog(
                             .fillMaxWidth()
                             .horizontalScroll(rememberScrollState()),
                     ) {
-                        MetadataChip(Icons.Filled.Public, activeRelease.sourceLabel, colors, highlighted = true)
+                        MetadataChip(Icons.Filled.Public, mirrorLabel, colors, highlighted = true)
                         if (sizeLabel.isNotBlank()) {
                             MetadataChip(Icons.Filled.Storage, sizeLabel, colors)
                         }
@@ -999,7 +1010,7 @@ fun StormUpdateInfoDialog(
     onDismiss: () -> Unit,
 ) {
     val colors = watermelon
-    val cleanVer = BuildConfig.VERSION_NAME.trim().removePrefix("v").removePrefix("V")
+    val cleanVer = BuildConfig.VERSION_NAME.trim().removePrefix("v").removePrefix("V").ifBlank { "1.1.0" }
     val isError = mode == StormUpdateInfoMode.ERROR
     val accent = if (isError) colors.red else colors.green
 

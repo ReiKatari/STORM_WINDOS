@@ -23,6 +23,7 @@ import com.stormwindos.emulator.vulkandriver.InstalledVulkanDriver
 import kotlinx.serialization.json.Json
 import ru.stormgames.windos.NativeCore
 import java.io.File
+import java.util.Locale
 
 object WindosPrefs {
     private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
@@ -35,14 +36,25 @@ object WindosPrefs {
 
     // Graphics & Renderer
     val rendererBackendState = mutableIntStateOf(0) // 0=Auto, 1=Vulkan, 2=GLES3
+    val preferredX86BackendState = mutableIntStateOf(NativeCore.CORE_AUTO)
     val fsrModeState = mutableIntStateOf(0) // 0=Off, 1=FSR1, 2=FSR3
     val fsrQualityState = mutableIntStateOf(1) // 0..3
     val rcasSharpnessState = mutableStateOf(0.35f)
     val depth3dModeState = mutableIntStateOf(0)
     val depth3dStrengthState = mutableStateOf(0.5f)
     val retroArchShaderPathState = mutableStateOf("")
+    val vfx1VrModeState = mutableIntStateOf(1) // 0=Off, 1=SBS Stereo, 2=Anaglyph
+    val vfx1HeadTrackingState = mutableStateOf(true)
+    val monitorPhosphorState = mutableStateOf("color")
 
-    // Per-system 3D skins & overlays (7 independent profiles)
+    // Library cards & badges
+    val cardStyleState = mutableStateOf("glassmorphism")
+    val showPlatformBadgeState = mutableStateOf(true)
+    val showRegionBadgeState = mutableStateOf(true)
+    val showHardwareBadgeState = mutableStateOf(true)
+    val showRaBadgeState = mutableStateOf(true)
+
+    // Per-system 3D skins, overlays & backend overrides (21 independent profiles)
     private val systemSkinStates = ConsoleSystem.entries.associateWith {
         mutableStateOf(defaultSkinKeyFor(it))
     }
@@ -52,10 +64,17 @@ object WindosPrefs {
     private val systemOverlayStates = ConsoleSystem.entries.associateWith {
         mutableStateOf(defaultOverlayFor(it))
     }
+    private val systemBackendOverrideStates = ConsoleSystem.entries.associateWith {
+        mutableIntStateOf(NativeCore.CORE_AUTO)
+    }
 
-    // OS Disk images for Windows 3x & Windows 9x
+    // OS Disk images for Windows 3x, 9x, NT, 2000, XP & IBM OS/2
     val win3xDiskPathState = mutableStateOf("")
     val win9xDiskPathState = mutableStateOf("")
+    val winNtDiskPathState = mutableStateOf("")
+    val win2000DiskPathState = mutableStateOf("")
+    val winXpDiskPathState = mutableStateOf("")
+    val os2DiskPathState = mutableStateOf("")
     val customSystemBiosDirState = mutableStateOf("")
 
     // Library & SGW
@@ -81,24 +100,106 @@ object WindosPrefs {
         ConsoleSystem.MSX_TURBO_R -> "tr_panasonic_gt"
         ConsoleSystem.WINDOWS_3X -> "win3x_progman"
         ConsoleSystem.WINDOWS_9X -> "win9x_storm_aurora"
+        ConsoleSystem.IBM_PC -> "ibm_pc_5150"
+        ConsoleSystem.IBM_PCJR -> "ibm_pcjr_home"
+        ConsoleSystem.TANDY_VIS -> "tandy_vis_deck"
+        ConsoleSystem.FORTE_VFX1 -> "forte_vfx1_visor"
+        ConsoleSystem.ISKRA_1030 -> "iskra_1030"
+        ConsoleSystem.POISK -> "poisk_1"
+        ConsoleSystem.ELEKTRONIKA_MS1502 -> "elektronika_ms1502"
+        ConsoleSystem.WINDOWS_NT -> "win_nt_workstation"
+        ConsoleSystem.WINDOWS_2000 -> "win_2000_pro"
+        ConsoleSystem.WINDOWS_XP -> "win_xp_luna"
+        ConsoleSystem.IBM_OS2 -> "ibm_os2_warp"
+        ConsoleSystem.DAEWOO_ZEMMIX -> "zemmix_super_v"
+        ConsoleSystem.SPECTRAVIDEO_SV318 -> "svi_318_classic"
+        ConsoleSystem.SPECTRAVIDEO_SV328 -> "svi_328_pro"
     }
 
     fun defaultOverlayFor(system: ConsoleSystem): SystemOverlayProfile = when (system) {
-        ConsoleSystem.MS_DOS -> SystemOverlayProfile(
+        ConsoleSystem.MS_DOS,
+        ConsoleSystem.IBM_PC,
+        ConsoleSystem.IBM_PCJR,
+        -> SystemOverlayProfile(
             layoutPreset = OverlayLayoutPreset.PC_GAMEPAD.key,
             buttonStyle = "dos_crt",
             shaderOverlay = NativeCore.FILTER_CRT_SCANLINES,
             defaultSkinKey = defaultSkinKeyFor(system),
         )
-        ConsoleSystem.MSX, ConsoleSystem.MSX2, ConsoleSystem.MSX2_PLUS, ConsoleSystem.MSX_TURBO_R -> SystemOverlayProfile(
+        ConsoleSystem.TANDY_VIS -> SystemOverlayProfile(
+            layoutPreset = OverlayLayoutPreset.TANDY_VIS_REMOTE.key,
+            buttonStyle = "tandy_vis",
+            shaderOverlay = NativeCore.FILTER_CRT_SCANLINES,
+            defaultSkinKey = defaultSkinKeyFor(system),
+            directTouchMouse = true,
+        )
+        ConsoleSystem.FORTE_VFX1 -> SystemOverlayProfile(
+            layoutPreset = OverlayLayoutPreset.FORTE_VFX1_PUCK.key,
+            buttonStyle = "vfx1_puck",
+            shaderOverlay = NativeCore.FILTER_SHARP_BILINEAR,
+            defaultSkinKey = defaultSkinKeyFor(system),
+        )
+        ConsoleSystem.ISKRA_1030,
+        ConsoleSystem.POISK,
+        ConsoleSystem.ELEKTRONIKA_MS1502,
+        -> SystemOverlayProfile(
+            layoutPreset = OverlayLayoutPreset.SOVIET_CYRILLIC.key,
+            buttonStyle = "soviet_cyrillic",
+            shaderOverlay = NativeCore.FILTER_CRT_SCANLINES,
+            defaultSkinKey = defaultSkinKeyFor(system),
+        )
+        ConsoleSystem.MSX,
+        ConsoleSystem.MSX2,
+        ConsoleSystem.MSX2_PLUS,
+        ConsoleSystem.MSX_TURBO_R,
+        -> SystemOverlayProfile(
             layoutPreset = OverlayLayoutPreset.MSX_COMPUTER.key,
             buttonStyle = "msx_neon",
             shaderOverlay = NativeCore.FILTER_CRT_SCANLINES,
             defaultSkinKey = defaultSkinKeyFor(system),
         )
-        ConsoleSystem.WINDOWS_3X, ConsoleSystem.WINDOWS_9X -> SystemOverlayProfile(
+        ConsoleSystem.DAEWOO_ZEMMIX -> SystemOverlayProfile(
+            layoutPreset = OverlayLayoutPreset.ZEMMIX_CONSOLE.key,
+            buttonStyle = "zemmix_svi",
+            shaderOverlay = NativeCore.FILTER_CRT_SCANLINES,
+            defaultSkinKey = defaultSkinKeyFor(system),
+        )
+        ConsoleSystem.SPECTRAVIDEO_SV318,
+        ConsoleSystem.SPECTRAVIDEO_SV328,
+        -> SystemOverlayProfile(
+            layoutPreset = OverlayLayoutPreset.SVI_JOYSTICK.key,
+            buttonStyle = "zemmix_svi",
+            shaderOverlay = NativeCore.FILTER_CRT_SCANLINES,
+            defaultSkinKey = defaultSkinKeyFor(system),
+        )
+        ConsoleSystem.WINDOWS_3X,
+        ConsoleSystem.WINDOWS_9X,
+        -> SystemOverlayProfile(
             layoutPreset = OverlayLayoutPreset.WINDOWS_MOUSE.key,
             buttonStyle = "win_glass",
+            shaderOverlay = NativeCore.FILTER_SHARP_BILINEAR,
+            defaultSkinKey = defaultSkinKeyFor(system),
+            directTouchMouse = true,
+        )
+        ConsoleSystem.WINDOWS_NT,
+        ConsoleSystem.WINDOWS_2000,
+        -> SystemOverlayProfile(
+            layoutPreset = OverlayLayoutPreset.WORKSTATION_NT.key,
+            buttonStyle = "win_nt",
+            shaderOverlay = NativeCore.FILTER_SHARP_BILINEAR,
+            defaultSkinKey = defaultSkinKeyFor(system),
+            directTouchMouse = true,
+        )
+        ConsoleSystem.WINDOWS_XP -> SystemOverlayProfile(
+            layoutPreset = OverlayLayoutPreset.WORKSTATION_NT.key,
+            buttonStyle = "win_xp_luna",
+            shaderOverlay = NativeCore.FILTER_SHARP_BILINEAR,
+            defaultSkinKey = defaultSkinKeyFor(system),
+            directTouchMouse = true,
+        )
+        ConsoleSystem.IBM_OS2 -> SystemOverlayProfile(
+            layoutPreset = OverlayLayoutPreset.WORKSTATION_NT.key,
+            buttonStyle = "os2_warp",
             shaderOverlay = NativeCore.FILTER_SHARP_BILINEAR,
             defaultSkinKey = defaultSkinKeyFor(system),
             directTouchMouse = true,
@@ -112,25 +213,52 @@ object WindosPrefs {
         detectDeviceCapabilities(appCtx)
 
         stormCompilerEnabledState.value = prefs.getBoolean("enable_storm_compiler", true)
-        stormCompilerModeState.intValue = prefs.getInt("storm_compiler_mode", if (isLowEndDevice) NativeCore.COMPILER_BALANCED else NativeCore.COMPILER_TURBO)
+        stormCompilerModeState.intValue = prefs.getInt(
+            "storm_compiler_mode",
+            if (isLowEndDevice) NativeCore.COMPILER_BALANCED else NativeCore.COMPILER_TURBO,
+        )
         showCompilerTelemetryState.value = prefs.getBoolean("show_compiler_telemetry", false)
         showFpsCounterState.value = prefs.getBoolean("show_fps_counter", true)
 
         rendererBackendState.intValue = prefs.getInt("renderer_backend", 0)
+        preferredX86BackendState.intValue = prefs.getInt("preferred_x86_backend", NativeCore.CORE_AUTO)
         fsrModeState.intValue = prefs.getInt("fsr_mode", 0)
         fsrQualityState.intValue = prefs.getInt("fsr_quality", 1)
         rcasSharpnessState.value = prefs.getFloat("rcas_sharpness", 0.35f)
         depth3dModeState.intValue = prefs.getInt("depth_3d_mode", 0)
         depth3dStrengthState.value = prefs.getFloat("depth_3d_strength", 0.5f)
         retroArchShaderPathState.value = prefs.getString("retroarch_shader_path", "") ?: ""
+        vfx1VrModeState.intValue = prefs.getInt("vfx1_vr_mode", 1).coerceIn(0, 2)
+        vfx1HeadTrackingState.value = prefs.getBoolean("vfx1_head_tracking", true)
+        monitorPhosphorState.value = prefs.getString("monitor_phosphor", "color") ?: "color"
+
+        cardStyleState.value = prefs.getString("rom_card_style", "glassmorphism") ?: "glassmorphism"
+        if (!prefs.getBoolean("badge_defaults_v2", false)) {
+            prefs.edit()
+                .putBoolean("show_platform_badge", true)
+                .putBoolean("show_region_badge", true)
+                .putBoolean("show_hardware_badge", true)
+                .putBoolean("show_ra_badge", true)
+                .putBoolean("badge_defaults_v2", true)
+                .apply()
+        }
+        showPlatformBadgeState.value = prefs.getBoolean("show_platform_badge", true)
+        showRegionBadgeState.value = prefs.getBoolean("show_region_badge", true)
+        showHardwareBadgeState.value = prefs.getBoolean("show_hardware_badge", true)
+        showRaBadgeState.value = prefs.getBoolean("show_ra_badge", true)
 
         win3xDiskPathState.value = prefs.getString("win3x_disk_path", "") ?: ""
         win9xDiskPathState.value = prefs.getString("win9x_disk_path", "") ?: ""
+        winNtDiskPathState.value = prefs.getString("win_nt_disk_path", "") ?: ""
+        win2000DiskPathState.value = prefs.getString("win_2000_disk_path", "") ?: ""
+        winXpDiskPathState.value = prefs.getString("win_xp_disk_path", "") ?: ""
+        os2DiskPathState.value = prefs.getString("os2_disk_path", "") ?: ""
         customSystemBiosDirState.value = prefs.getString("custom_system_bios_dir", "") ?: ""
 
         for (sys in ConsoleSystem.entries) {
             systemSkinStates[sys]?.value = prefs.getString("skin_${sys.name}", defaultSkinKeyFor(sys)) ?: defaultSkinKeyFor(sys)
             systemSkinDimmingStates[sys]?.intValue = prefs.getInt("skin_dim_${sys.name}", 100)
+            systemBackendOverrideStates[sys]?.intValue = prefs.getInt("backend_${sys.name}", NativeCore.CORE_AUTO)
             val rawOv = prefs.getString("overlay_${sys.name}", null)
             systemOverlayStates[sys]?.value = if (!rawOv.isNullOrBlank()) {
                 runCatching { json.decodeFromString<SystemOverlayProfile>(rawOv) }.getOrDefault(defaultOverlayFor(sys))
@@ -180,6 +308,106 @@ object WindosPrefs {
     fun saveOverlayProfile(system: ConsoleSystem, profile: SystemOverlayProfile) {
         systemOverlayStates[system]?.value = profile
         prefs.edit().putString("overlay_${system.name}", json.encodeToString(profile)).apply()
+    }
+
+    fun getSystemBackendOverride(system: ConsoleSystem): Int =
+        systemBackendOverrideStates[system]?.intValue ?: NativeCore.CORE_AUTO
+
+    fun setSystemBackendOverride(system: ConsoleSystem, backend: Int) {
+        val clamped = backend.coerceIn(NativeCore.CORE_AUTO, NativeCore.CORE_PC86)
+        systemBackendOverrideStates[system]?.intValue = clamped
+        prefs.edit().putInt("backend_${system.name}", clamped).apply()
+    }
+
+    fun setPreferredX86Backend(backend: Int) {
+        val clamped = backend.coerceIn(NativeCore.CORE_AUTO, NativeCore.CORE_PC86)
+        preferredX86BackendState.intValue = clamped
+        prefs.edit().putInt("preferred_x86_backend", clamped).apply()
+    }
+
+    fun getOsDiskPathFor(system: ConsoleSystem): String = when (system) {
+        ConsoleSystem.WINDOWS_3X -> win3xDiskPathState.value
+        ConsoleSystem.WINDOWS_9X -> win9xDiskPathState.value
+        ConsoleSystem.WINDOWS_NT -> winNtDiskPathState.value
+        ConsoleSystem.WINDOWS_2000 -> win2000DiskPathState.value
+        ConsoleSystem.WINDOWS_XP -> winXpDiskPathState.value
+        ConsoleSystem.IBM_OS2 -> os2DiskPathState.value
+        else -> ""
+    }
+
+    fun setOsDiskPathFor(system: ConsoleSystem, path: String) {
+        val clean = path.trim()
+        val key = when (system) {
+            ConsoleSystem.WINDOWS_3X -> {
+                win3xDiskPathState.value = clean
+                "win3x_disk_path"
+            }
+            ConsoleSystem.WINDOWS_9X -> {
+                win9xDiskPathState.value = clean
+                "win9x_disk_path"
+            }
+            ConsoleSystem.WINDOWS_NT -> {
+                winNtDiskPathState.value = clean
+                "win_nt_disk_path"
+            }
+            ConsoleSystem.WINDOWS_2000 -> {
+                win2000DiskPathState.value = clean
+                "win_2000_disk_path"
+            }
+            ConsoleSystem.WINDOWS_XP -> {
+                winXpDiskPathState.value = clean
+                "win_xp_disk_path"
+            }
+            ConsoleSystem.IBM_OS2 -> {
+                os2DiskPathState.value = clean
+                "os2_disk_path"
+            }
+            else -> return
+        }
+        prefs.edit().putString(key, clean).apply()
+    }
+
+    fun setVfx1VrMode(mode: Int) {
+        val clamped = mode.coerceIn(0, 2)
+        vfx1VrModeState.intValue = clamped
+        prefs.edit().putInt("vfx1_vr_mode", clamped).apply()
+    }
+
+    fun setVfx1HeadTracking(enabled: Boolean) {
+        vfx1HeadTrackingState.value = enabled
+        prefs.edit().putBoolean("vfx1_head_tracking", enabled).apply()
+    }
+
+    fun setMonitorPhosphor(phosphor: String) {
+        val clean = phosphor.trim().ifBlank { "color" }
+        monitorPhosphorState.value = clean
+        prefs.edit().putString("monitor_phosphor", clean).apply()
+    }
+
+    fun setCardStyle(style: String) {
+        val clean = style.trim().ifBlank { "glassmorphism" }
+        cardStyleState.value = clean
+        prefs.edit().putString("rom_card_style", clean).apply()
+    }
+
+    fun setShowPlatformBadge(show: Boolean) {
+        showPlatformBadgeState.value = show
+        prefs.edit().putBoolean("show_platform_badge", show).apply()
+    }
+
+    fun setShowRegionBadge(show: Boolean) {
+        showRegionBadgeState.value = show
+        prefs.edit().putBoolean("show_region_badge", show).apply()
+    }
+
+    fun setShowHardwareBadge(show: Boolean) {
+        showHardwareBadgeState.value = show
+        prefs.edit().putBoolean("show_hardware_badge", show).apply()
+    }
+
+    fun setShowRaBadge(show: Boolean) {
+        showRaBadgeState.value = show
+        prefs.edit().putBoolean("show_ra_badge", show).apply()
     }
 
     fun setStormCompilerEnabled(enabled: Boolean) {
@@ -256,15 +484,37 @@ object WindosPrefs {
         prefs.edit().putString("app_orientation", o.key).apply()
     }
 
-    fun getAppLanguageTag(): String = prefs.getString("app_language", "") ?: ""
+    fun normalizeLanguageTag(tag: String?): String {
+        val clean = tag?.trim().orEmpty()
+        if (clean.isBlank() || clean.equals("default", ignoreCase = true) || clean.equals("system", ignoreCase = true)) {
+            return ""
+        }
+        val lower = clean.lowercase(Locale.ROOT).replace('_', '-')
+        return when {
+            lower == "in" || lower.startsWith("in-") || lower == "id" || lower.startsWith("id-") -> "id"
+            else -> clean
+        }
+    }
+
+    fun getAppLanguageTag(): String = normalizeLanguageTag(prefs.getString("app_language", ""))
     fun setAppLanguageTag(tag: String) {
-        prefs.edit().putString("app_language", tag).apply()
-        val list = if (tag.isBlank()) LocaleListCompat.getEmptyLocaleList() else LocaleListCompat.forLanguageTags(tag)
+        val normalized = normalizeLanguageTag(tag)
+        prefs.edit().putString("app_language", normalized).apply()
+        val list = if (normalized.isBlank()) LocaleListCompat.getEmptyLocaleList() else LocaleListCompat.forLanguageTags(normalized)
         AppCompatDelegate.setApplicationLocales(list)
     }
 
-    fun getUiThemeKey(): String = prefs.getString("ui_theme_key", "midnight") ?: "midnight"
-    fun setUiThemeKey(key: String) { prefs.edit().putString("ui_theme_key", key).apply() }
+    fun getUiThemeKey(): String = prefs.getString("ui_theme_key", null)
+        ?: prefs.getString("theme", "midnight")
+        ?: "midnight"
+
+    fun setUiThemeKey(key: String) {
+        val normalized = key.trim().lowercase(Locale.ROOT).ifBlank { "system" }
+        prefs.edit()
+            .putString("ui_theme_key", normalized)
+            .putString("theme", normalized)
+            .apply()
+    }
 
     private fun loadStringList(key: String): List<String> = runCatching {
         val raw = prefs.getString(key, null) ?: return emptyList()

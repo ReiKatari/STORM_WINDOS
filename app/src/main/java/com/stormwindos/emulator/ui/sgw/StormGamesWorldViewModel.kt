@@ -48,6 +48,20 @@ enum class SgwStoreTab(val shortLabel: String) {
     MSX_TURBO_R("Turbo R"),
     WINDOWS_3X("Win 3x"),
     WINDOWS_9X("Win 9x"),
+    IBM_PC("IBM PC"),
+    IBM_PCJR("PCjr"),
+    TANDY_VIS("Tandy VIS"),
+    FORTE_VFX1("VFX1 VR"),
+    ISKRA_1030("Iskra-1030"),
+    POISK("Poisk-1"),
+    ELEKTRONIKA_MS1502("MS-1502"),
+    WINDOWS_NT("Win NT"),
+    WINDOWS_2000("Win 2000"),
+    WINDOWS_XP("Win XP"),
+    IBM_OS2("OS/2"),
+    DAEWOO_ZEMMIX("Zemmix"),
+    SPECTRAVIDEO_SV318("SVI-318"),
+    SPECTRAVIDEO_SV328("SVI-328"),
     TRANSLATIONS("Translations"),
     UPDATES("Updates");
 
@@ -59,6 +73,20 @@ enum class SgwStoreTab(val shortLabel: String) {
         MSX_TURBO_R -> SgwPlatform.MSX_TURBO_R
         WINDOWS_3X -> SgwPlatform.WINDOWS_3X
         WINDOWS_9X -> SgwPlatform.WINDOWS_9X
+        IBM_PC -> SgwPlatform.IBM_PC
+        IBM_PCJR -> SgwPlatform.IBM_PCJR
+        TANDY_VIS -> SgwPlatform.TANDY_VIS
+        FORTE_VFX1 -> SgwPlatform.FORTE_VFX1
+        ISKRA_1030 -> SgwPlatform.ISKRA_1030
+        POISK -> SgwPlatform.POISK
+        ELEKTRONIKA_MS1502 -> SgwPlatform.ELEKTRONIKA_MS1502
+        WINDOWS_NT -> SgwPlatform.WINDOWS_NT
+        WINDOWS_2000 -> SgwPlatform.WINDOWS_2000
+        WINDOWS_XP -> SgwPlatform.WINDOWS_XP
+        IBM_OS2 -> SgwPlatform.IBM_OS2
+        DAEWOO_ZEMMIX -> SgwPlatform.DAEWOO_ZEMMIX
+        SPECTRAVIDEO_SV318 -> SgwPlatform.SPECTRAVIDEO_SV318
+        SPECTRAVIDEO_SV328 -> SgwPlatform.SPECTRAVIDEO_SV328
         TRANSLATIONS, UPDATES -> null
     }
 }

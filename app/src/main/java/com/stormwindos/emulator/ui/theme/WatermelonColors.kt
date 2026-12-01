@@ -32,6 +32,7 @@ data class WatermelonColors(
         val gold = Color(0xFFD4A017)
         val favoriteStar = Color(0xFFFFD23F)
         val emulationBg = Color(0xFF000000)
+        val tvBg = Color(0xFF000000)
     }
 }
 
@@ -210,7 +211,7 @@ val ClassicOledWatermelonColors = WatermelonColors(
     shadow = Color(0xCC000000),
 )
 
-fun baseWatermelonColorsFor(theme: Theme): WatermelonColors {
+fun baseWatermelonColorsFor(theme: Theme, isSystemDark: Boolean = true): WatermelonColors {
     return when (theme) {
         Theme.STORM_DAY -> LightWatermelonColors
         Theme.MIDNIGHT -> MidnightWatermelonColors
@@ -221,6 +222,7 @@ fun baseWatermelonColorsFor(theme: Theme): WatermelonColors {
         Theme.SAKURA -> SakuraWatermelonColors
         Theme.CLASSIC_OLED -> ClassicOledWatermelonColors
         Theme.STORM_NIGHT -> DarkWatermelonColors
+        Theme.SYSTEM -> if (isSystemDark) DarkWatermelonColors else LightWatermelonColors
     }
 }
 

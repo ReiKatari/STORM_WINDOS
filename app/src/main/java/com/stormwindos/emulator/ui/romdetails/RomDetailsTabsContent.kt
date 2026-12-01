@@ -3,9 +3,11 @@ package com.stormwindos.emulator.ui.romdetails
 import android.content.Intent
 import android.net.Uri
 import android.widget.Toast
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -41,7 +43,9 @@ import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Restore
 import androidx.compose.material.icons.filled.Shield
+import androidx.compose.material.icons.filled.Tune
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -66,6 +70,7 @@ import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import com.stormwindos.emulator.R
 import com.stormwindos.emulator.data.RaGameSession
+import com.stormwindos.emulator.data.RaPrefs
 import com.stormwindos.emulator.data.WindosPrefs
 import com.stormwindos.emulator.model.ConsoleSystem
 import com.stormwindos.emulator.model.OverlayLayoutPreset
@@ -79,6 +84,7 @@ import com.stormwindos.emulator.ui.common.WatermelonRowSeparator
 import com.stormwindos.emulator.ui.common.WatermelonSectionLabel
 import com.stormwindos.emulator.ui.common.WatermelonSwitch
 import com.stormwindos.emulator.ui.common.rememberStormPillPalette
+import com.stormwindos.emulator.ui.emulator.overlay.ButtonThemeManager
 import com.stormwindos.emulator.ui.emulator.skin.WindosSkinId
 import com.stormwindos.emulator.ui.theme.Manrope
 import com.stormwindos.emulator.ui.theme.SpaceGrotesk
@@ -103,14 +109,73 @@ private data class WindosCheatItem(
 
 private val cheatJson = Json { ignoreUnknownKeys = true; encodeDefaults = true }
 
-private val OVERLAY_BUTTON_STYLES = listOf(
-    "storm_neon" to "STORM Neon",
-    "dos_crt" to "DOS CRT",
-    "msx_neon" to "MSX Neon",
-    "win_glass" to "Windows Glass",
-    "matte_dark" to "Matte Dark",
-    "crystal_glass" to "Crystal Glass",
+private enum class RomConfigCategory(@StringRes val titleRes: Int) {
+    ALL(R.string.v870_rom_config_cat_all),
+    SYSTEM(R.string.v870_rom_config_cat_sys),
+    VIDEO(R.string.v870_rom_config_cat_gfx),
+    AUDIO_RA(R.string.v870_rom_config_cat_aud),
+    SAVES(R.string.v870_rom_config_cat_sav),
+}
+
+private val OS_DISK_SYSTEMS = setOf(
+    ConsoleSystem.WINDOWS_3X,
+    ConsoleSystem.WINDOWS_9X,
+    ConsoleSystem.WINDOWS_NT,
+    ConsoleSystem.WINDOWS_2000,
+    ConsoleSystem.WINDOWS_XP,
+    ConsoleSystem.IBM_OS2,
 )
+
+@Composable
+private fun localizedOverlayPresetName(preset: OverlayLayoutPreset): String = when (preset) {
+    OverlayLayoutPreset.PC_GAMEPAD -> stringResource(R.string.overlay_preset_pc_gamepad)
+    OverlayLayoutPreset.MSX_COMPUTER -> stringResource(R.string.overlay_preset_msx_computer)
+    OverlayLayoutPreset.WINDOWS_MOUSE -> stringResource(R.string.overlay_preset_windows_mouse)
+    OverlayLayoutPreset.TANDY_VIS_REMOTE -> stringResource(R.string.overlay_preset_tandy_vis)
+    OverlayLayoutPreset.FORTE_VFX1_PUCK -> stringResource(R.string.overlay_preset_vfx1)
+    OverlayLayoutPreset.ZEMMIX_CONSOLE -> stringResource(R.string.overlay_preset_zemmix)
+    OverlayLayoutPreset.SVI_JOYSTICK -> stringResource(R.string.overlay_preset_svi)
+    OverlayLayoutPreset.SOVIET_CYRILLIC -> stringResource(R.string.overlay_preset_soviet_pc)
+    OverlayLayoutPreset.WORKSTATION_NT -> stringResource(R.string.overlay_preset_workstation)
+    OverlayLayoutPreset.COMPACT_MINIMAL -> stringResource(R.string.overlay_preset_compact_minimal)
+    OverlayLayoutPreset.CUSTOM -> stringResource(R.string.overlay_preset_custom)
+}
+
+@Composable
+private fun localizedCoreBackendName(backend: Int): String = when (backend) {
+    NativeCore.CORE_DOSBOX_PURE -> stringResource(R.string.backend_dosbox_pure)
+    NativeCore.CORE_BLUEMSX -> stringResource(R.string.backend_bluemsx)
+    NativeCore.CORE_PC86 -> stringResource(R.string.backend_pc86)
+    else -> stringResource(R.string.backend_auto)
+}
+
+@Composable
+private fun localizedCompilerModeName(mode: Int): String = when (mode) {
+    NativeCore.COMPILER_OFF -> stringResource(R.string.off_label)
+    NativeCore.COMPILER_BALANCED -> stringResource(R.string.opt_balanced)
+    NativeCore.COMPILER_TURBO -> stringResource(R.string.compiler_mode_turbo)
+    NativeCore.COMPILER_MAX -> stringResource(R.string.compiler_mode_max)
+    else -> stringResource(R.string.compiler_mode_turbo)
+}
+
+@Composable
+private fun localizedRendererName(renderer: Int): String = when (renderer) {
+    1 -> "Vulkan 1.1+"
+    2 -> "OpenGL ES 3.2"
+    else -> stringResource(R.string.auto)
+}
+
+@Composable
+private fun localizedVideoFilterName(filter: Int): String = when (filter) {
+    NativeCore.FILTER_NEAREST -> stringResource(R.string.filter_nearest)
+    NativeCore.FILTER_BILINEAR -> stringResource(R.string.filter_bilinear)
+    NativeCore.FILTER_LCD_GRID -> stringResource(R.string.filter_lcd_grid)
+    NativeCore.FILTER_RGB_SUBPIXEL -> stringResource(R.string.filter_rgb_subpixel)
+    NativeCore.FILTER_XBRZ_LITE -> stringResource(R.string.filter_xbrz_lite)
+    NativeCore.FILTER_CRT_SCANLINES -> stringResource(R.string.filter_crt_scanlines)
+    NativeCore.FILTER_SHARP_BILINEAR -> stringResource(R.string.filter_sharp_bilinear)
+    else -> stringResource(R.string.filter_crt_scanlines)
+}
 
 @Composable
 fun RomConfigTab(
@@ -131,34 +196,103 @@ fun RomConfigTab(
 ) {
     val colors = watermelon
     val context = LocalContext.current
+    val prefs = remember(context) { PreferenceManager.getDefaultSharedPreferences(context.applicationContext) }
+
+    val backendKey = remember(rom.id) { "per_game_backend_${rom.id}" }
+    val compilerKey = remember(rom.id) { "per_game_compiler_${rom.id}" }
+    val rendererKey = remember(rom.id) { "per_game_renderer_${rom.id}" }
+    val filterKey = remember(rom.id) { "per_game_filter_${rom.id}" }
+    val audioKey = remember(rom.id) { "per_game_audio_${rom.id}" }
+    val raKey = remember(rom.id) { "per_game_ra_${rom.id}" }
+
+    var backendOverride by remember(backendKey) { mutableIntStateOf(prefs.getInt(backendKey, -1)) }
+    var compilerOverride by remember(compilerKey) { mutableIntStateOf(prefs.getInt(compilerKey, -1)) }
+    var rendererOverride by remember(rendererKey) { mutableIntStateOf(prefs.getInt(rendererKey, -1)) }
+    var filterOverride by remember(filterKey) { mutableIntStateOf(prefs.getInt(filterKey, -1)) }
+    var audioOverride by remember(audioKey) { mutableIntStateOf(prefs.getInt(audioKey, -1)) }
+    var raOverride by remember(raKey) { mutableIntStateOf(prefs.getInt(raKey, -1)) }
+
+    var selectedCategory by remember { mutableStateOf(RomConfigCategory.ALL) }
+
     var showRenameDialog by remember { mutableStateOf(false) }
     var showPlatformDialog by remember { mutableStateOf(false) }
+    var showBackendDialog by remember { mutableStateOf(false) }
     var showCompilerDialog by remember { mutableStateOf(false) }
+    var showRendererDialog by remember { mutableStateOf(false) }
+    var showFilterDialog by remember { mutableStateOf(false) }
+    var showAudioDialog by remember { mutableStateOf(false) }
+    var showRaDialog by remember { mutableStateOf(false) }
     var showSkinDialog by remember { mutableStateOf(false) }
     var showOverlayPresetDialog by remember { mutableStateOf(false) }
     var showOverlayStyleDialog by remember { mutableStateOf(false) }
     var showResetStatsDialog by remember { mutableStateOf(false) }
+    var showResetAllOverridesDialog by remember { mutableStateOf(false) }
+
+    val activeOverridesCount = listOf(
+        backendOverride,
+        compilerOverride,
+        rendererOverride,
+        filterOverride,
+        audioOverride,
+        raOverride,
+    ).count { it != -1 }
 
     val activeSkinKey = WindosPrefs.getSkinKey(rom.system)
     val activeSkin = remember(activeSkinKey, rom.system) {
         WindosSkinId.fromKey(activeSkinKey, rom.system)
     }
     val overlayProfile = WindosPrefs.getOverlayProfile(rom.system)
-    val compilerMode = WindosPrefs.getEffectiveCompilerMode()
-    val compilerModeLabel = when (compilerMode) {
-        NativeCore.COMPILER_OFF -> stringResource(R.string.off_label)
-        NativeCore.COMPILER_BALANCED -> stringResource(R.string.opt_balanced)
-        NativeCore.COMPILER_TURBO -> "Turbo"
-        NativeCore.COMPILER_MAX -> "Max"
-        else -> "Turbo"
+    val globalBackend = WindosPrefs.getSystemBackendOverride(rom.system).let { sysOv ->
+        if (sysOv != NativeCore.CORE_AUTO) sysOv else WindosPrefs.preferredX86BackendState.intValue
     }
-    val overlayPresetLabel = OverlayLayoutPreset.fromKey(overlayProfile.layoutPreset).name
-    val overlayStyleLabel = OVERLAY_BUTTON_STYLES
-        .firstOrNull { it.first == overlayProfile.buttonStyle }
-        ?.second ?: overlayProfile.buttonStyle
+    val globalBackendLabel = localizedCoreBackendName(globalBackend)
+    val globalCompilerLabel = localizedCompilerModeName(WindosPrefs.getEffectiveCompilerMode())
+    val globalRendererLabel = localizedRendererName(WindosPrefs.rendererBackendState.intValue)
+    val globalFilterLabel = localizedVideoFilterName(overlayProfile.shaderOverlay)
+    val globalAudioMuted = prefs.getBoolean("audio_muted", false)
+    val globalAudioLabel = stringResource(if (globalAudioMuted) R.string.rom_config_audio_muted else R.string.rom_config_audio_enabled)
+    val globalRaEnabled = RaPrefs.isRaEnabled()
+    val globalRaLabel = stringResource(if (globalRaEnabled) R.string.rom_config_ra_enabled else R.string.rom_config_ra_disabled)
 
-    val win3xDiskPath = WindosPrefs.win3xDiskPathState.value
-    val win9xDiskPath = WindosPrefs.win9xDiskPathState.value
+    val backendSummary = if (backendOverride == -1) {
+        stringResource(R.string.use_global_preference_with_value, globalBackendLabel)
+    } else {
+        localizedCoreBackendName(backendOverride)
+    }
+    val compilerSummary = if (compilerOverride == -1) {
+        stringResource(R.string.use_global_preference_with_value, globalCompilerLabel)
+    } else {
+        localizedCompilerModeName(compilerOverride)
+    }
+    val rendererSummary = if (rendererOverride == -1) {
+        stringResource(R.string.use_global_preference_with_value, globalRendererLabel)
+    } else {
+        localizedRendererName(rendererOverride)
+    }
+    val filterSummary = if (filterOverride == -1) {
+        stringResource(R.string.use_global_preference_with_value, globalFilterLabel)
+    } else {
+        localizedVideoFilterName(filterOverride)
+    }
+    val audioSummary = when (audioOverride) {
+        1 -> stringResource(R.string.rom_config_audio_enabled)
+        0 -> stringResource(R.string.rom_config_audio_muted)
+        else -> stringResource(R.string.use_global_preference_with_value, globalAudioLabel)
+    }
+    val raSummary = when (raOverride) {
+        1 -> stringResource(R.string.rom_config_ra_enabled)
+        0 -> stringResource(R.string.rom_config_ra_disabled)
+        else -> stringResource(R.string.use_global_preference_with_value, globalRaLabel)
+    }
+
+    val overlayPresetLabel = localizedOverlayPresetName(OverlayLayoutPreset.fromKey(overlayProfile.layoutPreset))
+    val overlayStyleLabel = ButtonThemeManager.resolve(overlayProfile.buttonStyle).localizedLabel()
+
+    val showProfile = selectedCategory == RomConfigCategory.ALL
+    val showSystem = selectedCategory == RomConfigCategory.ALL || selectedCategory == RomConfigCategory.SYSTEM
+    val showVideo = selectedCategory == RomConfigCategory.ALL || selectedCategory == RomConfigCategory.VIDEO
+    val showAudioRa = selectedCategory == RomConfigCategory.ALL || selectedCategory == RomConfigCategory.AUDIO_RA
+    val showSaves = selectedCategory == RomConfigCategory.ALL || selectedCategory == RomConfigCategory.SAVES
 
     Column(
         modifier = modifier
@@ -167,133 +301,331 @@ fun RomConfigTab(
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        WatermelonSectionLabel(stringResource(R.string.rom_config_section_profile), modifier = Modifier.padding(top = 0.dp))
-        WatermelonCard {
-            Column {
-                ConfigRow(
-                    title = stringResource(R.string.rom_config_custom_name),
-                    subtitle = rom.title,
-                    onClick = { showRenameDialog = true },
+        // Summary Banner Card matching STORM DS RomConfigUi
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(12.dp))
+                .background(if (activeOverridesCount > 0) colors.green.copy(alpha = 0.12f) else colors.surface2)
+                .border(
+                    width = 1.dp,
+                    color = if (activeOverridesCount > 0) colors.green.copy(alpha = 0.45f) else colors.line,
+                    shape = RoundedCornerShape(12.dp),
                 )
-                WatermelonRowSeparator()
-                Row(
+                .padding(horizontal = 14.dp, vertical = 10.dp),
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Box(
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable { onToggleFavorite() }
-                        .padding(horizontal = 14.dp, vertical = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
+                        .size(32.dp)
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(if (activeOverridesCount > 0) colors.green.copy(alpha = 0.22f) else colors.surface3),
+                    contentAlignment = Alignment.Center,
                 ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = stringResource(R.string.filter_favorites),
-                            color = colors.text,
-                            fontFamily = SpaceGrotesk,
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.SemiBold,
-                        )
-                        Text(
-                            text = stringResource(R.string.v870_ctx_sub_pin),
-                            color = colors.text3,
-                            fontFamily = Manrope,
-                            fontSize = 11.5.sp,
-                        )
-                    }
-                    WatermelonSwitch(checked = rom.isFavorite, onCheckedChange = { onToggleFavorite() })
+                    Icon(
+                        imageVector = Icons.Filled.Tune,
+                        contentDescription = null,
+                        tint = if (activeOverridesCount > 0) colors.green else colors.text3,
+                        modifier = Modifier.size(18.dp),
+                    )
                 }
-                WatermelonRowSeparator()
-                ConfigRow(
-                    title = stringResource(R.string.custom_cover_pick),
-                    subtitle = stringResource(R.string.v870_ctx_sub_set_cover),
-                    onClick = onPickCustomCover,
-                )
-                if (hasCustomCover) {
-                    WatermelonRowSeparator()
-                    ConfigRow(
-                        title = stringResource(R.string.custom_cover_reset),
-                        subtitle = stringResource(R.string.v870_ctx_sub_reset_cover),
-                        titleColor = colors.red,
-                        onClick = onResetCustomCover,
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = if (activeOverridesCount > 0) {
+                            stringResource(R.string.v870_rom_config_overrides_count, activeOverridesCount)
+                        } else {
+                            stringResource(R.string.v870_rom_config_using_global)
+                        },
+                        color = colors.text,
+                        fontFamily = SpaceGrotesk,
+                        fontSize = 13.5.sp,
+                        fontWeight = FontWeight.Bold,
+                    )
+                    Text(
+                        text = if (activeOverridesCount > 0) {
+                            stringResource(R.string.v870_rom_config_overrides_desc)
+                        } else {
+                            stringResource(R.string.v870_rom_config_global_desc)
+                        },
+                        color = colors.text3,
+                        fontFamily = Manrope,
+                        fontSize = 11.sp,
+                        lineHeight = 13.5.sp,
                     )
                 }
             }
         }
 
-        WatermelonSectionLabel(stringResource(R.string.rom_config_section_system))
-        WatermelonCard {
-            Column {
-                ConfigRow(
-                    title = stringResource(R.string.info_platform),
-                    subtitle = "${rom.system.fullName} (${rom.system.label})",
-                    onClick = { showPlatformDialog = true },
-                )
-                WatermelonRowSeparator()
-                ConfigRow(
-                    title = "STORM-Compiler Mode",
-                    subtitle = compilerModeLabel,
-                    onClick = { showCompilerDialog = true },
-                )
-                WatermelonRowSeparator()
-                ConfigRow(
-                    title = "ConsoleSkin (${rom.system.label})",
-                    subtitle = activeSkin.displayTitle,
-                    onClick = { showSkinDialog = true },
-                )
-                WatermelonRowSeparator()
-                ConfigRow(
-                    title = "OverlayLayout (${rom.system.label})",
-                    subtitle = overlayPresetLabel,
-                    onClick = { showOverlayPresetDialog = true },
-                )
-                WatermelonRowSeparator()
-                ConfigRow(
-                    title = "OverlayStyle (${rom.system.label})",
-                    subtitle = overlayStyleLabel,
-                    onClick = { showOverlayStyleDialog = true },
-                )
-                if (rom.system == ConsoleSystem.WINDOWS_3X || rom.system == ConsoleSystem.WINDOWS_9X) {
-                    val activeOsPath = if (rom.system == ConsoleSystem.WINDOWS_3X) win3xDiskPath else win9xDiskPath
+        // Quick Category Filter Bar matching STORM DS
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            RomConfigCategory.entries.forEach { cat ->
+                val isSelected = selectedCategory == cat
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(if (isSelected) colors.green.copy(alpha = 0.22f) else colors.surface2)
+                        .border(
+                            width = if (isSelected) 1.dp else 0.5.dp,
+                            color = if (isSelected) colors.green else colors.line,
+                            shape = RoundedCornerShape(8.dp),
+                        )
+                        .clickable { selectedCategory = cat }
+                        .padding(horizontal = 10.dp, vertical = 6.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = stringResource(cat.titleRes),
+                        color = if (isSelected) colors.green else colors.text2,
+                        fontSize = 11.5.sp,
+                        fontFamily = SpaceGrotesk,
+                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                    )
+                }
+            }
+        }
+
+        if (showProfile) {
+            WatermelonSectionLabel(stringResource(R.string.rom_config_section_profile), modifier = Modifier.padding(top = 4.dp))
+            WatermelonCard {
+                Column {
+                    ConfigRow(
+                        title = stringResource(R.string.rom_config_custom_name),
+                        subtitle = rom.title,
+                        onClick = { showRenameDialog = true },
+                    )
+                    WatermelonRowSeparator()
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { onToggleFavorite() }
+                            .padding(horizontal = 14.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = stringResource(R.string.filter_favorites),
+                                color = colors.text,
+                                fontFamily = SpaceGrotesk,
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.SemiBold,
+                            )
+                            Text(
+                                text = stringResource(R.string.v870_ctx_sub_pin),
+                                color = colors.text3,
+                                fontFamily = Manrope,
+                                fontSize = 11.5.sp,
+                            )
+                        }
+                        WatermelonSwitch(checked = rom.isFavorite, onCheckedChange = { onToggleFavorite() })
+                    }
                     WatermelonRowSeparator()
                     ConfigRow(
-                        title = "OS Disk Image (${rom.system.label})",
-                        subtitle = if (activeOsPath.isNotBlank()) activeOsPath else "Not selected (.img / .vhd / .iso)",
-                        onClick = { onPickOsDisk(rom.system) },
+                        title = stringResource(R.string.custom_cover_pick),
+                        subtitle = stringResource(R.string.v870_ctx_sub_set_cover),
+                        onClick = onPickCustomCover,
                     )
-                    if (activeOsPath.isNotBlank()) {
+                    if (hasCustomCover) {
                         WatermelonRowSeparator()
                         ConfigRow(
-                            title = "Clear OS Disk Image",
-                            subtitle = File(activeOsPath).name,
+                            title = stringResource(R.string.custom_cover_reset),
+                            subtitle = stringResource(R.string.v870_ctx_sub_reset_cover),
                             titleColor = colors.red,
-                            onClick = { onClearOsDisk(rom.system) },
+                            onClick = onResetCustomCover,
                         )
                     }
                 }
             }
         }
 
-        WatermelonSectionLabel(stringResource(R.string.rom_config_section_saves))
+        if (showSystem) {
+            WatermelonSectionLabel(stringResource(R.string.rom_config_section_system))
+            WatermelonCard {
+                Column {
+                    ConfigRow(
+                        title = stringResource(R.string.info_platform),
+                        subtitle = "${rom.system.fullName} (${rom.system.label})",
+                        onClick = { showPlatformDialog = true },
+                    )
+                    WatermelonRowSeparator()
+                    ConfigRow(
+                        title = stringResource(R.string.rom_config_core_backend),
+                        subtitle = backendSummary,
+                        titleColor = if (backendOverride != -1) colors.green else colors.text,
+                        onClick = { showBackendDialog = true },
+                    )
+                    WatermelonRowSeparator()
+                    ConfigRow(
+                        title = stringResource(R.string.rom_config_compiler_mode),
+                        subtitle = compilerSummary,
+                        titleColor = if (compilerOverride != -1) colors.green else colors.text,
+                        onClick = { showCompilerDialog = true },
+                    )
+                    if (rom.system in OS_DISK_SYSTEMS) {
+                        val activeOsPath = WindosPrefs.getOsDiskPathFor(rom.system)
+                        WatermelonRowSeparator()
+                        ConfigRow(
+                            title = stringResource(R.string.rom_config_os_disk_fmt, rom.system.label),
+                            subtitle = activeOsPath.ifBlank { stringResource(R.string.os_disk_not_selected) },
+                            onClick = { onPickOsDisk(rom.system) },
+                        )
+                        if (activeOsPath.isNotBlank()) {
+                            WatermelonRowSeparator()
+                            ConfigRow(
+                                title = stringResource(R.string.os_disk_clear),
+                                subtitle = File(activeOsPath).name,
+                                titleColor = colors.red,
+                                onClick = { onClearOsDisk(rom.system) },
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        if (showVideo) {
+            WatermelonSectionLabel(stringResource(R.string.v870_rom_config_cat_gfx))
+            WatermelonCard {
+                Column {
+                    ConfigRow(
+                        title = stringResource(R.string.rom_config_video_renderer),
+                        subtitle = rendererSummary,
+                        titleColor = if (rendererOverride != -1) colors.green else colors.text,
+                        onClick = { showRendererDialog = true },
+                    )
+                    WatermelonRowSeparator()
+                    ConfigRow(
+                        title = stringResource(R.string.rom_config_video_filter),
+                        subtitle = filterSummary,
+                        titleColor = if (filterOverride != -1) colors.green else colors.text,
+                        onClick = { showFilterDialog = true },
+                    )
+                    WatermelonRowSeparator()
+                    ConfigRow(
+                        title = stringResource(R.string.rom_config_console_skin_fmt, rom.system.label),
+                        subtitle = activeSkin.localizedLabel(context),
+                        onClick = { showSkinDialog = true },
+                    )
+                    WatermelonRowSeparator()
+                    ConfigRow(
+                        title = stringResource(R.string.rom_config_overlay_layout_fmt, rom.system.label),
+                        subtitle = overlayPresetLabel,
+                        onClick = { showOverlayPresetDialog = true },
+                    )
+                    WatermelonRowSeparator()
+                    ConfigRow(
+                        title = stringResource(R.string.rom_config_overlay_style_fmt, rom.system.label),
+                        subtitle = overlayStyleLabel,
+                        onClick = { showOverlayStyleDialog = true },
+                    )
+                }
+            }
+        }
+
+        if (showAudioRa) {
+            WatermelonSectionLabel(stringResource(R.string.v870_rom_config_cat_aud))
+            WatermelonCard {
+                Column {
+                    ConfigRow(
+                        title = stringResource(R.string.rom_config_audio_output),
+                        subtitle = audioSummary,
+                        titleColor = if (audioOverride != -1) colors.green else colors.text,
+                        onClick = { showAudioDialog = true },
+                    )
+                    WatermelonRowSeparator()
+                    ConfigRow(
+                        title = stringResource(R.string.rom_config_ra_title),
+                        subtitle = raSummary,
+                        titleColor = if (raOverride != -1) colors.green else colors.text,
+                        onClick = { showRaDialog = true },
+                    )
+                }
+            }
+        }
+
+        if (showSaves) {
+            WatermelonSectionLabel(stringResource(R.string.rom_config_section_saves))
+            WatermelonCard {
+                Column {
+                    ConfigRow(
+                        title = stringResource(R.string.rom_action_send_save_file),
+                        subtitle = stringResource(
+                            if (hasSaveFile || rom.hasSaveState) R.string.v870_ctx_sub_backup_sav else R.string.rom_save_file_missing,
+                        ),
+                        onClick = onSendSaveFile,
+                    )
+                    WatermelonRowSeparator()
+                    ConfigRow(
+                        title = stringResource(R.string.rom_action_import_save_file),
+                        subtitle = stringResource(R.string.v870_ctx_sub_restore_sav),
+                        onClick = onImportSaveFile,
+                    )
+                    WatermelonRowSeparator()
+                    ConfigRow(
+                        title = stringResource(R.string.rom_config_reset_stats),
+                        subtitle = stringResource(R.string.rom_config_reset_stats_confirm),
+                        titleColor = colors.red,
+                        onClick = { showResetStatsDialog = true },
+                    )
+                }
+            }
+        }
+
+        // Reset All Individual Game Overrides button matching STORM DS
+        WatermelonSectionLabel(stringResource(R.string.reset_rom_config_section))
         WatermelonCard {
-            Column {
-                ConfigRow(
-                    title = stringResource(R.string.rom_action_send_save_file),
-                    subtitle = stringResource(
-                        if (hasSaveFile || rom.hasSaveState) R.string.v870_ctx_sub_backup_sav else R.string.rom_save_file_missing,
-                    ),
-                    onClick = onSendSaveFile,
-                )
-                WatermelonRowSeparator()
-                ConfigRow(
-                    title = stringResource(R.string.rom_action_import_save_file),
-                    subtitle = stringResource(R.string.v870_ctx_sub_restore_sav),
-                    onClick = onImportSaveFile,
-                )
-                WatermelonRowSeparator()
-                ConfigRow(
-                    title = stringResource(R.string.rom_config_reset_stats),
-                    subtitle = stringResource(R.string.rom_config_reset_stats_confirm),
-                    titleColor = colors.red,
-                    onClick = { showResetStatsDialog = true },
-                )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable(enabled = activeOverridesCount > 0) { showResetAllOverridesDialog = true }
+                    .padding(horizontal = 14.dp, vertical = 12.dp),
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(34.dp)
+                        .clip(RoundedCornerShape(9.dp))
+                        .background(if (activeOverridesCount > 0) colors.red.copy(alpha = 0.16f) else colors.surface2),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.Restore,
+                        contentDescription = null,
+                        tint = if (activeOverridesCount > 0) colors.red else colors.text3,
+                        modifier = Modifier.size(18.dp),
+                    )
+                }
+                Spacer(Modifier.width(12.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = stringResource(R.string.reset_rom_config_title),
+                        color = if (activeOverridesCount > 0) colors.red else colors.text3,
+                        fontFamily = SpaceGrotesk,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                    Text(
+                        text = if (activeOverridesCount > 0) {
+                            stringResource(R.string.reset_rom_config_confirm_message)
+                        } else {
+                            stringResource(R.string.v870_rom_config_using_global)
+                        },
+                        color = colors.text3,
+                        fontFamily = Manrope,
+                        fontSize = 11.5.sp,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
             }
         }
     }
@@ -398,7 +730,7 @@ fun RomConfigTab(
         }
         StormSettingsChoiceDialog(
             title = stringResource(R.string.info_platform),
-            subtitle = "MS-DOS, MSX / MSX2 / MSX2+ / Turbo R, Windows 3x / 9x",
+            subtitle = stringResource(R.string.rom_config_platform_subtitle),
             options = options,
             selectedIndex = ConsoleSystem.entries.indexOf(rom.system).coerceAtLeast(0),
             onSelect = { idx ->
@@ -408,32 +740,143 @@ fun RomConfigTab(
         )
     }
 
-    if (showCompilerDialog) {
-        val modes = listOf(
-            NativeCore.COMPILER_OFF to StormChoiceOption("Off", "Interpreter only"),
-            NativeCore.COMPILER_BALANCED to StormChoiceOption("Balanced", "Low power / stable"),
-            NativeCore.COMPILER_TURBO to StormChoiceOption("Turbo", "Fast JIT dynamic recompilation"),
-            NativeCore.COMPILER_MAX to StormChoiceOption("Max", "Aggressive dynamic recompilation"),
+    if (showBackendDialog) {
+        val items = listOf(
+            -1 to StormChoiceOption(stringResource(R.string.use_global_preference_with_value, globalBackendLabel)),
+            NativeCore.CORE_AUTO to StormChoiceOption(stringResource(R.string.backend_auto), stringResource(R.string.core_mode_auto_desc)),
+            NativeCore.CORE_DOSBOX_PURE to StormChoiceOption(stringResource(R.string.backend_dosbox_pure), stringResource(R.string.core_mode_fast_x86_desc)),
+            NativeCore.CORE_PC86 to StormChoiceOption(stringResource(R.string.backend_pc86), stringResource(R.string.core_mode_hardware_pc_desc)),
         )
         StormSettingsChoiceDialog(
-            title = "STORM-Compiler Mode",
-            subtitle = "x86 / Z80 / R800 JIT execution mode",
-            options = modes.map { it.second },
-            selectedIndex = modes.indexOfFirst { it.first == compilerMode }.coerceAtLeast(0),
+            title = stringResource(R.string.rom_config_core_backend),
+            subtitle = rom.system.fullName,
+            options = items.map { it.second },
+            selectedIndex = items.indexOfFirst { it.first == backendOverride }.coerceAtLeast(0),
             onSelect = { idx ->
-                val modeVal = modes[idx].first
-                WindosPrefs.setStormCompilerMode(modeVal)
+                val chosen = items[idx].first
+                backendOverride = chosen
+                if (chosen == -1) prefs.edit().remove(backendKey).apply()
+                else prefs.edit().putInt(backendKey, chosen).apply()
+            },
+            onDismiss = { showBackendDialog = false },
+        )
+    }
+
+    if (showCompilerDialog) {
+        val modes = listOf(
+            -1 to StormChoiceOption(stringResource(R.string.use_global_preference_with_value, globalCompilerLabel)),
+            NativeCore.COMPILER_OFF to StormChoiceOption(stringResource(R.string.off_label), stringResource(R.string.compiler_mode_off_desc)),
+            NativeCore.COMPILER_BALANCED to StormChoiceOption(stringResource(R.string.opt_balanced), stringResource(R.string.compiler_mode_balanced_desc)),
+            NativeCore.COMPILER_TURBO to StormChoiceOption(stringResource(R.string.compiler_mode_turbo), stringResource(R.string.compiler_mode_turbo_desc)),
+            NativeCore.COMPILER_MAX to StormChoiceOption(stringResource(R.string.compiler_mode_max), stringResource(R.string.compiler_mode_max_desc)),
+        )
+        StormSettingsChoiceDialog(
+            title = stringResource(R.string.compiler_dialog_title),
+            subtitle = stringResource(R.string.compiler_dialog_desc),
+            options = modes.map { it.second },
+            selectedIndex = modes.indexOfFirst { it.first == compilerOverride }.coerceAtLeast(0),
+            onSelect = { idx ->
+                val chosen = modes[idx].first
+                compilerOverride = chosen
+                if (chosen == -1) prefs.edit().remove(compilerKey).apply()
+                else prefs.edit().putInt(compilerKey, chosen).apply()
             },
             onDismiss = { showCompilerDialog = false },
+        )
+    }
+
+    if (showRendererDialog) {
+        val items = listOf(
+            -1 to StormChoiceOption(stringResource(R.string.use_global_preference_with_value, globalRendererLabel)),
+            0 to StormChoiceOption(stringResource(R.string.auto)),
+            1 to StormChoiceOption("Vulkan 1.1+"),
+            2 to StormChoiceOption("OpenGL ES 3.2"),
+        )
+        StormSettingsChoiceDialog(
+            title = stringResource(R.string.rom_config_video_renderer),
+            options = items.map { it.second },
+            selectedIndex = items.indexOfFirst { it.first == rendererOverride }.coerceAtLeast(0),
+            onSelect = { idx ->
+                val chosen = items[idx].first
+                rendererOverride = chosen
+                if (chosen == -1) prefs.edit().remove(rendererKey).apply()
+                else prefs.edit().putInt(rendererKey, chosen).apply()
+            },
+            onDismiss = { showRendererDialog = false },
+        )
+    }
+
+    if (showFilterDialog) {
+        val items = listOf(
+            -1 to StormChoiceOption(stringResource(R.string.use_global_preference_with_value, globalFilterLabel)),
+            NativeCore.FILTER_NEAREST to StormChoiceOption(stringResource(R.string.filter_nearest)),
+            NativeCore.FILTER_BILINEAR to StormChoiceOption(stringResource(R.string.filter_bilinear)),
+            NativeCore.FILTER_LCD_GRID to StormChoiceOption(stringResource(R.string.filter_lcd_grid)),
+            NativeCore.FILTER_RGB_SUBPIXEL to StormChoiceOption(stringResource(R.string.filter_rgb_subpixel)),
+            NativeCore.FILTER_XBRZ_LITE to StormChoiceOption(stringResource(R.string.filter_xbrz_lite)),
+            NativeCore.FILTER_CRT_SCANLINES to StormChoiceOption(stringResource(R.string.filter_crt_scanlines)),
+            NativeCore.FILTER_SHARP_BILINEAR to StormChoiceOption(stringResource(R.string.filter_sharp_bilinear)),
+        )
+        StormSettingsChoiceDialog(
+            title = stringResource(R.string.rom_config_video_filter),
+            options = items.map { it.second },
+            selectedIndex = items.indexOfFirst { it.first == filterOverride }.coerceAtLeast(0),
+            onSelect = { idx ->
+                val chosen = items[idx].first
+                filterOverride = chosen
+                if (chosen == -1) prefs.edit().remove(filterKey).apply()
+                else prefs.edit().putInt(filterKey, chosen).apply()
+            },
+            onDismiss = { showFilterDialog = false },
+        )
+    }
+
+    if (showAudioDialog) {
+        val items = listOf(
+            -1 to StormChoiceOption(stringResource(R.string.use_global_preference_with_value, globalAudioLabel)),
+            1 to StormChoiceOption(stringResource(R.string.rom_config_audio_enabled)),
+            0 to StormChoiceOption(stringResource(R.string.rom_config_audio_muted)),
+        )
+        StormSettingsChoiceDialog(
+            title = stringResource(R.string.rom_config_audio_output),
+            options = items.map { it.second },
+            selectedIndex = items.indexOfFirst { it.first == audioOverride }.coerceAtLeast(0),
+            onSelect = { idx ->
+                val chosen = items[idx].first
+                audioOverride = chosen
+                if (chosen == -1) prefs.edit().remove(audioKey).apply()
+                else prefs.edit().putInt(audioKey, chosen).apply()
+            },
+            onDismiss = { showAudioDialog = false },
+        )
+    }
+
+    if (showRaDialog) {
+        val items = listOf(
+            -1 to StormChoiceOption(stringResource(R.string.use_global_preference_with_value, globalRaLabel)),
+            1 to StormChoiceOption(stringResource(R.string.rom_config_ra_enabled)),
+            0 to StormChoiceOption(stringResource(R.string.rom_config_ra_disabled)),
+        )
+        StormSettingsChoiceDialog(
+            title = stringResource(R.string.rom_config_ra_title),
+            options = items.map { it.second },
+            selectedIndex = items.indexOfFirst { it.first == raOverride }.coerceAtLeast(0),
+            onSelect = { idx ->
+                val chosen = items[idx].first
+                raOverride = chosen
+                if (chosen == -1) prefs.edit().remove(raKey).apply()
+                else prefs.edit().putInt(raKey, chosen).apply()
+            },
+            onDismiss = { showRaDialog = false },
         )
     }
 
     if (showSkinDialog) {
         val skins = WindosSkinId.skinsForSystem(rom.system)
         StormSettingsChoiceDialog(
-            title = "ConsoleSkin (${rom.system.label})",
+            title = stringResource(R.string.rom_config_console_skin_fmt, rom.system.label),
             subtitle = rom.system.fullName,
-            options = skins.map { StormChoiceOption(title = it.displayTitle, subtitle = it.badgeText.takeIf { b -> b.isNotBlank() }) },
+            options = skins.map { StormChoiceOption(title = it.localizedLabel(context), subtitle = it.badgeText.takeIf { b -> b.isNotBlank() }) },
             selectedIndex = skins.indexOfFirst { it.key == activeSkin.key }.coerceAtLeast(0),
             onSelect = { idx ->
                 skins.getOrNull(idx)?.let { WindosPrefs.setSkinKey(rom.system, it.key) }
@@ -444,9 +887,12 @@ fun RomConfigTab(
 
     if (showOverlayPresetDialog) {
         val presets = OverlayLayoutPreset.entries
+        val presetOptions = presets.map { preset ->
+            StormChoiceOption(title = localizedOverlayPresetName(preset))
+        }
         StormSettingsChoiceDialog(
-            title = "OverlayLayout (${rom.system.label})",
-            options = presets.map { StormChoiceOption(title = it.name, subtitle = it.key) },
+            title = stringResource(R.string.rom_config_overlay_layout_fmt, rom.system.label),
+            options = presetOptions,
             selectedIndex = presets.indexOfFirst { it.key.equals(overlayProfile.layoutPreset, ignoreCase = true) }.coerceAtLeast(0),
             onSelect = { idx ->
                 presets.getOrNull(idx)?.let { preset ->
@@ -458,13 +904,17 @@ fun RomConfigTab(
     }
 
     if (showOverlayStyleDialog) {
+        val styles = ButtonThemeManager.STYLES
+        val styleOptions = styles.map { style ->
+            StormChoiceOption(title = style.localizedLabel())
+        }
         StormSettingsChoiceDialog(
-            title = "OverlayStyle (${rom.system.label})",
-            options = OVERLAY_BUTTON_STYLES.map { StormChoiceOption(title = it.second, subtitle = it.first) },
-            selectedIndex = OVERLAY_BUTTON_STYLES.indexOfFirst { it.first == overlayProfile.buttonStyle }.coerceAtLeast(0),
+            title = stringResource(R.string.rom_config_overlay_style_fmt, rom.system.label),
+            options = styleOptions,
+            selectedIndex = styles.indexOfFirst { it.key == overlayProfile.buttonStyle }.coerceAtLeast(0),
             onSelect = { idx ->
-                OVERLAY_BUTTON_STYLES.getOrNull(idx)?.let { (key, _) ->
-                    WindosPrefs.saveOverlayProfile(rom.system, overlayProfile.copy(buttonStyle = key))
+                styles.getOrNull(idx)?.let { chosen ->
+                    WindosPrefs.saveOverlayProfile(rom.system, overlayProfile.copy(buttonStyle = chosen.key))
                 }
             },
             onDismiss = { showOverlayStyleDialog = false },
@@ -524,6 +974,79 @@ fun RomConfigTab(
                             contentAlignment = Alignment.Center,
                         ) {
                             Text(stringResource(R.string.ok), color = Color.White, fontFamily = SpaceGrotesk, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    if (showResetAllOverridesDialog) {
+        StormModalDialog(
+            onDismissRequest = { showResetAllOverridesDialog = false },
+            showBottomBackButton = true,
+            maxWidth = 390.dp,
+        ) {
+            Surface(
+                shape = RoundedCornerShape(16.dp),
+                color = colors.surface,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .border(1.dp, colors.line, RoundedCornerShape(16.dp)),
+            ) {
+                Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text(
+                        text = stringResource(R.string.reset_rom_config_title),
+                        color = colors.text,
+                        fontFamily = SpaceGrotesk,
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.Bold,
+                    )
+                    Text(
+                        text = stringResource(R.string.reset_rom_config_confirm_message),
+                        color = colors.text2,
+                        fontFamily = Manrope,
+                        fontSize = 13.sp,
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(colors.surface2)
+                                .clickable { showResetAllOverridesDialog = false }
+                                .padding(vertical = 10.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(stringResource(R.string.cancel), color = colors.text2, fontFamily = SpaceGrotesk, fontWeight = FontWeight.SemiBold)
+                        }
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(colors.red)
+                                .clickable {
+                                    backendOverride = -1
+                                    compilerOverride = -1
+                                    rendererOverride = -1
+                                    filterOverride = -1
+                                    audioOverride = -1
+                                    raOverride = -1
+                                    prefs.edit()
+                                        .remove(backendKey)
+                                        .remove(compilerKey)
+                                        .remove(rendererKey)
+                                        .remove(filterKey)
+                                        .remove(audioKey)
+                                        .remove(raKey)
+                                        .apply()
+                                    showResetAllOverridesDialog = false
+                                    Toast.makeText(context, context.getString(R.string.v870_rom_config_using_global), Toast.LENGTH_SHORT).show()
+                                }
+                                .padding(vertical = 10.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(stringResource(R.string.reset), color = Color.White, fontFamily = SpaceGrotesk, fontWeight = FontWeight.Bold)
                         }
                     }
                 }
@@ -685,7 +1208,7 @@ fun RomCheatsTab(
                         textAlign = TextAlign.Center,
                     )
                     Text(
-                        text = "Add memory patch or cheat codes for MS-DOS, MSX or Windows.",
+                        text = stringResource(R.string.rom_cheats_empty_desc),
                         color = colors.text3,
                         fontFamily = Manrope,
                         fontSize = 12.5.sp,
@@ -804,7 +1327,7 @@ fun RomCheatsTab(
                     OutlinedTextField(
                         value = code,
                         onValueChange = { code = it },
-                        label = { Text("Memory Patch / Cheat Code (Address:Value)") },
+                        label = { Text(stringResource(R.string.rom_cheats_code_hint)) },
                         colors = fieldColors,
                         shape = RoundedCornerShape(10.dp),
                         modifier = Modifier.fillMaxWidth(),

@@ -20,19 +20,55 @@ using StormWindos.UI.Views.Emulation;
 namespace StormWindos.UI.Views.Skins;
 
 /// <summary>
-/// Dedicated per-system [GB] / [GBC] / [GBA] 3D Skin and Overlay customization studio
-/// with live SkiaSharp mini-renders for every chassis skin and button/bezel overlay profile.
+/// Dedicated per-system 3D Skin and Overlay customization studio for all 21 PC, MSX,
+/// Soviet, Workstation, Zemmix, SpectraVideo, VIS, and VFX1 VR platforms,
+/// with live SkiaSharp mini-renders for all 50 chassis skins, 12 bezel layouts, and 18 button styles.
 /// </summary>
 public class WindosSkinAndOverlayViews : Grid
 {
-    private readonly StackPanel _tabsRow;
+    private sealed record PlatformChipSpec(WindosPlatform Platform, string Code, Color Color);
+
+    private static readonly PlatformChipSpec[] s_platforms =
+    [
+        new(WindosPlatform.MsDos, "MS-DOS", Color.Parse("#F59E0B")),
+        new(WindosPlatform.IbmPc, "IBM PC", Color.Parse("#D97706")),
+        new(WindosPlatform.IbmPcJr, "PCjr", Color.Parse("#FB923C")),
+        new(WindosPlatform.TandyVis, "Tandy VIS", Color.Parse("#FBBF24")),
+        new(WindosPlatform.ForteVfx1, "VFX1 VR", Color.Parse("#00E5FF")),
+        new(WindosPlatform.Iskra1030, "Iskra-1030", Color.Parse("#22C55E")),
+        new(WindosPlatform.Poisk, "Poisk-1", Color.Parse("#84CC16")),
+        new(WindosPlatform.ElektronikaMs1502, "MS 1502", Color.Parse("#4ADE80")),
+        new(WindosPlatform.Msx, "MSX", Color.Parse("#3B82F6")),
+        new(WindosPlatform.Msx2, "MSX2", Color.Parse("#6366F1")),
+        new(WindosPlatform.Msx2Plus, "MSX2+", Color.Parse("#8B5CF6")),
+        new(WindosPlatform.MsxTurboR, "Turbo R", Color.Parse("#EC4899")),
+        new(WindosPlatform.DaewooZemmix, "Zemmix", Color.Parse("#EF4444")),
+        new(WindosPlatform.SpectraVideoSv318, "SV-318", Color.Parse("#EA580C")),
+        new(WindosPlatform.SpectraVideoSv328, "SV-328", Color.Parse("#F97316")),
+        new(WindosPlatform.Windows3x, "Win 3x", Color.Parse("#06B6D4")),
+        new(WindosPlatform.Windows9x, "Win 9x", Color.Parse("#10B981")),
+        new(WindosPlatform.WindowsNt, "Win NT", Color.Parse("#2563EB")),
+        new(WindosPlatform.Windows2000, "Win 2000", Color.Parse("#0D9488")),
+        new(WindosPlatform.WindowsXp, "Win XP", Color.Parse("#3B82F6")),
+        new(WindosPlatform.IbmOs2, "OS-2 Warp", Color.Parse("#E11D48")),
+    ];
+
+    private readonly WrapPanel _tabsRow;
     private readonly StackPanel _bodyStack;
     private readonly TextBlock _titleText;
     private readonly TextBlock _subtitleText;
     private Image? _overlayLivePreview;
     private Grid? _ovGrid;
     private Border? _previewFrame;
-    private int _selectedSystemTab; // 0 = GB, 1 = GBC, 2 = GBA
+    private int _selectedSystemTab;
+    private HardwareSkinCategory _selectedSkinCategory = HardwareSkinCategory.All;
+
+    private static string Loc(string key, string en, string ru)
+    {
+        string val = WindosLoc.Get(key);
+        if (!string.Equals(val, key, StringComparison.Ordinal)) return val;
+        return string.Equals(WindosLoc.CurrentLanguage, "ru", StringComparison.OrdinalIgnoreCase) ? ru : en;
+    }
 
     public WindosSkinAndOverlayViews()
     {
@@ -40,7 +76,7 @@ public class WindosSkinAndOverlayViews : Grid
         RowDefinitions = new RowDefinitions("Auto,*");
 
         var headerCard = new AuroraGlassCard { Padding = new Thickness(16, 12), Margin = new Thickness(0, 0, 0, 10), SpotlightEnabled = true };
-        var hGrid = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), ColumnSpacing = 12, RowSpacing = 8 };
+        var hGrid = new Grid { RowDefinitions = new RowDefinitions("Auto,Auto"), RowSpacing = 10 };
         var titleCol = new StackPanel { Spacing = 3 };
         _titleText = new TextBlock { Text = WindosLoc.T("StudioTitle"), FontSize = 14.5, FontWeight = FontWeight.Bold, Foreground = StormThemeBrushes.Accent, TextWrapping = TextWrapping.Wrap };
         _subtitleText = new TextBlock { Text = WindosLoc.T("StudioSubtitle"), FontSize = 11.5, Foreground = StormThemeBrushes.SecondaryText, TextWrapping = TextWrapping.Wrap };
@@ -48,16 +84,13 @@ public class WindosSkinAndOverlayViews : Grid
         titleCol.Children.Add(_subtitleText);
         hGrid.Children.Add(titleCol);
 
-        _tabsRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, VerticalAlignment = VerticalAlignment.Center };
-        AddSystemTab(0, "DOS", Color.Parse("#F59E0B"));
-        AddSystemTab(1, "MSX", Color.Parse("#3B82F6"));
-        AddSystemTab(2, "MSX2", Color.Parse("#6366F1"));
-        AddSystemTab(3, "MSX2+", Color.Parse("#8B5CF6"));
-        AddSystemTab(4, "Turbo R", Color.Parse("#EC4899"));
-        AddSystemTab(5, "Win 3x", Color.Parse("#06B6D4"));
-        AddSystemTab(6, "Win 9x", Color.Parse("#10B981"));
+        _tabsRow = new WrapPanel { Orientation = Orientation.Horizontal };
+        for (int i = 0; i < s_platforms.Length; i++)
+        {
+            AddSystemTab(i, s_platforms[i].Code, s_platforms[i].Color);
+        }
         hGrid.Children.Add(_tabsRow);
-        Grid.SetColumn(_tabsRow, 1);
+        Grid.SetRow(_tabsRow, 1);
 
         headerCard.Content = hGrid;
         Children.Add(headerCard);
@@ -76,21 +109,6 @@ public class WindosSkinAndOverlayViews : Grid
         {
             if (ch.Property == BoundsProperty && Bounds.Width > 0)
             {
-                bool narrowHeader = Bounds.Width < 700;
-                if (narrowHeader)
-                {
-                    hGrid.ColumnDefinitions = new ColumnDefinitions("*");
-                    hGrid.RowDefinitions = new RowDefinitions("Auto,Auto");
-                    Grid.SetColumn(_tabsRow, 0);
-                    Grid.SetRow(_tabsRow, 1);
-                }
-                else
-                {
-                    hGrid.ColumnDefinitions = new ColumnDefinitions("*,Auto");
-                    hGrid.RowDefinitions = new RowDefinitions("Auto");
-                    Grid.SetColumn(_tabsRow, 1);
-                    Grid.SetRow(_tabsRow, 0);
-                }
                 ApplyOvGridLayout();
             }
         };
@@ -129,12 +147,13 @@ public class WindosSkinAndOverlayViews : Grid
     {
         var b = new Border
         {
-            Height = 36,
-            Padding = new Thickness(18, 4),
-            CornerRadius = new CornerRadius(10),
-            BorderThickness = new Thickness(1.5),
+            Height = 30,
+            Margin = new Thickness(0, 0, 6, 6),
+            Padding = new Thickness(12, 3),
+            CornerRadius = new CornerRadius(9),
+            BorderThickness = new Thickness(1.3),
             Cursor = new Cursor(StandardCursorType.Hand),
-            Child = new TextBlock { Text = code, FontSize = 12.5, FontWeight = FontWeight.Bold, Foreground = Brushes.White, VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Center }
+            Child = new TextBlock { Text = code, FontSize = 11.5, FontWeight = FontWeight.Bold, Foreground = Brushes.White, VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Center }
         };
         b.PointerPressed += (_, _) =>
         {
@@ -145,17 +164,68 @@ public class WindosSkinAndOverlayViews : Grid
         _tabsRow.Children.Add(b);
     }
 
+    public static string GetLocalizedBezelName(OverlayBezelStyle bezel) => bezel switch
+    {
+        OverlayBezelStyle.None => WindosLoc.T("SkinNoneLabel"),
+        OverlayBezelStyle.MinimalFrame => Loc("BezelMinimalFrame", "Minimal Frame", "Минимальная рамка"),
+        OverlayBezelStyle.ClassicBezel => Loc("BezelClassic", "Classic Bezel", "Классическая рамка"),
+        OverlayBezelStyle.GlassDeck => Loc("BezelGlassDeck", "Glass Deck", "Стеклянная панель"),
+        OverlayBezelStyle.RetroPlastic => Loc("BezelRetroPlastic", "Retro Plastic", "Ретро-пластик"),
+        OverlayBezelStyle.StormNeonDeck => Loc("BezelStormNeon", "STORM Neon Deck", "STORM Неон-панель"),
+        OverlayBezelStyle.CyberGrid => Loc("BezelCyberGrid", "Cyber Grid", "Кибер-сетка"),
+        OverlayBezelStyle.CrtMonitor => Loc("BezelCrtMonitor", "CRT Monitor", "ЭЛТ-монитор"),
+        OverlayBezelStyle.TandyVisDeck => Loc("BezelTandyVis", "Tandy VIS AV Deck", "Панель Tandy VIS"),
+        OverlayBezelStyle.ForteVfx1Hud => Loc("BezelVfx1Hud", "Forte VFX1 VR HUD", "Визор Forte VFX1 VR"),
+        OverlayBezelStyle.SovietPcTerminal => Loc("BezelSovietTerminal", "Soviet PC Terminal", "Советский ПЭВМ терминал"),
+        OverlayBezelStyle.WorkstationNtBezel => Loc("BezelWorkstationNt", "Workstation NT / OS-2", "Рабочая станция NT / OS-2"),
+        _ => bezel.ToString(),
+    };
+
+    public static string GetLocalizedButtonStyleName(OverlayButtonStyle style) => style switch
+    {
+        OverlayButtonStyle.DosAmber => Loc("BtnStyleDosAmber", "DOS Amber CRT", "DOS Янтарный ЭЛТ"),
+        OverlayButtonStyle.DosPhosphor => Loc("BtnStyleDosPhosphor", "DOS Phosphor Green", "DOS Зелёный фосфор"),
+        OverlayButtonStyle.MsxClassic => Loc("BtnStyleMsxClassic", "MSX Classic Blue", "MSX Классический синий"),
+        OverlayButtonStyle.Msx2Metallic => Loc("BtnStyleMsx2Metallic", "MSX2 Metallic", "MSX2 Металлик"),
+        OverlayButtonStyle.MsxTurboRBlack => Loc("BtnStyleTurboR", "Turbo R Crimson", "Turbo R Малиновый"),
+        OverlayButtonStyle.Win3xClassic => Loc("BtnStyleWin3x", "Windows 3x Slate", "Windows 3x Грифель"),
+        OverlayButtonStyle.Win9xBevel => Loc("BtnStyleWin9x", "Windows 9x Teal", "Windows 9x Бирюза"),
+        OverlayButtonStyle.StormNeon => Loc("BtnStyleStormNeon", "STORM Neon", "STORM Неон"),
+        OverlayButtonStyle.MatteDark => Loc("BtnStyleMatteDark", "Matte Dark", "Матовый тёмный"),
+        OverlayButtonStyle.CrystalGlass => Loc("BtnStyleCrystalGlass", "Crystal Glass", "Кристальное стекло"),
+        OverlayButtonStyle.Cyberpunk => Loc("BtnStyleCyberpunk", "Cyberpunk", "Киберпанк"),
+        OverlayButtonStyle.TandyVisRemote => Loc("BtnStyleTandyVis", "Tandy VIS Remote", "Пульт Tandy VIS"),
+        OverlayButtonStyle.Vfx1CyberPuck => Loc("BtnStyleVfx1Puck", "Forte VFX1 CyberPuck", "Киберпак Forte VFX1"),
+        OverlayButtonStyle.SovietCyrillicKeys => Loc("BtnStyleSovietCyrillic", "Soviet Cyrillic Keypad", "Советская кириллица"),
+        OverlayButtonStyle.WinNtWorkstation => Loc("BtnStyleWinNt", "Windows NT Workstation", "Рабочая станция NT"),
+        OverlayButtonStyle.WinXpLuna => Loc("BtnStyleWinXpLuna", "Windows XP Luna", "Windows XP Луна"),
+        OverlayButtonStyle.IbmOs2Warp => Loc("BtnStyleOs2Warp", "IBM OS-2 Warp", "IBM OS-2 Warp"),
+        OverlayButtonStyle.ZemmixSpectraPad => Loc("BtnStyleZemmixSvi", "Zemmix / SpectraVideo Pad", "Геймпад Zemmix / SVI"),
+        _ => style.ToString(),
+    };
+
+    private static string GetCategoryLabel(HardwareSkinCategory cat, int count) => cat switch
+    {
+        HardwareSkinCategory.All => $"{Loc("CatAllSkins", "All Skins", "Все корпусы")} ({count})",
+        HardwareSkinCategory.DosAndPc => $"{Loc("CatDosPc", "DOS & IBM PC", "DOS и IBM PC")} ({count})",
+        HardwareSkinCategory.SovietPcs => $"{Loc("CatSovietPcs", "Soviet PCs", "Советские ПЭВМ")} ({count})",
+        HardwareSkinCategory.MsxFamily => $"{Loc("CatMsxFamily", "MSX Family", "Семейство MSX")} ({count})",
+        HardwareSkinCategory.ZemmixAndSvi => $"{Loc("CatZemmixSvi", "Zemmix & SVI", "Zemmix и SVI")} ({count})",
+        HardwareSkinCategory.WindowsAndOs2 => $"{Loc("CatWinOs2", "Windows & OS-2", "Windows и OS-2")} ({count})",
+        HardwareSkinCategory.VrVisAndStorm => $"{Loc("CatVrVisStorm", "VR / VIS / STORM", "VR / VIS / STORM")} ({count})",
+        _ => cat.ToString(),
+    };
+
     public void RefreshBody()
     {
         _titleText.Foreground = StormThemeBrushes.Accent;
         _subtitleText.Foreground = StormThemeBrushes.SecondaryText;
-        Color[] tabColors = [Color.Parse("#F59E0B"), Color.Parse("#3B82F6"), Color.Parse("#6366F1"), Color.Parse("#8B5CF6"), Color.Parse("#EC4899"), Color.Parse("#06B6D4"), Color.Parse("#10B981")];
-        for (int i = 0; i < _tabsRow.Children.Count; i++)
+        for (int i = 0; i < _tabsRow.Children.Count && i < s_platforms.Length; i++)
         {
             if (_tabsRow.Children[i] is Border b)
             {
                 bool sel = i == _selectedSystemTab;
-                Color c = tabColors[i];
+                Color c = s_platforms[i].Color;
                 b.Background = sel ? new SolidColorBrush(Color.FromArgb(200, c.R, c.G, c.B)) : StormThemeBrushes.RowSurface;
                 b.BorderBrush = new SolidColorBrush(sel ? c : Color.FromArgb(80, c.R, c.G, c.B));
                 if (b.Child is TextBlock tb) tb.Foreground = sel ? Brushes.White : StormThemeBrushes.BodyText;
@@ -164,32 +234,62 @@ public class WindosSkinAndOverlayViews : Grid
 
         _bodyStack.Children.Clear();
         var s = StormWindosUiState.Instance.Settings;
-        WindosPlatform plat = _selectedSystemTab switch
-        {
-            0 => WindosPlatform.MsDos,
-            1 => WindosPlatform.Msx,
-            2 => WindosPlatform.Msx2,
-            3 => WindosPlatform.Msx2Plus,
-            4 => WindosPlatform.MsxTurboR,
-            5 => WindosPlatform.Windows3x,
-            _ => WindosPlatform.Windows9x,
-        };
+        var platSpec = s_platforms[Math.Clamp(_selectedSystemTab, 0, s_platforms.Length - 1)];
+        WindosPlatform plat = platSpec.Platform;
 
-        // 1. 3D Console Skins Catalog with Live SkiaSharp Mini-Renders
+        // 1. 3D Console Skins Catalog with Category Filter + Live SkiaSharp Mini-Renders (All 50 + None)
         var skinCard = new AuroraGlassCard { Padding = new Thickness(16), SpotlightEnabled = true };
         var skinStack = new StackPanel { Spacing = 10 };
         skinStack.Children.Add(new TextBlock
         {
-            Text = WindosLoc.Format("StudioPickSkinFmt", plat),
+            Text = WindosLoc.Format("StudioPickSkinFmt", platSpec.Code),
             FontSize = 11.5,
             FontWeight = FontWeight.Bold,
             Foreground = StormThemeBrushes.Accent
         });
 
+        var allSkins = Enum.GetValues<WindosHardwareSkin>();
+        var catWrap = new WrapPanel { Orientation = Orientation.Horizontal };
+        foreach (var cat in Enum.GetValues<HardwareSkinCategory>())
+        {
+            int catCount = cat == HardwareSkinCategory.All
+                ? allSkins.Length
+                : allSkins.Count(sk => sk == WindosHardwareSkin.None || WindosConsoleSkinRenderer.GetCategory(sk) == cat);
+            bool activeCat = _selectedSkinCategory == cat;
+            var cBtn = new AuroraVolumetricButton
+            {
+                IsHero = activeCat,
+                Height = 28,
+                Margin = new Thickness(0, 0, 6, 6),
+                Padding = new Thickness(10, 0)
+            };
+            cBtn.Content = new TextBlock
+            {
+                Text = GetCategoryLabel(cat, catCount),
+                FontSize = 11,
+                FontWeight = activeCat ? FontWeight.Bold : FontWeight.SemiBold,
+                Foreground = activeCat ? Brushes.White : StormThemeBrushes.PrimaryText,
+                VerticalAlignment = VerticalAlignment.Center
+            };
+            cBtn.Click += (_, _) =>
+            {
+                _selectedSkinCategory = cat;
+                RefreshBody();
+            };
+            catWrap.Children.Add(cBtn);
+        }
+        skinStack.Children.Add(catWrap);
+
         var skinsWrap = new WrapPanel { Orientation = Orientation.Horizontal };
         var currentSkin = s.GetSkinForPlatform(plat);
-        foreach (var skin in Enum.GetValues<WindosHardwareSkin>())
+        foreach (var skin in allSkins)
         {
+            if (_selectedSkinCategory != HardwareSkinCategory.All &&
+                skin != WindosHardwareSkin.None &&
+                WindosConsoleSkinRenderer.GetCategory(skin) != _selectedSkinCategory)
+            {
+                continue;
+            }
             var pal = WindosConsoleSkinRenderer.GetPalette(skin);
             bool active = currentSkin == skin;
             skinsWrap.Children.Add(CreateSkinTile(plat, pal, active, () =>
@@ -211,7 +311,7 @@ public class WindosSkinAndOverlayViews : Grid
         skinCard.Content = skinStack;
         _bodyStack.Children.Add(skinCard);
 
-        // 2. Per-System Overlay Profile & Live SkiaSharp Preview
+        // 2. Per-System Overlay Profile & Live SkiaSharp Preview (All 12 Bezels + All 18 Button Styles)
         var prof = s.GetOverlayProfileForPlatform(plat);
         var overlayCard = new AuroraGlassCard { Padding = new Thickness(16), SpotlightEnabled = true };
         _ovGrid = new Grid { ColumnDefinitions = new ColumnDefinitions("*,300"), ColumnSpacing = 16, RowSpacing = 12 };
@@ -219,22 +319,28 @@ public class WindosSkinAndOverlayViews : Grid
         var controlsCol = new StackPanel { Spacing = 8 };
         controlsCol.Children.Add(new TextBlock
         {
-            Text = WindosLoc.Format("StudioOverlayProfileFmt", plat),
+            Text = WindosLoc.Format("StudioOverlayProfileFmt", platSpec.Code),
             FontSize = 11.5,
             FontWeight = FontWeight.Bold,
             Foreground = StormThemeBrushes.Accent
         });
 
-        controlsCol.Children.Add(CreateCombo(WindosLoc.T("StudioOverlayLayoutLabel"), Enum.GetNames<OverlayBezelStyle>(), (int)prof.OverlayLayout, idx =>
+        var bezelValues = Enum.GetValues<OverlayBezelStyle>();
+        string[] bezelLabels = bezelValues.Select(GetLocalizedBezelName).ToArray();
+        int bezelIdx = Math.Max(0, Array.IndexOf(bezelValues, prof.OverlayLayout));
+        controlsCol.Children.Add(CreateCombo(WindosLoc.T("StudioOverlayLayoutLabel"), bezelLabels, bezelIdx, idx =>
         {
-            prof.OverlayLayout = (OverlayBezelStyle)idx;
+            prof.OverlayLayout = bezelValues[Math.Clamp(idx, 0, bezelValues.Length - 1)];
             StormWindosUiState.Instance.NotifySkinOrOverlayChanged();
             UpdateOverlayPreview(plat, prof);
         }));
 
-        controlsCol.Children.Add(CreateCombo(WindosLoc.T("StudioBtnStyleLabel"), Enum.GetNames<OverlayButtonStyle>(), (int)prof.ButtonStyle, idx =>
+        var btnStyleValues = Enum.GetValues<OverlayButtonStyle>();
+        string[] btnStyleLabels = btnStyleValues.Select(GetLocalizedButtonStyleName).ToArray();
+        int btnStyleIdx = Math.Max(0, Array.IndexOf(btnStyleValues, prof.ButtonStyle));
+        controlsCol.Children.Add(CreateCombo(WindosLoc.T("StudioBtnStyleLabel"), btnStyleLabels, btnStyleIdx, idx =>
         {
-            prof.ButtonStyle = (OverlayButtonStyle)idx;
+            prof.ButtonStyle = btnStyleValues[Math.Clamp(idx, 0, btnStyleValues.Length - 1)];
             StormWindosUiState.Instance.NotifySkinOrOverlayChanged();
             UpdateOverlayPreview(plat, prof);
         }));
@@ -256,6 +362,21 @@ public class WindosSkinAndOverlayViews : Grid
             s.VideoFilter = prof.LcdFilter;
             StormWindosUiState.Instance.NotifySkinOrOverlayChanged();
         }));
+
+        controlsCol.Children.Add(CreateCombo(
+            Loc("StudioPhosphorLabel", "Monitor Phosphor:", "Фосфор монитора:"),
+            [
+                Loc("PhosphorColor", "Full Color RGB", "Цветной RGB"),
+                Loc("PhosphorP31Green", "P31 Green (IBM 5151 / MS 1502)", "P31 Зелёный (IBM 5151 / МС 1502)"),
+                Loc("PhosphorP39Amber", "P39 Amber CRT", "P39 Янтарный ЭЛТ"),
+                Loc("PhosphorSovietWhite", "Soviet Paper White (P4)", "Советский белый фосфор (P4)")
+            ],
+            Math.Clamp((int)s.MonitorPhosphorMode, 0, 3),
+            idx =>
+            {
+                s.MonitorPhosphorMode = Math.Clamp(idx, 0, 3);
+                StormWindosUiState.Instance.NotifySkinOrOverlayChanged();
+            }));
 
         controlsCol.Children.Add(CreateSlider(WindosLoc.T("StudioOverlayOpacityLabel"), 0.15, 1.0, prof.Opacity, "", v =>
         {
@@ -289,6 +410,19 @@ public class WindosSkinAndOverlayViews : Grid
         };
         controlsCol.Children.Add(lrCheck);
 
+        var quickKbCheck = new AuroraNeonCheckBox
+        {
+            Label = Loc("StudioShowQuickKeyboardChk", "Show on-screen quick PC keyboard strip", "Показывать экранную панель быстрых клавиш ПК"),
+            IsChecked = prof.ShowQuickKeyboard
+        };
+        quickKbCheck.IsCheckedChanged += (_, v) =>
+        {
+            prof.ShowQuickKeyboard = v;
+            StormWindosUiState.Instance.NotifySkinOrOverlayChanged();
+            UpdateOverlayPreview(plat, prof);
+        };
+        controlsCol.Children.Add(quickKbCheck);
+
         var sepAbCheck = new AuroraNeonCheckBox { Label = WindosLoc.T("StudioSeparateABChk"), IsChecked = prof.SeparateABButtons };
         sepAbCheck.IsCheckedChanged += (_, v) =>
         {
@@ -304,6 +438,18 @@ public class WindosSkinAndOverlayViews : Grid
             StormWindosUiState.Instance.NotifySkinOrOverlayChanged();
             UpdateOverlayPreview(plat, prof);
         }));
+
+        var vrTrackCheck = new AuroraNeonCheckBox
+        {
+            Label = Loc("StudioVrHeadTrackingChk", "Enable Forte VFX1 VR head-tracking tilt", "Включить отслеживание головы Forte VFX1 VR"),
+            IsChecked = s.VrHeadTrackingEnabled
+        };
+        vrTrackCheck.IsCheckedChanged += (_, v) =>
+        {
+            s.VrHeadTrackingEnabled = v;
+            StormWindosUiState.Instance.NotifySkinOrOverlayChanged();
+        };
+        controlsCol.Children.Add(vrTrackCheck);
 
         _ovGrid.Children.Add(controlsCol);
 
@@ -343,7 +489,7 @@ public class WindosSkinAndOverlayViews : Grid
         var screenStack = new StackPanel { Spacing = 8 };
         screenStack.Children.Add(new TextBlock
         {
-            Text = WindosLoc.Format("StudioScreenShaderHdrFmt", plat),
+            Text = WindosLoc.Format("StudioScreenShaderHdrFmt", platSpec.Code),
             FontSize = 11.5,
             FontWeight = FontWeight.Bold,
             Foreground = StormThemeBrushes.Accent
@@ -430,7 +576,6 @@ public class WindosSkinAndOverlayViews : Grid
             StormWindosUiState.Instance.NotifySkinOrOverlayChanged();
         }));
 
-        // RetroArch .slangp shader presets installed in shaders/
         var shaderFiles = DiscoverRetroArchShaders();
         var shaderLabels = new List<string> { WindosLoc.T("StudioShaderOffBuiltin") };
         shaderLabels.AddRange(shaderFiles.Select(Path.GetFileNameWithoutExtension)!);

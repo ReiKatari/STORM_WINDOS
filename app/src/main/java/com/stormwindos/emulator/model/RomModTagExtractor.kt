@@ -3,7 +3,7 @@ package com.stormwindos.emulator.model
 import java.util.Locale
 
 object RomModTagExtractor {
-    private val EXTENSION_REGEX = Regex("""(?i)\.(zip|dosz|exe|com|bat|img|vhd|iso|cue|chd|rom|mx1|mx2|dsk|cas|m3u|7z|rar)$""")
+    private val EXTENSION_REGEX = Regex("""(?i)\.(dosz|zip|7z|rar|exo|exe|com|bat|img|vhd|vhdx|vmdk|vdi|iso|cue|chd|rom|mx1|mx2|dsk|cas|m3u|jrc)$""")
     private val BRACKET_GROUP_REGEX = Regex("""\[([^\]]+)]|\(([^)]+)\)""")
     private val UNICODE_DASH_REGEX = Regex("""[\u2010-\u2015\u2212]""")
     private val WHITESPACE_REGEX = Regex("""\s+""")

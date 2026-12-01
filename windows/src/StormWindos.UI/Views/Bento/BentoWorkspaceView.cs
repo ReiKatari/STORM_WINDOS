@@ -15,13 +15,15 @@ using Storm.AuroraFluid.Kit.Themes;
 using StormWindos.Core.Library;
 using StormWindos.Core.Configuration;
 using StormWindos.Core.Localization;
+using StormWindos.Core.Native;
 using StormWindos.UI.Common;
 
 namespace StormWindos.UI.Views.Bento;
 
 public class BentoWorkspaceView : Grid
 {
-    private readonly WrapPanel _chipsPanel;
+    private readonly StackPanel _chipsPanel;
+    private readonly WrapPanel _subChipsPanel;
     private readonly WrapPanel _modChipsPanel;
     private readonly WrapPanel _romsWrapPanel;
     private readonly ScrollViewer _workspaceScroll;
@@ -41,7 +43,18 @@ public class BentoWorkspaceView : Grid
     private readonly Border _quickJumpBubble;
     private readonly TextBlock _quickJumpBubbleText;
     private readonly List<(string Bucket, BentoRomCard FirstCard, Border ItemBorder, TextBlock ItemLabel)> _quickJumpItems = [];
-    private readonly List<(GbcaPlatformFilter Filter, Color Accent, Border Chip, TextBlock Label)> _chips = [];
+    private enum ChipKind
+    {
+        All,
+        Family,
+        Exo,
+        Favorites,
+        WithAchievements,
+    }
+
+    private readonly List<(ChipKind Kind, string? GroupKey, Color Accent, Border Chip, TextBlock Label)> _chips = [];
+    private readonly List<(WindosPlatform Platform, Color Accent, Border Chip, TextBlock Label)> _subChips = [];
+    private string _lastSubChipsGroup = string.Empty;
     private readonly List<(string ModFilter, Border Chip, TextBlock Label)> _modChips = [];
     private string _lastModChipsKey = string.Empty;
     private DispatcherTimer? _smoothScrollTimer;
@@ -54,25 +67,38 @@ public class BentoWorkspaceView : Grid
     public BentoWorkspaceView()
     {
         Margin = new Thickness(16, 0, 16, 0);
-        RowDefinitions = new RowDefinitions("Auto,Auto,*");
+        RowDefinitions = new RowDefinitions("Auto,Auto,Auto,*");
 
         var controlsBar = new Grid
         {
             Margin = new Thickness(0, 8, 0, 6),
-            ColumnDefinitions = new ColumnDefinitions("*,Auto")
+            ColumnDefinitions = new ColumnDefinitions("*,Auto"),
+            ColumnSpacing = 8
         };
 
-        _chipsPanel = new WrapPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
-        AddChip(GbcaPlatformFilter.All, AuroraIconKind.FilterFunnel, WindosLoc.T("FilterAll"), Color.Parse("#38BDF8"));
-        AddChip(GbcaPlatformFilter.MsDos, AuroraIconKind.RomCartridge, "DOS", Color.Parse("#F59E0B"));
-        AddChip(GbcaPlatformFilter.Msx, AuroraIconKind.SoftwareCpu, "MSX", Color.Parse("#3B82F6"));
-        AddChip(GbcaPlatformFilter.Msx2, AuroraIconKind.SoftwareCpu, "MSX2", Color.Parse("#6366F1"));
-        AddChip(GbcaPlatformFilter.Msx2Plus, AuroraIconKind.SoftwareCpu, "MSX2+", Color.Parse("#8B5CF6"));
-        AddChip(GbcaPlatformFilter.MsxTurboR, AuroraIconKind.SoftwareCpu, "Turbo R", Color.Parse("#EC4899"));
-        AddChip(GbcaPlatformFilter.Windows3x, AuroraIconKind.DetachWindow, "Win 3x", Color.Parse("#06B6D4"));
-        AddChip(GbcaPlatformFilter.Windows9x, AuroraIconKind.DetachWindow, "Win 9x", Color.Parse("#10B981"));
-        AddChip(GbcaPlatformFilter.Favorites, AuroraIconKind.StarFavorite, WindosLoc.T("FilterFavorites"), Color.Parse("#EF4444"));
-        controlsBar.Children.Add(_chipsPanel);
+        _chipsPanel = new StackPanel
+        {
+            Orientation = Orientation.Horizontal,
+            Spacing = 6,
+            VerticalAlignment = VerticalAlignment.Center
+        };
+        AddChip(ChipKind.All, null, AuroraIconKind.FilterFunnel, WindosLoc.T("FilterAll"), Color.Parse("#38BDF8"));
+        AddChip(ChipKind.Family, "pc", AuroraIconKind.RomCartridge, WindosUiLoc.T("FilterFamilyPc"), Color.Parse("#F59E0B"));
+        AddChip(ChipKind.Family, "windows", AuroraIconKind.DetachWindow, WindosUiLoc.T("FilterFamilyWindows"), Color.Parse("#0EA5E9"));
+        AddChip(ChipKind.Family, "msx", AuroraIconKind.SoftwareCpu, WindosUiLoc.T("FilterFamilyMsx"), Color.Parse("#6366F1"));
+        AddChip(ChipKind.Family, "soviet", AuroraIconKind.TurnipDriver, WindosUiLoc.T("FilterFamilySoviet"), Color.Parse("#EF4444"));
+        AddChip(ChipKind.Exo, null, AuroraIconKind.FolderVault, WindosUiLoc.T("FilterExo"), Color.Parse("#8B5CF6"));
+        AddChip(ChipKind.Favorites, null, AuroraIconKind.StarFavorite, WindosLoc.T("FilterFavorites"), Color.Parse("#F43F5E"));
+        AddChip(ChipKind.WithAchievements, null, AuroraIconKind.TrophyCrown, WindosUiLoc.T("FilterWithAchievements"), Color.Parse("#06B6D4"));
+
+        var chipsScroller = new ScrollViewer
+        {
+            HorizontalScrollBarVisibility = ScrollBarVisibility.Auto,
+            VerticalScrollBarVisibility = ScrollBarVisibility.Disabled,
+            VerticalAlignment = VerticalAlignment.Center,
+            Content = _chipsPanel
+        };
+        controlsBar.Children.Add(chipsScroller);
 
         var rightStack = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, VerticalAlignment = VerticalAlignment.Center };
         (_viewToggleBtn, _viewToggleLabel) = CreateActionButton(AuroraIconKind.LibraryGrid, WindosLoc.T("ViewTable"), () =>
@@ -91,6 +117,16 @@ public class BentoWorkspaceView : Grid
         Children.Add(controlsBar);
         Grid.SetRow(controlsBar, 0);
 
+        _subChipsPanel = new WrapPanel
+        {
+            Orientation = Orientation.Horizontal,
+            VerticalAlignment = VerticalAlignment.Center,
+            Margin = new Thickness(0, 0, 0, 4),
+            IsVisible = false
+        };
+        Children.Add(_subChipsPanel);
+        Grid.SetRow(_subChipsPanel, 1);
+
         _modChipsPanel = new WrapPanel
         {
             Orientation = Orientation.Horizontal,
@@ -99,7 +135,7 @@ public class BentoWorkspaceView : Grid
             IsVisible = false
         };
         Children.Add(_modChipsPanel);
-        Grid.SetRow(_modChipsPanel, 1);
+        Grid.SetRow(_modChipsPanel, 2);
 
         var topBento = new Grid
         {
@@ -239,7 +275,7 @@ public class BentoWorkspaceView : Grid
         Grid.SetColumn(_quickJumpRail, 1);
 
         Children.Add(workspaceBodyGrid);
-        Grid.SetRow(workspaceBodyGrid, 2);
+        Grid.SetRow(workspaceBodyGrid, 3);
 
         PropertyChanged += (_, ch) =>
         {
@@ -294,8 +330,22 @@ public class BentoWorkspaceView : Grid
     {
         foreach (var item in _chips)
         {
-            if (item.Filter == GbcaPlatformFilter.All) item.Label.Text = WindosLoc.T("FilterAll");
-            else if (item.Filter == GbcaPlatformFilter.Favorites) item.Label.Text = WindosLoc.T("FilterFavorites");
+            item.Label.Text = item.Kind switch
+            {
+                ChipKind.All => WindosLoc.T("FilterAll"),
+                ChipKind.Family => item.GroupKey switch
+                {
+                    "pc" => WindosUiLoc.T("FilterFamilyPc"),
+                    "windows" => WindosUiLoc.T("FilterFamilyWindows"),
+                    "msx" => WindosUiLoc.T("FilterFamilyMsx"),
+                    "soviet" => WindosUiLoc.T("FilterFamilySoviet"),
+                    _ => item.Label.Text
+                },
+                ChipKind.Exo => WindosUiLoc.T("FilterExo"),
+                ChipKind.Favorites => WindosLoc.T("FilterFavorites"),
+                ChipKind.WithAchievements => WindosUiLoc.T("FilterWithAchievements"),
+                _ => item.Label.Text
+            };
         }
         _scanLabel.Text = WindosLoc.T("BtnAddFolder");
         bool isTable = StormWindosUiState.Instance.ActiveViewMode == GbcaViewMode.CollectorTable;
@@ -307,41 +357,143 @@ public class BentoWorkspaceView : Grid
         RefreshGrid();
     }
 
-    private void AddChip(GbcaPlatformFilter filter, AuroraIconKind icon, string label, Color accent)
+    private void AddChip(ChipKind kind, string? groupKey, AuroraIconKind icon, string label, Color accent)
     {
         var chip = new Border
         {
-            Height = 32,
-            Padding = new Thickness(12, 4),
-            Margin = new Thickness(0, 0, 8, 6),
-            CornerRadius = new CornerRadius(16),
+            Height = 28,
+            Padding = new Thickness(9, 3),
+            CornerRadius = new CornerRadius(14),
             BorderThickness = new Thickness(1),
             Cursor = new Cursor(StandardCursorType.Hand)
         };
-        var stack = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, VerticalAlignment = VerticalAlignment.Center };
-        stack.Children.Add(new AuroraVectorIcon { Kind = icon, Size = 14, VerticalAlignment = VerticalAlignment.Center });
-        var tb = new TextBlock { Text = label, FontSize = 11.5, FontWeight = FontWeight.SemiBold, VerticalAlignment = VerticalAlignment.Center };
+        var stack = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 5, VerticalAlignment = VerticalAlignment.Center };
+        stack.Children.Add(new AuroraVectorIcon { Kind = icon, Size = 13, VerticalAlignment = VerticalAlignment.Center });
+        var tb = new TextBlock { Text = label, FontSize = 11, FontWeight = FontWeight.SemiBold, VerticalAlignment = VerticalAlignment.Center };
         stack.Children.Add(tb);
         chip.Child = stack;
 
         chip.PointerPressed += (_, _) =>
         {
             AuroraTactileFeedbackService.Instance.PlayClick();
-            StormWindosUiState.Instance.SetFilter(filter);
+            var state = StormWindosUiState.Instance;
+            switch (kind)
+            {
+                case ChipKind.All:
+                    state.SetPlatformFilter(null, favoritesOnly: false, exoOnly: false, withAchievementsOnly: false, platformGroup: null);
+                    break;
+                case ChipKind.Family:
+                    state.SetPlatformGroupFilter(groupKey);
+                    break;
+                case ChipKind.Exo:
+                    state.ToggleExoFilter();
+                    break;
+                case ChipKind.Favorites:
+                    state.SetPlatformFilter(
+                        state.ActivePlatformFilter,
+                        favoritesOnly: !state.IsFavoritesFilterActive,
+                        exoOnly: state.IsExoFilterActive,
+                        withAchievementsOnly: state.IsWithAchievementsFilterActive,
+                        platformGroup: state.ActivePlatformGroupFilter);
+                    break;
+                case ChipKind.WithAchievements:
+                    state.ToggleWithAchievementsFilter();
+                    break;
+            }
+            RebuildSubChipsIfNeeded();
             UpdateChipStyles();
         };
 
         _chipsPanel.Children.Add(chip);
-        _chips.Add((filter, accent, chip, tb));
+        _chips.Add((kind, groupKey, accent, chip, tb));
+    }
+
+    private void RebuildSubChipsIfNeeded()
+    {
+        var state = StormWindosUiState.Instance;
+        string group = state.ActivePlatformGroupFilter ?? string.Empty;
+        if (string.Equals(group, _lastSubChipsGroup, StringComparison.Ordinal))
+        {
+            return;
+        }
+        _lastSubChipsGroup = group;
+        _subChipsPanel.Children.Clear();
+        _subChips.Clear();
+
+        if (string.IsNullOrWhiteSpace(group))
+        {
+            _subChipsPanel.IsVisible = false;
+            return;
+        }
+
+        var systems = WindosUiLoc.AllPlatforms
+            .Where(d => string.Equals(d.GroupKey, group, StringComparison.OrdinalIgnoreCase))
+            .ToList();
+        if (systems.Count == 0)
+        {
+            _subChipsPanel.IsVisible = false;
+            return;
+        }
+
+        _subChipsPanel.IsVisible = true;
+        foreach (var desc in systems)
+        {
+            var captured = desc.Platform;
+            var accent = StormWindosUiState.GetPlatformBadgeColor(captured);
+            var chip = new Border
+            {
+                Height = 26,
+                Padding = new Thickness(9, 2),
+                Margin = new Thickness(0, 0, 6, 4),
+                CornerRadius = new CornerRadius(13),
+                BorderThickness = new Thickness(1),
+                Cursor = new Cursor(StandardCursorType.Hand)
+            };
+            var tb = new TextBlock
+            {
+                Text = desc.DisplayName,
+                FontSize = 10.5,
+                FontWeight = FontWeight.SemiBold,
+                VerticalAlignment = VerticalAlignment.Center
+            };
+            chip.Child = tb;
+            chip.PointerPressed += (_, _) =>
+            {
+                AuroraTactileFeedbackService.Instance.PlayClick();
+                var st = StormWindosUiState.Instance;
+                st.SetPlatformFilter(
+                    st.ActivePlatformFilter == captured ? null : captured,
+                    favoritesOnly: st.IsFavoritesFilterActive,
+                    exoOnly: st.IsExoFilterActive,
+                    withAchievementsOnly: st.IsWithAchievementsFilterActive,
+                    platformGroup: group);
+                UpdateChipStyles();
+            };
+            _subChipsPanel.Children.Add(chip);
+            _subChips.Add((captured, accent, chip, tb));
+        }
     }
 
     private void UpdateChipStyles()
     {
-        var active = StormWindosUiState.Instance.ActiveFilter;
-        string? activeMod = StormWindosUiState.Instance.ActiveModFilter;
+        var state = StormWindosUiState.Instance;
+        string? activeMod = state.ActiveModFilter;
         foreach (var item in _chips)
         {
-            bool sel = item.Filter == active && (item.Filter != GbcaPlatformFilter.All || string.IsNullOrEmpty(activeMod));
+            bool sel = item.Kind switch
+            {
+                ChipKind.All => string.IsNullOrWhiteSpace(state.ActivePlatformGroupFilter) &&
+                                state.ActivePlatformFilter == null &&
+                                !state.IsFavoritesFilterActive &&
+                                !state.IsExoFilterActive &&
+                                !state.IsWithAchievementsFilterActive &&
+                                string.IsNullOrEmpty(activeMod),
+                ChipKind.Family => string.Equals(state.ActivePlatformGroupFilter, item.GroupKey, StringComparison.OrdinalIgnoreCase),
+                ChipKind.Exo => state.IsExoFilterActive,
+                ChipKind.Favorites => state.IsFavoritesFilterActive,
+                ChipKind.WithAchievements => state.IsWithAchievementsFilterActive,
+                _ => false
+            };
             item.Chip.Background = sel
                 ? new SolidColorBrush(Color.FromArgb(80, item.Accent.R, item.Accent.G, item.Accent.B))
                 : StormThemeBrushes.RowSurface;
@@ -349,6 +501,18 @@ public class BentoWorkspaceView : Grid
                 ? new SolidColorBrush(item.Accent)
                 : StormThemeBrushes.SubtleBorder;
             item.Label.Foreground = sel ? StormThemeBrushes.PrimaryText : StormThemeBrushes.BodyText;
+        }
+
+        foreach (var sub in _subChips)
+        {
+            bool sel = state.ActivePlatformFilter == sub.Platform;
+            sub.Chip.Background = sel
+                ? new SolidColorBrush(Color.FromArgb(85, sub.Accent.R, sub.Accent.G, sub.Accent.B))
+                : StormThemeBrushes.RowSurface;
+            sub.Chip.BorderBrush = sel
+                ? new SolidColorBrush(sub.Accent)
+                : new SolidColorBrush(Color.FromArgb(95, sub.Accent.R, sub.Accent.G, sub.Accent.B));
+            sub.Label.Foreground = sel ? StormThemeBrushes.PrimaryText : StormThemeBrushes.BodyText;
         }
 
         foreach (var item in _modChips)
@@ -529,6 +693,7 @@ public class BentoWorkspaceView : Grid
             Dispatcher.UIThread.Post(RefreshGrid);
             return;
         }
+        RebuildSubChipsIfNeeded();
         RebuildModChipsIfNeeded();
         UpdateChipStyles();
         bool isTable = StormWindosUiState.Instance.ActiveViewMode == GbcaViewMode.CollectorTable;

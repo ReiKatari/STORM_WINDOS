@@ -5,6 +5,7 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.os.BatteryManager
 import androidx.activity.compose.BackHandler
+import androidx.annotation.StringRes
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -23,22 +24,30 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.Icon
+import androidx.compose.material.IconButton
+import androidx.compose.material.OutlinedTextField
 import androidx.compose.material.Slider
 import androidx.compose.material.SliderDefaults
 import androidx.compose.material.Surface
 import androidx.compose.material.Switch
 import androidx.compose.material.SwitchDefaults
 import androidx.compose.material.Text
+import androidx.compose.material.TextFieldDefaults
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.AccessTime
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Album
 import androidx.compose.material.icons.filled.AspectRatio
 import androidx.compose.material.icons.filled.BatteryStd
 import androidx.compose.material.icons.filled.Bolt
@@ -46,8 +55,11 @@ import androidx.compose.material.icons.filled.Cable
 import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.DashboardCustomize
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Devices
 import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.Gamepad
 import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.GridView
@@ -59,8 +71,10 @@ import androidx.compose.material.icons.filled.Memory
 import androidx.compose.material.icons.filled.Mouse
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.PowerSettingsNew
 import androidx.compose.material.icons.filled.RestartAlt
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Sensors
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.Upload
@@ -81,6 +95,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
@@ -95,6 +110,7 @@ import androidx.preference.PreferenceManager
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import com.stormwindos.emulator.R
+import com.stormwindos.emulator.data.RaPrefs
 import com.stormwindos.emulator.data.RomRepository
 import com.stormwindos.emulator.data.WindosPrefs
 import com.stormwindos.emulator.model.ConsoleSystem
@@ -116,18 +132,22 @@ import com.stormwindos.emulator.ui.settings.VideoInterlockCompactLine
 import com.stormwindos.emulator.ui.settings.applyBalancedCompilerProfile
 import com.stormwindos.emulator.ui.settings.computeVideoInterlockState
 import com.stormwindos.emulator.ui.settings.readDisplayRefreshHz
+import com.stormwindos.emulator.ui.theme.Manrope
 import com.stormwindos.emulator.ui.theme.SpaceGrotesk
 import com.stormwindos.emulator.ui.theme.WatermelonMono
 import com.stormwindos.emulator.ui.theme.watermelon
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
 import ru.stormgames.windos.CompilerStats
 import ru.stormgames.windos.NativeCore
 import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import java.util.UUID
 import kotlin.math.roundToInt
 
 private enum class PauseSubDialog {
@@ -136,6 +156,7 @@ private enum class PauseSubDialog {
     VIDEO,
     AUDIO,
     COMPILER,
+    VFX1_VR,
     CUSTOMIZER,
 }
 
@@ -145,15 +166,33 @@ private enum class ConfirmAction {
     EXIT,
 }
 
+private enum class PauseSection(@StringRes val titleRes: Int) {
+    QUICK_ACTIONS(R.string.pause_section_quick_actions),
+    TOOLS(R.string.pause_section_tools),
+    SYSTEM(R.string.pause_section_system),
+}
+
 private data class PauseTileItem(
     val key: String,
+    val section: PauseSection,
     val label: String,
     val icon: ImageVector,
     val badge: String? = null,
+    val highlighted: Boolean = false,
     val extendedOnly: Boolean = false,
     val destructive: Boolean = false,
     val onClick: () -> Unit,
 )
+
+@Serializable
+private data class InGameCheatEntry(
+    val id: String,
+    val name: String,
+    val code: String,
+    val enabled: Boolean = true,
+)
+
+private val inGameCheatJson = Json { ignoreUnknownKeys = true; encodeDefaults = true }
 
 private fun formatPlayTimeLabel(seconds: Long, hoursUnit: String, minutesUnit: String): String {
     if (seconds < 60L) return ""
@@ -163,12 +202,57 @@ private fun formatPlayTimeLabel(seconds: Long, hoursUnit: String, minutesUnit: S
     return if (hrs > 0L) "${hrs}${hoursUnit} ${rem}${minutesUnit}" else "${mins}${minutesUnit}"
 }
 
-private fun compilerModeShortLabel(mode: Int): String = when (mode) {
-    NativeCore.COMPILER_OFF -> "OFF"
-    NativeCore.COMPILER_BALANCED -> "BAL"
-    NativeCore.COMPILER_TURBO -> "TURBO"
-    NativeCore.COMPILER_MAX -> "MAX"
-    else -> "TURBO"
+@Composable
+private fun compilerModeBadgeLabel(mode: Int): String = when (mode) {
+    NativeCore.COMPILER_OFF -> stringResource(R.string.off_label)
+    NativeCore.COMPILER_BALANCED -> "JIT"
+    NativeCore.COMPILER_TURBO -> stringResource(R.string.compiler_mode_turbo)
+    NativeCore.COMPILER_MAX -> stringResource(R.string.compiler_mode_max)
+    else -> stringResource(R.string.compiler_mode_turbo)
+}
+
+@Composable
+private fun vrModeShortBadge(mode: Int): String = when (mode) {
+    1 -> "SBS"
+    2 -> "3D"
+    else -> stringResource(R.string.off_label)
+}
+
+@Composable
+private fun PauseMenuSectionHeader(title: String) {
+    val colors = watermelon
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 6.dp, bottom = 2.dp, start = 2.dp, end = 2.dp),
+    ) {
+        Box(
+            modifier = Modifier
+                .width(3.dp)
+                .height(11.dp)
+                .clip(RoundedCornerShape(1.5.dp))
+                .background(colors.green),
+        )
+        Spacer(Modifier.width(6.dp))
+        Text(
+            text = title,
+            color = colors.text2,
+            fontFamily = Manrope,
+            fontSize = 10.5.sp,
+            fontWeight = FontWeight.Bold,
+            letterSpacing = 0.6.sp,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Spacer(Modifier.width(8.dp))
+        Box(
+            modifier = Modifier
+                .weight(1f)
+                .height(1.dp)
+                .background(colors.line.copy(alpha = 0.6f)),
+        )
+    }
 }
 
 @Composable
@@ -181,6 +265,9 @@ fun PauseMenuOverlay(
     compilerStats: CompilerStats,
     showVirtualKeyboard: Boolean,
     touchMouseEnabled: Boolean,
+    diskCount: Int = 0,
+    vfx1VrMode: Int = WindosPrefs.vfx1VrModeState.intValue,
+    raSummaryBadge: String? = null,
     onResume: () -> Unit,
     onQuickSave: (Int) -> Unit,
     onQuickLoad: (Int) -> Unit,
@@ -191,8 +278,13 @@ fun PauseMenuOverlay(
     onOpenSkinPicker: () -> Unit,
     onOpenOverlayPicker: () -> Unit,
     onOpenLayoutEditor: () -> Unit,
+    onOpenCheats: () -> Unit = {},
+    onOpenAchievements: () -> Unit = {},
     onOpenRamFinder: () -> Unit,
     onOpenMultiplayer: () -> Unit,
+    onSendSpecialKey: (Int) -> Unit = {},
+    onSwapDisk: () -> Unit = {},
+    onChangeVrMode: (Int) -> Unit = {},
     onConfigApplied: () -> Unit,
     onTakeScreenshot: () -> Unit,
     onOpenSettings: () -> Unit,
@@ -208,6 +300,7 @@ fun PauseMenuOverlay(
     var subDialog by remember { mutableStateOf(PauseSubDialog.NONE) }
     var confirmAction by remember { mutableStateOf(ConfirmAction.NONE) }
     var activeQuickSlot by remember { mutableIntStateOf(prefs.getInt("active_quick_slot", 1).coerceIn(1, 10)) }
+    var slotThumbTick by remember { mutableIntStateOf(0) }
     var hiddenKeys by remember {
         mutableStateOf(prefs.getStringSet("hidden_pause_tiles", emptySet())?.toSet() ?: emptySet())
     }
@@ -254,60 +347,223 @@ fun PauseMenuOverlay(
     }
 
     val compilerMode = WindosPrefs.getEffectiveCompilerMode()
-    val compilerBadge = compilerModeShortLabel(compilerMode)
+    val compilerBadge = compilerModeBadgeLabel(compilerMode)
+    val vrBadge = vrModeShortBadge(vfx1VrMode)
+    val activeBadgeText = stringResource(R.string.vk_mgr_active_badge)
+    val showPc86Primary = system.isPc86Default || system.isWindows || system == ConsoleSystem.IBM_OS2
+    val showDiskSwapPrimary = diskCount > 1 || system.isPc86Default || system == ConsoleSystem.TANDY_VIS
+    val showVfx1Primary = system == ConsoleSystem.FORTE_VFX1
 
     val allTiles = listOf(
-        PauseTileItem("save_state", stringResource(R.string.pause_save_state), Icons.Filled.Download, "#$activeQuickSlot") {
+        // Section 1: Quick Actions
+        PauseTileItem(
+            key = "save_state",
+            section = PauseSection.QUICK_ACTIONS,
+            label = stringResource(R.string.pause_save_state),
+            icon = Icons.Filled.Download,
+            badge = "#$activeQuickSlot",
+        ) {
             onQuickSave(activeQuickSlot)
+            slotThumbTick++
             onResume()
         },
-        PauseTileItem("load_state", stringResource(R.string.pause_load_state), Icons.Filled.Upload, "#$activeQuickSlot") {
+        PauseTileItem(
+            key = "load_state",
+            section = PauseSection.QUICK_ACTIONS,
+            label = stringResource(R.string.pause_load_state),
+            icon = Icons.Filled.Upload,
+            badge = "#$activeQuickSlot",
+        ) {
             onQuickLoad(activeQuickSlot)
             onResume()
         },
-        PauseTileItem("keyboard", "Keyboard", Icons.Filled.Keyboard, if (showVirtualKeyboard) "ON" else null) {
-            onToggleKeyboard()
-            onResume()
+        PauseTileItem(
+            key = "slots",
+            section = PauseSection.QUICK_ACTIONS,
+            label = stringResource(R.string.pause_slots),
+            icon = Icons.Filled.Layers,
+            badge = "#$activeQuickSlot",
+        ) {
+            subDialog = PauseSubDialog.SLOTS
         },
-        PauseTileItem("mouse", "Touch Mouse", Icons.Filled.Mouse, if (touchMouseEnabled) "ON" else null) {
-            onToggleMouse()
-            onResume()
-        },
-        PauseTileItem("compiler", "Compiler", Icons.Filled.Bolt, compilerBadge) {
-            subDialog = PauseSubDialog.COMPILER
-        },
-        PauseTileItem("screenshot", stringResource(R.string.pause_screenshot), Icons.Filled.CameraAlt) {
+        PauseTileItem(
+            key = "screenshot",
+            section = PauseSection.QUICK_ACTIONS,
+            label = stringResource(R.string.pause_screenshot),
+            icon = Icons.Filled.CameraAlt,
+        ) {
             onTakeScreenshot()
             onResume()
         },
-        PauseTileItem("skins", stringResource(R.string.pause_skins), Icons.Filled.Devices, system.label) {
+        PauseTileItem(
+            key = "keyboard",
+            section = PauseSection.QUICK_ACTIONS,
+            label = if (system.isSovietPc) "ЙЦУКЕН / QWERTY" else "QWERTY",
+            icon = Icons.Filled.Keyboard,
+            badge = if (showVirtualKeyboard) activeBadgeText else null,
+            highlighted = showVirtualKeyboard,
+        ) {
+            onToggleKeyboard()
+            onResume()
+        },
+        PauseTileItem(
+            key = "mouse",
+            section = PauseSection.QUICK_ACTIONS,
+            label = stringResource(R.string.ctrl_direct_touch_mouse),
+            icon = Icons.Filled.Mouse,
+            badge = if (touchMouseEnabled) activeBadgeText else null,
+            highlighted = touchMouseEnabled,
+        ) {
+            onToggleMouse()
+            onResume()
+        },
+        PauseTileItem(
+            key = "ctrl_alt_del",
+            section = PauseSection.QUICK_ACTIONS,
+            label = stringResource(R.string.pause_ctrl_alt_del),
+            icon = Icons.Filled.PowerSettingsNew,
+            extendedOnly = !showPc86Primary,
+        ) {
+            onSendSpecialKey(1)
+            onResume()
+        },
+        PauseTileItem(
+            key = "swap_disk",
+            section = PauseSection.QUICK_ACTIONS,
+            label = stringResource(R.string.pause_swap_disk),
+            icon = Icons.Filled.Album,
+            badge = if (diskCount > 1) "${diskCount}x" else null,
+            extendedOnly = !showDiskSwapPrimary,
+        ) {
+            onSwapDisk()
+            onResume()
+        },
+
+        // Section 2: Tools & Display
+        PauseTileItem(
+            key = "ingame_cheats",
+            section = PauseSection.TOOLS,
+            label = stringResource(R.string.pause_ingame_cheats),
+            icon = Icons.Filled.Bolt,
+        ) {
+            onOpenCheats()
+        },
+        PauseTileItem(
+            key = "ra_achievements",
+            section = PauseSection.TOOLS,
+            label = stringResource(R.string.pause_ra_achievements),
+            icon = Icons.Filled.EmojiEvents,
+            badge = raSummaryBadge,
+        ) {
+            onOpenAchievements()
+        },
+        PauseTileItem(
+            key = "vfx1_vr",
+            section = PauseSection.TOOLS,
+            label = stringResource(R.string.pause_vfx1_vr),
+            icon = Icons.Filled.Sensors,
+            badge = vrBadge,
+            highlighted = vfx1VrMode > 0 && showVfx1Primary,
+            extendedOnly = !showVfx1Primary,
+        ) {
+            subDialog = PauseSubDialog.VFX1_VR
+        },
+        PauseTileItem(
+            key = "skins",
+            section = PauseSection.TOOLS,
+            label = stringResource(R.string.pause_skins),
+            icon = Icons.Filled.Devices,
+            badge = system.label,
+        ) {
             onOpenSkinPicker()
         },
-        PauseTileItem("overlay", stringResource(R.string.pause_overlay), Icons.Filled.Gamepad) {
+        PauseTileItem(
+            key = "overlay",
+            section = PauseSection.TOOLS,
+            label = stringResource(R.string.pause_overlay),
+            icon = Icons.Filled.Gamepad,
+        ) {
             onOpenOverlayPicker()
         },
-        PauseTileItem("screen", stringResource(R.string.pause_screen), Icons.Filled.AspectRatio) {
+        PauseTileItem(
+            key = "screen",
+            section = PauseSection.TOOLS,
+            label = stringResource(R.string.pause_screen),
+            icon = Icons.Filled.AspectRatio,
+        ) {
             onOpenLayoutEditor()
         },
-        PauseTileItem("video", stringResource(R.string.pause_video), Icons.Filled.Palette, extendedOnly = true) {
+        PauseTileItem(
+            key = "compiler",
+            section = PauseSection.TOOLS,
+            label = stringResource(R.string.compiler_dialog_title),
+            icon = Icons.Filled.Memory,
+            badge = compilerBadge,
+        ) {
+            subDialog = PauseSubDialog.COMPILER
+        },
+        PauseTileItem(
+            key = "video",
+            section = PauseSection.TOOLS,
+            label = stringResource(R.string.pause_video),
+            icon = Icons.Filled.Palette,
+            extendedOnly = true,
+        ) {
             subDialog = PauseSubDialog.VIDEO
         },
-        PauseTileItem("audio", stringResource(R.string.pause_audio), Icons.Filled.GraphicEq, extendedOnly = true) {
+        PauseTileItem(
+            key = "audio",
+            section = PauseSection.TOOLS,
+            label = stringResource(R.string.pause_audio),
+            icon = Icons.Filled.GraphicEq,
+            extendedOnly = true,
+        ) {
             subDialog = PauseSubDialog.AUDIO
         },
-        PauseTileItem("multiplayer", stringResource(R.string.pause_multiplayer), Icons.Filled.Cable, extendedOnly = true) {
+        PauseTileItem(
+            key = "multiplayer",
+            section = PauseSection.TOOLS,
+            label = stringResource(R.string.pause_multiplayer),
+            icon = Icons.Filled.Cable,
+            extendedOnly = true,
+        ) {
             onOpenMultiplayer()
         },
-        PauseTileItem("ram_finder", stringResource(R.string.pause_ram_finder), Icons.Filled.Search, extendedOnly = true) {
+        PauseTileItem(
+            key = "ram_finder",
+            section = PauseSection.TOOLS,
+            label = stringResource(R.string.pause_ram_finder),
+            icon = Icons.Filled.Search,
+            extendedOnly = true,
+        ) {
             onOpenRamFinder()
         },
-        PauseTileItem("settings", stringResource(R.string.settings), Icons.Filled.Settings) {
+
+        // Section 3: System
+        PauseTileItem(
+            key = "settings",
+            section = PauseSection.SYSTEM,
+            label = stringResource(R.string.settings),
+            icon = Icons.Filled.Settings,
+        ) {
             onOpenSettings()
         },
-        PauseTileItem("reset", stringResource(R.string.pause_reset), Icons.Filled.RestartAlt, destructive = true) {
+        PauseTileItem(
+            key = "reset",
+            section = PauseSection.SYSTEM,
+            label = stringResource(R.string.pause_reset),
+            icon = Icons.Filled.RestartAlt,
+            destructive = true,
+        ) {
             confirmAction = ConfirmAction.RESET
         },
-        PauseTileItem("exit", stringResource(R.string.pause_exit), Icons.AutoMirrored.Filled.Logout, destructive = true) {
+        PauseTileItem(
+            key = "exit",
+            section = PauseSection.SYSTEM,
+            label = stringResource(R.string.pause_exit),
+            icon = Icons.AutoMirrored.Filled.Logout,
+            destructive = true,
+        ) {
             confirmAction = ConfirmAction.EXIT
         },
     )
@@ -317,11 +573,17 @@ fun PauseMenuOverlay(
             (isExtended || !tile.extendedOnly) && !hiddenKeys.contains(tile.key)
         }
     }
+    val groupedSections = remember(displayedTiles) {
+        PauseSection.entries.mapNotNull { sec ->
+            val items = displayedTiles.filter { it.section == sec }
+            if (items.isEmpty()) null else sec to items
+        }
+    }
 
     val gridColumns = if (isLandscape) {
         when {
             displayedTiles.size <= 9 -> 3
-            displayedTiles.size <= 12 -> 4
+            displayedTiles.size <= 14 -> 4
             else -> 5
         }
     } else {
@@ -330,8 +592,8 @@ fun PauseMenuOverlay(
     val panelMaxWidth = if (isLandscape) {
         when (gridColumns) {
             3 -> 480.dp
-            4 -> 560.dp
-            else -> 650.dp
+            4 -> 580.dp
+            else -> 670.dp
         }
     } else {
         460.dp
@@ -363,7 +625,7 @@ fun PauseMenuOverlay(
                     .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {},
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                // 1. Top Information Bar
+                // 1. Top Information Bar (STORM DS Parity)
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -438,6 +700,25 @@ fun PauseMenuOverlay(
                                             fontSize = 8.sp,
                                             fontWeight = FontWeight.Bold,
                                         )
+                                    }
+                                    if (RaPrefs.isRaEnabled() && RaPrefs.getRaUsername().isNotBlank()) {
+                                        Spacer(Modifier.width(5.dp))
+                                        val isHc = RaPrefs.isRaHardcore()
+                                        val raColor = if (isHc) Color(0xFFFACC15) else Color(0xFF38BDF8)
+                                        Box(
+                                            modifier = Modifier
+                                                .clip(RoundedCornerShape(4.dp))
+                                                .background(raColor.copy(alpha = 0.18f))
+                                                .padding(horizontal = 5.dp, vertical = 1.dp),
+                                        ) {
+                                            Text(
+                                                text = stringResource(if (isHc) R.string.pause_ra_hardcore else R.string.pause_ra_casual),
+                                                color = raColor,
+                                                fontFamily = WatermelonMono,
+                                                fontSize = 7.5.sp,
+                                                fontWeight = FontWeight.Bold,
+                                            )
+                                        }
                                     }
                                     val pt = formatPlayTimeLabel(rom.playTimeSeconds, hoursUnit, minutesUnit)
                                     if (pt.isNotEmpty()) {
@@ -519,27 +800,21 @@ fun PauseMenuOverlay(
                     }
                 }
 
-                // 2. Quick Save Slot Bar (Portrait)
+                // 2. Quick-Slot Thumbnail Cards Strip (Portrait)
                 if (!isLandscape) {
-                    Row(
+                    QuickSlotThumbnailStrip(
+                        rom = rom,
+                        activeSlot = activeQuickSlot,
+                        refreshTick = slotThumbTick,
+                        onSelectSlot = { slot ->
+                            activeQuickSlot = slot
+                            prefs.edit().putInt("active_quick_slot", slot).apply()
+                        },
+                        onOpenAllSlots = { subDialog = PauseSubDialog.SLOTS },
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = horizontalEdge, vertical = 3.dp)
-                            .clip(RoundedCornerShape(11.dp))
-                            .background(colors.surface2)
-                            .border(1.dp, colors.line, RoundedCornerShape(11.dp))
-                            .clickable { subDialog = PauseSubDialog.SLOTS }
-                            .padding(horizontal = 12.dp, vertical = 8.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Filled.Layers, contentDescription = null, tint = colors.green, modifier = Modifier.size(15.dp))
-                            Spacer(Modifier.width(7.dp))
-                            Text(stringResource(R.string.pause_quick_slot_title), color = colors.text, fontFamily = SpaceGrotesk, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold)
-                        }
-                        Text(stringResource(R.string.pause_quick_slot_fmt, activeQuickSlot), color = colors.green, fontFamily = WatermelonMono, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                    }
+                            .padding(horizontal = horizontalEdge, vertical = 3.dp),
+                    )
                 }
 
                 val pauseOverlayProf = WindosPrefs.getOverlayProfile(system)
@@ -560,7 +835,7 @@ fun PauseMenuOverlay(
                     onClick = { subDialog = PauseSubDialog.VIDEO },
                 )
 
-                // 3. Compact Customizable Icon Tile Grid
+                // 3. Grouped Section Tile Grid (STORM DS Hierarchy)
                 LazyVerticalGrid(
                     columns = GridCells.Fixed(gridColumns),
                     horizontalArrangement = Arrangement.spacedBy(7.dp),
@@ -568,11 +843,19 @@ fun PauseMenuOverlay(
                     modifier = Modifier
                         .fillMaxWidth()
                         .weight(1f, fill = false)
-                        .heightIn(max = if (isLandscape) 260.dp else 430.dp)
-                        .padding(horizontal = horizontalEdge, vertical = 4.dp),
+                        .heightIn(max = if (isLandscape) 250.dp else 390.dp)
+                        .padding(horizontal = horizontalEdge, vertical = 3.dp),
                 ) {
-                    items(displayedTiles, key = { it.key }) { tile ->
-                        PauseTileCard(tile = tile, compactHeight = compactHeight)
+                    groupedSections.forEach { (section, sectionTiles) ->
+                        item(
+                            key = "section_${section.name}",
+                            span = { GridItemSpan(maxLineSpan) },
+                        ) {
+                            PauseMenuSectionHeader(title = stringResource(section.titleRes))
+                        }
+                        items(sectionTiles, key = { it.key }) { tile ->
+                            PauseTileCard(tile = tile, isLandscape = isLandscape, compactHeight = compactHeight)
+                        }
                     }
                 }
 
@@ -740,6 +1023,7 @@ fun PauseMenuOverlay(
                 activeQuickSlot = slot
                 prefs.edit().putInt("active_quick_slot", slot).apply()
                 onSaveSlot(slot)
+                slotThumbTick++
             },
             onLoadSlot = { slot ->
                 activeQuickSlot = slot
@@ -765,6 +1049,14 @@ fun PauseMenuOverlay(
             onConfigApplied = onConfigApplied,
             onDismiss = { subDialog = PauseSubDialog.NONE },
         )
+        PauseSubDialog.VFX1_VR -> Vfx1VrSettingsDialog(
+            currentVrMode = vfx1VrMode,
+            onChangeVrMode = { mode ->
+                onChangeVrMode(mode)
+            },
+            onConfigApplied = onConfigApplied,
+            onDismiss = { subDialog = PauseSubDialog.NONE },
+        )
         PauseSubDialog.CUSTOMIZER -> PauseCustomizerDialog(
             allTiles = allTiles,
             hiddenKeys = hiddenKeys,
@@ -785,23 +1077,170 @@ fun PauseMenuOverlay(
 }
 
 @Composable
+private fun QuickSlotThumbnailStrip(
+    rom: RomEntry,
+    activeSlot: Int,
+    refreshTick: Int,
+    onSelectSlot: (Int) -> Unit,
+    onOpenAllSlots: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val colors = watermelon
+    val context = LocalContext.current
+
+    Column(
+        modifier = modifier
+            .clip(RoundedCornerShape(13.dp))
+            .background(colors.surface)
+            .border(1.dp, colors.line, RoundedCornerShape(13.dp))
+            .padding(horizontal = 10.dp, vertical = 7.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable(onClick = onOpenAllSlots),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Filled.Layers, contentDescription = null, tint = colors.green, modifier = Modifier.size(14.dp))
+                Spacer(Modifier.width(6.dp))
+                Text(
+                    text = stringResource(R.string.pause_quick_slot_title),
+                    color = colors.text,
+                    fontFamily = SpaceGrotesk,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.SemiBold,
+                )
+            }
+            Text(
+                text = "${stringResource(R.string.pause_quick_slot_fmt, activeSlot)} | ${stringResource(R.string.pause_slots)}",
+                color = colors.green,
+                fontFamily = WatermelonMono,
+                fontSize = 10.sp,
+                fontWeight = FontWeight.Bold,
+            )
+        }
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            for (slot in 1..4) {
+                val stateFile = remember(rom.path, slot, refreshTick) {
+                    RomRepository.getStateFile(context, rom.path, slot)
+                }
+                val thumbPath = remember(stateFile.absolutePath) { "${stateFile.absolutePath}.png" }
+                val hasSave = stateFile.exists() && stateFile.length() > 0L
+                val isSelected = slot == activeSlot
+                val thumbBitmap by produceState<ImageBitmap?>(initialValue = null, key1 = thumbPath, key2 = refreshTick) {
+                    value = withContext(Dispatchers.IO) {
+                        val f = File(thumbPath)
+                        if (!f.exists() || f.length() <= 0L) return@withContext null
+                        val opts = BitmapFactory.Options().apply {
+                            inPreferredConfig = Bitmap.Config.RGB_565
+                            inSampleSize = 4
+                        }
+                        BitmapFactory.decodeFile(thumbPath, opts)?.asImageBitmap()
+                    }
+                }
+
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(46.dp)
+                        .clip(RoundedCornerShape(9.dp))
+                        .background(if (hasSave) Color(0xFF0A0E17) else colors.surface2)
+                        .border(
+                            width = if (isSelected) 1.6.dp else 1.dp,
+                            color = if (isSelected) colors.green else colors.line,
+                            shape = RoundedCornerShape(9.dp),
+                        )
+                        .clickable { onSelectSlot(slot) },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    val bmp = thumbBitmap
+                    if (bmp != null) {
+                        Image(
+                            bitmap = bmp,
+                            contentDescription = null,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .background(Color.Black.copy(alpha = 0.28f)),
+                        )
+                    } else {
+                        Text(
+                            text = if (hasSave) "#$slot" else stringResource(R.string.empty_slot),
+                            color = if (isSelected) colors.green else colors.text3,
+                            fontFamily = WatermelonMono,
+                            fontSize = 9.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.padding(horizontal = 4.dp),
+                        )
+                    }
+
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.TopStart)
+                            .padding(3.dp)
+                            .clip(RoundedCornerShape(4.dp))
+                            .background(if (isSelected) colors.green else Color(0xCC0A0E17))
+                            .padding(horizontal = 4.dp, vertical = 1.dp),
+                    ) {
+                        Text(
+                            text = "#$slot",
+                            color = if (isSelected) Color(0xFF05060A) else Color.White,
+                            fontFamily = WatermelonMono,
+                            fontSize = 8.sp,
+                            fontWeight = FontWeight.Bold,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
 private fun PauseTileCard(
     tile: PauseTileItem,
+    isLandscape: Boolean,
     compactHeight: Boolean,
 ) {
     val colors = watermelon
+    val bg = when {
+        tile.destructive -> lerp(colors.surface2, colors.red, if (colors.isDark) 0.16f else 0.12f)
+        tile.highlighted -> colors.greenDim
+        else -> colors.surface
+    }
     val iconTint = if (tile.destructive) colors.red else colors.green
-    val borderCol = if (tile.destructive) colors.red.copy(alpha = 0.45f) else colors.line
+    val borderCol = when {
+        tile.destructive -> colors.red.copy(alpha = if (colors.isDark) 0.45f else 0.55f)
+        tile.highlighted -> colors.green.copy(alpha = 0.85f)
+        else -> colors.line
+    }
+    val tileHeight = when {
+        isLandscape && compactHeight -> 58.dp
+        isLandscape -> 64.dp
+        compactHeight -> 62.dp
+        else -> 70.dp
+    }
 
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .height(if (compactHeight) 62.dp else 72.dp)
+            .height(tileHeight)
             .clip(RoundedCornerShape(13.dp))
-            .background(colors.surface)
+            .background(bg)
             .border(1.dp, borderCol, RoundedCornerShape(13.dp))
             .bouncingClickable(onClick = tile.onClick)
-            .padding(horizontal = 6.dp, vertical = 6.dp),
+            .padding(horizontal = 6.dp, vertical = 5.dp),
     ) {
         if (!tile.badge.isNullOrBlank()) {
             Box(
@@ -809,28 +1248,460 @@ private fun PauseTileCard(
                     .align(Alignment.TopEnd)
                     .clip(RoundedCornerShape(5.dp))
                     .background(colors.greenDim)
+                    .border(0.8.dp, colors.green.copy(alpha = 0.5f), RoundedCornerShape(5.dp))
                     .padding(horizontal = 4.dp, vertical = 1.dp),
             ) {
-                Text(tile.badge, color = colors.green, fontFamily = WatermelonMono, fontSize = 8.5.sp, fontWeight = FontWeight.Bold)
+                Text(
+                    text = tile.badge,
+                    color = colors.green,
+                    fontFamily = WatermelonMono,
+                    fontSize = 8.sp,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                )
             }
         }
         Column(
-            modifier = Modifier.align(Alignment.Center),
+            modifier = Modifier
+                .align(Alignment.Center)
+                .fillMaxWidth(),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {
-            Icon(tile.icon, contentDescription = null, tint = iconTint, modifier = Modifier.size(if (compactHeight) 20.dp else 22.dp))
-            Spacer(Modifier.height(4.dp))
+            Icon(
+                imageVector = tile.icon,
+                contentDescription = null,
+                tint = iconTint,
+                modifier = Modifier.size(if (compactHeight) 19.dp else 21.dp),
+            )
+            Spacer(Modifier.height(3.dp))
             Text(
                 text = tile.label,
                 color = if (tile.destructive) colors.red else colors.text,
-                fontFamily = SpaceGrotesk,
-                fontSize = if (compactHeight) 10.5.sp else 11.sp,
+                fontFamily = Manrope,
+                fontSize = if (compactHeight) 10.sp else 10.8.sp,
+                lineHeight = 12.sp,
                 fontWeight = FontWeight.Bold,
-                maxLines = 1,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
                 textAlign = TextAlign.Center,
             )
+        }
+    }
+}
+
+@Composable
+fun InGameCheatsDialog(
+    rom: RomEntry,
+    onOpenRamFinder: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val colors = watermelon
+    val context = LocalContext.current
+    val prefs = remember(context) { PreferenceManager.getDefaultSharedPreferences(context.applicationContext) }
+    val storageKey = remember(rom.id) { "windos_cheats_${rom.id}" }
+    val hardcoreBlocked = RaPrefs.isRaEnabled() && RaPrefs.isRaHardcore()
+
+    var cheats by remember(storageKey) {
+        val raw = prefs.getString(storageKey, null)
+        val decoded = if (!raw.isNullOrBlank()) {
+            runCatching { inGameCheatJson.decodeFromString<List<InGameCheatEntry>>(raw) }.getOrDefault(emptyList())
+        } else {
+            emptyList()
+        }
+        mutableStateOf(decoded)
+    }
+    var editingCheat by remember { mutableStateOf<InGameCheatEntry?>(null) }
+    var showEditor by remember { mutableStateOf(false) }
+
+    fun persist(next: List<InGameCheatEntry>) {
+        cheats = next
+        prefs.edit().putString(storageKey, inGameCheatJson.encodeToString(next)).apply()
+    }
+
+    StormModalDialog(onDismissRequest = onDismiss, showBottomBackButton = true, maxWidth = 540.dp) {
+        Surface(
+            shape = RoundedCornerShape(20.dp),
+            color = colors.surface,
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(max = 680.dp)
+                .border(1.dp, colors.line, RoundedCornerShape(20.dp)),
+        ) {
+            Column(
+                modifier = Modifier.padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                    Icon(Icons.Filled.Bolt, contentDescription = null, tint = colors.green, modifier = Modifier.size(20.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        text = stringResource(R.string.pause_ingame_cheats),
+                        color = colors.text,
+                        fontFamily = SpaceGrotesk,
+                        fontSize = 17.sp,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.weight(1f),
+                    )
+                    IconButton(onClick = onDismiss, modifier = Modifier.size(28.dp)) {
+                        Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.close), tint = colors.text)
+                    }
+                }
+
+                if (hardcoreBlocked) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(colors.red.copy(alpha = 0.16f))
+                            .border(1.dp, colors.red.copy(alpha = 0.55f), RoundedCornerShape(10.dp))
+                            .padding(horizontal = 12.dp, vertical = 9.dp),
+                    ) {
+                        Icon(Icons.Filled.Lock, contentDescription = null, tint = colors.red, modifier = Modifier.size(16.dp))
+                        Text(
+                            text = stringResource(R.string.ra_hardcore_blocked_cheats),
+                            color = colors.red,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                    }
+                }
+
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(colors.surface2)
+                        .border(1.dp, colors.line, RoundedCornerShape(12.dp))
+                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Text(
+                        text = stringResource(R.string.rom_cheats_count_fmt, cheats.count { it.enabled }, cheats.size),
+                        color = colors.text,
+                        fontFamily = SpaceGrotesk,
+                        fontSize = 12.5.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.weight(1f),
+                    )
+                    if (cheats.any { it.enabled }) {
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(colors.surface)
+                                .clickable { persist(cheats.map { it.copy(enabled = false) }) }
+                                .padding(horizontal = 9.dp, vertical = 5.dp),
+                        ) {
+                            Text(stringResource(R.string.rom_cheats_disable_all), color = colors.text2, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                        }
+                    }
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(if (hardcoreBlocked) colors.surface3 else colors.green)
+                            .clickable(enabled = !hardcoreBlocked) {
+                                editingCheat = null
+                                showEditor = true
+                            }
+                            .padding(horizontal = 9.dp, vertical = 5.dp),
+                    ) {
+                        Icon(Icons.Filled.Add, contentDescription = null, tint = if (hardcoreBlocked) colors.text3 else Color(0xFF05060A), modifier = Modifier.size(14.dp))
+                        Spacer(Modifier.width(3.dp))
+                        Text(
+                            text = stringResource(R.string.rom_cheats_add),
+                            color = if (hardcoreBlocked) colors.text3 else Color(0xFF05060A),
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                        )
+                    }
+                }
+
+                if (cheats.isEmpty()) {
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(colors.surface2)
+                            .border(1.dp, colors.line, RoundedCornerShape(14.dp))
+                            .padding(18.dp),
+                    ) {
+                        Text(
+                            text = stringResource(R.string.rom_cheats_empty_title),
+                            color = colors.text,
+                            fontFamily = SpaceGrotesk,
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Bold,
+                            textAlign = TextAlign.Center,
+                        )
+                        Text(
+                            text = stringResource(R.string.rom_cheats_empty_desc),
+                            color = colors.text2,
+                            fontSize = 12.sp,
+                            textAlign = TextAlign.Center,
+                        )
+                    }
+                } else {
+                    LazyColumn(
+                        verticalArrangement = Arrangement.spacedBy(7.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(max = 280.dp),
+                    ) {
+                        items(cheats, key = { it.id }) { cheat ->
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(11.dp))
+                                    .background(colors.surface2)
+                                    .border(
+                                        width = 1.dp,
+                                        color = if (cheat.enabled && !hardcoreBlocked) colors.green.copy(alpha = 0.6f) else colors.line,
+                                        shape = RoundedCornerShape(11.dp),
+                                    )
+                                    .padding(horizontal = 10.dp, vertical = 8.dp),
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(cheat.name, color = colors.text, fontFamily = SpaceGrotesk, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    Text(cheat.code, color = colors.green, fontFamily = WatermelonMono, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                }
+                                IconButton(
+                                    onClick = {
+                                        editingCheat = cheat
+                                        showEditor = true
+                                    },
+                                    modifier = Modifier.size(30.dp),
+                                ) {
+                                    Icon(Icons.Filled.Edit, contentDescription = null, tint = colors.text2, modifier = Modifier.size(16.dp))
+                                }
+                                IconButton(
+                                    onClick = { persist(cheats.filterNot { it.id == cheat.id }) },
+                                    modifier = Modifier.size(30.dp),
+                                ) {
+                                    Icon(Icons.Filled.Delete, contentDescription = null, tint = colors.red, modifier = Modifier.size(16.dp))
+                                }
+                                Spacer(Modifier.width(4.dp))
+                                WatermelonSwitch(
+                                    checked = cheat.enabled && !hardcoreBlocked,
+                                    onCheckedChange = { checked ->
+                                        if (!hardcoreBlocked) {
+                                            persist(cheats.map { if (it.id == cheat.id) it.copy(enabled = checked) else it })
+                                        }
+                                    },
+                                )
+                            }
+                        }
+                    }
+                }
+
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(colors.surface2)
+                        .border(1.dp, colors.green.copy(alpha = 0.6f), RoundedCornerShape(10.dp))
+                        .clickable {
+                            onDismiss()
+                            onOpenRamFinder()
+                        }
+                        .padding(vertical = 10.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Icon(Icons.Filled.Search, contentDescription = null, tint = colors.green, modifier = Modifier.size(16.dp))
+                        Text(stringResource(R.string.ram_title), color = colors.green, fontFamily = SpaceGrotesk, fontSize = 12.5.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
+        }
+    }
+
+    if (showEditor) {
+        var name by remember(editingCheat) { mutableStateOf(editingCheat?.name ?: "") }
+        var code by remember(editingCheat) { mutableStateOf(editingCheat?.code ?: "") }
+        val fieldColors = TextFieldDefaults.outlinedTextFieldColors(
+            textColor = colors.text,
+            cursorColor = colors.green,
+            focusedBorderColor = colors.green,
+            unfocusedBorderColor = colors.line,
+            focusedLabelColor = colors.green,
+            unfocusedLabelColor = colors.text2,
+            backgroundColor = colors.surface2,
+        )
+        StormModalDialog(onDismissRequest = { showEditor = false }, showBottomBackButton = true, maxWidth = 420.dp) {
+            Surface(
+                shape = RoundedCornerShape(16.dp),
+                color = colors.surface,
+                modifier = Modifier.fillMaxWidth().border(1.dp, colors.line, RoundedCornerShape(16.dp)),
+            ) {
+                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(
+                        text = stringResource(if (editingCheat == null) R.string.rom_cheats_add else R.string.rom_cheats_edit),
+                        color = colors.text,
+                        fontFamily = SpaceGrotesk,
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.Bold,
+                    )
+                    OutlinedTextField(
+                        value = name,
+                        onValueChange = { name = it },
+                        singleLine = true,
+                        label = { Text(stringResource(R.string.rom_cheats_name_label)) },
+                        colors = fieldColors,
+                        shape = RoundedCornerShape(10.dp),
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    OutlinedTextField(
+                        value = code,
+                        onValueChange = { code = it },
+                        singleLine = true,
+                        label = { Text(stringResource(R.string.rom_cheats_code_hint)) },
+                        colors = fieldColors,
+                        shape = RoundedCornerShape(10.dp),
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(colors.green)
+                            .clickable {
+                                val cleanCode = code.trim()
+                                if (cleanCode.isBlank()) return@clickable
+                                val cleanName = name.trim().ifBlank { cleanCode.take(24) }
+                                val existing = editingCheat
+                                val updated = if (existing == null) {
+                                    cheats + InGameCheatEntry(UUID.randomUUID().toString(), cleanName, cleanCode, enabled = true)
+                                } else {
+                                    cheats.map { if (it.id == existing.id) it.copy(name = cleanName, code = cleanCode) else it }
+                                }
+                                persist(updated)
+                                showEditor = false
+                            }
+                            .padding(vertical = 10.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(stringResource(R.string.save), color = Color(0xFF05060A), fontFamily = SpaceGrotesk, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Vfx1VrSettingsDialog(
+    currentVrMode: Int,
+    onChangeVrMode: (Int) -> Unit,
+    onConfigApplied: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val colors = watermelon
+    val headTracking = WindosPrefs.vfx1HeadTrackingState.value
+    val modes = listOf(
+        0 to R.string.off_label,
+        1 to R.string.vid_depth3d_mode_sbs,
+        2 to R.string.vid_depth3d_mode_anaglyph,
+    )
+
+    StormModalDialog(onDismissRequest = onDismiss, showBottomBackButton = true, maxWidth = 500.dp) {
+        Surface(
+            shape = RoundedCornerShape(18.dp),
+            color = colors.surface,
+            modifier = Modifier.fillMaxWidth().border(1.dp, colors.line, RoundedCornerShape(18.dp)),
+        ) {
+            Column(
+                modifier = Modifier.padding(16.dp).heightIn(max = 520.dp).verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                    Icon(Icons.Filled.Sensors, contentDescription = null, tint = colors.green, modifier = Modifier.size(20.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        text = stringResource(R.string.vid_vfx1_section),
+                        color = colors.text,
+                        fontFamily = SpaceGrotesk,
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Icon(Icons.Filled.Close, contentDescription = null, tint = colors.text, modifier = Modifier.size(20.dp).clickable(onClick = onDismiss))
+                }
+
+                Text(
+                    text = stringResource(R.string.vid_vfx1_vr_mode_sub),
+                    color = colors.text2,
+                    fontSize = 12.sp,
+                )
+
+                modes.forEach { (modeVal, labelRes) ->
+                    val selected = currentVrMode == modeVal
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(if (selected) colors.greenDim else colors.surface2)
+                            .border(1.dp, if (selected) colors.green else colors.line, RoundedCornerShape(10.dp))
+                            .clickable {
+                                onChangeVrMode(modeVal)
+                                onConfigApplied()
+                            }
+                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                    ) {
+                        Text(
+                            text = stringResource(labelRes),
+                            color = if (selected) colors.green else colors.text,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                }
+
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(11.dp))
+                        .background(colors.surface2)
+                        .border(1.dp, colors.line, RoundedCornerShape(11.dp))
+                        .clickable {
+                            WindosPrefs.setVfx1HeadTracking(!headTracking)
+                            onConfigApplied()
+                        }
+                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = stringResource(R.string.vid_vfx1_head_tracking),
+                            color = colors.text,
+                            fontFamily = SpaceGrotesk,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                        Text(
+                            text = stringResource(R.string.vid_vfx1_head_tracking_sub),
+                            color = colors.text2,
+                            fontSize = 11.5.sp,
+                        )
+                    }
+                    Spacer(Modifier.width(8.dp))
+                    WatermelonSwitch(
+                        checked = headTracking,
+                        onCheckedChange = { checked ->
+                            WindosPrefs.setVfx1HeadTracking(checked)
+                            onConfigApplied()
+                        },
+                    )
+                }
+            }
         }
     }
 }
@@ -1219,6 +2090,22 @@ private fun VideoSettingsDialog(
                         onClick = { showDepth3dStrengthChoice = true },
                     )
                 }
+
+                Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = stringResource(R.string.sys_show_fps),
+                        color = colors.text,
+                        fontSize = 13.sp,
+                        modifier = Modifier.weight(1f),
+                    )
+                    WatermelonSwitch(
+                        checked = WindosPrefs.showFpsCounterState.value,
+                        onCheckedChange = { c ->
+                            WindosPrefs.showFpsCounterState.value = c
+                            prefs.edit().putBoolean("show_fps_counter", c).apply()
+                        },
+                    )
+                }
             }
         }
     }
@@ -1331,7 +2218,14 @@ private fun CompilerSettingsDialog(
     val enabled = WindosPrefs.stormCompilerEnabledState.value
     val mode = WindosPrefs.stormCompilerModeState.intValue
     val showTelemetry = WindosPrefs.showCompilerTelemetryState.value
-    val showFps = WindosPrefs.showFpsCounterState.value
+    val effectiveMode = if (!enabled) NativeCore.COMPILER_OFF else mode
+
+    val compilerProfiles = listOf(
+        Triple(NativeCore.COMPILER_OFF, R.string.off_label, R.string.compiler_mode_off_desc),
+        Triple(NativeCore.COMPILER_BALANCED, R.string.opt_balanced, R.string.compiler_mode_balanced_desc),
+        Triple(NativeCore.COMPILER_TURBO, R.string.compiler_mode_turbo, R.string.compiler_mode_turbo_desc),
+        Triple(NativeCore.COMPILER_MAX, R.string.compiler_mode_max, R.string.compiler_mode_max_desc),
+    )
 
     StormModalDialog(onDismissRequest = onDismiss, showBottomBackButton = true, maxWidth = 520.dp) {
         Surface(
@@ -1340,71 +2234,75 @@ private fun CompilerSettingsDialog(
             modifier = Modifier.fillMaxWidth().border(1.dp, colors.line, RoundedCornerShape(18.dp)),
         ) {
             Column(
-                modifier = Modifier.padding(16.dp).heightIn(max = 520.dp).verticalScroll(rememberScrollState()),
+                modifier = Modifier.padding(16.dp).heightIn(max = 540.dp).verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                     Icon(Icons.Filled.Memory, contentDescription = null, tint = colors.green, modifier = Modifier.size(20.dp))
                     Spacer(Modifier.width(8.dp))
-                    Text("STORM-Compiler", color = colors.text, fontFamily = SpaceGrotesk, fontSize = 16.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                    Text(
+                        text = stringResource(R.string.compiler_dialog_title),
+                        color = colors.text,
+                        fontFamily = SpaceGrotesk,
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.weight(1f),
+                    )
                     Icon(Icons.Filled.Close, contentDescription = null, tint = colors.text, modifier = Modifier.size(20.dp).clickable(onClick = onDismiss))
                 }
 
-                Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text("Enable STORM-Compiler JIT", color = colors.text, fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-                    WatermelonSwitch(
-                        checked = enabled,
-                        onCheckedChange = { c ->
-                            WindosPrefs.setStormCompilerEnabled(c)
-                            onConfigApplied()
-                        },
-                    )
-                }
+                Text(
+                    text = stringResource(R.string.compiler_dialog_desc),
+                    color = colors.text2,
+                    fontSize = 12.sp,
+                )
 
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
-                    listOf(
-                        NativeCore.COMPILER_OFF to "Off",
-                        NativeCore.COMPILER_BALANCED to "Balanced",
-                        NativeCore.COMPILER_TURBO to "Turbo",
-                        NativeCore.COMPILER_MAX to "Max",
-                    ).forEach { (m, lbl) ->
-                        val sel = (if (!enabled) NativeCore.COMPILER_OFF else mode) == m
-                        Box(
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
+                    compilerProfiles.forEach { (modeVal, titleRes, descRes) ->
+                        val sel = effectiveMode == modeVal
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
                             modifier = Modifier
-                                .weight(1f)
-                                .clip(RoundedCornerShape(9.dp))
-                                .background(if (sel) colors.green else colors.surface2)
-                                .border(1.dp, if (sel) colors.green else colors.line, RoundedCornerShape(9.dp))
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(if (sel) colors.greenDim else colors.surface2)
+                                .border(1.dp, if (sel) colors.green else colors.line, RoundedCornerShape(10.dp))
                                 .clickable {
-                                    WindosPrefs.setStormCompilerMode(m)
+                                    WindosPrefs.setStormCompilerMode(modeVal)
                                     onConfigApplied()
                                 }
-                                .padding(vertical = 8.dp),
-                            contentAlignment = Alignment.Center,
+                                .padding(horizontal = 12.dp, vertical = 9.dp),
                         ) {
-                            Text(lbl, color = if (sel) Color(0xFF05060A) else colors.text, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = stringResource(titleRes),
+                                    color = if (sel) colors.green else colors.text,
+                                    fontFamily = SpaceGrotesk,
+                                    fontSize = 12.5.sp,
+                                    fontWeight = FontWeight.Bold,
+                                )
+                                Text(
+                                    text = stringResource(descRes),
+                                    color = colors.text2,
+                                    fontSize = 11.sp,
+                                )
+                            }
                         }
                     }
                 }
 
                 Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text("Compiler Telemetry HUD", color = colors.text, fontSize = 13.sp, modifier = Modifier.weight(1f))
+                    Text(
+                        text = stringResource(R.string.sys_compiler_telemetry),
+                        color = colors.text,
+                        fontSize = 13.sp,
+                        modifier = Modifier.weight(1f),
+                    )
                     WatermelonSwitch(
                         checked = showTelemetry,
                         onCheckedChange = { c ->
                             WindosPrefs.showCompilerTelemetryState.value = c
                             prefs.edit().putBoolean("show_compiler_telemetry", c).apply()
-                        },
-                    )
-                }
-
-                Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text("FPS Counter", color = colors.text, fontSize = 13.sp, modifier = Modifier.weight(1f))
-                    WatermelonSwitch(
-                        checked = showFps,
-                        onCheckedChange = { c ->
-                            WindosPrefs.showFpsCounterState.value = c
-                            prefs.edit().putBoolean("show_fps_counter", c).apply()
                         },
                     )
                 }
@@ -1418,10 +2316,24 @@ private fun CompilerSettingsDialog(
                         .padding(12.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
-                    Text("Backend: ${compilerStats.backend.ifBlank { "Active" }}", color = colors.green, fontFamily = WatermelonMono, fontSize = 11.5.sp)
-                    Text("Speed: ${String.format("%.1f", compilerStats.speedMhz)} MHz", color = colors.text, fontFamily = WatermelonMono, fontSize = 11.sp)
-                    Text("x86 Blocks: ${compilerStats.x86Blocks} | Hits: ${compilerStats.x86Hits}", color = colors.text2, fontFamily = WatermelonMono, fontSize = 10.5.sp)
-                    Text("MSX Blocks: ${compilerStats.msxBlocks} | Cache: ${compilerStats.x86CacheUsedKb}/${compilerStats.x86CacheCapKb} KB", color = colors.text2, fontFamily = WatermelonMono, fontSize = 10.5.sp)
+                    Text(
+                        text = "STORM CORE | ${stringResource(R.string.vk_mgr_active_badge)}",
+                        color = colors.green,
+                        fontFamily = WatermelonMono,
+                        fontSize = 11.5.sp,
+                    )
+                    Text(
+                        text = "JIT: ${String.format(Locale.US, "%.1f", compilerStats.speedMhz)} MHz | x86: ${compilerStats.x86Blocks} (${compilerStats.x86Hits})",
+                        color = colors.text,
+                        fontFamily = WatermelonMono,
+                        fontSize = 11.sp,
+                    )
+                    Text(
+                        text = "MSX: ${compilerStats.msxBlocks} | RAM: ${compilerStats.x86CacheUsedKb}/${compilerStats.x86CacheCapKb} KB",
+                        color = colors.text2,
+                        fontFamily = WatermelonMono,
+                        fontSize = 10.5.sp,
+                    )
                 }
             }
         }

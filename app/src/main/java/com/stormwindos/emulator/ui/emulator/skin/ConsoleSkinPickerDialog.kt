@@ -1,5 +1,6 @@
 package com.stormwindos.emulator.ui.emulator.skin
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -62,6 +63,63 @@ import com.stormwindos.emulator.ui.theme.SpaceGrotesk
 import com.stormwindos.emulator.ui.theme.WatermelonMono
 import com.stormwindos.emulator.ui.theme.watermelon
 
+private enum class SkinSystemCategory(
+    @StringRes val labelRes: Int,
+    val systems: List<ConsoleSystem>,
+) {
+    IBM_PC_DOS(
+        R.string.skin_category_ibm_pc,
+        listOf(
+            ConsoleSystem.MS_DOS,
+            ConsoleSystem.IBM_PC,
+            ConsoleSystem.IBM_PCJR,
+            ConsoleSystem.TANDY_VIS,
+            ConsoleSystem.FORTE_VFX1,
+        ),
+    ),
+    MSX_FAMILY(
+        R.string.sgw_tab_gbc,
+        listOf(
+            ConsoleSystem.MSX,
+            ConsoleSystem.MSX2,
+            ConsoleSystem.MSX2_PLUS,
+            ConsoleSystem.MSX_TURBO_R,
+        ),
+    ),
+    WORKSTATION(
+        R.string.skin_category_workstation,
+        listOf(
+            ConsoleSystem.WINDOWS_3X,
+            ConsoleSystem.WINDOWS_9X,
+            ConsoleSystem.WINDOWS_NT,
+            ConsoleSystem.WINDOWS_2000,
+            ConsoleSystem.WINDOWS_XP,
+            ConsoleSystem.IBM_OS2,
+        ),
+    ),
+    SOVIET_PC(
+        R.string.skin_category_soviet,
+        listOf(
+            ConsoleSystem.ISKRA_1030,
+            ConsoleSystem.POISK,
+            ConsoleSystem.ELEKTRONIKA_MS1502,
+        ),
+    ),
+    ZEMMIX_SVI(
+        R.string.skin_category_zemmix_svi,
+        listOf(
+            ConsoleSystem.DAEWOO_ZEMMIX,
+            ConsoleSystem.SPECTRAVIDEO_SV318,
+            ConsoleSystem.SPECTRAVIDEO_SV328,
+        ),
+    );
+
+    companion object {
+        fun forSystem(system: ConsoleSystem): SkinSystemCategory =
+            entries.firstOrNull { system in it.systems } ?: IBM_PC_DOS
+    }
+}
+
 @Composable
 fun ConsoleSkinPickerDialog(
     initialSystem: ConsoleSystem,
@@ -69,6 +127,7 @@ fun ConsoleSkinPickerDialog(
 ) {
     val colors = watermelon
     val context = LocalContext.current
+    var activeCategory by remember { mutableStateOf(SkinSystemCategory.forSystem(initialSystem)) }
     var activeTab by remember { mutableStateOf(initialSystem) }
     var refreshTick by remember { mutableIntStateOf(0) }
 
@@ -119,16 +178,56 @@ fun ConsoleSkinPickerDialog(
                     }
                 }
 
-                // 7 System Tabs in clean wrapped rows (zero horizontal scrolling)
+                // 5 Hardware Category Tabs (21 Systems total, zero horizontal scrolling)
                 Column(
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(5.dp),
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 14.dp),
                 ) {
-                    ConsoleSystem.entries.chunked(4).forEach { rowSystems ->
+                    SkinSystemCategory.entries.chunked(3).forEach { catRow ->
                         Row(
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            horizontalArrangement = Arrangement.spacedBy(5.dp),
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            catRow.forEach { cat ->
+                                val selected = cat == activeCategory
+                                Box(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .clip(RoundedCornerShape(9.dp))
+                                        .background(if (selected) colors.green else colors.surface2)
+                                        .border(1.dp, if (selected) colors.green else colors.line, RoundedCornerShape(9.dp))
+                                        .clickable {
+                                            activeCategory = cat
+                                            if (activeTab !in cat.systems) {
+                                                activeTab = cat.systems.first()
+                                            }
+                                        }
+                                        .padding(vertical = 6.dp, horizontal = 4.dp),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Text(
+                                        text = stringResource(cat.labelRes),
+                                        color = if (selected) Color(0xFF05060A) else colors.text,
+                                        fontFamily = SpaceGrotesk,
+                                        fontSize = 10.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                }
+                            }
+                            repeat(3 - catRow.size) {
+                                Spacer(Modifier.weight(1f))
+                            }
+                        }
+                    }
+
+                    // Systems inside active category
+                    activeCategory.systems.chunked(3).forEach { rowSystems ->
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(5.dp),
                             modifier = Modifier.fillMaxWidth(),
                         ) {
                             rowSystems.forEach { sys ->
@@ -136,25 +235,25 @@ fun ConsoleSkinPickerDialog(
                                 Box(
                                     modifier = Modifier
                                         .weight(1f)
-                                        .clip(RoundedCornerShape(9.dp))
-                                        .background(if (selected) colors.green else colors.surface2)
-                                        .border(1.dp, if (selected) colors.green else colors.line, RoundedCornerShape(9.dp))
+                                        .clip(RoundedCornerShape(8.dp))
+                                        .background(if (selected) colors.greenDim else colors.surface2)
+                                        .border(1.dp, if (selected) colors.green else colors.line, RoundedCornerShape(8.dp))
                                         .clickable { activeTab = sys }
-                                        .padding(vertical = 7.dp, horizontal = 4.dp),
+                                        .padding(vertical = 6.dp, horizontal = 4.dp),
                                     contentAlignment = Alignment.Center,
                                 ) {
                                     Text(
                                         text = sys.label,
-                                        color = if (selected) Color(0xFF05060A) else colors.text,
+                                        color = if (selected) colors.green else colors.text,
                                         fontFamily = WatermelonMono,
-                                        fontSize = 10.5.sp,
+                                        fontSize = 10.sp,
                                         fontWeight = FontWeight.Bold,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis,
                                     )
                                 }
                             }
-                            repeat(4 - rowSystems.size) {
+                            repeat(3 - rowSystems.size) {
                                 Spacer(Modifier.weight(1f))
                             }
                         }
@@ -191,7 +290,7 @@ fun ConsoleSkinPickerDialog(
                     modifier = Modifier
                         .fillMaxWidth()
                         .weight(1f, fill = false)
-                        .heightIn(max = 400.dp),
+                        .heightIn(max = 380.dp),
                     contentPadding = PaddingValues(12.dp),
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -244,7 +343,7 @@ fun ConsoleSkinPickerDialog(
                             }
                             Spacer(Modifier.height(6.dp))
                             Text(
-                                text = skin.localizedLabel(context),
+                                text = if (skin == WindosSkinId.NONE) stringResource(R.string.skin_none) else skin.localizedLabel(context),
                                 color = if (isSelected) colors.green else colors.text,
                                 fontFamily = SpaceGrotesk,
                                 fontSize = 11.sp,

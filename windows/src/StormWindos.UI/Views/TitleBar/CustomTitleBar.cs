@@ -11,25 +11,36 @@ using Avalonia.VisualTree;
 using Storm.AuroraFluid.Kit.Icons;
 using Storm.AuroraFluid.Kit.Services;
 using Storm.AuroraFluid.Kit.Themes;
+using StormWindos.Core.Configuration;
 using StormWindos.Core.Engine;
 using StormWindos.Core.Library;
 using StormWindos.Core.Localization;
-using StormWindos.Core.Configuration;
+using StormWindos.Core.Native;
 using StormWindos.UI.Common;
 
 namespace StormWindos.UI.Views.TitleBar;
 
+/// <summary>
+/// Custom desktop TitleBar with zero native OS chrome collisions:
+/// clean STORM WINDOS version title (without 'v'), live Core/FPS/IPX/Theme pills,
+/// full-strip window drag + double-click maximize/restore, and theme-aware 42x32 window controls.
+/// </summary>
 public class CustomTitleBar : Grid
 {
     private readonly Window? _hostWindow;
     private readonly Border _corePill;
     private readonly Border _fpsPill;
+    private readonly Border _netPill;
     private readonly Border _themePill;
     private readonly TextBlock _titleBrand;
     private readonly TextBlock _versionLabel;
     private readonly TextBlock _coreText;
     private readonly TextBlock _fpsText;
+    private readonly TextBlock _netText;
     private readonly TextBlock _themeLabelText;
+    private readonly List<TextBlock> _pillLabels = [];
+    private readonly List<(Border Pill, Color Accent)> _pillBorders = [];
+    private readonly List<AuroraVectorIcon> _windowIcons = [];
     private readonly Button _minBtn;
     private readonly Button _maxBtn;
     private readonly Button _closeBtn;
@@ -49,44 +60,45 @@ public class CustomTitleBar : Grid
 
         ColumnDefinitions = new ColumnDefinitions("Auto,Auto,*,Auto");
 
+        // 1. App Title (ALL CAPS, single space, no 'v')
         var titleStack = new StackPanel
         {
             Orientation = Orientation.Horizontal,
             VerticalAlignment = VerticalAlignment.Center,
-            Margin = new Thickness(14, 0, 16, 0),
+            Margin = new Thickness(14, 0, 14, 0),
             Spacing = 6
         };
 
-        titleStack.Children.Add(new AuroraVectorIcon
+        var appIcon = new AuroraVectorIcon
         {
-            Kind = AuroraIconKind.RomCartridge,
+            Kind = AuroraIconKind.LibraryGrid,
             Size = 18,
             VerticalAlignment = VerticalAlignment.Center
-        });
+        };
 
         _titleBrand = new TextBlock
         {
             Text = "STORM WINDOS",
             FontSize = 13,
             FontWeight = FontWeight.Bold,
-            Foreground = StormThemeBrushes.Accent,
             VerticalAlignment = VerticalAlignment.Center
         };
 
         _versionLabel = new TextBlock
         {
-            Text = WindosLoc.AppVersion,
+            Text = WindosLoc.AppVersion.TrimStart('v', 'V'),
             FontSize = 11,
             FontWeight = FontWeight.SemiBold,
-            Foreground = StormThemeBrushes.SecondaryText,
             VerticalAlignment = VerticalAlignment.Center
         };
 
+        titleStack.Children.Add(appIcon);
         titleStack.Children.Add(_titleBrand);
         titleStack.Children.Add(_versionLabel);
         SetColumn(titleStack, 0);
         Children.Add(titleStack);
 
+        // 2. Hardware & Status Badges (4 pills)
         var badgesStack = new StackPanel
         {
             Orientation = Orientation.Horizontal,
@@ -94,34 +106,21 @@ public class CustomTitleBar : Grid
             Spacing = 8
         };
 
-        _coreText = new TextBlock
-        {
-            Text = "DOSBox-Pure + blueMSX",
-            FontSize = 10.5,
-            FontWeight = FontWeight.Medium,
-            VerticalAlignment = VerticalAlignment.Center
-        };
-        _corePill = CreateCustomPill(AuroraIconKind.ShaderPrism, _coreText, Color.Parse("#10B981"));
+        _coreText = CreatePillLabel("STORM CORE");
+        _corePill = CreateCustomPill(AuroraIconKind.TurnipDriver, _coreText, Color.Parse("#10B981"));
         badgesStack.Children.Add(_corePill);
 
-        _fpsText = new TextBlock
-        {
-            Text = WindosLoc.T("StatusReady"),
-            FontSize = 11,
-            FontWeight = FontWeight.SemiBold,
-            VerticalAlignment = VerticalAlignment.Center
-        };
+        _fpsText = CreatePillLabel(WindosLoc.T("StatusReady"));
         _fpsPill = CreateCustomPill(AuroraIconKind.SpeedGauge, _fpsText, Color.Parse("#06B6D4"));
         badgesStack.Children.Add(_fpsPill);
 
-        _themeLabelText = new TextBlock
-        {
-            Text = AuroraThemeManager.Instance.CurrentTheme.DisplayName,
-            FontSize = 10.5,
-            FontWeight = FontWeight.Medium,
-            VerticalAlignment = VerticalAlignment.Center
-        };
+        _netText = CreatePillLabel(FormatNetStatus());
+        _netPill = CreateCustomPill(AuroraIconKind.WifiGlobe, _netText, Color.Parse("#818CF8"));
+        badgesStack.Children.Add(_netPill);
+
+        _themeLabelText = CreatePillLabel(AuroraThemeManager.Instance.CurrentTheme.DisplayName);
         _themePill = CreateCustomPill(AuroraIconKind.ThemePalette, _themeLabelText, Color.Parse("#A855F7"));
+        _themePill.Tag = "Interactive";
         _themePill.Cursor = new Cursor(StandardCursorType.Hand);
         _themePill.PointerPressed += (_, e) =>
         {
@@ -134,32 +133,65 @@ public class CustomTitleBar : Grid
         SetColumn(badgesStack, 1);
         Children.Add(badgesStack);
 
+        // 3. Middle Draggable Area
+        var dragArea = new Border
+        {
+            Background = Brushes.Transparent,
+            HorizontalAlignment = HorizontalAlignment.Stretch,
+            VerticalAlignment = VerticalAlignment.Stretch
+        };
+        SetColumn(dragArea, 2);
+        Children.Add(dragArea);
+
+        PointerPressed += (_, e) =>
+        {
+            if (e.GetCurrentPoint(this).Properties.IsLeftButtonPressed && !IsInteractiveElement(e.Source as Visual))
+            {
+                var w = _hostWindow ?? (VisualRoot as Window);
+                w?.BeginMoveDrag(e);
+            }
+        };
+        DoubleTapped += (_, e) =>
+        {
+            if (!IsInteractiveElement(e.Source as Visual))
+            {
+                ToggleMaximize();
+            }
+        };
+
+        // 4. Window Control Buttons (42x32px filled)
         var winControls = new StackPanel
         {
             Orientation = Orientation.Horizontal,
-            VerticalAlignment = VerticalAlignment.Stretch
+            VerticalAlignment = VerticalAlignment.Top,
+            Margin = new Thickness(8, 0, 0, 0)
         };
 
         (_minBtn, _minIcon) = CreateWindowControlButton(AuroraIconKind.WindowMinimize, () =>
         {
-            var w = _hostWindow ?? VisualRoot as Window;
+            var w = _hostWindow ?? (VisualRoot as Window);
             if (w != null) w.WindowState = WindowState.Minimized;
-        }, false);
-        (_maxBtn, _maxIcon) = CreateWindowControlButton(AuroraIconKind.WindowMaximize, ToggleMaximize, false);
+        }, isClose: false);
+
+        (_maxBtn, _maxIcon) = CreateWindowControlButton(AuroraIconKind.WindowMaximize, ToggleMaximize, isClose: false);
+
         (_closeBtn, _closeIcon) = CreateWindowControlButton(AuroraIconKind.WindowClose, () =>
         {
-            (_hostWindow ?? VisualRoot as Window)?.Close();
-        }, true);
+            var w = _hostWindow ?? (VisualRoot as Window);
+            w?.Close();
+        }, isClose: true);
 
         _closeBtn.PointerEntered += (_, _) =>
         {
             _isCloseHovered = true;
+            _closeBtn.Background = new SolidColorBrush(Color.Parse("#E81123"));
             _closeIcon.CustomColorOverride = Brushes.White;
         };
         _closeBtn.PointerExited += (_, _) =>
         {
             _isCloseHovered = false;
-            _closeIcon.CustomColorOverride = null;
+            _closeBtn.Background = Brushes.Transparent;
+            _closeIcon.CustomColorOverride = StormThemeBrushes.PrimaryText;
         };
 
         winControls.Children.Add(_minBtn);
@@ -168,36 +200,44 @@ public class CustomTitleBar : Grid
         SetColumn(winControls, 3);
         Children.Add(winControls);
 
-        PointerPressed += OnTitleBarPointerPressed;
-        DoubleTapped += OnTitleBarDoubleTapped;
+        if (_hostWindow != null)
+        {
+            _hostWindow.PropertyChanged += (_, change) =>
+            {
+                if (change.Property == Window.WindowStateProperty)
+                {
+                    UpdateMaximizeIcon(_hostWindow.WindowState == WindowState.Maximized);
+                }
+            };
+            UpdateMaximizeIcon(_hostWindow.WindowState == WindowState.Maximized);
+        }
 
         AttachedToVisualTree += (_, _) =>
         {
-            AuroraThemeManager.Instance.ThemeChanged -= OnThemeChanged;
-            AuroraThemeManager.Instance.ThemeChanged += OnThemeChanged;
             WindosLoc.LanguageChanged -= OnLanguageChanged;
             WindosLoc.LanguageChanged += OnLanguageChanged;
+            StormWindosUiState.Instance.SettingsSaved -= RefreshLiveTelemetry;
+            StormWindosUiState.Instance.SettingsSaved += RefreshLiveTelemetry;
             StormWindosUiState.Instance.Emulator.FrameCompleted -= OnFrameCompleted;
             StormWindosUiState.Instance.Emulator.FrameCompleted += OnFrameCompleted;
             StormWindosUiState.Instance.EmulationStarted -= OnEmulationStarted;
             StormWindosUiState.Instance.EmulationStarted += OnEmulationStarted;
             StormWindosUiState.Instance.EmulationStopped -= OnEmulationStopped;
             StormWindosUiState.Instance.EmulationStopped += OnEmulationStopped;
-            ApplyTheme(AuroraThemeManager.Instance.CurrentTheme);
-            RefreshEmulationStatus();
+            RefreshLiveTelemetry();
         };
 
         DetachedFromVisualTree += (_, _) =>
         {
-            AuroraThemeManager.Instance.ThemeChanged -= OnThemeChanged;
             WindosLoc.LanguageChanged -= OnLanguageChanged;
+            StormWindosUiState.Instance.SettingsSaved -= RefreshLiveTelemetry;
             StormWindosUiState.Instance.Emulator.FrameCompleted -= OnFrameCompleted;
             StormWindosUiState.Instance.EmulationStarted -= OnEmulationStarted;
             StormWindosUiState.Instance.EmulationStopped -= OnEmulationStopped;
         };
 
-        ApplyTheme(AuroraThemeManager.Instance.CurrentTheme);
-        RefreshEmulationStatus();
+        StormThemeBrushes.BindTheme(this, ApplyTheme);
+        RefreshLiveTelemetry();
     }
 
     public void UpdateMaximizeIcon(bool isMaximized)
@@ -205,45 +245,49 @@ public class CustomTitleBar : Grid
         _maxIcon.Kind = isMaximized ? AuroraIconKind.WindowRestore : AuroraIconKind.WindowMaximize;
     }
 
-    private void OnTitleBarPointerPressed(object? sender, PointerPressedEventArgs e)
+    private void ApplyTheme()
     {
-        if (!e.GetCurrentPoint(this).Properties.IsLeftButtonPressed) return;
-        if (IsInteractiveSource(e.Source as Visual)) return;
+        var theme = AuroraThemeManager.Instance.CurrentTheme;
+        _themeLabelText.Text = theme.DisplayName;
+        _titleBrand.Foreground = StormThemeBrushes.Accent;
+        _versionLabel.Foreground = StormThemeBrushes.SecondaryText;
 
-        if (e.ClickCount >= 2)
+        var pillTextBrush = StormThemeBrushes.PrimaryText;
+        foreach (var lbl in _pillLabels)
         {
-            ToggleMaximize();
-            e.Handled = true;
+            lbl.Foreground = pillTextBrush;
         }
-        else
+
+        foreach (var (pill, acc) in _pillBorders)
         {
-            (_hostWindow ?? VisualRoot as Window)?.BeginMoveDrag(e);
+            pill.Background = StormThemeBrushes.BadgeFill(acc);
+            pill.BorderBrush = StormThemeBrushes.BadgeBorder(acc);
+        }
+
+        var winIconBrush = StormThemeBrushes.PrimaryText;
+        foreach (var icon in _windowIcons)
+        {
+            icon.CustomColorOverride = winIconBrush;
+        }
+        if (_isCloseHovered)
+        {
+            _closeIcon.CustomColorOverride = Brushes.White;
         }
     }
 
-    private void OnTitleBarDoubleTapped(object? sender, TappedEventArgs e)
+    private static string FormatNetStatus()
     {
-        if (IsInteractiveSource(e.Source as Visual)) return;
-        ToggleMaximize();
-        e.Handled = true;
-    }
-
-    private bool IsInteractiveSource(Visual? source)
-    {
-        return IsDescendantOrSelf(source, _themePill)
-            || IsDescendantOrSelf(source, _minBtn)
-            || IsDescendantOrSelf(source, _maxBtn)
-            || IsDescendantOrSelf(source, _closeBtn);
-    }
-
-    private static bool IsDescendantOrSelf(Visual? node, Visual target)
-    {
-        while (node != null)
+        var link = StormWindosUiState.Instance.Emulator.GetLinkStatus();
+        if (link.Connected && link.Mode != StormLinkMode.None)
         {
-            if (ReferenceEquals(node, target)) return true;
-            node = node.GetVisualParent();
+            return link.Mode switch
+            {
+                StormLinkMode.IpxNetwork => "IPX Online",
+                StormLinkMode.SerialNullModem => "Serial COM",
+                _ => $"Link ({link.PlayerCount})"
+            };
         }
-        return false;
+        return "IPX + Serial";
     }
 
     private void OnLanguageChanged(string _)
@@ -252,65 +296,13 @@ public class CustomTitleBar : Grid
         {
             if (_isIdleReady || !StormWindosUiState.Instance.IsEmulationActive)
             {
-                RefreshEmulationStatus();
+                RefreshLiveTelemetry();
             }
         });
     }
 
-    private void OnThemeChanged(AuroraThemeDefinition theme)
-    {
-        Dispatcher.UIThread.Post(() => ApplyTheme(theme));
-    }
-
-    private void ApplyTheme(AuroraThemeDefinition theme)
-    {
-        _themeLabelText.Text = theme.DisplayName;
-        _themeLabelText.Foreground = StormThemeBrushes.PrimaryText;
-        _coreText.Foreground = StormThemeBrushes.PrimaryText;
-        _fpsText.Foreground = theme.IsDark
-            ? new SolidColorBrush(Color.Parse("#22D3EE"))
-            : new SolidColorBrush(Color.Parse("#0369A1"));
-        _titleBrand.Foreground = StormThemeBrushes.Accent;
-        _versionLabel.Foreground = StormThemeBrushes.SecondaryText;
-
-        UpdatePillChrome(_corePill, Color.Parse("#10B981"), theme.IsDark);
-        UpdatePillChrome(_fpsPill, Color.Parse("#06B6D4"), theme.IsDark);
-        UpdatePillChrome(_themePill, Color.Parse("#A855F7"), theme.IsDark);
-
-        var captionHover = new SolidColorBrush(theme.IsDark ? Color.Parse("#22FFFFFF") : Color.Parse("#16000000"));
-        var captionPressed = new SolidColorBrush(theme.IsDark ? Color.Parse("#33FFFFFF") : Color.Parse("#24000000"));
-        ApplyCaptionButtonBrushes(_minBtn, captionHover, captionPressed);
-        ApplyCaptionButtonBrushes(_maxBtn, captionHover, captionPressed);
-        ApplyCaptionButtonBrushes(_closeBtn, new SolidColorBrush(Color.Parse("#E81123")), new SolidColorBrush(Color.Parse("#C40E1D")));
-
-        _minIcon.CustomColorOverride = null;
-        _maxIcon.CustomColorOverride = null;
-        _closeIcon.CustomColorOverride = _isCloseHovered ? Brushes.White : null;
-    }
-
-    private static void UpdatePillChrome(Border pill, Color accent, bool isDark)
-    {
-        pill.Background = new SolidColorBrush(Color.FromArgb(isDark ? (byte)35 : (byte)24, accent.R, accent.G, accent.B));
-        pill.BorderBrush = new SolidColorBrush(Color.FromArgb(isDark ? (byte)90 : (byte)115, accent.R, accent.G, accent.B));
-    }
-
-    private static void ApplyCaptionButtonBrushes(Button btn, IBrush hover, IBrush pressed)
-    {
-        btn.Background = Brushes.Transparent;
-        btn.Resources["ButtonBackground"] = Brushes.Transparent;
-        btn.Resources["ButtonBackgroundPointerOver"] = hover;
-        btn.Resources["ButtonBackgroundPressed"] = pressed;
-    }
-
-    private void OnEmulationStarted(WindosRomRecord _)
-    {
-        Dispatcher.UIThread.Post(RefreshEmulationStatus);
-    }
-
-    private void OnEmulationStopped()
-    {
-        Dispatcher.UIThread.Post(RefreshEmulationStatus);
-    }
+    private void OnEmulationStarted(WindosRomRecord _) => Dispatcher.UIThread.Post(RefreshLiveTelemetry);
+    private void OnEmulationStopped() => Dispatcher.UIThread.Post(RefreshLiveTelemetry);
 
     private void OnFrameCompleted(GbcaFrameMetrics metrics)
     {
@@ -323,25 +315,35 @@ public class CustomTitleBar : Grid
         {
             if (!StormWindosUiState.Instance.IsEmulationActive) return;
             _isIdleReady = false;
-            _fpsText.Text = metrics.MeasuredFps > 0.1 ? $"{metrics.MeasuredFps:0.0} FPS" : "59.7 FPS";
-            _coreText.Text = $"{metrics.ActiveCore} | {metrics.Width}x{metrics.Height}";
+            _fpsText.Text = StormWindosUiState.Instance.IsPaused
+                ? WindosLoc.T("TrayPause")
+                : (metrics.MeasuredFps > 0.1 ? $"{metrics.MeasuredFps:0.0} FPS" : "60.0 FPS");
+            _coreText.Text = string.IsNullOrWhiteSpace(metrics.ActiveCore)
+                ? "STORM CORE"
+                : $"{metrics.ActiveCore} | {metrics.Width}x{metrics.Height}";
+            _netText.Text = FormatNetStatus();
         });
     }
 
-    private void RefreshEmulationStatus()
+    private void RefreshLiveTelemetry()
     {
+        _netText.Text = FormatNetStatus();
         if (StormWindosUiState.Instance.IsEmulationActive)
         {
             _isIdleReady = false;
             var m = StormWindosUiState.Instance.LastMetrics;
-            _fpsText.Text = m.MeasuredFps > 0.1 ? $"{m.MeasuredFps:0.0} FPS" : "59.7 FPS";
-            _coreText.Text = string.IsNullOrWhiteSpace(m.ActiveCore) ? "DOSBox-Pure + blueMSX" : $"{m.ActiveCore} | {m.Width}x{m.Height}";
+            _fpsText.Text = StormWindosUiState.Instance.IsPaused
+                ? WindosLoc.T("TrayPause")
+                : (m.MeasuredFps > 0.1 ? $"{m.MeasuredFps:0.0} FPS" : "60.0 FPS");
+            _coreText.Text = string.IsNullOrWhiteSpace(m.ActiveCore)
+                ? "STORM CORE"
+                : $"{m.ActiveCore} | {m.Width}x{m.Height}";
         }
         else
         {
             _isIdleReady = true;
             _fpsText.Text = WindosLoc.T("StatusReady");
-            _coreText.Text = "DOSBox-Pure + blueMSX";
+            _coreText.Text = "STORM CORE";
         }
     }
 
@@ -351,14 +353,37 @@ public class CustomTitleBar : Grid
         if (change.Property == BoundsProperty && Bounds.Width > 0)
         {
             _corePill.IsVisible = Bounds.Width >= 780;
+            _netPill.IsVisible = Bounds.Width >= 940;
         }
+    }
+
+    private bool IsInteractiveElement(Visual? source)
+    {
+        Visual? cur = source;
+        while (cur != null && cur != this)
+        {
+            if (cur is Button) return true;
+            if (cur is Border b && Equals(b.Tag, "Interactive")) return true;
+            cur = cur.GetVisualParent();
+        }
+        return false;
     }
 
     private void ToggleMaximize()
     {
-        var w = _hostWindow ?? VisualRoot as Window;
+        var w = _hostWindow ?? (VisualRoot as Window);
         if (w == null) return;
-        w.WindowState = w.WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
+
+        if (w.WindowState == WindowState.FullScreen)
+        {
+            StormWindosUiState.Instance.RequestToggleFullscreen();
+            return;
+        }
+
+        w.WindowState = w.WindowState == WindowState.Maximized
+            ? WindowState.Normal
+            : WindowState.Maximized;
+        UpdateMaximizeIcon(w.WindowState == WindowState.Maximized);
     }
 
     private static void CycleTheme()
@@ -378,58 +403,102 @@ public class CustomTitleBar : Grid
         int idx = Array.IndexOf(themes, AuroraThemeManager.Instance.CurrentTheme.Id);
         string next = themes[(idx + 1) % themes.Length];
         AuroraThemeManager.Instance.ApplyTheme(next);
-        StormWindosUiState.Instance.Settings.Theme = "STORM " + next;
+        StormWindosUiState.Instance.Settings.Theme = next;
         StormWindosUiState.Instance.SaveSettings();
     }
 
-    private static Border CreateCustomPill(AuroraIconKind icon, Control textControl, Color accent)
+    private TextBlock CreatePillLabel(string text)
+    {
+        var tb = new TextBlock
+        {
+            Text = text,
+            FontSize = 10.5,
+            FontWeight = FontWeight.Medium,
+            VerticalAlignment = VerticalAlignment.Center
+        };
+        _pillLabels.Add(tb);
+        return tb;
+    }
+
+    private Border CreateCustomPill(AuroraIconKind icon, Control textControl, Color accent)
     {
         var border = new Border
         {
-            Background = new SolidColorBrush(Color.FromArgb(35, accent.R, accent.G, accent.B)),
-            BorderBrush = new SolidColorBrush(Color.FromArgb(90, accent.R, accent.G, accent.B)),
+            Background = StormThemeBrushes.BadgeFill(accent),
+            BorderBrush = StormThemeBrushes.BadgeBorder(accent),
             BorderThickness = new Thickness(1),
             CornerRadius = new CornerRadius(12),
             Padding = new Thickness(8, 3),
             VerticalAlignment = VerticalAlignment.Center
         };
-        var stack = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 5, VerticalAlignment = VerticalAlignment.Center };
+        _pillBorders.Add((border, accent));
+
+        var stack = new StackPanel
+        {
+            Orientation = Orientation.Horizontal,
+            Spacing = 5,
+            VerticalAlignment = VerticalAlignment.Center
+        };
         stack.Children.Add(new AuroraVectorIcon { Kind = icon, Size = 13, VerticalAlignment = VerticalAlignment.Center });
         stack.Children.Add(textControl);
         border.Child = stack;
         return border;
     }
 
-    private static (Button Button, AuroraVectorIcon Icon) CreateWindowControlButton(AuroraIconKind iconKind, Action action, bool isClose)
+    private (Button Button, AuroraVectorIcon Icon) CreateWindowControlButton(AuroraIconKind iconKind, Action action, bool isClose)
     {
-        var icon = new AuroraVectorIcon { Kind = iconKind, Size = 12 };
         var btn = new Button
         {
-            Width = 46,
-            Height = 42,
-            VerticalAlignment = VerticalAlignment.Stretch,
+            Width = 42,
+            Height = 32,
             Padding = new Thickness(0),
             Background = Brushes.Transparent,
             BorderThickness = new Thickness(0),
             CornerRadius = new CornerRadius(0),
             Cursor = new Cursor(StandardCursorType.Hand),
             HorizontalContentAlignment = HorizontalAlignment.Center,
-            VerticalContentAlignment = VerticalAlignment.Center,
-            Content = icon
+            VerticalContentAlignment = VerticalAlignment.Center
         };
+
+        var iconCtrl = new AuroraVectorIcon
+        {
+            Kind = iconKind,
+            Size = 12,
+            CustomColorOverride = StormThemeBrushes.PrimaryText,
+            HorizontalAlignment = HorizontalAlignment.Center,
+            VerticalAlignment = VerticalAlignment.Center
+        };
+        _windowIcons.Add(iconCtrl);
+        btn.Content = iconCtrl;
+
         btn.PointerEntered += (_, _) =>
         {
-            var isDark = AuroraThemeManager.Instance.CurrentTheme.IsDark;
-            btn.Background = isClose
-                ? new SolidColorBrush(Color.Parse("#E81123"))
-                : new SolidColorBrush(isDark ? Color.Parse("#22FFFFFF") : Color.Parse("#16000000"));
+            if (isClose)
+            {
+                btn.Background = new SolidColorBrush(Color.Parse("#E81123"));
+                iconCtrl.CustomColorOverride = Brushes.White;
+            }
+            else
+            {
+                btn.Background = StormThemeBrushes.IsDark
+                    ? new SolidColorBrush(Color.FromArgb(40, 255, 255, 255))
+                    : new SolidColorBrush(Color.FromArgb(26, 15, 23, 42));
+                iconCtrl.CustomColorOverride = StormThemeBrushes.PrimaryText;
+            }
         };
-        btn.PointerExited += (_, _) => btn.Background = Brushes.Transparent;
+
+        btn.PointerExited += (_, _) =>
+        {
+            btn.Background = Brushes.Transparent;
+            iconCtrl.CustomColorOverride = StormThemeBrushes.PrimaryText;
+        };
+
         btn.Click += (_, _) =>
         {
             AuroraTactileFeedbackService.Instance.PlayClick();
             action();
         };
-        return (btn, icon);
+
+        return (btn, iconCtrl);
     }
 }

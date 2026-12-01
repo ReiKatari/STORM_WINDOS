@@ -25,8 +25,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.Icon
+import androidx.compose.material.IconButton
 import androidx.compose.material.Text
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.runtime.Composable
@@ -88,6 +90,7 @@ fun FullScreenCoverDialog(
     val coroutineScope = rememberCoroutineScope()
     val colors = watermelon
     val title = rom.title
+    val effectiveArtPath = boxArtPath?.takeIf { it.isNotBlank() } ?: rom.coverPath?.takeIf { it.isNotBlank() }
 
     var scale by remember { mutableFloatStateOf(1f) }
     var offset by remember { mutableStateOf(Offset.Zero) }
@@ -213,10 +216,10 @@ fun FullScreenCoverDialog(
                     .transformable(state = transformState),
                 contentAlignment = Alignment.Center,
             ) {
-                if (!boxArtPath.isNullOrBlank()) {
+                if (!effectiveArtPath.isNullOrBlank()) {
                     AsyncImage(
                         model = ImageRequest.Builder(context)
-                            .data(File(boxArtPath))
+                            .data(File(effectiveArtPath))
                             .crossfade(false)
                             .build(),
                         contentDescription = title,
@@ -257,6 +260,19 @@ fun FullScreenCoverDialog(
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f).padding(end = 12.dp),
                 )
+                IconButton(
+                    onClick = onDismiss,
+                    modifier = Modifier
+                        .size(40.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(Color.White.copy(alpha = 0.15f)),
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.Close,
+                        contentDescription = stringResource(R.string.close),
+                        tint = Color.White,
+                    )
+                }
             }
 
             Column(
@@ -290,26 +306,24 @@ fun FullScreenCoverDialog(
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    if (!boxArtPath.isNullOrBlank()) {
-                        Row(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(24.dp))
-                                .background(colors.red)
-                                .clickable { showFormatSelector = !showFormatSelector }
-                                .padding(horizontal = 16.dp, vertical = 11.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        ) {
-                            Icon(Icons.Filled.Download, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
-                            Text(
-                                text = stringResource(R.string.save).uppercase(),
-                                color = Color.White,
-                                fontFamily = WatermelonMono,
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.Bold,
-                                letterSpacing = 0.5.sp,
-                            )
-                        }
+                    Row(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(24.dp))
+                            .background(colors.red)
+                            .clickable { showFormatSelector = !showFormatSelector }
+                            .padding(horizontal = 16.dp, vertical = 11.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        Icon(Icons.Filled.Download, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
+                        Text(
+                            text = stringResource(R.string.save).uppercase(),
+                            color = Color.White,
+                            fontFamily = WatermelonMono,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = 0.5.sp,
+                        )
                     }
 
                     Row(

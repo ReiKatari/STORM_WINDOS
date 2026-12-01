@@ -111,12 +111,11 @@ public class AuroraVectorIcon : Control
             if (Kind is AuroraIconKind.WindowMinimize or AuroraIconKind.WindowMaximize or AuroraIconKind.WindowRestore or AuroraIconKind.WindowClose)
             {
                 var theme = AuroraThemeManager.Instance.CurrentTheme;
-                var strokeBrush = CustomColorOverride ?? theme.TextPrimaryBrush;
-                var strokePen = new Pen(strokeBrush, 1.6, lineCap: PenLineCap.Round, lineJoin: PenLineJoin.Miter);
-                context.DrawGeometry(null, strokePen, primaryGeom);
+                var fillBrush = CustomColorOverride ?? theme.TextPrimaryBrush;
+                context.DrawGeometry(fillBrush, null, primaryGeom);
                 if (!string.IsNullOrWhiteSpace(entry.SecondaryPath))
                 {
-                    context.DrawGeometry(null, strokePen, GetOrCreateGeometry(entry.SecondaryPath));
+                    context.DrawGeometry(fillBrush, null, GetOrCreateGeometry(entry.SecondaryPath));
                 }
                 return;
             }

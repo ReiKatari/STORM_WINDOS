@@ -25,17 +25,22 @@ namespace StormWindos.UI.Views.Sections;
 
 public sealed class CatalogView : Grid
 {
+    private const int PageSize = 60;
+
     private enum CatalogFilterKind
     {
-        MsDos = 0,
-        Msx = 1,
-        Msx2 = 2,
-        Msx2Plus = 3,
-        MsxTurboR = 4,
-        Windows3x = 5,
-        Windows9x = 6,
-        Translations = 7,
-        Updates = 8,
+        All = 0,
+        Platform = 1,
+        Translations = 2,
+        Updates = 3,
+    }
+
+    private enum CatalogModFilterKind
+    {
+        None = 0,
+        AllMods = 1,
+        ModRus = 2,
+        Rus = 3,
     }
 
     private readonly Border _headerIconBox;
@@ -49,6 +54,7 @@ public sealed class CatalogView : Grid
     private readonly Border _folderBtn;
     private readonly TextBlock _folderLabel;
     private readonly WrapPanel _chipsPanel;
+    private readonly WrapPanel _modChipsPanel;
     private readonly Border _downloadBanner;
     private readonly TextBlock _dlTitleText;
     private readonly ProgressBar _dlProgressBar;
@@ -60,11 +66,21 @@ public sealed class CatalogView : Grid
     private readonly WrapPanel _cardsWrap;
     private readonly TextBlock _emptyLabel;
     private readonly ScrollViewer _scrollViewer;
+    private readonly StackPanel _paginationRow;
+    private readonly Border _prevPageBtn;
+    private readonly TextBlock _prevPageLabel;
+    private readonly TextBlock _pageInfoText;
+    private readonly Border _nextPageBtn;
+    private readonly TextBlock _nextPageLabel;
 
-    private readonly List<(CatalogFilterKind Kind, Color Accent, Border Chip, TextBlock Label)> _chips = [];
+    private readonly List<(CatalogFilterKind Kind, WindosPlatform? Platform, Color Accent, Border Chip, TextBlock Label)> _chips = [];
+    private readonly List<(CatalogModFilterKind ModKind, Color Accent, Border Chip, TextBlock Label)> _modChips = [];
     private readonly SemaphoreSlim _coverSemaphore = new(4, 4);
     private CancellationTokenSource? _coverCts;
-    private CatalogFilterKind _activeFilter = CatalogFilterKind.MsDos;
+    private CatalogFilterKind _activeFilter = CatalogFilterKind.All;
+    private WindosPlatform? _activePlatform;
+    private CatalogModFilterKind _activeModFilter = CatalogModFilterKind.None;
+    private int _currentPage = 1;
     private string _searchQuery = string.Empty;
     private bool _isLoading;
     private bool _isDownloading;
@@ -73,7 +89,7 @@ public sealed class CatalogView : Grid
     public CatalogView()
     {
         Margin = new Thickness(16, 0, 16, 0);
-        RowDefinitions = new RowDefinitions("Auto,Auto,Auto,*");
+        RowDefinitions = new RowDefinitions("Auto,Auto,Auto,Auto,*");
 
         // 1. Top Bar: Icon + Title + Update Badge, Search, Download Folder Picker, Refresh
         var topBar = new Grid
@@ -165,6 +181,7 @@ public sealed class CatalogView : Grid
         _searchBox.TextChanged += (_, _) =>
         {
             _searchQuery = _searchBox.Text ?? string.Empty;
+            _currentPage = 1;
             RebuildCards();
         };
         topBar.Children.Add(_searchBox);
@@ -180,21 +197,33 @@ public sealed class CatalogView : Grid
 
         Children.Add(topBar);
 
-        // 2. Platform & Section Tabs Row (MS-DOS, MSX, MSX2, MSX2+, Turbo R, Win 3x, Win 9x, Translations, Updates (N))
-        _chipsPanel = new WrapPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 6) };
-        AddFilterChip(CatalogFilterKind.MsDos, AuroraIconKind.RomCartridge, "MS-DOS", Color.Parse("#F59E0B"));
-        AddFilterChip(CatalogFilterKind.Msx, AuroraIconKind.SoftwareCpu, "MSX", Color.Parse("#3B82F6"));
-        AddFilterChip(CatalogFilterKind.Msx2, AuroraIconKind.SoftwareCpu, "MSX2", Color.Parse("#6366F1"));
-        AddFilterChip(CatalogFilterKind.Msx2Plus, AuroraIconKind.SoftwareCpu, "MSX2+", Color.Parse("#8B5CF6"));
-        AddFilterChip(CatalogFilterKind.MsxTurboR, AuroraIconKind.SoftwareCpu, "Turbo R", Color.Parse("#EC4899"));
-        AddFilterChip(CatalogFilterKind.Windows3x, AuroraIconKind.DetachWindow, "Win 3x", Color.Parse("#06B6D4"));
-        AddFilterChip(CatalogFilterKind.Windows9x, AuroraIconKind.DetachWindow, "Win 9x", Color.Parse("#10B981"));
-        AddFilterChip(CatalogFilterKind.Translations, AuroraIconKind.AiTranslatorSpark, WindosLoc.T("CatalogFilterTranslations"), Color.Parse("#EC4899"));
-        AddFilterChip(CatalogFilterKind.Updates, AuroraIconKind.UpdateRocket, string.Format(CultureInfo.InvariantCulture, WindosLoc.T("CatalogFilterUpdatesFmt"), 0), Color.Parse("#10B981"));
+        // 2. Platform & Section Tabs Row (All + ALL 21 SGW platforms + Translations + Updates)
+        _chipsPanel = new WrapPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 4) };
+        AddFilterChip(CatalogFilterKind.All, null, AuroraIconKind.FilterFunnel, WindosLoc.T("CatalogFilterAll"), Color.Parse("#38BDF8"));
+        foreach (var desc in WindosUiLoc.AllPlatforms)
+        {
+            var icon = desc.GroupKey switch
+            {
+                "windows" => AuroraIconKind.DetachWindow,
+                "msx" => AuroraIconKind.SoftwareCpu,
+                _ => AuroraIconKind.RomCartridge
+            };
+            AddFilterChip(CatalogFilterKind.Platform, desc.Platform, icon, desc.DisplayName, StormWindosUiState.GetPlatformBadgeColor(desc.Platform));
+        }
+        AddFilterChip(CatalogFilterKind.Translations, null, AuroraIconKind.AiTranslatorSpark, WindosLoc.T("CatalogFilterTranslations"), Color.Parse("#EC4899"));
+        AddFilterChip(CatalogFilterKind.Updates, null, AuroraIconKind.UpdateRocket, string.Format(CultureInfo.InvariantCulture, WindosLoc.T("CatalogFilterUpdatesFmt"), 0), Color.Parse("#10B981"));
         Children.Add(_chipsPanel);
         Grid.SetRow(_chipsPanel, 1);
 
-        // 3. Active Download Banner
+        // 3. MOD Filter Chips Row (All MODs, MOD - RUS, RUS)
+        _modChipsPanel = new WrapPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 6) };
+        AddModFilterChip(CatalogModFilterKind.AllMods, WindosUiLoc.T("ModChipAll"), Color.Parse("#F59E0B"));
+        AddModFilterChip(CatalogModFilterKind.ModRus, WindosUiLoc.T("ModChipModRus"), Color.Parse("#10B981"));
+        AddModFilterChip(CatalogModFilterKind.Rus, WindosUiLoc.T("ModChipRus"), Color.Parse("#EC4899"));
+        Children.Add(_modChipsPanel);
+        Grid.SetRow(_modChipsPanel, 2);
+
+        // 4. Active Download Banner
         _downloadBanner = new Border
         {
             IsVisible = false,
@@ -231,9 +260,9 @@ public sealed class CatalogView : Grid
 
         _downloadBanner.Child = dlGrid;
         Children.Add(_downloadBanner);
-        Grid.SetRow(_downloadBanner, 2);
+        Grid.SetRow(_downloadBanner, 3);
 
-        // 4. Responsive Cards Host
+        // 5. Responsive Cards Host + Pagination Bar
         _cardsWrap = new WrapPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Left };
         _emptyLabel = new TextBlock
         {
@@ -243,19 +272,57 @@ public sealed class CatalogView : Grid
             Margin = new Thickness(4, 20, 4, 20),
             IsVisible = false
         };
-        var bodyStack = new StackPanel { Spacing = 8 };
-        bodyStack.Children.Add(_emptyLabel);
-        bodyStack.Children.Add(_cardsWrap);
 
         _scrollViewer = new ScrollViewer
         {
             Padding = new Thickness(0, 0, 12, 16),
             HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
-            VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
-            Content = bodyStack
+            VerticalScrollBarVisibility = ScrollBarVisibility.Auto
         };
+
+        (_prevPageBtn, _prevPageLabel) = CreateHeaderButton(AuroraIconKind.RewindVortex, WindosUiLoc.T("CatalogPagePrev"), () =>
+        {
+            if (_currentPage > 1)
+            {
+                _currentPage--;
+                RebuildCards();
+                _scrollViewer.Offset = new Vector(0, 0);
+            }
+        });
+        _pageInfoText = new TextBlock
+        {
+            FontSize = 12,
+            FontWeight = FontWeight.SemiBold,
+            Foreground = StormThemeBrushes.SecondaryText,
+            VerticalAlignment = VerticalAlignment.Center,
+            Margin = new Thickness(8, 0)
+        };
+        (_nextPageBtn, _nextPageLabel) = CreateHeaderButton(AuroraIconKind.PlayPrism, WindosUiLoc.T("CatalogPageNext"), () =>
+        {
+            _currentPage++;
+            RebuildCards();
+            _scrollViewer.Offset = new Vector(0, 0);
+        });
+        _paginationRow = new StackPanel
+        {
+            Orientation = Orientation.Horizontal,
+            Spacing = 8,
+            HorizontalAlignment = HorizontalAlignment.Center,
+            Margin = new Thickness(0, 12, 0, 8),
+            IsVisible = false
+        };
+        _paginationRow.Children.Add(_prevPageBtn);
+        _paginationRow.Children.Add(_pageInfoText);
+        _paginationRow.Children.Add(_nextPageBtn);
+
+        var bodyStack = new StackPanel { Spacing = 8 };
+        bodyStack.Children.Add(_emptyLabel);
+        bodyStack.Children.Add(_cardsWrap);
+        bodyStack.Children.Add(_paginationRow);
+
+        _scrollViewer.Content = bodyStack;
         Children.Add(_scrollViewer);
-        Grid.SetRow(_scrollViewer, 3);
+        Grid.SetRow(_scrollViewer, 4);
 
         StormWindosUiState.Instance.RomUpdatesChanged += () => Dispatcher.UIThread.Post(() =>
         {
@@ -277,6 +344,8 @@ public sealed class CatalogView : Grid
     public void OpenUpdatesTab()
     {
         _activeFilter = CatalogFilterKind.Updates;
+        _activePlatform = null;
+        _currentPage = 1;
         UpdateChipLabelsAndStyles();
         RebuildCards();
         _ = EnsureLoadedAsync();
@@ -330,6 +399,8 @@ public sealed class CatalogView : Grid
         _refreshLabel.Text = WindosLoc.T("CatalogRefreshBtn");
         _folderLabel.Text = BuildFolderButtonText();
         _dlCancelLabel.Text = WindosLoc.T("CatalogCancelBtn");
+        _prevPageLabel.Text = WindosUiLoc.T("CatalogPagePrev");
+        _nextPageLabel.Text = WindosUiLoc.T("CatalogPageNext");
         UpdateChipLabelsAndStyles();
         RebuildCards();
     }
@@ -357,6 +428,13 @@ public sealed class CatalogView : Grid
         _dlCancelBtn.Background = StormThemeBrushes.RowSurface;
         _dlCancelBtn.BorderBrush = StormThemeBrushes.SubtleBorder;
         _dlCancelLabel.Foreground = StormThemeBrushes.PrimaryText;
+        _prevPageBtn.Background = StormThemeBrushes.RowSurface;
+        _prevPageBtn.BorderBrush = StormThemeBrushes.SubtleBorder;
+        _prevPageLabel.Foreground = StormThemeBrushes.PrimaryText;
+        _pageInfoText.Foreground = StormThemeBrushes.SecondaryText;
+        _nextPageBtn.Background = StormThemeBrushes.RowSurface;
+        _nextPageBtn.BorderBrush = StormThemeBrushes.SubtleBorder;
+        _nextPageLabel.Foreground = StormThemeBrushes.PrimaryText;
         UpdateChipLabelsAndStyles();
         RebuildCards();
     }
@@ -390,31 +468,58 @@ public sealed class CatalogView : Grid
         }
     }
 
-    private void AddFilterChip(CatalogFilterKind kind, AuroraIconKind icon, string text, Color accent)
+    private void AddFilterChip(CatalogFilterKind kind, WindosPlatform? platform, AuroraIconKind icon, string text, Color accent)
     {
         var chip = new Border
         {
-            Height = 32,
-            Padding = new Thickness(12, 4),
-            Margin = new Thickness(0, 0, 8, 6),
-            CornerRadius = new CornerRadius(16),
+            Height = 28,
+            Padding = new Thickness(9, 3),
+            Margin = new Thickness(0, 0, 6, 5),
+            CornerRadius = new CornerRadius(14),
             BorderThickness = new Thickness(1),
             Cursor = new Cursor(StandardCursorType.Hand)
         };
-        var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, VerticalAlignment = VerticalAlignment.Center };
-        row.Children.Add(new AuroraVectorIcon { Kind = icon, Size = 14, VerticalAlignment = VerticalAlignment.Center });
-        var tb = new TextBlock { Text = text, FontSize = 11.5, FontWeight = FontWeight.SemiBold, VerticalAlignment = VerticalAlignment.Center };
+        var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 5, VerticalAlignment = VerticalAlignment.Center };
+        row.Children.Add(new AuroraVectorIcon { Kind = icon, Size = 13, VerticalAlignment = VerticalAlignment.Center });
+        var tb = new TextBlock { Text = text, FontSize = 11, FontWeight = FontWeight.SemiBold, VerticalAlignment = VerticalAlignment.Center };
         row.Children.Add(tb);
         chip.Child = row;
         chip.PointerPressed += (_, _) =>
         {
             AuroraTactileFeedbackService.Instance.PlayClick();
             _activeFilter = kind;
+            _activePlatform = platform;
+            _currentPage = 1;
             UpdateChipLabelsAndStyles();
             RebuildCards();
         };
         _chipsPanel.Children.Add(chip);
-        _chips.Add((kind, accent, chip, tb));
+        _chips.Add((kind, platform, accent, chip, tb));
+    }
+
+    private void AddModFilterChip(CatalogModFilterKind modKind, string text, Color accent)
+    {
+        var chip = new Border
+        {
+            Height = 26,
+            Padding = new Thickness(10, 2),
+            Margin = new Thickness(0, 0, 8, 4),
+            CornerRadius = new CornerRadius(13),
+            BorderThickness = new Thickness(1),
+            Cursor = new Cursor(StandardCursorType.Hand)
+        };
+        var tb = new TextBlock { Text = text, FontSize = 10.5, FontWeight = FontWeight.SemiBold, VerticalAlignment = VerticalAlignment.Center };
+        chip.Child = tb;
+        chip.PointerPressed += (_, _) =>
+        {
+            AuroraTactileFeedbackService.Instance.PlayClick();
+            _activeModFilter = _activeModFilter == modKind ? CatalogModFilterKind.None : modKind;
+            _currentPage = 1;
+            UpdateChipLabelsAndStyles();
+            RebuildCards();
+        };
+        _modChipsPanel.Children.Add(chip);
+        _modChips.Add((modKind, accent, chip, tb));
     }
 
     private void UpdateChipLabelsAndStyles()
@@ -423,27 +528,41 @@ public sealed class CatalogView : Grid
         _headerUpdatesBadge.IsVisible = updateCount > 0;
         _headerUpdatesBadgeText.Text = updateCount > 99 ? "99+" : updateCount.ToString(CultureInfo.InvariantCulture);
 
-        foreach (var (kind, accent, chip, label) in _chips)
+        foreach (var (kind, platform, accent, chip, label) in _chips)
         {
             label.Text = kind switch
             {
-                CatalogFilterKind.MsDos => "MS-DOS",
-                CatalogFilterKind.Msx => "MSX",
-                CatalogFilterKind.Msx2 => "MSX2",
-                CatalogFilterKind.Msx2Plus => "MSX2+",
-                CatalogFilterKind.MsxTurboR => "Turbo R",
-                CatalogFilterKind.Windows3x => "Win 3x",
-                CatalogFilterKind.Windows9x => "Win 9x",
+                CatalogFilterKind.All => WindosLoc.T("CatalogFilterAll"),
+                CatalogFilterKind.Platform when platform.HasValue => WindosUiLoc.GetPlatformDisplayName(platform.Value),
                 CatalogFilterKind.Translations => WindosLoc.T("CatalogFilterTranslations"),
                 CatalogFilterKind.Updates => string.Format(CultureInfo.InvariantCulture, WindosLoc.T("CatalogFilterUpdatesFmt"), updateCount),
                 _ => label.Text
             };
 
-            bool sel = kind == _activeFilter;
+            bool sel = kind == _activeFilter && (kind != CatalogFilterKind.Platform || platform == _activePlatform);
             chip.Background = sel
                 ? new SolidColorBrush(Color.FromArgb(80, accent.R, accent.G, accent.B))
                 : StormThemeBrushes.RowSurface;
             chip.BorderBrush = sel ? new SolidColorBrush(accent) : StormThemeBrushes.SubtleBorder;
+            label.Foreground = sel ? StormThemeBrushes.PrimaryText : StormThemeBrushes.BodyText;
+        }
+
+        foreach (var (modKind, accent, chip, label) in _modChips)
+        {
+            label.Text = modKind switch
+            {
+                CatalogModFilterKind.AllMods => WindosUiLoc.T("ModChipAll"),
+                CatalogModFilterKind.ModRus => WindosUiLoc.T("ModChipModRus"),
+                CatalogModFilterKind.Rus => WindosUiLoc.T("ModChipRus"),
+                _ => label.Text
+            };
+            bool sel = modKind == _activeModFilter;
+            chip.Background = sel
+                ? new SolidColorBrush(Color.FromArgb(80, accent.R, accent.G, accent.B))
+                : StormThemeBrushes.RowSurface;
+            chip.BorderBrush = sel
+                ? new SolidColorBrush(accent)
+                : new SolidColorBrush(Color.FromArgb(100, accent.R, accent.G, accent.B));
             label.Foreground = sel ? StormThemeBrushes.PrimaryText : StormThemeBrushes.BodyText;
         }
     }
@@ -470,17 +589,27 @@ public sealed class CatalogView : Grid
 
         IEnumerable<SgwCatalogGame> filtered = _activeFilter switch
         {
-            CatalogFilterKind.MsDos => allGames.Where(g => g.Platform == WindosPlatform.MsDos),
-            CatalogFilterKind.Msx => allGames.Where(g => g.Platform == WindosPlatform.Msx),
-            CatalogFilterKind.Msx2 => allGames.Where(g => g.Platform == WindosPlatform.Msx2),
-            CatalogFilterKind.Msx2Plus => allGames.Where(g => g.Platform == WindosPlatform.Msx2Plus),
-            CatalogFilterKind.MsxTurboR => allGames.Where(g => g.Platform == WindosPlatform.MsxTurboR),
-            CatalogFilterKind.Windows3x => allGames.Where(g => g.Platform == WindosPlatform.Windows3x),
-            CatalogFilterKind.Windows9x => allGames.Where(g => g.Platform == WindosPlatform.Windows9x),
+            CatalogFilterKind.All => allGames,
+            CatalogFilterKind.Platform when _activePlatform.HasValue => allGames.Where(g => g.Platform == _activePlatform.Value),
             CatalogFilterKind.Translations => allGames.Where(g => g.IsTranslationRelease || g.HasTranslation || g.IsRussianTranslation),
             CatalogFilterKind.Updates => updatesList.Select(u => u.RemoteGame).Distinct(),
             _ => allGames
         };
+
+        if (_activeModFilter != CatalogModFilterKind.None)
+        {
+            filtered = _activeModFilter switch
+            {
+                CatalogModFilterKind.AllMods => filtered.Where(g =>
+                    g.HasMods || !string.IsNullOrEmpty(RomModTagExtractor.PrimaryModTag(g.TranslationFileName, g.Title))),
+                CatalogModFilterKind.ModRus => filtered.Where(g =>
+                    (g.HasMods && (g.IsRussianTranslation || g.HasTranslation || g.IsTranslationRelease)) ||
+                    RomModTagExtractor.IsRussianModTag(RomModTagExtractor.PrimaryModTag(g.TranslationFileName, g.Title) ?? string.Empty)),
+                CatalogModFilterKind.Rus => filtered.Where(g =>
+                    g.IsTranslationRelease || g.HasTranslation || g.IsRussianTranslation),
+                _ => filtered
+            };
+        }
 
         if (!string.IsNullOrWhiteSpace(_searchQuery))
         {
@@ -488,9 +617,11 @@ public sealed class CatalogView : Grid
             filtered = filtered.Where(g => MatchesQuery(g, q));
         }
 
-        var list = filtered.Take(240).ToList();
-        if (list.Count == 0)
+        var allFiltered = filtered.ToList();
+        int totalCount = allFiltered.Count;
+        if (totalCount == 0)
         {
+            _paginationRow.IsVisible = false;
             string? err = state.CatalogService.LastCatalogError;
             _emptyLabel.Text = _isLoading
                 ? WindosLoc.T("CatalogLoadingMsg")
@@ -499,9 +630,14 @@ public sealed class CatalogView : Grid
             return;
         }
 
+        int totalPages = Math.Max(1, (totalCount + PageSize - 1) / PageSize);
+        if (_currentPage > totalPages) _currentPage = totalPages;
+        if (_currentPage < 1) _currentPage = 1;
+
+        var pageList = allFiltered.Skip((_currentPage - 1) * PageSize).Take(PageSize).ToList();
         _emptyLabel.IsVisible = false;
 
-        foreach (var game in list)
+        foreach (var game in pageList)
         {
             var updateInfo = updatesList.FirstOrDefault(u => MatchesUpdate(u, game));
             var status = state.CatalogService.EvaluateGameStatus(game, library, updatesList);
@@ -511,6 +647,13 @@ public sealed class CatalogView : Grid
             }
             _cardsWrap.Children.Add(BuildCatalogCard(game, updateInfo, status, coverCt));
         }
+
+        _paginationRow.IsVisible = totalPages > 1;
+        _prevPageBtn.IsEnabled = _currentPage > 1;
+        _prevPageBtn.Opacity = _currentPage > 1 ? 1.0 : 0.45;
+        _nextPageBtn.IsEnabled = _currentPage < totalPages;
+        _nextPageBtn.Opacity = _currentPage < totalPages ? 1.0 : 0.45;
+        _pageInfoText.Text = WindosUiLoc.Format("CatalogPageFmt", _currentPage, totalPages, totalCount);
     }
 
     private static bool MatchesQuery(SgwCatalogGame g, string q)

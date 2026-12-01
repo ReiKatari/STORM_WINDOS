@@ -86,11 +86,37 @@ public class CommandPaletteModal : AuroraGlassCard
             CloseRequested?.Invoke();
             await StormWindosUiState.Instance.Library.ScanDirectoriesAsync(StormWindosUiState.Instance.Settings.RomDirectories);
         }));
+        _actions.Add((AuroraIconKind.ThemePalette, WindosUiLoc.T("CmdCycleThemeTitle"), WindosUiLoc.T("CmdCycleThemeSub"), () =>
+        {
+            CloseRequested?.Invoke();
+            CycleTheme();
+        }));
         _actions.Add((AuroraIconKind.UpdateRocket, WindosLoc.T("CmdCheckUpdatesTitle"), WindosLoc.T("CmdCheckUpdatesSub"), () =>
         {
             CloseRequested?.Invoke();
             StormWindosUiState.Instance.RequestUpdateCheck(true);
         }));
+    }
+
+    private static void CycleTheme()
+    {
+        string[] themes =
+        [
+            AuroraThemeManager.ThemeMidnight,
+            AuroraThemeManager.ThemeNight,
+            AuroraThemeManager.ThemeDark,
+            AuroraThemeManager.ThemeDay,
+            AuroraThemeManager.ThemeFantasy,
+            AuroraThemeManager.ThemeCyberpunk,
+            AuroraThemeManager.ThemeWarhammer40K,
+            AuroraThemeManager.ThemeElemental,
+            AuroraThemeManager.ThemeStorm
+        ];
+        int idx = Array.IndexOf(themes, AuroraThemeManager.Instance.CurrentTheme.Id);
+        string next = themes[(idx + 1) % themes.Length];
+        AuroraThemeManager.Instance.ApplyTheme(next);
+        StormWindosUiState.Instance.Settings.Theme = next;
+        StormWindosUiState.Instance.SaveSettings();
     }
 
     private void FilterActions(string q)
@@ -107,11 +133,11 @@ public class CommandPaletteModal : AuroraGlassCard
             _resultsStack.Children.Add(CreateRow(a.Icon, a.Title, a.Sub, a.Action));
         }
 
-        var roms = string.IsNullOrWhiteSpace(clean)
+        var roms = (string.IsNullOrWhiteSpace(clean)
             ? StormWindosUiState.Instance.Library.AllRoms.Take(6)
             : StormWindosUiState.Instance.Library.AllRoms
                 .Where(r => r.GetDisplayTitle().ToLowerInvariant().Contains(clean) || r.GameCode.ToLowerInvariant().Contains(clean))
-                .Take(12);
+                .Take(12)).ToList();
 
         foreach (var rom in roms)
         {
@@ -123,8 +149,20 @@ public class CommandPaletteModal : AuroraGlassCard
                 () =>
                 {
                     CloseRequested?.Invoke();
+                    StormWindosUiState.Instance.SelectRom(captured);
                     StormWindosUiState.Instance.StartEmulation(captured);
                 }));
+        }
+
+        if (matched.Count == 0 && roms.Count == 0)
+        {
+            _resultsStack.Children.Add(new TextBlock
+            {
+                Text = WindosUiLoc.T("CmdNoMatches"),
+                FontSize = 12,
+                Foreground = StormThemeBrushes.SecondaryText,
+                Margin = new Thickness(8, 12)
+            });
         }
     }
 

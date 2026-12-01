@@ -30,7 +30,11 @@ public class StormWindosApp : Application
         var uiState = StormWindosUiState.Instance;
         string savedTheme = uiState.Settings.Theme;
         if (string.IsNullOrWhiteSpace(savedTheme)) savedTheme = AuroraThemeManager.ThemeMidnight;
-        string themeKey = savedTheme.Replace("STORM ", "").Trim();
+        string themeKey = savedTheme.Replace("STORM ", "", StringComparison.OrdinalIgnoreCase).Trim();
+        if (string.Equals(themeKey, "AURORA", StringComparison.OrdinalIgnoreCase))
+        {
+            themeKey = AuroraThemeManager.ThemeStorm;
+        }
 
         AuroraAccentKind? parsedAccent = Enum.TryParse<AuroraAccentKind>(uiState.Settings.AccentName, true, out var acc) ? acc : null;
         AuroraTypographyPreset? parsedTypo = Enum.TryParse<AuroraTypographyPreset>(uiState.Settings.TypographyName, true, out var typ) ? typ : null;
@@ -48,7 +52,8 @@ public class StormWindosApp : Application
             var mainWindow = new StormWindosMainWindow();
             desktop.MainWindow = mainWindow;
 
-            var trayIcon = new TrayIcon { ToolTipText = $"STORM WINDOS {WindosLoc.AppVersion}" };
+            string cleanVer = WindosLoc.AppVersion.TrimStart('v', 'V');
+            var trayIcon = new TrayIcon { ToolTipText = $"STORM WINDOS {cleanVer}" };
             string iconPath = Path.Combine(AppContext.BaseDirectory, "assets", "AppIcon.ico");
             if (File.Exists(iconPath))
             {
@@ -56,7 +61,7 @@ public class StormWindosApp : Application
             }
 
             var trayMenu = new NativeMenu();
-            trayMenu.Items.Add(new NativeMenuItem($"STORM WINDOS {WindosLoc.AppVersion}") { IsEnabled = false });
+            trayMenu.Items.Add(new NativeMenuItem($"STORM WINDOS {cleanVer}") { IsEnabled = false });
             var statusItem = new NativeMenuItem(WindosLoc.T("TrayReady")) { IsEnabled = false };
             trayMenu.Items.Add(statusItem);
             trayMenu.Items.Add(new NativeMenuItemSeparator());
@@ -146,7 +151,7 @@ public class StormWindosApp : Application
             AuroraTrayManager.Instance.AttachToWindow(
                 mainWindow,
                 "STORM WINDOS",
-                WindosLoc.AppVersion,
+                cleanVer,
                 trayIcon,
                 onShowRequested: () =>
                 {
@@ -156,9 +161,21 @@ public class StormWindosApp : Application
 
             mainWindow.Closing += (_, _) =>
             {
+                bool shouldMinimize = StormWindosUiState.Instance.Settings.MinimizeToTrayOnClose;
                 if (!AuroraTrayManager.Instance.IsExitRequestedFromTray)
                 {
-                    StormWindosUiState.Instance.SetHiddenToTray(true);
+                    if (shouldMinimize)
+                    {
+                        StormWindosUiState.Instance.SetHiddenToTray(true);
+                    }
+                    else
+                    {
+                        Dispatcher.UIThread.Post(() =>
+                        {
+                            StormWindosUiState.Instance.StopEmulation();
+                            AuroraTrayManager.Instance.RequestExit();
+                        });
+                    }
                 }
                 else
                 {

@@ -49,6 +49,26 @@ public enum WindosHardwareSkin
     Win95DesktopTower = 29,
     Win98SeMultimedia = 30,
     StormAuroraWindos = 31,
+    // IBM PC / PCjr / Tandy VIS / Forte VFX1 / Soviet XT / Workstations / Zemmix / SVI / STORM 1.1.0 (19)
+    IbmPc5150Mono = 32,
+    IbmPcJrHome = 33,
+    TandyVisModular = 34,
+    ForteVfx1Headset = 35,
+    SovietIskra1030 = 36,
+    SovietPoisk1 = 37,
+    SovietElektronikaMs1502 = 38,
+    WinNtWorkstation = 39,
+    Win2000ProDeck = 40,
+    WinXpLunaStation = 41,
+    WinXpSilverRoyale = 42,
+    IbmOs2WarpDeck = 43,
+    DaewooZemmixV = 44,
+    DaewooZemmixSuperV = 45,
+    DaewooZemmixTurbo = 46,
+    Sv318Classic = 47,
+    Sv328Professional = 48,
+    StormQuantumPc86 = 49,
+    StormRussianRetro = 50,
 }
 
 public enum OverlayBezelStyle
@@ -61,6 +81,10 @@ public enum OverlayBezelStyle
     StormNeonDeck = 5,
     CyberGrid = 6,
     CrtMonitor = 7,
+    TandyVisDeck = 8,
+    ForteVfx1Hud = 9,
+    SovietPcTerminal = 10,
+    WorkstationNtBezel = 11,
 }
 
 public enum OverlayButtonStyle
@@ -76,6 +100,13 @@ public enum OverlayButtonStyle
     MatteDark = 8,
     CrystalGlass = 9,
     Cyberpunk = 10,
+    TandyVisRemote = 11,
+    Vfx1CyberPuck = 12,
+    SovietCyrillicKeys = 13,
+    WinNtWorkstation = 14,
+    WinXpLuna = 15,
+    IbmOs2Warp = 16,
+    ZemmixSpectraPad = 17,
 }
 
 public enum WindosScaleMode
@@ -133,8 +164,9 @@ public sealed class GbcaAppSettings
     public int DolphinDataPort { get; set; } = 54970;
     public int DolphinClockPort { get; set; } = 49420;
     public bool MinimizeToTray { get; set; } = true;
+    [JsonIgnore] public bool MinimizeToTrayOnClose { get => MinimizeToTray; set => MinimizeToTray = value; }
     public bool AutoCheckUpdates { get; set; } = true;
-    public string DefaultUpdateSource { get; set; } = "storm"; // "storm" | "github"
+    public string DefaultUpdateSource { get; set; } = "storm"; // "storm" | "mirror" | "github"
     public string SkippedUpdateVersion { get; set; } = string.Empty;
     public DateTime? LastUpdateCheckUtc { get; set; }
     public bool PauseWhenUnfocused { get; set; } = true;
@@ -150,7 +182,7 @@ public sealed class GbcaAppSettings
     public bool ShowRaBadge { get; set; } = true;
     public int UiBadgeDefaultsVersion { get; set; } = 1;
 
-    // Hardware Optimization Profile & STORM-Compiler
+    // Hardware Optimization Profile & STORM COMPILER
     public StormOptimizationProfile OptimizationProfile { get; set; } = StormOptimizationProfile.Balanced;
     public bool EnableStormCompiler { get; set; } = true;
     public StormCompilerMode CompilerMode { get; set; } = StormCompilerMode.Turbo;
@@ -165,19 +197,28 @@ public sealed class GbcaAppSettings
     // Emulation Cores & Hardware
     public StormCoreBackend PreferredCoreDos { get; set; } = StormCoreBackend.DosboxPure;
     public StormCoreBackend PreferredCoreMsx { get; set; } = StormCoreBackend.BlueMsx;
+    public StormCoreBackend PreferredCorePc86 { get; set; } = StormCoreBackend.BochsPc86;
+    public StormCoreBackend PreferredCoreGlobal { get; set; } = StormCoreBackend.Auto;
+    public Dictionary<string, StormCoreBackend> PerSystemBackends { get; set; } = new();
     public int RunAheadFrames { get; set; } = 0;
     public bool RewindEnabled { get; set; } = true;
     public int RewindBufferMb { get; set; } = 32;
     public int RewindInterval { get; set; } = 1;
     public float FastForwardMultiplier { get; set; } = 3.0f;
 
-    // Windows 3x/9x OS Disk Images & MSX BIOS Directory
+    // Windows / OS-2 Disk Images & BIOS Directory
     public string Win3xOsDiskPath { get; set; } = string.Empty;
     public string Win9xOsDiskPath { get; set; } = string.Empty;
+    public string WinNtOsDiskPath { get; set; } = string.Empty;
+    public string Win2000OsDiskPath { get; set; } = string.Empty;
+    public string WinXpOsDiskPath { get; set; } = string.Empty;
+    public string Os2OsDiskPath { get; set; } = string.Empty;
     public string CustomBiosDirectory { get; set; } = string.Empty;
 
-    // Video & Color
+    // Video, Phosphor & VR
     public StormColorCorrectionMode ColorCorrectionMode { get; set; } = StormColorCorrectionMode.ModernBalanced;
+    public int MonitorPhosphorMode { get; set; } = 0; // 0=Color RGB, 1=Phosphor Green, 2=Amber CRT, 3=Paper White
+    public bool VrHeadTrackingEnabled { get; set; } = true;
     public int DmgPaletteIndex { get; set; } = 0;
     public uint[] CustomDmgPalette { get; set; } = [0x9BBC0F, 0x8BAC0F, 0x306230, 0x0F380F];
     public int LcdGhosting { get; set; } = 0;
@@ -202,7 +243,7 @@ public sealed class GbcaAppSettings
     public float DrcMaxSkew { get; set; } = 0.005f;
     public bool AudioMuted { get; set; } = false;
 
-    // Independent Per-System 3D Skins (31 custom PC/CRT/MSX/Windows skins)
+    // Independent Per-System 3D Skins (50 custom PC/CRT/MSX/Windows/Workstation/Soviet/Zemmix/SVI skins)
     public WindosHardwareSkin DosConsoleSkin { get; set; } = WindosHardwareSkin.DosClassicCrt;
     public WindosHardwareSkin MsxConsoleSkin { get; set; } = WindosHardwareSkin.MsxSonyHitBit75;
     public WindosHardwareSkin Msx2ConsoleSkin { get; set; } = WindosHardwareSkin.Msx2PhilipsNms8250;
@@ -210,6 +251,20 @@ public sealed class GbcaAppSettings
     public WindosHardwareSkin MsxTurboRConsoleSkin { get; set; } = WindosHardwareSkin.MsxTurboRFsA1Gt;
     public WindosHardwareSkin Win3xConsoleSkin { get; set; } = WindosHardwareSkin.Win3xWorkstation;
     public WindosHardwareSkin Win9xConsoleSkin { get; set; } = WindosHardwareSkin.Win98SeMultimedia;
+    public WindosHardwareSkin IbmPcConsoleSkin { get; set; } = WindosHardwareSkin.IbmPc5150Mono;
+    public WindosHardwareSkin IbmPcJrConsoleSkin { get; set; } = WindosHardwareSkin.IbmPcJrHome;
+    public WindosHardwareSkin TandyVisConsoleSkin { get; set; } = WindosHardwareSkin.TandyVisModular;
+    public WindosHardwareSkin ForteVfx1ConsoleSkin { get; set; } = WindosHardwareSkin.ForteVfx1Headset;
+    public WindosHardwareSkin IskraConsoleSkin { get; set; } = WindosHardwareSkin.SovietIskra1030;
+    public WindosHardwareSkin PoiskConsoleSkin { get; set; } = WindosHardwareSkin.SovietPoisk1;
+    public WindosHardwareSkin ElektronikaConsoleSkin { get; set; } = WindosHardwareSkin.SovietElektronikaMs1502;
+    public WindosHardwareSkin WinNtConsoleSkin { get; set; } = WindosHardwareSkin.WinNtWorkstation;
+    public WindosHardwareSkin Win2000ConsoleSkin { get; set; } = WindosHardwareSkin.Win2000ProDeck;
+    public WindosHardwareSkin WinXpConsoleSkin { get; set; } = WindosHardwareSkin.WinXpLunaStation;
+    public WindosHardwareSkin Os2ConsoleSkin { get; set; } = WindosHardwareSkin.IbmOs2WarpDeck;
+    public WindosHardwareSkin ZemmixConsoleSkin { get; set; } = WindosHardwareSkin.DaewooZemmixSuperV;
+    public WindosHardwareSkin Sv318ConsoleSkin { get; set; } = WindosHardwareSkin.Sv318Classic;
+    public WindosHardwareSkin Sv328ConsoleSkin { get; set; } = WindosHardwareSkin.Sv328Professional;
     public bool SkinNightDimming { get; set; } = false;
 
     // Independent Per-System Overlay Profiles
@@ -290,6 +345,72 @@ public sealed class GbcaAppSettings
         ShowLR = true,
     };
 
+    public SystemOverlayProfile Pc86OverlayProfile { get; set; } = new()
+    {
+        OverlayLayout = OverlayBezelStyle.WorkstationNtBezel,
+        ButtonStyle = OverlayButtonStyle.WinNtWorkstation,
+        LcdFilter = StormVideoFilter.Bilinear,
+        Opacity = 0.92f,
+        Scale = 1.0f,
+        ShowControlsDeck = true,
+        ShowLR = true,
+    };
+
+    public SystemOverlayProfile SovietOverlayProfile { get; set; } = new()
+    {
+        OverlayLayout = OverlayBezelStyle.SovietPcTerminal,
+        ButtonStyle = OverlayButtonStyle.SovietCyrillicKeys,
+        LcdFilter = StormVideoFilter.CrtScanlines,
+        Opacity = 0.92f,
+        Scale = 1.0f,
+        ShowControlsDeck = true,
+        ShowLR = false,
+    };
+
+    public SystemOverlayProfile Vfx1OverlayProfile { get; set; } = new()
+    {
+        OverlayLayout = OverlayBezelStyle.ForteVfx1Hud,
+        ButtonStyle = OverlayButtonStyle.Vfx1CyberPuck,
+        LcdFilter = StormVideoFilter.SharpBilinear,
+        Opacity = 0.88f,
+        Scale = 1.0f,
+        ShowControlsDeck = true,
+        ShowLR = true,
+    };
+
+    public SystemOverlayProfile TandyVisOverlayProfile { get; set; } = new()
+    {
+        OverlayLayout = OverlayBezelStyle.TandyVisDeck,
+        ButtonStyle = OverlayButtonStyle.TandyVisRemote,
+        LcdFilter = StormVideoFilter.CrtScanlines,
+        Opacity = 0.92f,
+        Scale = 1.0f,
+        ShowControlsDeck = true,
+        ShowLR = true,
+    };
+
+    public SystemOverlayProfile ZemmixOverlayProfile { get; set; } = new()
+    {
+        OverlayLayout = OverlayBezelStyle.ClassicBezel,
+        ButtonStyle = OverlayButtonStyle.ZemmixSpectraPad,
+        LcdFilter = StormVideoFilter.SharpBilinear,
+        Opacity = 0.90f,
+        Scale = 1.0f,
+        ShowControlsDeck = true,
+        ShowLR = false,
+    };
+
+    public SystemOverlayProfile SviOverlayProfile { get; set; } = new()
+    {
+        OverlayLayout = OverlayBezelStyle.ClassicBezel,
+        ButtonStyle = OverlayButtonStyle.ZemmixSpectraPad,
+        LcdFilter = StormVideoFilter.SharpBilinear,
+        Opacity = 0.90f,
+        Scale = 1.0f,
+        ShowControlsDeck = true,
+        ShowLR = false,
+    };
+
     // Peripherals & Input
     public bool UseHostRtc { get; set; } = true;
     public bool RumbleToXInput { get; set; } = true;
@@ -344,6 +465,13 @@ public sealed class GbcaAppSettings
         WindosPlatform.MsxTurboR => MsxTurboROverlayProfile,
         WindosPlatform.Windows3x => Win3xOverlayProfile,
         WindosPlatform.Windows9x => Win9xOverlayProfile,
+        WindosPlatform.IbmPc or WindosPlatform.IbmPcJr => DosOverlayProfile,
+        WindosPlatform.TandyVis => TandyVisOverlayProfile,
+        WindosPlatform.ForteVfx1 => Vfx1OverlayProfile,
+        WindosPlatform.Iskra1030 or WindosPlatform.Poisk or WindosPlatform.ElektronikaMs1502 => SovietOverlayProfile,
+        WindosPlatform.WindowsNt or WindosPlatform.Windows2000 or WindosPlatform.WindowsXp or WindosPlatform.IbmOs2 => Pc86OverlayProfile,
+        WindosPlatform.DaewooZemmix => ZemmixOverlayProfile,
+        WindosPlatform.SpectraVideoSv318 or WindosPlatform.SpectraVideoSv328 => SviOverlayProfile,
         _ => DosOverlayProfile,
     };
 
@@ -355,6 +483,20 @@ public sealed class GbcaAppSettings
         WindosPlatform.MsxTurboR => MsxTurboRConsoleSkin,
         WindosPlatform.Windows3x => Win3xConsoleSkin,
         WindosPlatform.Windows9x => Win9xConsoleSkin,
+        WindosPlatform.IbmPc => IbmPcConsoleSkin,
+        WindosPlatform.IbmPcJr => IbmPcJrConsoleSkin,
+        WindosPlatform.TandyVis => TandyVisConsoleSkin,
+        WindosPlatform.ForteVfx1 => ForteVfx1ConsoleSkin,
+        WindosPlatform.Iskra1030 => IskraConsoleSkin,
+        WindosPlatform.Poisk => PoiskConsoleSkin,
+        WindosPlatform.ElektronikaMs1502 => ElektronikaConsoleSkin,
+        WindosPlatform.WindowsNt => WinNtConsoleSkin,
+        WindosPlatform.Windows2000 => Win2000ConsoleSkin,
+        WindosPlatform.WindowsXp => WinXpConsoleSkin,
+        WindosPlatform.IbmOs2 => Os2ConsoleSkin,
+        WindosPlatform.DaewooZemmix => ZemmixConsoleSkin,
+        WindosPlatform.SpectraVideoSv318 => Sv318ConsoleSkin,
+        WindosPlatform.SpectraVideoSv328 => Sv328ConsoleSkin,
         _ => DosConsoleSkin,
     };
 
@@ -368,6 +510,20 @@ public sealed class GbcaAppSettings
             case WindosPlatform.MsxTurboR: MsxTurboRConsoleSkin = skin; break;
             case WindosPlatform.Windows3x: Win3xConsoleSkin = skin; break;
             case WindosPlatform.Windows9x: Win9xConsoleSkin = skin; break;
+            case WindosPlatform.IbmPc: IbmPcConsoleSkin = skin; break;
+            case WindosPlatform.IbmPcJr: IbmPcJrConsoleSkin = skin; break;
+            case WindosPlatform.TandyVis: TandyVisConsoleSkin = skin; break;
+            case WindosPlatform.ForteVfx1: ForteVfx1ConsoleSkin = skin; break;
+            case WindosPlatform.Iskra1030: IskraConsoleSkin = skin; break;
+            case WindosPlatform.Poisk: PoiskConsoleSkin = skin; break;
+            case WindosPlatform.ElektronikaMs1502: ElektronikaConsoleSkin = skin; break;
+            case WindosPlatform.WindowsNt: WinNtConsoleSkin = skin; break;
+            case WindosPlatform.Windows2000: Win2000ConsoleSkin = skin; break;
+            case WindosPlatform.WindowsXp: WinXpConsoleSkin = skin; break;
+            case WindosPlatform.IbmOs2: Os2ConsoleSkin = skin; break;
+            case WindosPlatform.DaewooZemmix: ZemmixConsoleSkin = skin; break;
+            case WindosPlatform.SpectraVideoSv318: Sv318ConsoleSkin = skin; break;
+            case WindosPlatform.SpectraVideoSv328: Sv328ConsoleSkin = skin; break;
             default: DosConsoleSkin = skin; break;
         }
     }
@@ -386,11 +542,12 @@ public sealed class WindosRomRecord
     public string Md5 { get; set; } = string.Empty;
     public uint RomSize { get; set; }
     public StormHwFlags HardwareFlags { get; set; } = StormHwFlags.None;
-    public string ActiveCoreHint { get; set; } = "DOSBox-Pure-STORM";
+    public string ActiveCoreHint { get; set; } = "STORM CORE";
     public string RaHash { get; set; } = string.Empty;
     public int RaGameId { get; set; }
     public string? CoverLocalPath { get; set; }
     public bool IsFavorite { get; set; }
+    public bool IsExoCollection { get; set; }
     public int PlayCount { get; set; }
     public DateTime? LastPlayedUtc { get; set; }
 
@@ -407,6 +564,20 @@ public sealed class WindosRomRecord
         WindosPlatform.MsxTurboR => "TURBO R",
         WindosPlatform.Windows3x => "WIN 3x",
         WindosPlatform.Windows9x => "WIN 9x",
+        WindosPlatform.IbmPc => "IBM PC",
+        WindosPlatform.IbmPcJr => "PCjr",
+        WindosPlatform.TandyVis => "VIS",
+        WindosPlatform.ForteVfx1 => "VFX1",
+        WindosPlatform.Iskra1030 => "ISKRA",
+        WindosPlatform.Poisk => "POISK",
+        WindosPlatform.ElektronikaMs1502 => "MS-1502",
+        WindosPlatform.WindowsNt => "WIN NT",
+        WindosPlatform.Windows2000 => "WIN 2K",
+        WindosPlatform.WindowsXp => "WIN XP",
+        WindosPlatform.IbmOs2 => "OS-2",
+        WindosPlatform.DaewooZemmix => "ZEMMIX",
+        WindosPlatform.SpectraVideoSv318 => "SV-318",
+        WindosPlatform.SpectraVideoSv328 => "SV-328",
         _ => "PC",
     };
 
@@ -467,6 +638,8 @@ public sealed class RetroAchievementsQueueItem
 [JsonSerializable(typeof(GbcaAppSettings))]
 [JsonSerializable(typeof(SystemOverlayProfile))]
 [JsonSerializable(typeof(ScreenRectSettings))]
+[JsonSerializable(typeof(StormCoreBackend))]
+[JsonSerializable(typeof(Dictionary<string, StormCoreBackend>))]
 [JsonSerializable(typeof(List<WindosRomRecord>))]
 [JsonSerializable(typeof(List<WindosCheatEntry>))]
 [JsonSerializable(typeof(List<RetroAchievementsQueueItem>))]
@@ -550,10 +723,23 @@ public static class WindosSettingsStore
         s.MsxTurboROverlayProfile ??= new SystemOverlayProfile { OverlayLayout = OverlayBezelStyle.CyberGrid, ButtonStyle = OverlayButtonStyle.MsxTurboRBlack, ShowLR = true };
         s.Win3xOverlayProfile ??= new SystemOverlayProfile { OverlayLayout = OverlayBezelStyle.RetroPlastic, ButtonStyle = OverlayButtonStyle.Win3xClassic, ShowLR = true };
         s.Win9xOverlayProfile ??= new SystemOverlayProfile { OverlayLayout = OverlayBezelStyle.StormNeonDeck, ButtonStyle = OverlayButtonStyle.Win9xBevel, ShowLR = true };
-        foreach (var p in new[] { s.DosOverlayProfile, s.MsxOverlayProfile, s.Msx2OverlayProfile, s.Msx2PlusOverlayProfile, s.MsxTurboROverlayProfile, s.Win3xOverlayProfile, s.Win9xOverlayProfile })
+        s.Pc86OverlayProfile ??= new SystemOverlayProfile { OverlayLayout = OverlayBezelStyle.WorkstationNtBezel, ButtonStyle = OverlayButtonStyle.WinNtWorkstation, ShowLR = true };
+        s.SovietOverlayProfile ??= new SystemOverlayProfile { OverlayLayout = OverlayBezelStyle.SovietPcTerminal, ButtonStyle = OverlayButtonStyle.SovietCyrillicKeys, ShowLR = false };
+        s.Vfx1OverlayProfile ??= new SystemOverlayProfile { OverlayLayout = OverlayBezelStyle.ForteVfx1Hud, ButtonStyle = OverlayButtonStyle.Vfx1CyberPuck, ShowLR = true };
+        s.TandyVisOverlayProfile ??= new SystemOverlayProfile { OverlayLayout = OverlayBezelStyle.TandyVisDeck, ButtonStyle = OverlayButtonStyle.TandyVisRemote, ShowLR = true };
+        s.ZemmixOverlayProfile ??= new SystemOverlayProfile { OverlayLayout = OverlayBezelStyle.ClassicBezel, ButtonStyle = OverlayButtonStyle.ZemmixSpectraPad, ShowLR = false };
+        s.SviOverlayProfile ??= new SystemOverlayProfile { OverlayLayout = OverlayBezelStyle.ClassicBezel, ButtonStyle = OverlayButtonStyle.ZemmixSpectraPad, ShowLR = false };
+        foreach (var p in new[]
+        {
+            s.DosOverlayProfile, s.MsxOverlayProfile, s.Msx2OverlayProfile, s.Msx2PlusOverlayProfile,
+            s.MsxTurboROverlayProfile, s.Win3xOverlayProfile, s.Win9xOverlayProfile, s.Pc86OverlayProfile,
+            s.SovietOverlayProfile, s.Vfx1OverlayProfile, s.TandyVisOverlayProfile, s.ZemmixOverlayProfile, s.SviOverlayProfile
+        })
         {
             p.ScreenRect ??= new ScreenRectSettings();
         }
+        s.MonitorPhosphorMode = Math.Clamp(s.MonitorPhosphorMode, 0, 3);
+        s.PerSystemBackends ??= new Dictionary<string, StormCoreBackend>();
         s.ResolutionScale = Math.Clamp(s.ResolutionScale, 1, 4);
         s.FsrSharpness = Math.Clamp(s.FsrSharpness, 0, 100);
         s.FsrQualityMode = Math.Clamp(s.FsrQualityMode, 0, 3);
@@ -565,8 +751,11 @@ public static class WindosSettingsStore
         s.RomDirectories ??= [];
         s.FavoriteRoms ??= [];
         s.RecentRoms ??= [];
-        s.DefaultUpdateSource = string.Equals(s.DefaultUpdateSource, "github", StringComparison.OrdinalIgnoreCase)
-            ? "github"
-            : "storm";
+        s.DefaultUpdateSource = (s.DefaultUpdateSource ?? string.Empty).Trim().ToLowerInvariant() switch
+        {
+            "github" => "github",
+            "mirror" => "mirror",
+            _ => "storm",
+        };
     }
 }

@@ -179,7 +179,8 @@ internal partial class SgwCatalogJsonContext : JsonSerializerContext
 }
 
 /// <summary>
-/// Fetches and caches the STORM GAMES WORLD catalog and /translations feed for GB, GBC, and GBA,
+/// Fetches and caches the STORM GAMES WORLD catalog and /translations feed for all 21 supported PC,
+/// MS-DOS, Windows, OS-2, MSX, Soviet XT, Daewoo Zemmix, and SpectraVideo platforms,
 /// matches local ROMs for version/translation updates, and performs resilient HTTP/1.1 downloads
 /// with Smart DNS failover (87.255.6.63), multi-URL fallback, Range resume, and 100% save migration.
 /// </summary>
@@ -188,7 +189,7 @@ public sealed class SgwCatalogService
     public const string PrimaryHost = "https://stormgamesworld.ru";
     public const string SgwHostname = "stormgamesworld.ru";
     public const string SgwFallbackIp = "87.255.6.63";
-    public const string UserAgentHeader = "STORM-WINDOS/1.0.0 (Windows)";
+    public const string UserAgentHeader = "STORM-WINDOS/1.1.0 (Windows)";
     public const int FallbackMsDosPlatformId = 136;
     public const int FallbackMsxPlatformId = 712;
     public const int FallbackMsx2PlatformId = 713;
@@ -196,6 +197,20 @@ public sealed class SgwCatalogService
     public const int FallbackMsxTurboRPlatformId = 715;
     public const int FallbackWin3xPlatformId = 137;
     public const int FallbackWin9xPlatformId = 138;
+    public const int FallbackIbmPcPlatformId = 109;
+    public const int FallbackIbmPcJrPlatformId = 110;
+    public const int FallbackTandyVisPlatformId = 596;
+    public const int FallbackForteVfx1PlatformId = 808;
+    public const int FallbackIskra1030PlatformId = 760;
+    public const int FallbackPoiskPlatformId = 757;
+    public const int FallbackElektronikaMs1502PlatformId = 759;
+    public const int FallbackWinNtPlatformId = 694;
+    public const int FallbackWin2000PlatformId = 695;
+    public const int FallbackWinXpPlatformId = 696;
+    public const int FallbackIbmOs2PlatformId = 705;
+    public const int FallbackDaewooZemmixPlatformId = 81;
+    public const int FallbackSv318PlatformId = 279;
+    public const int FallbackSv328PlatformId = 280;
 
     private static readonly TimeSpan s_cacheTtl = TimeSpan.FromMinutes(15);
     private static readonly TimeSpan s_dnsTimeout = TimeSpan.FromSeconds(4);
@@ -218,10 +233,10 @@ public sealed class SgwCatalogService
     private static readonly Regex s_regionTagRegex = new(@"\[(US|EU|JP|AU|WW)\]", RegexOptions.IgnoreCase | RegexOptions.Compiled);
     private static readonly Regex s_coverRegionParenRegex = new(@"\((USA|Europe|Japan|Australia|World)\)", RegexOptions.IgnoreCase | RegexOptions.Compiled);
     private static readonly Regex s_fullParenMetaRegex = new(
-        @"\([^()]*?\s-\s((?:DMG|CGB|AGB|SGB|NTR|TWL|USG)-[A-Za-z0-9]{3,5}(?:-[A-Za-z0-9]{2,4})?)\s-\s([0-9A-Fa-f]{4,16})\)",
+        @"\([^()]*?\s-\s((?:DOS|MSX|IBM|WIN|SVI|ZMX|PC86)-[A-Za-z0-9]{3,5}(?:-[A-Za-z0-9]{2,4})?)\s-\s([0-9A-Fa-f]{4,16})\)",
         RegexOptions.IgnoreCase | RegexOptions.Compiled);
     private static readonly Regex s_codeNameRegex = new(
-        @"\b((?:DMG|CGB|AGB|SGB|NTR|TWL|USG)-[A-Za-z0-9]{3,5}(?:-[A-Za-z0-9]{2,4})?)\b",
+        @"\b((?:DOS|MSX|IBM|WIN|SVI|ZMX|PC86)-[A-Za-z0-9]{3,5}(?:-[A-Za-z0-9]{2,4})?)\b",
         RegexOptions.IgnoreCase | RegexOptions.Compiled);
     private static readonly Regex s_parenSerialHexRegex = new(
         @"\([^()]*-\s*([0-9A-Fa-f]{6,16})\s*\)",
@@ -235,7 +250,7 @@ public sealed class SgwCatalogService
     private static readonly Regex s_numericEntityHexRegex = new(@"&#[xX]([0-9A-Fa-f]+);", RegexOptions.Compiled);
     private static readonly Regex s_dashNormalizeRegex = new(@"[\u2012\u2013\u2014\u2015]", RegexOptions.Compiled);
     private static readonly Regex s_thirdPartyTeamRegex = new(
-        @"\b(Shedevr|Chief-NET|Magic Team|Kudos|Vector|Paradox|RGR|Lupus|Griever|Golden Leon|NewGame|Russian Studio|Pilgrim|Siberian|Guyver|GBAtemp|Exclusive)\b",
+        @"\b(Shedevr|Chief-NET|Magic Team|Kudos|Vector|Paradox|RGR|Lupus|Griever|Golden Leon|NewGame|Russian Studio|Pilgrim|Siberian|Guyver|Fargus|7Wolf|Triada|Exclusive)\b",
         RegexOptions.IgnoreCase | RegexOptions.Compiled);
     private static readonly Regex s_bracketGroupRegex = new(@"\[([^\]]+)\]|\(([^)]+)\)", RegexOptions.Compiled);
     private static readonly Regex s_productRegionSuffixRegex = new(@"-(USA|EUR|JPN|AUS|WLD)\b", RegexOptions.IgnoreCase | RegexOptions.Compiled);
@@ -614,6 +629,20 @@ public sealed class SgwCatalogService
         WindosPlatform.MsxTurboR => "TURBO R",
         WindosPlatform.Windows3x => "WIN 3x",
         WindosPlatform.Windows9x => "WIN 9x",
+        WindosPlatform.IbmPc => "IBM PC",
+        WindosPlatform.IbmPcJr => "PCjr",
+        WindosPlatform.TandyVis => "VIS",
+        WindosPlatform.ForteVfx1 => "VFX1",
+        WindosPlatform.Iskra1030 => "ISKRA",
+        WindosPlatform.Poisk => "POISK",
+        WindosPlatform.ElektronikaMs1502 => "MS-1502",
+        WindosPlatform.WindowsNt => "WIN NT",
+        WindosPlatform.Windows2000 => "WIN 2K",
+        WindosPlatform.WindowsXp => "WIN XP",
+        WindosPlatform.IbmOs2 => "OS-2",
+        WindosPlatform.DaewooZemmix => "ZEMMIX",
+        WindosPlatform.SpectraVideoSv318 => "SV-318",
+        WindosPlatform.SpectraVideoSv328 => "SV-328",
         _ => "DOS",
     };
 
@@ -628,6 +657,20 @@ public sealed class SgwCatalogService
             [WindosPlatform.MsxTurboR] = FallbackMsxTurboRPlatformId,
             [WindosPlatform.Windows3x] = FallbackWin3xPlatformId,
             [WindosPlatform.Windows9x] = FallbackWin9xPlatformId,
+            [WindosPlatform.IbmPc] = FallbackIbmPcPlatformId,
+            [WindosPlatform.IbmPcJr] = FallbackIbmPcJrPlatformId,
+            [WindosPlatform.TandyVis] = FallbackTandyVisPlatformId,
+            [WindosPlatform.ForteVfx1] = FallbackForteVfx1PlatformId,
+            [WindosPlatform.Iskra1030] = FallbackIskra1030PlatformId,
+            [WindosPlatform.Poisk] = FallbackPoiskPlatformId,
+            [WindosPlatform.ElektronikaMs1502] = FallbackElektronikaMs1502PlatformId,
+            [WindosPlatform.WindowsNt] = FallbackWinNtPlatformId,
+            [WindosPlatform.Windows2000] = FallbackWin2000PlatformId,
+            [WindosPlatform.WindowsXp] = FallbackWinXpPlatformId,
+            [WindosPlatform.IbmOs2] = FallbackIbmOs2PlatformId,
+            [WindosPlatform.DaewooZemmix] = FallbackDaewooZemmixPlatformId,
+            [WindosPlatform.SpectraVideoSv318] = FallbackSv318PlatformId,
+            [WindosPlatform.SpectraVideoSv328] = FallbackSv328PlatformId,
         };
 
         try
@@ -655,6 +698,20 @@ public sealed class SgwCatalogService
                 else if (string.Equals(name, "Microsoft MSX Turbo R", StringComparison.OrdinalIgnoreCase)) map[WindosPlatform.MsxTurboR] = id;
                 else if (string.Equals(name, "Microsoft Windows 3x", StringComparison.OrdinalIgnoreCase)) map[WindosPlatform.Windows3x] = id;
                 else if (string.Equals(name, "Microsoft Windows 9x", StringComparison.OrdinalIgnoreCase)) map[WindosPlatform.Windows9x] = id;
+                else if (string.Equals(name, "IBM PC", StringComparison.OrdinalIgnoreCase)) map[WindosPlatform.IbmPc] = id;
+                else if (string.Equals(name, "IBM PCjr", StringComparison.OrdinalIgnoreCase)) map[WindosPlatform.IbmPcJr] = id;
+                else if (string.Equals(name, "Tandy Memorex VIS", StringComparison.OrdinalIgnoreCase)) map[WindosPlatform.TandyVis] = id;
+                else if (string.Equals(name, "Forte VFX1", StringComparison.OrdinalIgnoreCase)) map[WindosPlatform.ForteVfx1] = id;
+                else if (string.Equals(name, "Искра-1030", StringComparison.OrdinalIgnoreCase) || string.Equals(name, "Iskra-1030", StringComparison.OrdinalIgnoreCase)) map[WindosPlatform.Iskra1030] = id;
+                else if (string.Equals(name, "Поиск", StringComparison.OrdinalIgnoreCase) || string.Equals(name, "Poisk", StringComparison.OrdinalIgnoreCase)) map[WindosPlatform.Poisk] = id;
+                else if (string.Equals(name, "Электроника МС 1502", StringComparison.OrdinalIgnoreCase) || string.Equals(name, "Elektronika MS 1502", StringComparison.OrdinalIgnoreCase)) map[WindosPlatform.ElektronikaMs1502] = id;
+                else if (string.Equals(name, "Microsoft Windows NT", StringComparison.OrdinalIgnoreCase)) map[WindosPlatform.WindowsNt] = id;
+                else if (string.Equals(name, "Microsoft Windows 2000", StringComparison.OrdinalIgnoreCase)) map[WindosPlatform.Windows2000] = id;
+                else if (string.Equals(name, "Microsoft Windows XP", StringComparison.OrdinalIgnoreCase)) map[WindosPlatform.WindowsXp] = id;
+                else if (string.Equals(name, "IBM OS-2", StringComparison.OrdinalIgnoreCase) || string.Equals(name, "IBM OS/2", StringComparison.OrdinalIgnoreCase)) map[WindosPlatform.IbmOs2] = id;
+                else if (string.Equals(name, "Daewoo Zemmix", StringComparison.OrdinalIgnoreCase)) map[WindosPlatform.DaewooZemmix] = id;
+                else if (string.Equals(name, "SpectraVideo SV-318", StringComparison.OrdinalIgnoreCase)) map[WindosPlatform.SpectraVideoSv318] = id;
+                else if (string.Equals(name, "SpectraVideo SV-328", StringComparison.OrdinalIgnoreCase)) map[WindosPlatform.SpectraVideoSv328] = id;
             }
         }
         catch (OperationCanceledException)
@@ -663,7 +720,7 @@ public sealed class SgwCatalogService
         }
         catch
         {
-            // Keep verified fallback IDs (136, 712, 713, 714, 715, 137, 138)
+            // Keep verified fallback IDs for all 21 platforms
         }
 
         return map;
@@ -1686,7 +1743,7 @@ public sealed class SgwCatalogService
             string finalRomFileName;
             stagedRomPath = Path.Combine(targetDir, $".sgw_stage_{Guid.NewGuid():N}.tmp");
 
-            bool keepArchiveIntact = game.Platform is WindosPlatform.MsDos or WindosPlatform.Windows3x or WindosPlatform.Windows9x;
+            bool keepArchiveIntact = game.Platform is not (WindosPlatform.Msx or WindosPlatform.Msx2 or WindosPlatform.Msx2Plus or WindosPlatform.MsxTurboR or WindosPlatform.DaewooZemmix or WindosPlatform.SpectraVideoSv318 or WindosPlatform.SpectraVideoSv328);
             if (IsZipArchiveMagic(tempRawPath) && keepArchiveIntact)
             {
                 finalRomFileName = SanitizeFileName(baseFileName);
@@ -2855,7 +2912,7 @@ public sealed class SgwCatalogService
 
     private static string DefaultExtensionForPlatform(WindosPlatform platform) => platform switch
     {
-        WindosPlatform.Msx => ".rom",
+        WindosPlatform.Msx or WindosPlatform.DaewooZemmix or WindosPlatform.SpectraVideoSv318 or WindosPlatform.SpectraVideoSv328 => ".rom",
         WindosPlatform.Msx2 => ".mx2",
         WindosPlatform.Msx2Plus => ".mx2",
         WindosPlatform.MsxTurboR => ".dsk",

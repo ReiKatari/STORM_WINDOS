@@ -251,26 +251,12 @@ object RetroAchievementsClient {
      * STORM-WINDOS/<version> (Android <release>) <core>/<coreVersion>
      */
     fun buildUserAgent(activeCoreName: String? = currentCoreName): String {
-        val cleanVersion = BuildConfig.VERSION_NAME.trim().removePrefix("v").removePrefix("V").ifBlank { "1.0.0" }
-        val coreSegment = if (
-            activeCoreName?.contains("bluemsx", ignoreCase = true) == true ||
-            activeCoreName?.contains("msx", ignoreCase = true) == true
-        ) {
-            "bluemsx-storm/1.0.0"
-        } else {
-            "dosbox-pure-storm/1.0.0"
-        }
+        val cleanVersion = BuildConfig.VERSION_NAME.trim().removePrefix("v").removePrefix("V").ifBlank { "1.1.0" }
+        val coreSegment = activeCoreName?.trim()?.takeIf { it.isNotBlank() } ?: "storm-core/$cleanVersion"
         return "STORM-WINDOS/$cleanVersion (Android ${Build.VERSION.RELEASE}) $coreSegment"
     }
 
-    fun coreNameForPlatform(platform: Int): String = when (platform) {
-        NativeCore.PLATFORM_MSX,
-        NativeCore.PLATFORM_MSX2,
-        NativeCore.PLATFORM_MSX2_PLUS,
-        NativeCore.PLATFORM_MSX_TURBO_R,
-        -> "bluemsx-storm/1.0.0"
-        else -> "dosbox-pure-storm/1.0.0"
-    }
+    fun coreNameForPlatform(platform: Int): String = "storm-core/1.1.0"
 
     fun computeRaHash(file: File): String {
         if (!file.isFile) return ""

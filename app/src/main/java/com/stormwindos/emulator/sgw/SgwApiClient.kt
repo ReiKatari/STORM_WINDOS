@@ -25,7 +25,7 @@ import java.util.concurrent.atomic.AtomicReference
 
 object SgwApiClient {
     const val BASE_URL = "https://stormgamesworld.ru"
-    private const val USER_AGENT = "STORM-WINDOS/1.0.0 (Android)"
+    private const val USER_AGENT = "STORM-WINDOS/1.1.0 (Android)"
 
     private val REGION_TAG_REGEX = Regex("""\[(US|EU|JP|WW|AU|RU)\]""", RegexOption.IGNORE_CASE)
     private val COVER_BRACKET_GROUP_REGEX = Regex("""\[([^\]]+)\]""")
@@ -292,6 +292,20 @@ object SgwApiClient {
             return stripVersionPrefix(direct.groupValues[1]).takeIf { it.isNotBlank() }
         }
         return SgwVersionMatcher.extractVersion(trimmed)?.let(::stripVersionPrefix)?.takeIf { it.isNotBlank() }
+    }
+
+    private fun isRejectedTitleOrFile(vararg values: String?): Boolean {
+        val rejected = listOf(
+            "colecovision", "sg-1000", "sg1000", "sc-3000", "sc3000", "sf-7000", "sf7000",
+            "windows 7", "windows 8", "windows 10", "windows 11", "win10", "win11",
+        )
+        val rejectedExts = setOf(".col", ".sg", ".sc", ".sf", ".sf7", ".mv", ".omv")
+        for (raw in values) {
+            val low = raw?.trim()?.lowercase(Locale.ROOT) ?: continue
+            if (rejected.any { it in low }) return true
+            if (rejectedExts.any { low.endsWith(it) }) return true
+        }
+        return false
     }
 
     private fun optCleanStringStatic(obj: JSONObject, key: String, fallback: String = ""): String {
@@ -765,6 +779,10 @@ object SgwApiClient {
         if (id <= 0 || title.isBlank()) return null
 
         val finalTitle = o.optCleanString("finalTitle").ifBlank { title }
+        val fileName = o.optCleanString("fileName")
+            .ifBlank { o.optCleanString("filename") }
+            .takeIf { it.isNotBlank() }
+        if (isRejectedTitleOrFile(title, finalTitle, fileName)) return null
         val regions = extractRegions(o, finalTitle)
         val (parsedCodeName, parsedSerialId) = extractCodeNameAndSerialId(finalTitle)
         val codeName = o.optCleanString("codeName").ifBlank { parsedCodeName.orEmpty() }.takeIf { it.isNotBlank() }
@@ -841,9 +859,6 @@ object SgwApiClient {
 
         val md5 = o.optCleanString("md5").takeIf { it.isNotBlank() }
         val crc = o.optCleanString("crc").takeIf { it.isNotBlank() }
-        val fileName = o.optCleanString("fileName")
-            .ifBlank { o.optCleanString("filename") }
-            .takeIf { it.isNotBlank() }
 
         return SgwGameEntry(
             id = id,
@@ -1006,10 +1021,30 @@ object SgwApiClient {
         }
         val safeBase = entry.title.replace(Regex("""[\\/:*?"<>|]"""), "_").trim().ifBlank { "game_${entry.id}" }
         val ext = when (entry.platform) {
-            SgwPlatform.MS_DOS -> "zip"
-            SgwPlatform.MSX -> "rom"
-            SgwPlatform.MSX2, SgwPlatform.MSX2_PLUS, SgwPlatform.MSX_TURBO_R -> "mx2"
-            SgwPlatform.WINDOWS_3X, SgwPlatform.WINDOWS_9X -> "zip"
+            SgwPlatform.MS_DOS,
+            SgwPlatform.IBM_PC,
+            SgwPlatform.IBM_PCJR,
+            SgwPlatform.TANDY_VIS,
+            SgwPlatform.FORTE_VFX1,
+            SgwPlatform.ISKRA_1030,
+            SgwPlatform.POISK,
+            SgwPlatform.ELEKTRONIKA_MS1502,
+            SgwPlatform.WINDOWS_3X,
+            SgwPlatform.WINDOWS_9X,
+            SgwPlatform.WINDOWS_NT,
+            SgwPlatform.WINDOWS_2000,
+            SgwPlatform.WINDOWS_XP,
+            SgwPlatform.IBM_OS2,
+            -> "zip"
+            SgwPlatform.MSX,
+            SgwPlatform.DAEWOO_ZEMMIX,
+            SgwPlatform.SPECTRAVIDEO_SV318,
+            SgwPlatform.SPECTRAVIDEO_SV328,
+            -> "rom"
+            SgwPlatform.MSX2,
+            SgwPlatform.MSX2_PLUS,
+            SgwPlatform.MSX_TURBO_R,
+            -> "mx2"
         }
         return "$safeBase.$ext"
     }

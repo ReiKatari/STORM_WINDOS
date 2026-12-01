@@ -65,7 +65,7 @@ public sealed class RetroAchievementsService
     private readonly HttpClient _httpClient;
     private readonly List<RetroAchievementsQueueItem> _offlineQueue = [];
     private readonly object _lock = new();
-    private static volatile string s_activeCoreSegment = "dosbox-pure-storm/1.0.0";
+    private static volatile string s_activeCoreSegment = "storm-core/1.1.0";
 
     public string Username { get; set; } = string.Empty;
     public string Token { get; set; } = string.Empty;
@@ -98,10 +98,8 @@ public sealed class RetroAchievementsService
 
     public void SetActiveCore(string? coreName)
     {
-        string next = !string.IsNullOrWhiteSpace(coreName) &&
-                      coreName.Contains("blueMSX", StringComparison.OrdinalIgnoreCase)
-            ? "bluemsx-storm/1.0.0"
-            : "dosbox-pure-storm/1.0.0";
+        _ = coreName;
+        const string next = "storm-core/1.1.0";
         if (!string.Equals(s_activeCoreSegment, next, StringComparison.Ordinal))
         {
             s_activeCoreSegment = next;

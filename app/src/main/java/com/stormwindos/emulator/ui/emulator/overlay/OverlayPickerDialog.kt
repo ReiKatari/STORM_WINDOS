@@ -4,6 +4,8 @@ import android.content.Intent
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.annotation.StringRes
+import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -70,6 +72,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import ru.stormgames.windos.NativeCore
+import java.util.Locale
 import kotlin.math.roundToInt
 
 private val BUILTIN_FILTER_OPTIONS = listOf(
@@ -82,12 +85,153 @@ private val BUILTIN_FILTER_OPTIONS = listOf(
     NativeCore.FILTER_BILINEAR to R.string.filter_bilinear,
 )
 
-private fun OverlayLayoutPreset.displayLabel(): String = when (this) {
-    OverlayLayoutPreset.PC_GAMEPAD -> "PC / DOS Gamepad"
-    OverlayLayoutPreset.MSX_COMPUTER -> "MSX Computer Pad"
-    OverlayLayoutPreset.WINDOWS_MOUSE -> "Windows Trackpad & Mouse"
-    OverlayLayoutPreset.COMPACT_MINIMAL -> "Compact Minimal"
-    OverlayLayoutPreset.CUSTOM -> "Custom Layout"
+private enum class OverlaySystemCategory(
+    @StringRes val labelRes: Int,
+    val systems: List<ConsoleSystem>,
+) {
+    IBM_PC_DOS(
+        R.string.skin_category_ibm_pc,
+        listOf(
+            ConsoleSystem.MS_DOS,
+            ConsoleSystem.IBM_PC,
+            ConsoleSystem.IBM_PCJR,
+            ConsoleSystem.TANDY_VIS,
+            ConsoleSystem.FORTE_VFX1,
+        ),
+    ),
+    MSX_FAMILY(
+        R.string.sgw_tab_gbc,
+        listOf(
+            ConsoleSystem.MSX,
+            ConsoleSystem.MSX2,
+            ConsoleSystem.MSX2_PLUS,
+            ConsoleSystem.MSX_TURBO_R,
+        ),
+    ),
+    WORKSTATION(
+        R.string.skin_category_workstation,
+        listOf(
+            ConsoleSystem.WINDOWS_3X,
+            ConsoleSystem.WINDOWS_9X,
+            ConsoleSystem.WINDOWS_NT,
+            ConsoleSystem.WINDOWS_2000,
+            ConsoleSystem.WINDOWS_XP,
+            ConsoleSystem.IBM_OS2,
+        ),
+    ),
+    SOVIET_PC(
+        R.string.skin_category_soviet,
+        listOf(
+            ConsoleSystem.ISKRA_1030,
+            ConsoleSystem.POISK,
+            ConsoleSystem.ELEKTRONIKA_MS1502,
+        ),
+    ),
+    ZEMMIX_SVI(
+        R.string.skin_category_zemmix_svi,
+        listOf(
+            ConsoleSystem.DAEWOO_ZEMMIX,
+            ConsoleSystem.SPECTRAVIDEO_SV318,
+            ConsoleSystem.SPECTRAVIDEO_SV328,
+        ),
+    );
+
+    companion object {
+        fun forSystem(system: ConsoleSystem): OverlaySystemCategory =
+            entries.firstOrNull { system in it.systems } ?: IBM_PC_DOS
+    }
+}
+
+@Composable
+private fun OverlayLayoutPreset.localizedLabel(): String = when (this) {
+    OverlayLayoutPreset.PC_GAMEPAD -> stringResource(R.string.ctrl_section_dos)
+    OverlayLayoutPreset.MSX_COMPUTER -> stringResource(R.string.ctrl_section_msx)
+    OverlayLayoutPreset.WINDOWS_MOUSE -> stringResource(R.string.ctrl_section_gba)
+    OverlayLayoutPreset.TANDY_VIS_REMOTE -> stringResource(R.string.overlay_preset_tandy_vis)
+    OverlayLayoutPreset.FORTE_VFX1_PUCK -> stringResource(R.string.overlay_preset_vfx1)
+    OverlayLayoutPreset.ZEMMIX_CONSOLE -> stringResource(R.string.overlay_preset_zemmix)
+    OverlayLayoutPreset.SVI_JOYSTICK -> stringResource(R.string.overlay_preset_svi)
+    OverlayLayoutPreset.SOVIET_CYRILLIC -> stringResource(R.string.overlay_preset_soviet_pc)
+    OverlayLayoutPreset.WORKSTATION_NT -> stringResource(R.string.overlay_preset_workstation)
+    OverlayLayoutPreset.COMPACT_MINIMAL -> stringResource(R.string.preset_compact_minimal)
+    OverlayLayoutPreset.CUSTOM -> stringResource(R.string.preset_custom)
+}
+
+private fun activeAppLang(): String {
+    val appLoc = AppCompatDelegate.getApplicationLocales()
+    val locale = if (!appLoc.isEmpty) appLoc[0] else Locale.getDefault()
+    return (locale?.language ?: "en").lowercase(Locale.ROOT)
+}
+
+private fun localizedOverlayControlText(key: String): String {
+    return when (activeAppLang()) {
+        "ru" -> when (key) {
+            "mouse_sens" -> "Чувствительность мыши"
+            "show_controls" -> "Показывать виртуальное управление"
+            "direct_mouse" -> "Режим прямой сенсорной мыши"
+            else -> key
+        }
+        "es" -> when (key) {
+            "mouse_sens" -> "Sensibilidad del raton"
+            "show_controls" -> "Mostrar controles virtuales"
+            "direct_mouse" -> "Modo raton tactil directo"
+            else -> key
+        }
+        "fr" -> when (key) {
+            "mouse_sens" -> "Sensibilite de la souris"
+            "show_controls" -> "Afficher les controles virtuels"
+            "direct_mouse" -> "Mode souris tactile directe"
+            else -> key
+        }
+        "de" -> when (key) {
+            "mouse_sens" -> "Mausempfindlichkeit"
+            "show_controls" -> "Virtuelle Steuerung anzeigen"
+            "direct_mouse" -> "Direkter Touch-Maus-Modus"
+            else -> key
+        }
+        "it" -> when (key) {
+            "mouse_sens" -> "Sensibilita del mouse"
+            "show_controls" -> "Mostra controlli virtuali"
+            "direct_mouse" -> "Modalita mouse touch diretto"
+            else -> key
+        }
+        "pt" -> when (key) {
+            "mouse_sens" -> "Sensibilidade do mouse"
+            "show_controls" -> "Mostrar controles virtuais"
+            "direct_mouse" -> "Modo mouse toque direto"
+            else -> key
+        }
+        "ja" -> when (key) {
+            "mouse_sens" -> "マウス感度"
+            "show_controls" -> "仮想コントローラーを表示"
+            "direct_mouse" -> "ダイレクトタッチマウス"
+            else -> key
+        }
+        "ko" -> when (key) {
+            "mouse_sens" -> "마우스 감도"
+            "show_controls" -> "가상 컨트롤 표시"
+            "direct_mouse" -> "직접 터치 마우스 모드"
+            else -> key
+        }
+        "zh" -> when (key) {
+            "mouse_sens" -> "鼠标灵敏度"
+            "show_controls" -> "显示虚拟按键"
+            "direct_mouse" -> "直接触控鼠标模式"
+            else -> key
+        }
+        "hi" -> when (key) {
+            "mouse_sens" -> "माउस संवेदनशीलता"
+            "show_controls" -> "वर्चुअल नियंत्रण दिखाएं"
+            "direct_mouse" -> "डायरेक्ट टच माउस मोड"
+            else -> key
+        }
+        else -> when (key) {
+            "mouse_sens" -> "Mouse Sensitivity"
+            "show_controls" -> "Show Virtual Controls"
+            "direct_mouse" -> "Direct Touch Mouse Mode"
+            else -> key
+        }
+    }
 }
 
 @Composable
@@ -99,6 +243,7 @@ fun OverlayPickerDialog(
     val colors = watermelon
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    var activeCategory by remember { mutableStateOf(OverlaySystemCategory.forSystem(initialSystem)) }
     var activeTab by remember { mutableStateOf(initialSystem) }
     var shaderListTick by remember { mutableIntStateOf(0) }
     var profile by remember(activeTab) { mutableStateOf(WindosPrefs.getOverlayProfile(activeTab)) }
@@ -174,16 +319,55 @@ fun OverlayPickerDialog(
                     }
                 }
 
-                // 7 System Tabs in clean wrapped rows (zero horizontal scrolling)
+                // 5 Hardware Category Tabs + Systems for all 21 platforms
                 Column(
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(5.dp),
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 14.dp),
                 ) {
-                    ConsoleSystem.entries.chunked(4).forEach { rowSystems ->
+                    OverlaySystemCategory.entries.chunked(3).forEach { catRow ->
                         Row(
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            horizontalArrangement = Arrangement.spacedBy(5.dp),
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            catRow.forEach { cat ->
+                                val selected = cat == activeCategory
+                                Box(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .clip(RoundedCornerShape(9.dp))
+                                        .background(if (selected) colors.green else colors.surface2)
+                                        .border(1.dp, if (selected) colors.green else colors.line, RoundedCornerShape(9.dp))
+                                        .clickable {
+                                            activeCategory = cat
+                                            if (activeTab !in cat.systems) {
+                                                activeTab = cat.systems.first()
+                                            }
+                                        }
+                                        .padding(vertical = 6.dp, horizontal = 4.dp),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Text(
+                                        text = stringResource(cat.labelRes),
+                                        color = if (selected) Color(0xFF05060A) else colors.text,
+                                        fontFamily = SpaceGrotesk,
+                                        fontSize = 10.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                }
+                            }
+                            repeat(3 - catRow.size) {
+                                Spacer(Modifier.weight(1f))
+                            }
+                        }
+                    }
+
+                    activeCategory.systems.chunked(3).forEach { rowSystems ->
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(5.dp),
                             modifier = Modifier.fillMaxWidth(),
                         ) {
                             rowSystems.forEach { sys ->
@@ -191,25 +375,25 @@ fun OverlayPickerDialog(
                                 Box(
                                     modifier = Modifier
                                         .weight(1f)
-                                        .clip(RoundedCornerShape(9.dp))
-                                        .background(if (selected) colors.green else colors.surface2)
-                                        .border(1.dp, if (selected) colors.green else colors.line, RoundedCornerShape(9.dp))
+                                        .clip(RoundedCornerShape(8.dp))
+                                        .background(if (selected) colors.greenDim else colors.surface2)
+                                        .border(1.dp, if (selected) colors.green else colors.line, RoundedCornerShape(8.dp))
                                         .clickable { activeTab = sys }
-                                        .padding(vertical = 7.dp, horizontal = 4.dp),
+                                        .padding(vertical = 6.dp, horizontal = 4.dp),
                                     contentAlignment = Alignment.Center,
                                 ) {
                                     Text(
                                         text = sys.label,
-                                        color = if (selected) Color(0xFF05060A) else colors.text,
+                                        color = if (selected) colors.green else colors.text,
                                         fontFamily = WatermelonMono,
-                                        fontSize = 10.5.sp,
+                                        fontSize = 10.sp,
                                         fontWeight = FontWeight.Bold,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis,
                                     )
                                 }
                             }
-                            repeat(4 - rowSystems.size) {
+                            repeat(3 - rowSystems.size) {
                                 Spacer(Modifier.weight(1f))
                             }
                         }
@@ -219,7 +403,7 @@ fun OverlayPickerDialog(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .heightIn(max = 460.dp)
+                        .heightIn(max = 430.dp)
                         .verticalScroll(rememberScrollState())
                         .padding(14.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -384,7 +568,7 @@ fun OverlayPickerDialog(
                         }
                     }
 
-                    // Layout Presets
+                    // Layout Presets (all 11 localized presets)
                     Text(stringResource(R.string.overlay_layout_presets), color = colors.text2, fontFamily = WatermelonMono, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         OverlayLayoutPreset.entries.forEach { preset ->
@@ -397,22 +581,24 @@ fun OverlayPickerDialog(
                                     .background(if (selected) colors.greenDim else colors.surface2)
                                     .border(1.dp, if (selected) colors.green else colors.line, RoundedCornerShape(10.dp))
                                     .clickable {
+                                        val autoDirectMouse = preset == OverlayLayoutPreset.WINDOWS_MOUSE ||
+                                            preset == OverlayLayoutPreset.WORKSTATION_NT
                                         updateProfile {
                                             it.copy(
                                                 layoutPreset = preset.key,
-                                                directTouchMouse = if (preset == OverlayLayoutPreset.WINDOWS_MOUSE) true else it.directTouchMouse,
+                                                directTouchMouse = if (autoDirectMouse) true else it.directTouchMouse,
                                             )
                                         }
                                     }
                                     .padding(horizontal = 12.dp, vertical = 9.dp),
                             ) {
-                                Text(preset.displayLabel(), color = if (selected) colors.green else colors.text, fontSize = 13.sp, modifier = Modifier.weight(1f))
+                                Text(preset.localizedLabel(), color = if (selected) colors.green else colors.text, fontSize = 13.sp, modifier = Modifier.weight(1f))
                                 if (selected) Icon(Icons.Filled.Check, contentDescription = null, tint = colors.green, modifier = Modifier.size(16.dp))
                             }
                         }
                     }
 
-                    // Button Styles
+                    // Button Styles (all 18 styles)
                     Text(stringResource(R.string.overlay_button_style_fmt, activeTab.label), color = colors.text2, fontFamily = WatermelonMono, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         ButtonThemeManager.STYLES.forEach { st ->
@@ -520,8 +706,8 @@ fun OverlayPickerDialog(
                     )
 
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text("Mouse Sensitivity", color = colors.text, fontSize = 13.sp)
-                        Text("${String.format("%.2f", profile.mouseSensitivity)}x", color = colors.green, fontFamily = WatermelonMono, fontSize = 12.sp)
+                        Text(localizedOverlayControlText("mouse_sens"), color = colors.text, fontSize = 13.sp)
+                        Text("${String.format(Locale.US, "%.2f", profile.mouseSensitivity)}x", color = colors.green, fontFamily = WatermelonMono, fontSize = 12.sp)
                     }
                     Slider(
                         value = profile.mouseSensitivity.coerceIn(0.5f, 3.0f),
@@ -531,7 +717,7 @@ fun OverlayPickerDialog(
                     )
 
                     Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Text("Show Virtual Controls", color = colors.text, fontSize = 13.sp, modifier = Modifier.weight(1f))
+                        Text(localizedOverlayControlText("show_controls"), color = colors.text, fontSize = 13.sp, modifier = Modifier.weight(1f))
                         WatermelonSwitch(
                             checked = profile.showVirtualControls,
                             onCheckedChange = { c -> updateProfile { it.copy(showVirtualControls = c) } },
@@ -547,7 +733,7 @@ fun OverlayPickerDialog(
                     }
 
                     Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Text("Direct Touch Mouse Mode", color = colors.text, fontSize = 13.sp, modifier = Modifier.weight(1f))
+                        Text(localizedOverlayControlText("direct_mouse"), color = colors.text, fontSize = 13.sp, modifier = Modifier.weight(1f))
                         WatermelonSwitch(
                             checked = profile.directTouchMouse,
                             onCheckedChange = { c -> updateProfile { it.copy(directTouchMouse = c) } },

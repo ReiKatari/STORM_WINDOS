@@ -3,6 +3,7 @@ package com.stormwindos.emulator.ui.theme
 import android.content.Context
 import android.content.ContextWrapper
 import android.content.SharedPreferences
+import android.content.res.Configuration
 import android.graphics.Color
 import android.graphics.drawable.ColorDrawable
 import android.os.Build
@@ -17,6 +18,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatDelegate
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.WindowInsets as ComposeWindowInsets
 import androidx.compose.foundation.layout.isImeVisible
@@ -49,7 +51,7 @@ object AppThemeManager {
 
     val themeState = mutableStateOf(Theme.STORM_NIGHT)
     val accentColorState = mutableStateOf(DEFAULT_ACCENT_KEY)
-    val cardStyleState = mutableStateOf("3d_boxart")
+    val cardStyleState = mutableStateOf("glassmorphism")
 
     private var listener: SharedPreferences.OnSharedPreferenceChangeListener? = null
 
@@ -57,7 +59,7 @@ object AppThemeManager {
         val prefs = PreferenceManager.getDefaultSharedPreferences(context.applicationContext)
         themeState.value = Theme.fromPreference(prefs.getString("theme", "storm_night"))
         accentColorState.value = prefs.getString("theme_accent_color", DEFAULT_ACCENT_KEY) ?: DEFAULT_ACCENT_KEY
-        cardStyleState.value = prefs.getString("rom_card_style", "3d_boxart") ?: "3d_boxart"
+        cardStyleState.value = prefs.getString("rom_card_style", "glassmorphism") ?: "glassmorphism"
         applyNightMode(themeState.value)
 
         if (listener == null) {
@@ -72,7 +74,7 @@ object AppThemeManager {
                         accentColorState.value = sp.getString("theme_accent_color", DEFAULT_ACCENT_KEY) ?: DEFAULT_ACCENT_KEY
                     }
                     "rom_card_style" -> {
-                        cardStyleState.value = sp.getString("rom_card_style", "3d_boxart") ?: "3d_boxart"
+                        cardStyleState.value = sp.getString("rom_card_style", "glassmorphism") ?: "glassmorphism"
                     }
                 }
             }
@@ -87,14 +89,32 @@ object AppThemeManager {
         }
     }
 
-    fun isDarkTheme(): Boolean = baseWatermelonColorsFor(themeState.value).isDark
+    fun isDarkTheme(context: Context? = null): Boolean {
+        val theme = themeState.value
+        return when (theme) {
+            Theme.STORM_DAY, Theme.SAKURA -> false
+            Theme.SYSTEM -> {
+                if (context != null) {
+                    (context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
+                } else {
+                    true
+                }
+            }
+            else -> true
+        }
+    }
 
-    fun getCurrentWatermelonColors(): WatermelonColors {
-        val base = baseWatermelonColorsFor(themeState.value)
+    fun getCurrentWatermelonColors(context: Context? = null): WatermelonColors {
+        val sysDark = if (context != null) {
+            (context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
+        } else {
+            true
+        }
+        val base = baseWatermelonColorsFor(themeState.value, sysDark)
         return getCustomizedAccentColors(base, accentColorState.value)
     }
 
-    fun getAccentColor(): Int = getCurrentWatermelonColors().green.toArgb()
+    fun getAccentColor(context: Context? = null): Int = getCurrentWatermelonColors(context).green.toArgb()
 
     fun updateTheme(context: Context, theme: Theme) {
         themeState.value = theme
@@ -124,7 +144,7 @@ object AppThemeManager {
     fun applyEdgeToEdgeTheme(activity: ComponentActivity) {
         init(activity)
         activity.setTheme(themeState.value.getThemeResId())
-        val isLight = !isDarkTheme()
+        val isLight = !isDarkTheme(activity)
         if (isLight) {
             activity.enableEdgeToEdge(
                 statusBarStyle = SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT),
@@ -286,7 +306,8 @@ fun StormWatermelonTheme(
 ) {
     val theme = themeOverride ?: AppThemeManager.themeState.value
     val accentKey = AppThemeManager.accentColorState.value
-    val watermelonColors = getCustomizedAccentColors(baseWatermelonColorsFor(theme), accentKey)
+    val systemDark = isSystemInDarkTheme()
+    val watermelonColors = getCustomizedAccentColors(baseWatermelonColorsFor(theme, systemDark), accentKey)
 
     CompositionLocalProvider(
         LocalWatermelonColors provides watermelonColors,

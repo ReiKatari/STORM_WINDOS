@@ -37,6 +37,7 @@ object ButtonThemeManager {
     val STYLES: List<WindosButtonStyle> = listOf(
         WindosButtonStyle(
             key = "dos_crt",
+            labelRes = R.string.btn_style_dmg_magenta,
             fallbackLabel = "DOS Phosphor CRT",
             dpadBgTop = Color(0xFF222823), dpadBgBottom = Color(0xFF101411), dpadBorder = Color(0xFF22C55E),
             btnATop = Color(0xFF16A34A), btnABottom = Color(0xFF052E16),
@@ -46,6 +47,7 @@ object ButtonThemeManager {
         ),
         WindosButtonStyle(
             key = "msx_neon",
+            labelRes = R.string.btn_style_gbc_atomic,
             fallbackLabel = "MSX HitBit Neon",
             dpadBgTop = Color(0xFF2E2249), dpadBgBottom = Color(0xFF161028), dpadBorder = Color(0xFF8B5CF6),
             btnATop = Color(0xFF8B5CF6), btnABottom = Color(0xFF4C1D95),
@@ -55,6 +57,7 @@ object ButtonThemeManager {
         ),
         WindosButtonStyle(
             key = "win_glass",
+            labelRes = R.string.btn_style_gba_glacier,
             fallbackLabel = "Windows Classic Glass",
             dpadBgTop = Color(0xFF1E3A5F), dpadBgBottom = Color(0xFF0F172A), dpadBorder = Color(0xFF38BDF8),
             btnATop = Color(0xFF0284C7), btnABottom = Color(0xFF075985),
@@ -142,8 +145,73 @@ object ButtonThemeManager {
             shoulderTop = Color(0xAA1E293B), shoulderBottom = Color(0x880F172A),
             pillBg = Color(0x991E1B4B), labelColor = Color.White, glow = Color(0xFF2DD4BF),
         ),
+        WindosButtonStyle(
+            key = "tandy_vis",
+            fallbackLabel = "Tandy VIS Remote",
+            dpadBgTop = Color(0xFF2A2E38), dpadBgBottom = Color(0xFF13161D), dpadBorder = Color(0xFFF59E0B),
+            btnATop = Color(0xFFF59E0B), btnABottom = Color(0xFF92400E),
+            btnBTop = Color(0xFF38BDF8), btnBBottom = Color(0xFF0369A1),
+            shoulderTop = Color(0xFF374151), shoulderBottom = Color(0xFF1F2937),
+            pillBg = Color(0xFF111827), labelColor = Color(0xFFFEF3C7), glow = Color(0xFFF59E0B),
+        ),
+        WindosButtonStyle(
+            key = "vfx1_puck",
+            fallbackLabel = "Forte VFX1 CyberPuck",
+            dpadBgTop = Color(0xFF161D2C), dpadBgBottom = Color(0xFF090D16), dpadBorder = Color(0xFF00E5FF),
+            btnATop = Color(0xFF00E5FF), btnABottom = Color(0xFF0E7490),
+            btnBTop = Color(0xFF8B5CF6), btnBBottom = Color(0xFF4C1D95),
+            shoulderTop = Color(0xFF1E293B), shoulderBottom = Color(0xFF0F172A),
+            pillBg = Color(0xFF090D16), labelColor = Color(0xFFE0F2FE), glow = Color(0xFF00E5FF),
+        ),
+        WindosButtonStyle(
+            key = "soviet_cyrillic",
+            fallbackLabel = "Iskra / Poisk GOST",
+            dpadBgTop = Color(0xFF4A473E), dpadBgBottom = Color(0xFF26241F), dpadBorder = Color(0xFFEF4444),
+            btnATop = Color(0xFFDC2626), btnABottom = Color(0xFF7F1D1D),
+            btnBTop = Color(0xFF22C55E), btnBBottom = Color(0xFF14532D),
+            shoulderTop = Color(0xFF57534E), shoulderBottom = Color(0xFF292524),
+            pillBg = Color(0xFF1C1917), labelColor = Color(0xFFFEF2F2), glow = Color(0xFFEF4444),
+        ),
+        WindosButtonStyle(
+            key = "win_nt",
+            fallbackLabel = "Windows NT Workstation",
+            dpadBgTop = Color(0xFF293847), dpadBgBottom = Color(0xFF16202A), dpadBorder = Color(0xFF14B8A6),
+            btnATop = Color(0xFF14B8A6), btnABottom = Color(0xFF0F766E),
+            btnBTop = Color(0xFF3B82F6), btnBBottom = Color(0xFF1D4ED8),
+            shoulderTop = Color(0xFF334155), shoulderBottom = Color(0xFF1E293B),
+            pillBg = Color(0xFF0F172A), labelColor = Color(0xFFF0FDFA), glow = Color(0xFF14B8A6),
+        ),
+        WindosButtonStyle(
+            key = "win_xp_luna",
+            fallbackLabel = "Windows XP Luna",
+            dpadBgTop = Color(0xFF1D4ED8), dpadBgBottom = Color(0xFF1E3A8A), dpadBorder = Color(0xFF60A5FA),
+            btnATop = Color(0xFF22C55E), btnABottom = Color(0xFF15803D),
+            btnBTop = Color(0xFF3B82F6), btnBBottom = Color(0xFF1D4ED8),
+            shoulderTop = Color(0xFF2563EB), shoulderBottom = Color(0xFF1E40AF),
+            pillBg = Color(0xFF172554), labelColor = Color.White, glow = Color(0xFF22C55E),
+        ),
+        WindosButtonStyle(
+            key = "os2_warp",
+            fallbackLabel = "IBM OS/2 Warp",
+            dpadBgTop = Color(0xFF2A2438), dpadBgBottom = Color(0xFF14101D), dpadBorder = Color(0xFFEC4899),
+            btnATop = Color(0xFFEC4899), btnABottom = Color(0xFF9D174D),
+            btnBTop = Color(0xFF38BDF8), btnBBottom = Color(0xFF0369A1),
+            shoulderTop = Color(0xFF3B2F4F), shoulderBottom = Color(0xFF1F182B),
+            pillBg = Color(0xFF14101D), labelColor = Color(0xFFFDF2F8), glow = Color(0xFFEC4899),
+        ),
+        WindosButtonStyle(
+            key = "zemmix_svi",
+            fallbackLabel = "Zemmix / SVI Retro",
+            dpadBgTop = Color(0xFF2C2F3A), dpadBgBottom = Color(0xFF15171E), dpadBorder = Color(0xFFEF4444),
+            btnATop = Color(0xFFEF4444), btnABottom = Color(0xFF991B1B),
+            btnBTop = Color(0xFFFBBF24), btnBBottom = Color(0xFFB45309),
+            shoulderTop = Color(0xFF374151), shoulderBottom = Color(0xFF1F2937),
+            pillBg = Color(0xFF18181B), labelColor = Color.White, glow = Color(0xFFEF4444),
+        ),
     )
 
     fun resolve(key: String?): WindosButtonStyle =
-        STYLES.firstOrNull { it.key.equals(key, ignoreCase = true) } ?: STYLES[3]
+        STYLES.firstOrNull { it.key.equals(key, ignoreCase = true) }
+            ?: STYLES.firstOrNull { it.key == "storm_neon" }
+            ?: STYLES.first()
 }

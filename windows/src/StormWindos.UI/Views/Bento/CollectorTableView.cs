@@ -249,6 +249,20 @@ public class CollectorTableView : Border
 
             row.Children.Add(CreateDataCell(rom.LastPlayedUtc.HasValue ? $"{rom.LastPlayedUtc.Value.ToLocalTime():dd.MM.yyyy HH:mm}" : "-", 7, subtle, bodyText, allCells, bodyTexts));
 
+            row.PointerEntered += (_, _) =>
+            {
+                if (!string.Equals(StormWindosUiState.Instance.SelectedRom?.FilePath, rom.FilePath, StringComparison.OrdinalIgnoreCase))
+                {
+                    row.Background = StormThemeBrushes.HoverSurface;
+                }
+            };
+            row.PointerExited += (_, _) =>
+            {
+                if (!string.Equals(StormWindosUiState.Instance.SelectedRom?.FilePath, rom.FilePath, StringComparison.OrdinalIgnoreCase))
+                {
+                    row.Background = Brushes.Transparent;
+                }
+            };
             row.PointerPressed += (_, _) =>
             {
                 AuroraTactileFeedbackService.Instance.PlayClick();

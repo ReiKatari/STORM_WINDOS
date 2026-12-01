@@ -185,57 +185,11 @@ int get_media_type(const char* filename)
          strcpy(msx_type, "MSX2+");
       return MEDIA_TYPE_CART;
    }
-   else if(strcmp(extension, "col") == 0){
-      if (is_auto){
-         is_coleco = true;
-         strcpy(msx_type, "COL - ColecoVision");
-      }
-      return MEDIA_TYPE_CART;
-   }
-   else if(strcmp(extension, ".sg") == 0){
-      if (is_auto){
-         is_sega = true;
-         strcpy(msx_type, "SEGA - SG-1000");
-      }
-      return MEDIA_TYPE_CART;
-   }
-   else if(strcmp(extension, ".sc") == 0){
-      if (is_auto){
-         is_sega = true;
-         is_sega_kb = true;
-         strcpy(msx_type, "SEGA - SC-3000");
-      }
-      return MEDIA_TYPE_CART;
-   }
-   else if(strcmp(extension, ".sf") == 0){
-      if (is_auto){
-         is_sega = true;
-         is_sega_kb = true;
-         strcpy(msx_type, "SEGA - SF-7000");
-      }
-      return MEDIA_TYPE_CART;
-   }
-   else if(strcmp(extension, "sf7") == 0){
-      if (is_auto){
-         is_sega = true;
-         is_sega_kb = true;
-         strcpy(msx_type, "SEGA - SF-7000");
-      }
-      return MEDIA_TYPE_CART;
-   }
-   else if(strcmp(extension, ".mv") == 0){
-      if (is_auto){
-         is_sega = true;
-         strcpy(msx_type, "Othello Multivision");
-      }
-      return MEDIA_TYPE_CART;
-   }
-   else if(strcmp(extension, "omv") == 0){
-      if (is_auto){
-         is_sega = true;
-         strcpy(msx_type, "Othello Multivision");
-      }
-      return MEDIA_TYPE_CART;
+   else if(strcmp(extension, "col") == 0 || strcmp(extension, ".sg") == 0 ||
+           strcmp(extension, ".sc") == 0 || strcmp(extension, ".sf") == 0 ||
+           strcmp(extension, "sf7") == 0 || strcmp(extension, ".mv") == 0 ||
+           strcmp(extension, "omv") == 0){
+      return MEDIA_NOT_AVAILABLE;
    }
 
    return MEDIA_TYPE_OTHER;
@@ -686,7 +640,7 @@ void retro_get_system_info(struct retro_system_info *info)
 #endif
    info->need_fullpath    = true;
    info->block_extract    = false;
-   info->valid_extensions = "rom|ri|mx1|mx2|dsk|col|sg|sc|sf|cas|m3u";
+   info->valid_extensions = "rom|ri|mx1|mx2|dsk|cas|m3u";
 }
 
 void retro_get_system_av_info(struct retro_system_av_info *info)
@@ -909,42 +863,26 @@ static void check_variables(bool can_change_machine_type)
 
       if (environ_cb(RETRO_ENVIRONMENT_GET_VARIABLE, &var) && var.value)
       {
-         if (!strcmp(var.value, "ColecoVision"))
-         {
-            is_coleco = true;
-            strcpy(msx_type, "COL - ColecoVision");
-         }
-         else if (!strcmp(var.value, "Coleco (Spectravideo SVI-603)"))
-         {
-            is_coleco = true;
-            strcpy(msx_type, "COL - Spectravideo SVI-603 Coleco");
-         }
-         else if (strcmp(var.value, "Auto")) // Not auto
-         {
-            strcpy(msx_type, var.value);
-            if (!strncmp(var.value, "SEGA", 4)) {
-               is_sega = true;
-               if (!strcmp(var.value, "SEGA - SC-3000") || !strcmp(var.value, "SEGA - SF-7000"))
-                  is_sega_kb = true;
-            }
-            if (!strncmp(var.value, "SVI", 3))
-               is_spectra = true;
-         }
-         else  // Auto
+         if (!strcmp(var.value, "ColecoVision") ||
+             !strcmp(var.value, "Coleco (Spectravideo SVI-603)") ||
+             !strncmp(var.value, "COL ", 4) ||
+             !strncmp(var.value, "SEGA", 4) ||
+             !strcmp(var.value, "Auto"))
          {
             is_auto = true;
-            is_sega = true;
-            is_sega_kb = true;
-            strcpy(msx_type, "SEGA - SC-3000"); // Default machine
+            strcpy(msx_type, "MSX2+ - C-BIOS");
+         }
+         else
+         {
+            strcpy(msx_type, var.value);
+            if (!strncmp(var.value, "SVI", 3))
+               is_spectra = true;
          }
       }
       else  // Variable not defined
       {
          is_auto = true;
-         // Sega machines don't work if not set right from the start
-         is_sega = true;
-         is_sega_kb = true;
-         strcpy(msx_type, "SEGA - SC-3000");
+         strcpy(msx_type, "MSX2+ - C-BIOS");
       }
    }
 

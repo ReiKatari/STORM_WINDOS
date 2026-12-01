@@ -34,7 +34,7 @@ int32_t storm_compiler_get_mode(void);
 void storm_compiler_reset_stats(const char* backend_label);
 void storm_compiler_get_stats(StormWindosCompilerStats* out_stats);
 
-/* x86 Dynrec STORM-Compiler fast dispatch & MRU page cache */
+/* x86 Dynrec STORM COMPILER 2-way 16K fast dispatch & O(1) page-epoch cache */
 size_t storm_compiler_get_x86_cache_bytes(void);
 void storm_compiler_x86_invalidate_all(void);
 void storm_compiler_x86_invalidate_page(uint32_t phys_page);
@@ -44,11 +44,20 @@ void storm_compiler_x86_record_compile(uint32_t bytes_used);
 int storm_compiler_x86_is_clean_page(uint32_t ip_page, void* chandler);
 void storm_compiler_x86_mark_clean_page(uint32_t ip_page, void* chandler);
 
-/* MSX Z80/R800 STORM-Compiler superblock pre-decoder cache */
+/* MSX Z80/R800 STORM COMPILER 2-way 8K superblock pre-decoder cache */
 void storm_compiler_msx_invalidate_all(void);
 int storm_compiler_msx_try_hit(uint16_t pc, uint8_t op0, uint8_t op1, uint8_t cpu_mode, uint8_t* out_len);
 void storm_compiler_msx_record_block(uint16_t pc, uint8_t op0, uint8_t op1, uint8_t cpu_mode, uint8_t len);
 void storm_compiler_set_shader_cache_hits(uint64_t hits);
+
+/* PC86 adaptive STORM COMPILER pacing */
+uint32_t storm_compiler_pc86_target_ips(uint32_t base_ips);
+void storm_compiler_pc86_record_batch(uint32_t blocks, uint32_t hits, uint32_t used_kb);
+
+/* SIMD-accelerated frame conversion kernels (SSE2 / NEON / scalar fallback) */
+void storm_compiler_blit_xrgb8888_to_rgba(const uint8_t* src, size_t pitch, uint32_t* dst, int32_t w, int32_t h);
+void storm_compiler_blit_rgb565_to_rgba(const uint8_t* src, size_t pitch, uint32_t* dst, int32_t w, int32_t h);
+void storm_compiler_copy_swizzle_bgra(const uint32_t* src, uint32_t* dst, int32_t count);
 
 #ifdef __cplusplus
 }

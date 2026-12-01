@@ -2828,6 +2828,18 @@ static void init_dosbox(bool forcemenu = false, bool reinit = false, const std::
 		autoexec->ExecuteDestroy();
 		const char* storm_boot_target = retro_get_variable("storm_autoboot_target", NULL);
 		const char* storm_boot_drive = retro_get_variable("storm_boot_drive", NULL);
+		const char* storm_os_disk = retro_get_variable("storm_os_disk", NULL);
+		if (storm_os_disk && *storm_os_disk)
+		{
+			std::string osd = storm_os_disk;
+			std::string low_osd = osd;
+			for (char& ch : low_osd) ch = (char)tolower((unsigned char)ch);
+			bool is_iso = (low_osd.size() >= 4 && (low_osd.compare(low_osd.size() - 4, 4, ".iso") == 0 || low_osd.compare(low_osd.size() - 4, 4, ".cue") == 0));
+			std::string& data = static_cast<Section_line*>(autoexec)->data;
+			data += is_iso ? "imgmount D \"" : "imgmount C \"";
+			data += osd;
+			data += is_iso ? "\" -t cdrom\n" : "\" -t hdd\n";
+		}
 		if (!force_puremenu && storm_boot_drive && *storm_boot_drive && !Drives['C'-'A']->FileExists("AUTOBOOT.DBP"))
 		{
 			std::string& data = static_cast<Section_line*>(autoexec)->data;
@@ -3861,7 +3873,7 @@ bool retro_unserialize(const void *data, size_t size)
 
 void retro_deinit(void)
 {
-	for (DBP_Buffer& buf : dbp_buffers) { if (buf.video) { free(buf.video); buf.video = NULL; } }
+	for (DBP_Buffer& buf : dbp_buffers) { if (buf.video) { free(buf.video); buf.video = NULL; } buf.cap = buf.width = buf.height = 0; }
 }
 
 // Unused features

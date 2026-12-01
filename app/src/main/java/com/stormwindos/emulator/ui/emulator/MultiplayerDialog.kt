@@ -114,7 +114,11 @@ fun MultiplayerPanelContent(
                 Spacer(Modifier.width(10.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = if (isConnected) "Active: $roomName" else stringResource(R.string.mp_status_disconnected),
+                        text = if (isConnected) {
+                            "${stringResource(R.string.vk_mgr_active_badge)}: $roomName"
+                        } else {
+                            stringResource(R.string.mp_status_disconnected)
+                        },
                         color = colors.text,
                         fontWeight = FontWeight.Bold,
                         fontSize = 13.5.sp,
@@ -140,7 +144,7 @@ fun MultiplayerPanelContent(
                                     NativeCore.nativeSetCoreOption(nativeHandle, "dosbox_pure_ipx", "false")
                                 }
                                 onApplyNetplayOption?.invoke("dosbox_pure_ipx", "false")
-                                feedback = "Netplay / IPX disabled"
+                                feedback = context.getString(R.string.mp_status_disconnected)
                             }
                             .padding(horizontal = 10.dp, vertical = 6.dp),
                     ) {
@@ -156,9 +160,9 @@ fun MultiplayerPanelContent(
 
         // Mode Selection (Clean vertical cards, zero horizontal scrolling)
         val modes: List<Triple<Int, ImageVector, String>> = listOf(
-            Triple(0, Icons.Filled.Lan, "DOSBox Pure IPX Over UDP"),
-            Triple(1, Icons.Filled.Cable, "Serial COM1 Null-Modem Link"),
-            Triple(2, Icons.Filled.SettingsEthernet, "MSX / Win9x TCP-IP Tunnel"),
+            Triple(0, Icons.Filled.Lan, stringResource(R.string.mp_mode_lan_link)),
+            Triple(1, Icons.Filled.Cable, stringResource(R.string.mp_mode_ir)),
+            Triple(2, Icons.Filled.SettingsEthernet, stringResource(R.string.mp_mode_ipx)),
             Triple(3, Icons.Filled.Router, stringResource(R.string.mp_mode_loopback)),
         )
         WatermelonCard {

@@ -3,6 +3,7 @@
 
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Chrome;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Platform;
@@ -20,6 +21,7 @@ public class StormWindosMainWindow : Window
 {
     private readonly AuroraScaledLayoutControl _scaledHost;
     private readonly StormWindosMainView _mainView;
+    public StormWindosMainView MainView => _mainView;
     private readonly CustomTitleBar _titleBar;
     private double _lastWorkWidth = 1920;
     private double _lastWorkHeight = 1040;
@@ -28,16 +30,16 @@ public class StormWindosMainWindow : Window
     public StormWindosMainWindow()
     {
         var cfg = StormWindosUiState.Instance.Settings;
-        Title = $"STORM WINDOS {WindosLoc.AppVersion}";
-        MinWidth = 1020;
-        MinHeight = 640;
-        Width = Math.Clamp(cfg.WindowWidth > 0 ? cfg.WindowWidth : 1360, MinWidth, 3840);
-        Height = Math.Clamp(cfg.WindowHeight > 0 ? cfg.WindowHeight : 840, MinHeight, 2160);
+        Title = $"STORM WINDOS {WindosLoc.AppVersion.TrimStart('v', 'V')}";
+        MinWidth = 760;
+        MinHeight = 520;
+        Width = Math.Clamp(cfg.WindowWidth > 0 ? cfg.WindowWidth : 1280, MinWidth, 3840);
+        Height = Math.Clamp(cfg.WindowHeight > 0 ? cfg.WindowHeight : 820, MinHeight, 2160);
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
 
-        WindowDecorations = WindowDecorations.BorderOnly;
         ExtendClientAreaToDecorationsHint = true;
         ExtendClientAreaTitleBarHeightHint = 42;
+        WindowDrawnDecorations.SetTitleBarDecorations(this, TitleBarDecorations.None);
 
         string iconPath = Path.Combine(AppContext.BaseDirectory, "assets", "AppIcon.ico");
         if (File.Exists(iconPath))
@@ -106,8 +108,8 @@ public class StormWindosMainWindow : Window
             }
             else
             {
-                double maxW = Math.Max(MinWidth, _lastWorkWidth);
-                double maxH = Math.Max(MinHeight, _lastWorkHeight);
+                double maxW = Math.Max(MinWidth, _lastWorkWidth * 0.94);
+                double maxH = Math.Max(MinHeight, _lastWorkHeight * 0.92);
                 if (Width > maxW) Width = maxW;
                 if (Height > maxH) Height = maxH;
             }
@@ -130,9 +132,13 @@ public class StormWindosMainWindow : Window
         }
         StormWindosUiState.Instance.SaveSettings();
 
-        if (AuroraTrayManager.Instance.IsExitRequestedFromTray)
+        bool minimizingToTray = cfg.MinimizeToTrayOnClose && !AuroraTrayManager.Instance.IsExitRequestedFromTray;
+        if (!minimizingToTray && StormWindosUiState.Instance.IsEmulationActive)
         {
             StormWindosUiState.Instance.StopEmulation();
+        }
+        if (AuroraTrayManager.Instance.IsExitRequestedFromTray)
+        {
             StormWindosUiState.Instance.Emulator.Dispose();
         }
     }

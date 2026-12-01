@@ -3,6 +3,7 @@ package com.stormwindos.emulator.ui.emulator.overlay
 import android.os.Bundle
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
+import androidx.annotation.StringRes
 import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -88,6 +89,63 @@ import com.stormwindos.emulator.ui.theme.WatermelonMono
 import com.stormwindos.emulator.ui.theme.watermelon
 import kotlin.math.roundToInt
 
+private enum class LayoutEditorCategory(
+    @StringRes val labelRes: Int,
+    val systems: List<ConsoleSystem>,
+) {
+    IBM_PC_DOS(
+        R.string.skin_category_ibm_pc,
+        listOf(
+            ConsoleSystem.MS_DOS,
+            ConsoleSystem.IBM_PC,
+            ConsoleSystem.IBM_PCJR,
+            ConsoleSystem.TANDY_VIS,
+            ConsoleSystem.FORTE_VFX1,
+        ),
+    ),
+    MSX_FAMILY(
+        R.string.sgw_tab_gbc,
+        listOf(
+            ConsoleSystem.MSX,
+            ConsoleSystem.MSX2,
+            ConsoleSystem.MSX2_PLUS,
+            ConsoleSystem.MSX_TURBO_R,
+        ),
+    ),
+    WORKSTATION(
+        R.string.skin_category_workstation,
+        listOf(
+            ConsoleSystem.WINDOWS_3X,
+            ConsoleSystem.WINDOWS_9X,
+            ConsoleSystem.WINDOWS_NT,
+            ConsoleSystem.WINDOWS_2000,
+            ConsoleSystem.WINDOWS_XP,
+            ConsoleSystem.IBM_OS2,
+        ),
+    ),
+    SOVIET_PC(
+        R.string.skin_category_soviet,
+        listOf(
+            ConsoleSystem.ISKRA_1030,
+            ConsoleSystem.POISK,
+            ConsoleSystem.ELEKTRONIKA_MS1502,
+        ),
+    ),
+    ZEMMIX_SVI(
+        R.string.skin_category_zemmix_svi,
+        listOf(
+            ConsoleSystem.DAEWOO_ZEMMIX,
+            ConsoleSystem.SPECTRAVIDEO_SV318,
+            ConsoleSystem.SPECTRAVIDEO_SV328,
+        ),
+    );
+
+    companion object {
+        fun forSystem(system: ConsoleSystem): LayoutEditorCategory =
+            entries.firstOrNull { system in it.systems } ?: IBM_PC_DOS
+    }
+}
+
 class LayoutEditorActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -151,6 +209,7 @@ private fun LayoutEditorScreen(
     onDone: () -> Unit,
 ) {
     val colors = watermelon
+    var activeCategory by remember { mutableStateOf(LayoutEditorCategory.forSystem(initialSystem)) }
     var activeSystem by remember { mutableStateOf(initialSystem) }
     var profile by remember(activeSystem) { mutableStateOf(WindosPrefs.getOverlayProfile(activeSystem)) }
     var panelExpanded by remember { mutableStateOf(false) }
@@ -338,6 +397,15 @@ private fun LayoutEditorScreen(
         }
 
         // Draggable Touch Controls for OrientationControlsLayout
+        val actionClusterLabel = when (activeSystem) {
+            ConsoleSystem.FORTE_VFX1 -> "PUCK / VR"
+            ConsoleSystem.TANDY_VIS -> "VIS A/B/C"
+            ConsoleSystem.DAEWOO_ZEMMIX -> "TRG 1/2"
+            ConsoleSystem.SPECTRAVIDEO_SV318, ConsoleSystem.SPECTRAVIDEO_SV328 -> "FIRE 1/2"
+            ConsoleSystem.WINDOWS_NT, ConsoleSystem.WINDOWS_2000, ConsoleSystem.WINDOWS_XP, ConsoleSystem.IBM_OS2 -> "LMB / CAD"
+            else -> if (activeSystem.isWindows) "LMB / RMB" else if (activeSystem.isMsx) "TRG A/B" else "ABXY"
+        }
+
         DraggableNode(
             label = stringResource(R.string.layout_dpad),
             pos = currentControls.dpadPos,
@@ -348,7 +416,7 @@ private fun LayoutEditorScreen(
             onMove = { next -> updateControls { it.copy(dpadPos = next) } },
         )
         DraggableNode(
-            label = if (activeSystem.isWindows) "LMB / RMB" else if (activeSystem.isMsx) "TRG A/B" else "ABXY",
+            label = actionClusterLabel,
             pos = currentControls.abxyPos,
             containerW = w,
             containerH = h,
@@ -450,7 +518,45 @@ private fun LayoutEditorScreen(
                     .border(1.dp, colors.line, RoundedCornerShape(14.dp))
                     .padding(horizontal = 8.dp, vertical = 6.dp),
             ) {
-                ConsoleSystem.entries.chunked(4).forEach { rowSys ->
+                LayoutEditorCategory.entries.chunked(3).forEach { catRow ->
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(5.dp),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        catRow.forEach { cat ->
+                            val sel = cat == activeCategory
+                            Box(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .background(if (sel) colors.green else colors.surface2)
+                                    .clickable {
+                                        WindosPrefs.saveOverlayProfile(activeSystem, profile)
+                                        activeCategory = cat
+                                        if (activeSystem !in cat.systems) {
+                                            activeSystem = cat.systems.first()
+                                        }
+                                    }
+                                    .padding(horizontal = 4.dp, vertical = 4.dp),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Text(
+                                    stringResource(cat.labelRes),
+                                    color = if (sel) Color(0xFF05060A) else colors.text,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 9.5.sp,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                        }
+                        repeat(3 - catRow.size) {
+                            Spacer(Modifier.weight(1f))
+                        }
+                    }
+                }
+
+                activeCategory.systems.chunked(3).forEach { rowSys ->
                     Row(
                         horizontalArrangement = Arrangement.spacedBy(5.dp),
                         modifier = Modifier.fillMaxWidth(),
@@ -461,7 +567,8 @@ private fun LayoutEditorScreen(
                                 modifier = Modifier
                                     .weight(1f)
                                     .clip(RoundedCornerShape(8.dp))
-                                    .background(if (sel) colors.green else colors.surface2)
+                                    .background(if (sel) colors.greenDim else colors.surface2)
+                                    .border(1.dp, if (sel) colors.green else colors.line, RoundedCornerShape(8.dp))
                                     .clickable {
                                         WindosPrefs.saveOverlayProfile(activeSystem, profile)
                                         activeSystem = sys
@@ -471,15 +578,15 @@ private fun LayoutEditorScreen(
                             ) {
                                 Text(
                                     sys.label,
-                                    color = if (sel) Color(0xFF05060A) else colors.text,
+                                    color = if (sel) colors.green else colors.text,
                                     fontWeight = FontWeight.Bold,
-                                    fontSize = 10.sp,
+                                    fontSize = 9.5.sp,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
                                 )
                             }
                         }
-                        repeat(4 - rowSys.size) {
+                        repeat(3 - rowSys.size) {
                             Spacer(Modifier.weight(1f))
                         }
                     }
@@ -539,7 +646,7 @@ private fun LayoutEditorScreen(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .heightIn(max = 340.dp)
+                        .heightIn(max = 320.dp)
                         .clip(RoundedCornerShape(16.dp))
                         .background(colors.surface.copy(alpha = 0.96f))
                         .border(1.dp, colors.line, RoundedCornerShape(16.dp))

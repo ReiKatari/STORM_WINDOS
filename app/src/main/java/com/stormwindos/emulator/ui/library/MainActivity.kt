@@ -1,6 +1,11 @@
 package com.stormwindos.emulator.ui.library
 
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
 import android.net.Uri
 import android.os.Bundle
 import android.os.Environment
@@ -17,10 +22,22 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.Icon
 import androidx.compose.material.Surface
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.OpenInNew
+import androidx.compose.material.icons.filled.BugReport
+import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.Text
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -37,9 +54,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.FileProvider
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.lifecycleScope
 import androidx.preference.PreferenceManager
+import com.stormwindos.emulator.BuildConfig
 import com.stormwindos.emulator.R
+import com.stormwindos.emulator.data.BoxArtRepository
 import com.stormwindos.emulator.data.RomRepository
 import com.stormwindos.emulator.data.ShaderRepository
 import com.stormwindos.emulator.data.WindosPrefs
@@ -54,6 +74,8 @@ import com.stormwindos.emulator.sgw.SgwInstalledMeta
 import com.stormwindos.emulator.sgw.SgwSourceKind
 import com.stormwindos.emulator.sgw.SgwVersionMatcher
 import com.stormwindos.emulator.ui.common.StormModalDialog
+import com.stormwindos.emulator.ui.common.WatermelonRowSeparator
+import com.stormwindos.emulator.ui.emulator.MultiplayerDialog
 import com.stormwindos.emulator.ui.romdetails.RomDetailsActivity
 import com.stormwindos.emulator.ui.sgw.SgwStoreTab
 import com.stormwindos.emulator.ui.sgw.StormGamesWorldActivity
@@ -62,6 +84,7 @@ import com.stormwindos.emulator.ui.theme.AppThemeManager
 import com.stormwindos.emulator.ui.theme.Manrope
 import com.stormwindos.emulator.ui.theme.SpaceGrotesk
 import com.stormwindos.emulator.ui.theme.StormWatermelonTheme
+import com.stormwindos.emulator.ui.theme.WatermelonMono
 import com.stormwindos.emulator.ui.theme.watermelon
 import com.stormwindos.emulator.update.DualMirrorUpdateBundle
 import com.stormwindos.emulator.update.StormUpdateDialog
@@ -87,7 +110,7 @@ import java.util.Locale
 class MainActivity : AppCompatActivity() {
     companion object {
         val ACCEPTED_ROM_EXTENSIONS = setOf(
-            "zip", "dosz", "exe", "com", "bat", "img", "vhd", "iso", "cue", "chd",
+            "zip", "dosz", "exo", "exe", "com", "bat", "img", "vhd", "iso", "cue", "chd",
             "rom", "mx1", "mx2", "dsk", "cas", "m3u", "7z",
         )
     }
@@ -111,6 +134,9 @@ class MainActivity : AppCompatActivity() {
     private val showUpdateDialogState = mutableStateOf(false)
     private val activeProgressVersionState = mutableStateOf<String?>(null)
     private val updateInfoDialogState = mutableStateOf<Pair<StormUpdateInfoMode, String?>?>(null)
+    private val showMultiplayerDialogState = mutableStateOf(false)
+    private val showPlayerStatsDialogState = mutableStateOf(false)
+    private val showReportProblemDialogState = mutableStateOf(false)
 
     private var sgwUpdateCheckJob: Job? = null
     private var pendingCoverRom: RomEntry? = null
@@ -180,6 +206,10 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        installSplashScreen()
+        WindosPrefs.init(this)
+        AppThemeManager.init(this)
+        setTheme(AppThemeManager.themeState.value.getThemeResId())
         super.onCreate(savedInstanceState)
         supportActionBar?.hide()
         AppThemeManager.applyEdgeToEdgeTheme(this)
@@ -256,6 +286,7 @@ class MainActivity : AppCompatActivity() {
                                 RomFilter.RECENTLY_PLAYED -> rom.lastPlayedMs > 0L
                                 RomFilter.UNPLAYED -> rom.lastPlayedMs == 0L && rom.playTimeSeconds == 0L
                                 RomFilter.HAS_SAVES -> rom.hasSaveState || rom.path in romsWithSavesState.value
+                                RomFilter.EXO_COLLECTIONS -> rom.isExo || rom.isExoCollection
                                 RomFilter.MS_DOS -> rom.system == ConsoleSystem.MS_DOS
                                 RomFilter.MSX -> rom.system == ConsoleSystem.MSX
                                 RomFilter.MSX2 -> rom.system == ConsoleSystem.MSX2
@@ -263,6 +294,20 @@ class MainActivity : AppCompatActivity() {
                                 RomFilter.MSX_TURBO_R -> rom.system == ConsoleSystem.MSX_TURBO_R
                                 RomFilter.WINDOWS_3X -> rom.system == ConsoleSystem.WINDOWS_3X
                                 RomFilter.WINDOWS_9X -> rom.system == ConsoleSystem.WINDOWS_9X
+                                RomFilter.IBM_PC -> rom.system == ConsoleSystem.IBM_PC
+                                RomFilter.IBM_PCJR -> rom.system == ConsoleSystem.IBM_PCJR
+                                RomFilter.TANDY_VIS -> rom.system == ConsoleSystem.TANDY_VIS
+                                RomFilter.FORTE_VFX1 -> rom.system == ConsoleSystem.FORTE_VFX1
+                                RomFilter.ISKRA_1030 -> rom.system == ConsoleSystem.ISKRA_1030
+                                RomFilter.POISK -> rom.system == ConsoleSystem.POISK
+                                RomFilter.ELEKTRONIKA_MS1502 -> rom.system == ConsoleSystem.ELEKTRONIKA_MS1502
+                                RomFilter.WINDOWS_NT -> rom.system == ConsoleSystem.WINDOWS_NT
+                                RomFilter.WINDOWS_2000 -> rom.system == ConsoleSystem.WINDOWS_2000
+                                RomFilter.WINDOWS_XP -> rom.system == ConsoleSystem.WINDOWS_XP
+                                RomFilter.IBM_OS2 -> rom.system == ConsoleSystem.IBM_OS2
+                                RomFilter.DAEWOO_ZEMMIX -> rom.system == ConsoleSystem.DAEWOO_ZEMMIX
+                                RomFilter.SPECTRAVIDEO_SV318 -> rom.system == ConsoleSystem.SPECTRAVIDEO_SV318
+                                RomFilter.SPECTRAVIDEO_SV328 -> rom.system == ConsoleSystem.SPECTRAVIDEO_SV328
                                 RomFilter.RUS_TRANSLATIONS -> {
                                     val meta = installedMetaByPathState.value[rom.path]
                                     SgwVersionMatcher.hasTranslationMarker(rom.fileName) ||
@@ -345,6 +390,7 @@ class MainActivity : AppCompatActivity() {
                     viewMode = viewModeState.value,
                     searchQuery = searchQueryState.value,
                     isScanning = isScanningState.value,
+                    hasRomSearchDirectories = WindosPrefs.romFoldersState.value.isNotEmpty(),
                     hasUpdateAvailable = latestUpdateState.value != null,
                     availableAppVersion = latestUpdateState.value?.primary?.version,
                     onSearchQueryChange = { searchQueryState.value = it },
@@ -387,8 +433,20 @@ class MainActivity : AppCompatActivity() {
                     },
                     onAddFolder = { folderPicker.launch(null) },
                     onOpenSingleFile = { singleFilePicker.launch(arrayOf("*/*")) },
+                    onRandomRom = {
+                        val pool = filteredRoms.ifEmpty { romsState.value }
+                        val picked = pool.randomOrNull()
+                        if (picked != null) {
+                            launchRom(picked)
+                        } else {
+                            Toast.makeText(this@MainActivity, getString(R.string.no_roms_found), Toast.LENGTH_SHORT).show()
+                        }
+                    },
                     onRefresh = { rescanLibrary() },
                     onCheckUpdates = { runManualUpdateCheck() },
+                    onOpenMultiplayer = { showMultiplayerDialogState.value = true },
+                    onOpenPlayerStats = { showPlayerStatsDialogState.value = true },
+                    onReportProblem = { showReportProblemDialogState.value = true },
                     onOpenSettings = {
                         runCatching {
                             val settingsIntent = Intent().setClassName(
@@ -547,6 +605,42 @@ class MainActivity : AppCompatActivity() {
                         onDismiss = { updateInfoDialogState.value = null },
                     )
                 }
+
+                if (showMultiplayerDialogState.value) {
+                    MultiplayerDialog(
+                        nativeHandle = 0L,
+                        onDismiss = { showMultiplayerDialogState.value = false },
+                    )
+                }
+
+                if (showPlayerStatsDialogState.value) {
+                    PlayerStatsModalDialog(
+                        roms = romsState.value,
+                        onLaunchRom = { rom ->
+                            showPlayerStatsDialogState.value = false
+                            launchRom(rom)
+                        },
+                        onDismiss = { showPlayerStatsDialogState.value = false },
+                    )
+                }
+
+                if (showReportProblemDialogState.value) {
+                    ReportProblemModalDialog(
+                        onCopyDiagnostics = { copyDeviceDiagnostics() },
+                        onOpenIssues = {
+                            showReportProblemDialogState.value = false
+                            runCatching {
+                                startActivity(
+                                    Intent(
+                                        Intent.ACTION_VIEW,
+                                        Uri.parse("https://github.com/ReiKatari/STORM_WINDOS/issues"),
+                                    )
+                                )
+                            }
+                        },
+                        onDismiss = { showReportProblemDialogState.value = false },
+                    )
+                }
             }
         }
 
@@ -608,6 +702,7 @@ class MainActivity : AppCompatActivity() {
             when {
                 custom.isFile && custom.length() > 0L -> next[rom.path] = custom.absolutePath
                 !rom.coverPath.isNullOrBlank() && File(rom.coverPath).isFile -> next[rom.path] = rom.coverPath
+                else -> BoxArtRepository.getCachedBoxArtPath(this, rom)?.let { next[rom.path] = it }
             }
         }
         boxArtMap.clear()
@@ -741,6 +836,7 @@ class MainActivity : AppCompatActivity() {
             fileSizeBytes = file.length(),
             modTag = modTag,
             hasSaveState = RomRepository.getStateFile(this, file.absolutePath, 0).exists(),
+            isExoCollection = RomRepository.isExoCollectionPath(file.absolutePath),
         )
     }
 
@@ -822,6 +918,279 @@ class MainActivity : AppCompatActivity() {
             if (res != null && res.primary.version != skipped) {
                 latestUpdateState.value = res
                 showUpdateDialogState.value = true
+            }
+        }
+    }
+
+    private fun copyDeviceDiagnostics() {
+        val cleanVer = BuildConfig.VERSION_NAME.trim().removePrefix("v").removePrefix("V").ifBlank { "1.1.0" }
+        val vkSupported = packageManager.hasSystemFeature(PackageManager.FEATURE_VULKAN_HARDWARE_VERSION)
+        val vkStatus = getString(if (vkSupported) R.string.v780_diagnostics_vulkan_supported else R.string.v780_diagnostics_vulkan_unsupported)
+        val diag = buildString {
+            appendLine("STORM WINDOS $cleanVer")
+            appendLine("Device: ${Build.MANUFACTURER} ${Build.MODEL} (${Build.DEVICE})")
+            appendLine("Android: ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})")
+            appendLine("ABI: ${WindosPrefs.detectedPrimaryAbi} | RAM: ${WindosPrefs.detectedTotalRamMb} MB")
+            appendLine("Vulkan: $vkStatus")
+            appendLine("ROMs: ${romsState.value.size} | Folders: ${WindosPrefs.romFoldersState.value.size}")
+        }.trimEnd()
+        val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+        clipboard?.setPrimaryClip(ClipData.newPlainText("STORM WINDOS Diagnostics", diag))
+        Toast.makeText(this, getString(R.string.v780_about_copy_diagnostics_success), Toast.LENGTH_SHORT).show()
+    }
+}
+
+@androidx.compose.runtime.Composable
+private fun PlayerStatsModalDialog(
+    roms: List<RomEntry>,
+    onLaunchRom: (RomEntry) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val colors = watermelon
+    val hoursUnit = stringResource(R.string.unit_hours_short)
+    val minutesUnit = stringResource(R.string.unit_minutes_short)
+    val totalGames = roms.size
+    val favoritesCount = remember(roms) { roms.count { it.isFavorite } }
+    val totalPlaySec = remember(roms) { roms.sumOf { it.playTimeSeconds } }
+    val totalPlayStr = remember(totalPlaySec, hoursUnit, minutesUnit) {
+        formatPlayTime(totalPlaySec, hoursUnit, minutesUnit).ifBlank { "0$minutesUnit" }
+    }
+    val systemCounts = remember(roms) {
+        roms.groupingBy { it.system }.eachCount().entries.sortedByDescending { it.value }
+    }
+    val topPlayed = remember(roms) {
+        roms.filter { it.playTimeSeconds > 0L }.sortedByDescending { it.playTimeSeconds }.take(5)
+    }
+
+    StormModalDialog(
+        onDismissRequest = onDismiss,
+        showBottomBackButton = true,
+        maxWidth = 440.dp,
+    ) {
+        Surface(
+            shape = RoundedCornerShape(18.dp),
+            color = colors.surface,
+            elevation = 20.dp,
+            modifier = Modifier
+                .fillMaxWidth()
+                .border(1.dp, colors.line, RoundedCornerShape(18.dp)),
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .padding(18.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Icon(Icons.Filled.EmojiEvents, contentDescription = null, tint = colors.green, modifier = Modifier.size(22.dp))
+                    Text(
+                        text = stringResource(R.string.feature_stats_menu_title),
+                        color = colors.text,
+                        fontFamily = SpaceGrotesk,
+                        fontSize = 17.sp,
+                        fontWeight = FontWeight.Bold,
+                    )
+                }
+                WatermelonRowSeparator()
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(colors.surface2)
+                        .border(1.dp, colors.line, RoundedCornerShape(12.dp))
+                        .padding(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Text(
+                        text = stringResource(R.string.stats_total_games_fmt, totalGames),
+                        color = colors.text,
+                        fontFamily = SpaceGrotesk,
+                        fontSize = 13.5.sp,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                    Text(
+                        text = stringResource(R.string.stats_favorites_count_fmt, favoritesCount),
+                        color = colors.text2,
+                        fontFamily = Manrope,
+                        fontSize = 12.5.sp,
+                    )
+                    Text(
+                        text = "${stringResource(R.string.stats_total_playtime)}: $totalPlayStr",
+                        color = colors.green,
+                        fontFamily = WatermelonMono,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold,
+                    )
+                }
+
+                if (systemCounts.isNotEmpty()) {
+                    Text(
+                        text = stringResource(R.string.stats_systems_breakdown).uppercase(Locale.ROOT),
+                        color = colors.text3,
+                        fontFamily = WatermelonMono,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Bold,
+                    )
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        systemCounts.forEach { (sys, count) ->
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(9.dp))
+                                    .background(colors.surface2)
+                                    .padding(horizontal = 10.dp, vertical = 7.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(
+                                    text = sys.fullName,
+                                    color = colors.text,
+                                    fontFamily = Manrope,
+                                    fontSize = 12.5.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                )
+                                Text(
+                                    text = count.toString(),
+                                    color = Color(sys.accentHex),
+                                    fontFamily = WatermelonMono,
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Bold,
+                                )
+                            }
+                        }
+                    }
+                }
+
+                if (topPlayed.isNotEmpty()) {
+                    Text(
+                        text = stringResource(R.string.stats_top_played).uppercase(Locale.ROOT),
+                        color = colors.text3,
+                        fontFamily = WatermelonMono,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Bold,
+                    )
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        topPlayed.forEach { rom ->
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(9.dp))
+                                    .background(colors.surface2)
+                                    .clickable { onLaunchRom(rom) }
+                                    .padding(horizontal = 10.dp, vertical = 8.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(
+                                    text = rom.title,
+                                    color = colors.text,
+                                    fontFamily = SpaceGrotesk,
+                                    fontSize = 12.5.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    modifier = Modifier.weight(1f),
+                                )
+                                Spacer(Modifier.width(8.dp))
+                                Text(
+                                    text = formatPlayTime(rom.playTimeSeconds, hoursUnit, minutesUnit),
+                                    color = colors.green,
+                                    fontFamily = WatermelonMono,
+                                    fontSize = 11.5.sp,
+                                    fontWeight = FontWeight.Bold,
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@androidx.compose.runtime.Composable
+private fun ReportProblemModalDialog(
+    onCopyDiagnostics: () -> Unit,
+    onOpenIssues: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val colors = watermelon
+    StormModalDialog(
+        onDismissRequest = onDismiss,
+        showBottomBackButton = true,
+        maxWidth = 420.dp,
+    ) {
+        Surface(
+            shape = RoundedCornerShape(18.dp),
+            color = colors.surface,
+            elevation = 20.dp,
+            modifier = Modifier
+                .fillMaxWidth()
+                .border(1.dp, colors.line, RoundedCornerShape(18.dp)),
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(18.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Icon(Icons.Filled.BugReport, contentDescription = null, tint = colors.red, modifier = Modifier.size(22.dp))
+                    Text(
+                        text = stringResource(R.string.feature_problem_report_menu_title),
+                        color = colors.text,
+                        fontFamily = SpaceGrotesk,
+                        fontSize = 17.sp,
+                        fontWeight = FontWeight.Bold,
+                    )
+                }
+                Text(
+                    text = stringResource(R.string.report_problem_desc),
+                    color = colors.text2,
+                    fontFamily = Manrope,
+                    fontSize = 13.sp,
+                )
+                Spacer(Modifier.height(2.dp))
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(11.dp))
+                        .background(colors.surface2)
+                        .border(1.dp, colors.line, RoundedCornerShape(11.dp))
+                        .clickable(onClick = onCopyDiagnostics)
+                        .padding(horizontal = 14.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.Center,
+                ) {
+                    Icon(Icons.Filled.ContentCopy, contentDescription = null, tint = colors.green, modifier = Modifier.size(17.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        text = stringResource(R.string.v780_about_copy_diagnostics_title),
+                        color = colors.text,
+                        fontFamily = SpaceGrotesk,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                }
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(11.dp))
+                        .background(colors.green)
+                        .clickable(onClick = onOpenIssues)
+                        .padding(horizontal = 14.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.Center,
+                ) {
+                    Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = null, tint = Color(0xFF05060A), modifier = Modifier.size(17.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        text = stringResource(R.string.report_problem_open_github),
+                        color = Color(0xFF05060A),
+                        fontFamily = SpaceGrotesk,
+                        fontSize = 13.5.sp,
+                        fontWeight = FontWeight.Bold,
+                    )
+                }
             }
         }
     }

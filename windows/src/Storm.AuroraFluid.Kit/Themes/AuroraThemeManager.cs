@@ -192,7 +192,18 @@ public sealed class AuroraThemeManager
 
     public void ApplyTheme(string themeId, AuroraAccentKind? accentOverride = null, AuroraTypographyPreset? typography = null)
     {
-        if (_themes.TryGetValue(themeId, out var foundTheme))
+        string normalized = (themeId ?? string.Empty).Trim();
+        if (normalized.StartsWith("STORM ", StringComparison.OrdinalIgnoreCase))
+        {
+            normalized = normalized["STORM ".Length..].Trim();
+        }
+        if (string.Equals(normalized, "AURORA", StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(normalized, "AuroraDark", StringComparison.OrdinalIgnoreCase))
+        {
+            normalized = ThemeStorm;
+        }
+
+        if (_themes.TryGetValue(normalized, out var foundTheme))
         {
             CurrentTheme = foundTheme;
         }

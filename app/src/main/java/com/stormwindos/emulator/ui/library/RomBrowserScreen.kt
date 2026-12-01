@@ -62,6 +62,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.Button
 import androidx.compose.material.ButtonDefaults
 import androidx.compose.material.DropdownMenu
 import androidx.compose.material.DropdownMenuItem
@@ -78,7 +79,9 @@ import androidx.compose.material.icons.filled.CloudDownload
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material.icons.filled.GridView
+import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.KeyboardArrowDown
@@ -189,6 +192,7 @@ fun RomBrowserScreen(
     viewMode: RomViewMode,
     searchQuery: String,
     isScanning: Boolean,
+    hasRomSearchDirectories: Boolean = true,
     hasUpdateAvailable: Boolean,
     availableAppVersion: String? = null,
     onSearchQueryChange: (String) -> Unit,
@@ -201,8 +205,12 @@ fun RomBrowserScreen(
     onUpdateRomFromSgw: (SgwUpdateCandidate) -> Unit = {},
     onAddFolder: () -> Unit,
     onOpenSingleFile: () -> Unit,
+    onRandomRom: () -> Unit = {},
     onRefresh: () -> Unit,
     onCheckUpdates: () -> Unit = {},
+    onOpenMultiplayer: () -> Unit = {},
+    onOpenPlayerStats: () -> Unit = {},
+    onReportProblem: () -> Unit = {},
     onOpenSettings: () -> Unit,
     onOpenUpdateDialog: () -> Unit,
     onLaunchRom: (RomEntry) -> Unit,
@@ -260,7 +268,6 @@ fun RomBrowserScreen(
             WatermelonLibraryHeader(
                 searchOpen = searchOpen,
                 searchQuery = searchQuery,
-                viewMode = viewMode,
                 sgwUpdateCount = gameUpdatesMap.size,
                 hasAppUpdate = hasUpdateAvailable,
                 onSearchOpenChange = { open ->
@@ -268,11 +275,14 @@ fun RomBrowserScreen(
                     if (!open) onSearchQueryChange("")
                 },
                 onSearchQueryChange = onSearchQueryChange,
-                onToggleViewMode = onToggleViewMode,
                 onOpenSingleRom = onOpenSingleFile,
+                onRandomRom = onRandomRom,
                 onAddFolder = onAddFolder,
                 onRefresh = onRefresh,
                 onCheckUpdates = onCheckUpdates,
+                onOpenMultiplayer = onOpenMultiplayer,
+                onOpenPlayerStats = onOpenPlayerStats,
+                onReportProblem = onReportProblem,
                 onOpenAppUpdateDialog = onOpenUpdateDialog,
                 onOpenSettings = onOpenSettings,
                 onOpenSgwStore = onOpenCatalog,
@@ -458,6 +468,10 @@ fun RomBrowserScreen(
                             showAlphabetBar = showAlphabetBar,
                             alphabetIndex = alphabetIndex,
                             isScanning = isScanning,
+                            hasRomSearchDirectories = hasRomSearchDirectories,
+                            activeFilter = filter,
+                            raOnlyFilter = raOnlyFilter,
+                            searchQuery = searchQuery,
                             hasActiveSearchOrFilter = searchQuery.isNotBlank() || filter != RomFilter.ALL || raOnlyFilter || modFilter != RomModFilter.NONE,
                             emptyModFilterActive = modFilter != RomModFilter.NONE && filter == RomFilter.ALL && !raOnlyFilter && searchQuery.isBlank(),
                             onLaunchRom = onLaunchRom,
@@ -529,6 +543,10 @@ fun RomBrowserScreen(
                     showAlphabetBar = showAlphabetBar,
                     alphabetIndex = alphabetIndex,
                     isScanning = isScanning,
+                    hasRomSearchDirectories = hasRomSearchDirectories,
+                    activeFilter = filter,
+                    raOnlyFilter = raOnlyFilter,
+                    searchQuery = searchQuery,
                     hasActiveSearchOrFilter = searchQuery.isNotBlank() || filter != RomFilter.ALL || raOnlyFilter || modFilter != RomModFilter.NONE,
                     emptyModFilterActive = modFilter != RomModFilter.NONE && filter == RomFilter.ALL && !raOnlyFilter && searchQuery.isBlank(),
                     onLaunchRom = onLaunchRom,
@@ -614,6 +632,10 @@ private fun LibraryItemsArea(
     showAlphabetBar: Boolean,
     alphabetIndex: Map<Char, Int>,
     isScanning: Boolean,
+    hasRomSearchDirectories: Boolean = true,
+    activeFilter: RomFilter = RomFilter.ALL,
+    raOnlyFilter: Boolean = false,
+    searchQuery: String = "",
     hasActiveSearchOrFilter: Boolean,
     emptyModFilterActive: Boolean = false,
     onLaunchRom: (RomEntry) -> Unit,
@@ -632,16 +654,30 @@ private fun LibraryItemsArea(
     Box(modifier = modifier) {
         if (roms.isEmpty()) {
             if (hasActiveSearchOrFilter) {
+                val emptyMessage = when {
+                    searchQuery.isNotBlank() -> stringResource(R.string.no_roms_found)
+                    emptyModFilterActive -> stringResource(R.string.rom_filter_mod_empty)
+                    raOnlyFilter && activeFilter == RomFilter.ALL -> stringResource(R.string.rom_filter_retro_achievements_empty)
+                    else -> emptyStateMessageForFilter(activeFilter)
+                }
                 Box(
                     modifier = Modifier.fillMaxSize().padding(32.dp),
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(
-                        text = stringResource(if (emptyModFilterActive) R.string.rom_filter_mod_empty else R.string.no_roms_found),
+                        text = emptyMessage,
                         color = colors.text2,
+                        fontFamily = Manrope,
+                        fontSize = 14.sp,
                         textAlign = TextAlign.Center,
                     )
                 }
+            } else if (!hasRomSearchDirectories && !isScanning) {
+                NoRomSearchDirectoriesOnboarding(
+                    onAddFolder = onAddFolder,
+                    onOpenSingleFile = onOpenSingleFile,
+                    onOpenCatalog = { onOpenCatalog(false) },
+                )
             } else {
                 EmptyLibraryOnboarding(
                     isScanning = isScanning,
@@ -667,7 +703,7 @@ private fun LibraryItemsArea(
                 when (mode) {
                     RomViewMode.GRID -> {
                         LazyVerticalGrid(
-                            columns = GridCells.Adaptive(minSize = 140.dp),
+                            columns = GridCells.Adaptive(minSize = 104.dp),
                             state = gridState,
                             modifier = Modifier.fillMaxSize(),
                             contentPadding = PaddingValues(
@@ -775,16 +811,18 @@ private fun LibraryItemsArea(
 private fun WatermelonLibraryHeader(
     searchOpen: Boolean,
     searchQuery: String,
-    viewMode: RomViewMode,
     sgwUpdateCount: Int,
     hasAppUpdate: Boolean,
     onSearchOpenChange: (Boolean) -> Unit,
     onSearchQueryChange: (String) -> Unit,
-    onToggleViewMode: () -> Unit,
     onOpenSingleRom: () -> Unit,
+    onRandomRom: () -> Unit,
     onAddFolder: () -> Unit,
     onRefresh: () -> Unit,
     onCheckUpdates: () -> Unit,
+    onOpenMultiplayer: () -> Unit,
+    onOpenPlayerStats: () -> Unit,
+    onReportProblem: () -> Unit,
     onOpenAppUpdateDialog: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenSgwStore: (Boolean) -> Unit,
@@ -850,14 +888,6 @@ private fun WatermelonLibraryHeader(
                 ) {
                     Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.close), tint = colors.text2, modifier = Modifier.size(18.dp))
                 }
-                IconButton(onClick = onToggleViewMode, modifier = Modifier.size(36.dp)) {
-                    Icon(
-                        imageVector = if (viewMode == RomViewMode.GRID) Icons.Filled.ViewList else Icons.Filled.GridView,
-                        contentDescription = null,
-                        tint = colors.text2,
-                        modifier = Modifier.size(19.dp),
-                    )
-                }
             } else {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -888,6 +918,15 @@ private fun WatermelonLibraryHeader(
                     IconButton(onClick = onOpenAppUpdateDialog, modifier = Modifier.size(38.dp)) {
                         Icon(Icons.Filled.SystemUpdate, contentDescription = stringResource(R.string.update_dialog_title), tint = colors.green, modifier = Modifier.size(19.dp))
                     }
+                }
+
+                IconButton(onClick = onOpenMultiplayer, modifier = Modifier.size(40.dp)) {
+                    Icon(
+                        imageVector = Icons.Filled.Groups,
+                        contentDescription = stringResource(R.string.multiplayer_title),
+                        tint = colors.text2,
+                        modifier = Modifier.size(20.dp),
+                    )
                 }
 
                 Box(modifier = Modifier.size(40.dp), contentAlignment = Alignment.Center) {
@@ -922,15 +961,6 @@ private fun WatermelonLibraryHeader(
                     Icon(Icons.Filled.Search, contentDescription = stringResource(R.string.hint_search_roms), tint = colors.text2, modifier = Modifier.size(19.dp))
                 }
 
-                IconButton(onClick = onToggleViewMode, modifier = Modifier.size(40.dp)) {
-                    Icon(
-                        imageVector = if (viewMode == RomViewMode.GRID) Icons.Filled.ViewList else Icons.Filled.GridView,
-                        contentDescription = null,
-                        tint = colors.text2,
-                        modifier = Modifier.size(19.dp),
-                    )
-                }
-
                 Box {
                     IconButton(onClick = { overflowOpen = true }, modifier = Modifier.size(36.dp)) {
                         Icon(Icons.Filled.MoreVert, contentDescription = null, tint = colors.text2, modifier = Modifier.size(19.dp))
@@ -939,6 +969,9 @@ private fun WatermelonLibraryHeader(
                         StormPopupImmersiveEffect()
                         DropdownMenuItem(onClick = { overflowOpen = false; onOpenSingleRom() }) {
                             Text(stringResource(R.string.open_rom_file))
+                        }
+                        DropdownMenuItem(onClick = { overflowOpen = false; onRandomRom() }) {
+                            Text(stringResource(R.string.rom_list_random_rom))
                         }
                         DropdownMenuItem(onClick = { overflowOpen = false; onAddFolder() }) {
                             Text(stringResource(R.string.add_rom_folder))
@@ -951,6 +984,15 @@ private fun WatermelonLibraryHeader(
                         }
                         DropdownMenuItem(onClick = { overflowOpen = false; onOpenSgwStore(false) }) {
                             Text(stringResource(R.string.sgw_store_title))
+                        }
+                        DropdownMenuItem(onClick = { overflowOpen = false; onOpenMultiplayer() }) {
+                            Text(stringResource(R.string.multiplayer_title))
+                        }
+                        DropdownMenuItem(onClick = { overflowOpen = false; onOpenPlayerStats() }) {
+                            Text(stringResource(R.string.feature_stats_menu_title))
+                        }
+                        DropdownMenuItem(onClick = { overflowOpen = false; onReportProblem() }) {
+                            Text(stringResource(R.string.feature_problem_report_menu_title))
                         }
                     }
                 }
@@ -972,9 +1014,9 @@ private fun WatermelonChip(
     modifier: Modifier = Modifier,
     selectedBg: Color = watermelon.red,
     unselectedBorderColor: Color? = null,
-    fontSize: TextUnit = 11.5.sp,
+    fontSize: TextUnit = 10.5.sp,
     cornerRadius: Dp = 20.dp,
-    horizontalPadding: Dp = 14.dp,
+    horizontalPadding: Dp = 13.dp,
     verticalPadding: Dp = 7.dp,
 ) {
     val colors = watermelon
@@ -1039,14 +1081,28 @@ private fun FilterChipsRow(
             RomFilter.RECENTLY_PLAYED,
             RomFilter.UNPLAYED,
             RomFilter.HAS_SAVES,
+            RomFilter.EXO_COLLECTIONS,
             RomFilter.MS_DOS,
+            RomFilter.WINDOWS_3X,
+            RomFilter.WINDOWS_9X,
+            RomFilter.WINDOWS_NT,
+            RomFilter.WINDOWS_2000,
+            RomFilter.WINDOWS_XP,
+            RomFilter.IBM_OS2,
+            RomFilter.IBM_PC,
+            RomFilter.IBM_PCJR,
+            RomFilter.TANDY_VIS,
+            RomFilter.FORTE_VFX1,
+            RomFilter.ISKRA_1030,
+            RomFilter.POISK,
+            RomFilter.ELEKTRONIKA_MS1502,
             RomFilter.MSX,
             RomFilter.MSX2,
             RomFilter.MSX2_PLUS,
             RomFilter.MSX_TURBO_R,
-            RomFilter.WINDOWS_3X,
-            RomFilter.WINDOWS_9X,
-            RomFilter.RUS_TRANSLATIONS,
+            RomFilter.DAEWOO_ZEMMIX,
+            RomFilter.SPECTRAVIDEO_SV318,
+            RomFilter.SPECTRAVIDEO_SV328,
         )
     }
     val accentColor = Color(AppThemeManager.getAccentColor())
@@ -1057,21 +1113,37 @@ private fun FilterChipsRow(
     ) {
         items(items) { filter ->
             val displayText = when (filter) {
-                RomFilter.ALL -> stringResource(R.string.library_all_games)
-                RomFilter.FAVORITES -> stringResource(R.string.filter_favorites)
-                RomFilter.RECENTLY_PLAYED -> stringResource(R.string.library_filter_recent)
-                RomFilter.UNPLAYED -> stringResource(R.string.library_filter_unplayed)
-                RomFilter.HAS_SAVES -> stringResource(R.string.library_filter_has_saves)
-                RomFilter.MS_DOS -> "MS-DOS"
-                RomFilter.MSX -> "MSX"
-                RomFilter.MSX2 -> "MSX2"
-                RomFilter.MSX2_PLUS -> "MSX2+"
-                RomFilter.MSX_TURBO_R -> "Turbo R"
-                RomFilter.WINDOWS_3X -> "Win 3x"
-                RomFilter.WINDOWS_9X -> "Win 9x"
-                RomFilter.RUS_TRANSLATIONS -> stringResource(R.string.library_filter_rus)
+                RomFilter.ALL -> "\uD83C\uDFAE ${stringResource(R.string.library_all_games)}"
+                RomFilter.FAVORITES -> "\u2605 ${stringResource(R.string.filter_favorites)}"
+                RomFilter.RECENTLY_PLAYED -> "\uD83D\uDD52 ${stringResource(R.string.library_filter_recent)}"
+                RomFilter.UNPLAYED -> "\u2728 ${stringResource(R.string.library_filter_unplayed)}"
+                RomFilter.HAS_SAVES -> "\uD83D\uDCBE ${stringResource(R.string.library_filter_has_saves)}"
+                RomFilter.EXO_COLLECTIONS -> "\uD83D\uDCE6 ${stringResource(R.string.rom_filter_exo)}"
+                RomFilter.MS_DOS -> "\uD83D\uDCBB MS-DOS"
+                RomFilter.WINDOWS_3X -> "\uD83E\uDE9F Win 3x"
+                RomFilter.WINDOWS_9X -> "\uD83E\uDE9F Win 9x"
+                RomFilter.WINDOWS_NT -> "\uD83E\uDE9F Win NT"
+                RomFilter.WINDOWS_2000 -> "\uD83E\uDE9F Win 2000"
+                RomFilter.WINDOWS_XP -> "\uD83E\uDE9F Win XP"
+                RomFilter.IBM_OS2 -> "\uD83D\uDDA5\uFE0F ${stringResource(R.string.rom_filter_os2)}"
+                RomFilter.IBM_PC -> "\uD83D\uDDA5\uFE0F IBM PC"
+                RomFilter.IBM_PCJR -> "\uD83D\uDDA5\uFE0F PCjr"
+                RomFilter.TANDY_VIS -> "\uD83D\uDCC0 Tandy VIS"
+                RomFilter.FORTE_VFX1 -> "\uD83E\uDD7D VFX1 VR"
+                RomFilter.ISKRA_1030 -> "\uD83D\uDDA5\uFE0F ${stringResource(R.string.rom_filter_iskra_1030)}"
+                RomFilter.POISK -> "\uD83D\uDDA5\uFE0F ${stringResource(R.string.rom_filter_poisk)}"
+                RomFilter.ELEKTRONIKA_MS1502 -> "\uD83D\uDDA5\uFE0F ${stringResource(R.string.rom_filter_ms1502)}"
+                RomFilter.MSX -> "\uD83D\uDD79\uFE0F MSX"
+                RomFilter.MSX2 -> "\uD83D\uDD79\uFE0F MSX2"
+                RomFilter.MSX2_PLUS -> "\u26A1 MSX2+"
+                RomFilter.MSX_TURBO_R -> "\u26A1 Turbo R"
+                RomFilter.DAEWOO_ZEMMIX -> "\uD83C\uDFAE Zemmix"
+                RomFilter.SPECTRAVIDEO_SV318 -> "\uD83D\uDD79\uFE0F SV-318"
+                RomFilter.SPECTRAVIDEO_SV328 -> "\uD83D\uDD79\uFE0F SV-328"
+                RomFilter.RUS_TRANSLATIONS -> "\uD83C\uDF10 ${stringResource(R.string.library_filter_rus)}"
             }
             val chipBg = when (filter) {
+                RomFilter.EXO_COLLECTIONS -> Color(0xFF7C3AED)
                 RomFilter.MS_DOS -> Color(ConsoleSystem.MS_DOS.accentHex)
                 RomFilter.MSX -> Color(ConsoleSystem.MSX.accentHex)
                 RomFilter.MSX2 -> Color(ConsoleSystem.MSX2.accentHex)
@@ -1079,6 +1151,20 @@ private fun FilterChipsRow(
                 RomFilter.MSX_TURBO_R -> Color(ConsoleSystem.MSX_TURBO_R.accentHex)
                 RomFilter.WINDOWS_3X -> Color(ConsoleSystem.WINDOWS_3X.accentHex)
                 RomFilter.WINDOWS_9X -> Color(ConsoleSystem.WINDOWS_9X.accentHex)
+                RomFilter.IBM_PC -> Color(ConsoleSystem.IBM_PC.accentHex)
+                RomFilter.IBM_PCJR -> Color(ConsoleSystem.IBM_PCJR.accentHex)
+                RomFilter.TANDY_VIS -> Color(ConsoleSystem.TANDY_VIS.accentHex)
+                RomFilter.FORTE_VFX1 -> Color(ConsoleSystem.FORTE_VFX1.accentHex)
+                RomFilter.ISKRA_1030 -> Color(ConsoleSystem.ISKRA_1030.accentHex)
+                RomFilter.POISK -> Color(ConsoleSystem.POISK.accentHex)
+                RomFilter.ELEKTRONIKA_MS1502 -> Color(ConsoleSystem.ELEKTRONIKA_MS1502.accentHex)
+                RomFilter.WINDOWS_NT -> Color(ConsoleSystem.WINDOWS_NT.accentHex)
+                RomFilter.WINDOWS_2000 -> Color(ConsoleSystem.WINDOWS_2000.accentHex)
+                RomFilter.WINDOWS_XP -> Color(ConsoleSystem.WINDOWS_XP.accentHex)
+                RomFilter.IBM_OS2 -> Color(ConsoleSystem.IBM_OS2.accentHex)
+                RomFilter.DAEWOO_ZEMMIX -> Color(ConsoleSystem.DAEWOO_ZEMMIX.accentHex)
+                RomFilter.SPECTRAVIDEO_SV318 -> Color(ConsoleSystem.SPECTRAVIDEO_SV318.accentHex)
+                RomFilter.SPECTRAVIDEO_SV328 -> Color(ConsoleSystem.SPECTRAVIDEO_SV328.accentHex)
                 else -> accentColor
             }
             val isSelected = if (filter == RomFilter.ALL) {
@@ -1090,12 +1176,13 @@ private fun FilterChipsRow(
                 label = displayText,
                 selected = isSelected,
                 selectedBg = chipBg,
+                unselectedBorderColor = if (filter == RomFilter.EXO_COLLECTIONS) Color(0x667C3AED) else null,
                 onClick = { onFilterSelected(filter) },
             )
         }
         item(key = "ra_filter_pill") {
             WatermelonChip(
-                label = stringResource(R.string.library_filter_ra),
+                label = "\uD83C\uDFC6 ${stringResource(R.string.library_filter_ra)}",
                 selected = raOnlyFilter,
                 selectedBg = WatermelonColors.gold,
                 unselectedBorderColor = WatermelonColors.gold.copy(alpha = 0.45f),
@@ -1128,7 +1215,7 @@ private fun ModFilterChipsRow(
     ) {
         item(key = "mod_all") {
             WatermelonChip(
-                label = "$allModsLabel ($totalModCount)",
+                label = "\uD83E\uDDE9 $allModsLabel ($totalModCount)",
                 selected = selected == RomModFilter.ANY_MOD,
                 selectedBg = rusSelectedBg,
                 unselectedBorderColor = rusBorderColor,
@@ -1204,7 +1291,7 @@ private fun LibrarySectionHeader(
                 }
                 val active = sortMode == mode
                 val arrow = if (active) {
-                    if (sortAscending) " ^" else " v"
+                    if (sortAscending) " \u2191" else " \u2193"
                 } else {
                     ""
                 }
@@ -1240,7 +1327,7 @@ private fun LibrarySectionHeader(
         ) {
             Icon(
                 imageVector = if (viewMode == RomViewMode.GRID) Icons.Filled.ViewList else Icons.Filled.GridView,
-                contentDescription = null,
+                contentDescription = stringResource(R.string.rom_view_toggle),
                 tint = colors.green,
                 modifier = Modifier.size(15.dp),
             )
@@ -1812,6 +1899,159 @@ private fun CompactLandscapeSidebar(totalRoms: Int) {
 }
 
 @Composable
+private fun emptyStateMessageForFilter(filter: RomFilter): String = when (filter) {
+    RomFilter.ALL -> stringResource(R.string.no_roms_found)
+    RomFilter.FAVORITES -> stringResource(R.string.rom_no_favorites)
+    RomFilter.RECENTLY_PLAYED -> stringResource(R.string.rom_filter_recent_empty)
+    RomFilter.UNPLAYED -> stringResource(R.string.rom_filter_unplayed_empty)
+    RomFilter.HAS_SAVES -> stringResource(R.string.rom_filter_saves_empty)
+    RomFilter.EXO_COLLECTIONS -> stringResource(R.string.rom_filter_exo_empty)
+    RomFilter.RUS_TRANSLATIONS -> stringResource(R.string.rom_filter_rus_empty)
+    RomFilter.MS_DOS -> stringResource(R.string.rom_filter_system_empty_fmt, ConsoleSystem.MS_DOS.fullName)
+    RomFilter.MSX -> stringResource(R.string.rom_filter_system_empty_fmt, ConsoleSystem.MSX.fullName)
+    RomFilter.MSX2 -> stringResource(R.string.rom_filter_system_empty_fmt, ConsoleSystem.MSX2.fullName)
+    RomFilter.MSX2_PLUS -> stringResource(R.string.rom_filter_system_empty_fmt, ConsoleSystem.MSX2_PLUS.fullName)
+    RomFilter.MSX_TURBO_R -> stringResource(R.string.rom_filter_system_empty_fmt, ConsoleSystem.MSX_TURBO_R.fullName)
+    RomFilter.WINDOWS_3X -> stringResource(R.string.rom_filter_system_empty_fmt, ConsoleSystem.WINDOWS_3X.fullName)
+    RomFilter.WINDOWS_9X -> stringResource(R.string.rom_filter_system_empty_fmt, ConsoleSystem.WINDOWS_9X.fullName)
+    RomFilter.IBM_PC -> stringResource(R.string.rom_filter_system_empty_fmt, ConsoleSystem.IBM_PC.fullName)
+    RomFilter.IBM_PCJR -> stringResource(R.string.rom_filter_system_empty_fmt, ConsoleSystem.IBM_PCJR.fullName)
+    RomFilter.TANDY_VIS -> stringResource(R.string.rom_filter_system_empty_fmt, ConsoleSystem.TANDY_VIS.fullName)
+    RomFilter.FORTE_VFX1 -> stringResource(R.string.rom_filter_system_empty_fmt, ConsoleSystem.FORTE_VFX1.fullName)
+    RomFilter.ISKRA_1030 -> stringResource(R.string.rom_filter_system_empty_fmt, ConsoleSystem.ISKRA_1030.fullName)
+    RomFilter.POISK -> stringResource(R.string.rom_filter_system_empty_fmt, ConsoleSystem.POISK.fullName)
+    RomFilter.ELEKTRONIKA_MS1502 -> stringResource(R.string.rom_filter_system_empty_fmt, ConsoleSystem.ELEKTRONIKA_MS1502.fullName)
+    RomFilter.WINDOWS_NT -> stringResource(R.string.rom_filter_system_empty_fmt, ConsoleSystem.WINDOWS_NT.fullName)
+    RomFilter.WINDOWS_2000 -> stringResource(R.string.rom_filter_system_empty_fmt, ConsoleSystem.WINDOWS_2000.fullName)
+    RomFilter.WINDOWS_XP -> stringResource(R.string.rom_filter_system_empty_fmt, ConsoleSystem.WINDOWS_XP.fullName)
+    RomFilter.IBM_OS2 -> stringResource(R.string.rom_filter_system_empty_fmt, ConsoleSystem.IBM_OS2.fullName)
+    RomFilter.DAEWOO_ZEMMIX -> stringResource(R.string.rom_filter_system_empty_fmt, ConsoleSystem.DAEWOO_ZEMMIX.fullName)
+    RomFilter.SPECTRAVIDEO_SV318 -> stringResource(R.string.rom_filter_system_empty_fmt, ConsoleSystem.SPECTRAVIDEO_SV318.fullName)
+    RomFilter.SPECTRAVIDEO_SV328 -> stringResource(R.string.rom_filter_system_empty_fmt, ConsoleSystem.SPECTRAVIDEO_SV328.fullName)
+}
+
+@Composable
+private fun NoRomSearchDirectoriesOnboarding(
+    onAddFolder: () -> Unit,
+    onOpenSingleFile: () -> Unit,
+    onOpenCatalog: () -> Unit,
+) {
+    val colors = watermelon
+    val accent = colors.green
+    val onAccent = if (accent.luminance() > 0.5f) Color(0xFF05060A) else Color.White
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 24.dp, vertical = 20.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Column(
+            modifier = Modifier
+                .widthIn(max = 420.dp)
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(20.dp))
+                .background(colors.surface)
+                .border(1.dp, colors.line, RoundedCornerShape(20.dp))
+                .padding(horizontal = 24.dp, vertical = 26.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
+        ) {
+            WatermelonMark(height = 72.dp)
+            Spacer(Modifier.height(20.dp))
+            Text(
+                text = stringResource(R.string.no_rom_search_directory_specified),
+                color = colors.text,
+                fontFamily = SpaceGrotesk,
+                fontSize = 18.sp,
+                fontWeight = FontWeight.Bold,
+                textAlign = TextAlign.Center,
+            )
+            Spacer(Modifier.height(8.dp))
+            Text(
+                text = stringResource(R.string.empty_library_desc),
+                color = colors.text2,
+                fontFamily = Manrope,
+                fontSize = 13.5.sp,
+                lineHeight = 20.sp,
+                textAlign = TextAlign.Center,
+            )
+            Spacer(Modifier.height(24.dp))
+            Button(
+                onClick = onAddFolder,
+                shape = RoundedCornerShape(12.dp),
+                colors = ButtonDefaults.buttonColors(
+                    backgroundColor = accent,
+                    contentColor = onAccent,
+                ),
+                modifier = Modifier.fillMaxWidth().height(48.dp),
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.FolderOpen,
+                    contentDescription = null,
+                    tint = onAccent,
+                    modifier = Modifier.size(20.dp),
+                )
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    text = stringResource(R.string.set_rom_directory),
+                    fontFamily = SpaceGrotesk,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 14.5.sp,
+                    color = onAccent,
+                )
+            }
+            Spacer(Modifier.height(10.dp))
+            OutlinedButton(
+                onClick = onOpenSingleFile,
+                shape = RoundedCornerShape(12.dp),
+                colors = ButtonDefaults.outlinedButtonColors(
+                    backgroundColor = Color.Transparent,
+                    contentColor = colors.text,
+                ),
+                border = BorderStroke(1.dp, colors.line),
+                modifier = Modifier.fillMaxWidth().height(46.dp),
+            ) {
+                Text(
+                    text = stringResource(R.string.open_rom_file),
+                    fontFamily = SpaceGrotesk,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 14.sp,
+                    color = colors.text,
+                )
+            }
+            Spacer(Modifier.height(10.dp))
+            OutlinedButton(
+                onClick = onOpenCatalog,
+                shape = RoundedCornerShape(12.dp),
+                colors = ButtonDefaults.outlinedButtonColors(
+                    backgroundColor = colors.green.copy(alpha = 0.12f),
+                    contentColor = colors.green,
+                ),
+                border = BorderStroke(1.dp, colors.green.copy(alpha = 0.55f)),
+                modifier = Modifier.fillMaxWidth().height(46.dp),
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.CloudDownload,
+                    contentDescription = null,
+                    tint = colors.green,
+                    modifier = Modifier.size(18.dp),
+                )
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    text = stringResource(R.string.sgw_open_catalog_cta),
+                    fontFamily = SpaceGrotesk,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 13.5.sp,
+                    color = colors.green,
+                )
+            }
+        }
+    }
+}
+
+@Composable
 private fun EmptyLibraryOnboarding(
     isScanning: Boolean,
     onAddFolder: () -> Unit,
@@ -1819,15 +2059,28 @@ private fun EmptyLibraryOnboarding(
     onOpenCatalog: () -> Unit,
 ) {
     val colors = watermelon
+    val accent = colors.green
+    val onAccent = if (accent.luminance() > 0.5f) Color(0xFF05060A) else Color.White
+
     Box(
-        modifier = Modifier.fillMaxSize().padding(28.dp),
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(24.dp),
         contentAlignment = Alignment.Center,
     ) {
         Column(
+            modifier = Modifier
+                .widthIn(max = 420.dp)
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(20.dp))
+                .background(colors.surface)
+                .border(1.dp, colors.line, RoundedCornerShape(20.dp))
+                .padding(horizontal = 24.dp, vertical = 24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            WatermelonMark(height = 54.dp)
+            WatermelonMark(height = 64.dp)
             Text(
                 text = if (isScanning) stringResource(R.string.scanning_library) else stringResource(R.string.empty_library_title),
                 color = colors.text,
@@ -1837,44 +2090,49 @@ private fun EmptyLibraryOnboarding(
                 textAlign = TextAlign.Center,
             )
             Text(
-                text = "Add a folder or open MS-DOS, MSX, MSX2, MSX2+, Turbo R, Windows 3x or Windows 9x games (.zip, .dosz, .exe, .img, .vhd, .iso, .chd, .rom, .mx1, .mx2, .dsk, .7z).",
+                text = stringResource(R.string.empty_library_desc),
                 color = colors.text2,
+                fontFamily = Manrope,
                 fontSize = 13.sp,
+                lineHeight = 19.sp,
                 textAlign = TextAlign.Center,
             )
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(colors.green)
-                        .clickable(onClick = onAddFolder)
-                        .padding(horizontal = 16.dp, vertical = 11.dp),
-                ) {
-                    Text(stringResource(R.string.add_rom_folder), color = Color(0xFF05060A), fontFamily = SpaceGrotesk, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                }
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(colors.surface2)
-                        .border(1.dp, colors.line, RoundedCornerShape(12.dp))
-                        .clickable(onClick = onOpenSingleFile)
-                        .padding(horizontal = 16.dp, vertical = 11.dp),
-                ) {
-                    Text(stringResource(R.string.open_rom_file), color = colors.text, fontFamily = SpaceGrotesk, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
-                }
-            }
-            Box(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(colors.green.copy(alpha = 0.14f))
-                    .border(1.dp, colors.green.copy(alpha = 0.55f), RoundedCornerShape(12.dp))
-                    .clickable(onClick = onOpenCatalog)
-                    .padding(horizontal = 18.dp, vertical = 11.dp),
+            Spacer(Modifier.height(4.dp))
+            Button(
+                onClick = onAddFolder,
+                shape = RoundedCornerShape(12.dp),
+                colors = ButtonDefaults.buttonColors(
+                    backgroundColor = accent,
+                    contentColor = onAccent,
+                ),
+                modifier = Modifier.fillMaxWidth().height(46.dp),
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                    Icon(Icons.Filled.CloudDownload, contentDescription = null, tint = colors.green, modifier = Modifier.size(17.dp))
-                    Text(stringResource(R.string.sgw_open_catalog_cta), color = colors.green, fontFamily = SpaceGrotesk, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                }
+                Icon(Icons.Filled.FolderOpen, contentDescription = null, tint = onAccent, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(8.dp))
+                Text(stringResource(R.string.add_rom_folder), color = onAccent, fontFamily = SpaceGrotesk, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+            }
+            OutlinedButton(
+                onClick = onOpenSingleFile,
+                shape = RoundedCornerShape(12.dp),
+                colors = ButtonDefaults.outlinedButtonColors(backgroundColor = Color.Transparent, contentColor = colors.text),
+                border = BorderStroke(1.dp, colors.line),
+                modifier = Modifier.fillMaxWidth().height(44.dp),
+            ) {
+                Text(stringResource(R.string.open_rom_file), color = colors.text, fontFamily = SpaceGrotesk, fontWeight = FontWeight.SemiBold, fontSize = 13.5.sp)
+            }
+            OutlinedButton(
+                onClick = onOpenCatalog,
+                shape = RoundedCornerShape(12.dp),
+                colors = ButtonDefaults.outlinedButtonColors(
+                    backgroundColor = colors.green.copy(alpha = 0.12f),
+                    contentColor = colors.green,
+                ),
+                border = BorderStroke(1.dp, colors.green.copy(alpha = 0.55f)),
+                modifier = Modifier.fillMaxWidth().height(44.dp),
+            ) {
+                Icon(Icons.Filled.CloudDownload, contentDescription = null, tint = colors.green, modifier = Modifier.size(17.dp))
+                Spacer(Modifier.width(7.dp))
+                Text(stringResource(R.string.sgw_open_catalog_cta), color = colors.green, fontFamily = SpaceGrotesk, fontWeight = FontWeight.Bold, fontSize = 13.5.sp)
             }
         }
     }

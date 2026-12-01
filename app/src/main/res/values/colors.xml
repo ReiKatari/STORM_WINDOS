@@ -1,11 +1,27 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="colorPrimary">#00E5FF</color>
-    <color name="colorPrimaryDark">#05060A</color>
-    <color name="colorAccent">#00E5FF</color>
-    <color name="colorSurface">#0D1017</color>
-    <color name="colorBackground">#05060A</color>
-    <color name="textColorPrimary">#F8FAFC</color>
-    <color name="textColorSecondary">#A8B3C7</color>
+    <color name="colorPrimary">#0284C7</color>
+    <color name="colorPrimaryDark">#F1F5FA</color>
+    <color name="colorAccent">#0284C7</color>
+    <color name="colorSecondary">#00B4D8</color>
+    <color name="colorOnPrimary">#FFFFFF</color>
+    <color name="colorOnSecondary">#FFFFFF</color>
+    <color name="colorSurface">#FFFFFF</color>
+    <color name="colorBackground">#F1F5FA</color>
+    <color name="textColorPrimary">#0F172A</color>
+    <color name="textColorSecondary">#334155</color>
     <color name="launcherBackground">#05060A</color>
+    <color name="navigationBarBackground">#F1F5FA</color>
+    <color name="divider">#D1D5DB</color>
+    <color name="splashBackground">#F1F5FA</color>
+    <color name="splashToolbar">#0284C7</color>
+    <color name="statusOk">#10B981</color>
+    <color name="statusWarn">#F59E0B</color>
+    <color name="statusError">#EF4444</color>
+    <color name="watermelonGold">#D4A017</color>
+    <color name="watermelonFavorite">#FFD23F</color>
+    <color name="watermelonEmulationBg">#000000</color>
+    <color name="watermelonGreenDim">#1F0284C7</color>
+    <color name="watermelonSurface2">#E6ECF5</color>
+    <color name="watermelonSurface3">#D3DFEE</color>
 </resources>

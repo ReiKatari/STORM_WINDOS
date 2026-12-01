@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="colorPrimary">#00E5FF</color>
+    <color name="colorPrimaryDark">#05060A</color>
+    <color name="colorAccent">#00E5FF</color>
+    <color name="colorSecondary">#7B2CBF</color>
+    <color name="colorOnPrimary">#05060A</color>
+    <color name="colorOnSecondary">#FFFFFF</color>
+    <color name="colorSurface">#0D1017</color>
+    <color name="colorBackground">#05060A</color>
+    <color name="textColorPrimary">#F8FAFC</color>
+    <color name="textColorSecondary">#A8B3C7</color>
+    <color name="launcherBackground">#05060A</color>
+    <color name="navigationBarBackground">#05060A</color>
+    <color name="divider">#22293A</color>
+    <color name="splashBackground">#05060A</color>
+    <color name="splashToolbar">#05060A</color>
+    <color name="statusOk">#00E676</color>
+    <color name="statusWarn">#FF9100</color>
+    <color name="statusError">#FF2E55</color>
+    <color name="watermelonGold">#D4A017</color>
+    <color name="watermelonFavorite">#FFD23F</color>
+    <color name="watermelonEmulationBg">#000000</color>
+    <color name="watermelonGreenDim">#2E00E5FF</color>
+    <color name="watermelonSurface2">#151A25</color>
+    <color name="watermelonSurface3">#22293A</color>
+</resources>

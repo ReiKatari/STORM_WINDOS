@@ -30,6 +30,16 @@ public static class StormWindosPaths
             return Directory.Exists(bundled) ? bundled : BiosDirectory;
         }
     }
+    public static string Pc86BiosDirectory
+    {
+        get
+        {
+            string userSys = Path.Combine(BiosDirectory, "pc86_bios");
+            if (File.Exists(Path.Combine(userSys, "BIOS-bochs-latest"))) return userSys;
+            string bundled = Path.Combine(AppContext.BaseDirectory, "assets", "pc86_bios");
+            return Directory.Exists(bundled) ? bundled : BiosDirectory;
+        }
+    }
     public static string PatchesDirectory => Path.Combine(RootDirectory, "patches");
     public static string CheatsDirectory => Path.Combine(RootDirectory, "cheats");
     public static string ConfigDirectory => Path.Combine(RootDirectory, "config");

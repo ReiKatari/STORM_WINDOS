@@ -50,6 +50,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
@@ -58,6 +59,7 @@ import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import com.stormwindos.emulator.R
+import com.stormwindos.emulator.data.WindosPrefs
 import com.stormwindos.emulator.model.ConsoleSystem
 import com.stormwindos.emulator.model.RomEntry
 import com.stormwindos.emulator.model.RomModTagExtractor
@@ -70,8 +72,8 @@ import com.stormwindos.emulator.ui.common.StormBoxArtAspectRatio
 import com.stormwindos.emulator.ui.common.StormColorPill
 import com.stormwindos.emulator.ui.common.StormCoverModPill
 import com.stormwindos.emulator.ui.common.StormCoverPlatformPill
+import com.stormwindos.emulator.ui.common.StormExoBadge
 import com.stormwindos.emulator.ui.common.rememberStormPillPalette
-import com.stormwindos.emulator.ui.theme.AppThemeManager
 import com.stormwindos.emulator.ui.theme.Manrope
 import com.stormwindos.emulator.ui.theme.SpaceGrotesk
 import com.stormwindos.emulator.ui.theme.WatermelonColors
@@ -82,6 +84,68 @@ import java.util.Locale
 import kotlin.math.absoluteValue
 
 fun platformPillColor(system: ConsoleSystem): Color = Color(system.accentHex).copy(alpha = 0.90f)
+
+private fun systemMiniMonogram(system: ConsoleSystem): String = when (system) {
+    ConsoleSystem.MS_DOS -> "DOS"
+    ConsoleSystem.MSX -> "MSX"
+    ConsoleSystem.MSX2 -> "M2"
+    ConsoleSystem.MSX2_PLUS -> "M2+"
+    ConsoleSystem.MSX_TURBO_R -> "TR"
+    ConsoleSystem.WINDOWS_3X -> "3x"
+    ConsoleSystem.WINDOWS_9X -> "9x"
+    ConsoleSystem.IBM_PC -> "PC"
+    ConsoleSystem.IBM_PCJR -> "JR"
+    ConsoleSystem.TANDY_VIS -> "VIS"
+    ConsoleSystem.FORTE_VFX1 -> "VR"
+    ConsoleSystem.ISKRA_1030 -> "ISK"
+    ConsoleSystem.POISK -> "PSK"
+    ConsoleSystem.ELEKTRONIKA_MS1502 -> "MS"
+    ConsoleSystem.WINDOWS_NT -> "NT"
+    ConsoleSystem.WINDOWS_2000 -> "2K"
+    ConsoleSystem.WINDOWS_XP -> "XP"
+    ConsoleSystem.IBM_OS2 -> "OS2"
+    ConsoleSystem.DAEWOO_ZEMMIX -> "ZMX"
+    ConsoleSystem.SPECTRAVIDEO_SV318 -> "318"
+    ConsoleSystem.SPECTRAVIDEO_SV328 -> "328"
+}
+
+@Composable
+fun RomMiniIcon(
+    rom: RomEntry,
+    modifier: Modifier = Modifier,
+    size: Dp = 22.dp,
+) {
+    val accent = Color(rom.system.accentHex)
+    val monogram = remember(rom.system) { systemMiniMonogram(rom.system) }
+    Box(
+        modifier = modifier
+            .size(size)
+            .shadow(3.dp, CircleShape)
+            .clip(CircleShape)
+            .background(
+                Brush.linearGradient(
+                    listOf(
+                        accent.copy(alpha = 0.95f),
+                        accent.copy(alpha = 0.72f),
+                    )
+                )
+            )
+            .border(1.dp, Color.White.copy(alpha = 0.65f), CircleShape),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = monogram,
+            color = Color.White,
+            fontFamily = Manrope,
+            fontSize = if (monogram.length >= 3) 6.5.sp else 7.5.sp,
+            lineHeight = 8.sp,
+            fontWeight = FontWeight.ExtraBold,
+            textAlign = TextAlign.Center,
+            maxLines = 1,
+            softWrap = false,
+        )
+    }
+}
 
 fun resolveRomRegionBadge(rom: RomEntry): Pair<String, String> {
     val regions = SgwVersionMatcher.extractRegionsFromRom(null, rom.fileName, rom.title)
@@ -183,7 +247,7 @@ fun PlatformBadge(
         Text(
             text = system.label,
             color = Color.White,
-            fontFamily = WatermelonMono,
+            fontFamily = Manrope,
             fontSize = fontSize,
             lineHeight = fontSize * 1.15f,
             fontWeight = FontWeight.ExtraBold,
@@ -231,8 +295,10 @@ fun RomGridCard(
     installedMeta: SgwInstalledMeta? = null,
     hasRaAchievements: Boolean = false,
     gameUpdate: SgwUpdateCandidate? = null,
-    showPlatformBadge: Boolean = true,
-    showRegionBadge: Boolean = true,
+    showPlatformBadge: Boolean = WindosPrefs.showPlatformBadgeState.value,
+    showRegionBadge: Boolean = WindosPrefs.showRegionBadgeState.value,
+    showHardwareBadge: Boolean = WindosPrefs.showHardwareBadgeState.value,
+    showRaBadge: Boolean = WindosPrefs.showRaBadgeState.value,
     onSgwBadgeClick: (() -> Unit)? = null,
     onClick: () -> Unit,
     onLongPress: () -> Unit,
@@ -240,18 +306,20 @@ fun RomGridCard(
 ) {
     val colors = watermelon
     val context = LocalContext.current
-    val cardStyle = AppThemeManager.cardStyleState.value
+    val cardStyle = WindosPrefs.cardStyleState.value
     val title = rom.title
 
     val corner = when (cardStyle) {
         "3d_boxart" -> 5.dp
         "flat_minimal" -> 2.dp
+        "solid" -> 12.dp
         else -> 14.dp
     }
     val shape = RoundedCornerShape(corner)
     val shadowElev = when (cardStyle) {
         "3d_boxart" -> 12.dp
         "flat_minimal" -> 0.dp
+        "solid" -> 4.dp
         else -> 6.dp
     }
 
@@ -282,11 +350,12 @@ fun RomGridCard(
             ?: rom.modTag.takeIf { it.isNotBlank() }
     }
     val showLegacyRus = isTranslated && modLabel == null
+    val isExoRom = rom.isExo || rom.isExoCollection
 
     var artLoaded by remember(boxArtPath) { mutableStateOf(false) }
     val bgGradient = remember(title) { fallbackGradient(title) }
     val showUpdateBadge = gameUpdate != null && gameUpdate.updateReason != SgwUpdateReason.RUSSIAN_TRANSLATION_AVAILABLE
-    val topBadgeGap = if (showUpdateBadge) 21.dp else 6.dp
+    val topBadgeGap = if (showUpdateBadge) 21.dp else 7.dp
 
     Box(
         modifier = modifier
@@ -320,15 +389,21 @@ fun RomGridCard(
                 onError = { artLoaded = false },
                 modifier = Modifier.fillMaxSize(),
             )
-        } else {
-            val initials = title.split(' ', '-', '_').filter { it.isNotBlank() }.take(2)
-                .joinToString("") { it.take(1).uppercase() }.ifBlank { rom.system.label }
+        }
+        if (!artLoaded) {
+            val initials = remember(title, rom.system) {
+                title.split(' ', '-', ':', '_').filter { it.isNotBlank() && it.first().isLetterOrDigit() }.take(2)
+                    .joinToString("") { it.take(1).uppercase() }.ifBlank { rom.system.label }
+            }
             Text(
                 text = initials,
                 color = Color.White.copy(alpha = 0.28f),
                 fontFamily = SpaceGrotesk,
-                fontSize = 36.sp,
+                fontSize = if (initials.length <= 2) 38.sp else 26.sp,
                 fontWeight = FontWeight.ExtraBold,
+                textAlign = TextAlign.Center,
+                maxLines = 1,
+                softWrap = false,
                 modifier = Modifier.align(Alignment.Center),
             )
         }
@@ -343,6 +418,7 @@ fun RomGridCard(
                             Brush.horizontalGradient(
                                 listOf(
                                     Color.Black.copy(alpha = 0.65f),
+                                    Color.Black.copy(alpha = 0.40f),
                                     Color.White.copy(alpha = 0.35f),
                                     Color.Transparent,
                                 )
@@ -355,7 +431,11 @@ fun RomGridCard(
                         .height(32.dp)
                         .background(
                             Brush.verticalGradient(
-                                listOf(Color.White.copy(alpha = 0.28f), Color.Transparent)
+                                listOf(
+                                    Color.White.copy(alpha = 0.30f),
+                                    Color.White.copy(alpha = 0.05f),
+                                    Color.Transparent,
+                                )
                             )
                         ),
                 )
@@ -363,13 +443,35 @@ fun RomGridCard(
                     modifier = Modifier
                         .fillMaxSize()
                         .border(
-                            width = if (focused) 2.5.dp else 1.dp,
-                            color = if (focused) colors.red else Color.White.copy(alpha = 0.22f),
+                            width = if (focused) 2.5.dp else 1.5.dp,
+                            color = if (focused) colors.red else Color.White.copy(alpha = 0.40f),
                             shape = shape,
                         ),
                 )
             }
-            "glassmorphism" -> {
+            "solid" -> {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .border(
+                            width = if (focused) 2.5.dp else 1.2.dp,
+                            color = if (focused) colors.red else colors.line,
+                            shape = shape,
+                        ),
+                )
+            }
+            "flat_minimal" -> {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .border(
+                            width = if (focused) 2.5.dp else 1.dp,
+                            color = if (focused) colors.red else colors.line,
+                            shape = shape,
+                        ),
+                )
+            }
+            else -> {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -384,19 +486,8 @@ fun RomGridCard(
                     modifier = Modifier
                         .fillMaxSize()
                         .border(
-                            width = if (focused) 2.5.dp else 1.dp,
-                            color = if (focused) colors.red else Color.White.copy(alpha = 0.25f),
-                            shape = shape,
-                        ),
-                )
-            }
-            else -> {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .border(
-                            width = if (focused) 2.5.dp else 1.dp,
-                            color = if (focused) colors.red else colors.line,
+                            width = if (focused) 2.5.dp else 1.2.dp,
+                            color = if (focused) colors.red else Color.White.copy(alpha = 0.22f),
                             shape = shape,
                         ),
                 )
@@ -427,6 +518,7 @@ fun RomGridCard(
                     Text(
                         text = stringResource(R.string.sgw_badge_update),
                         color = Color.White,
+                        fontFamily = Manrope,
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 8.5.sp,
                         lineHeight = 10.sp,
@@ -466,7 +558,10 @@ fun RomGridCard(
                         }
                     }
                 }
-                if (modLabel != null) {
+                if (showHardwareBadge && isExoRom) {
+                    StormExoBadge(compact = false)
+                }
+                if (showHardwareBadge && modLabel != null) {
                     StormCoverModPill(
                         text = modLabel,
                         compact = false,
@@ -486,24 +581,26 @@ fun RomGridCard(
                         modifier = Modifier.size(13.dp),
                     )
                 }
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(4.dp))
-                        .background(Color(0xD90F172A))
-                        .border(0.7.dp, Color(0x9900E5FF), RoundedCornerShape(4.dp))
-                        .padding(horizontal = 4.dp, vertical = 1.dp),
-                ) {
-                    Text(
-                        text = versionLabel,
-                        color = Color(0xFF00E5FF),
-                        fontFamily = WatermelonMono,
-                        fontSize = 8.5.sp,
-                        lineHeight = 10.sp,
-                        fontWeight = FontWeight.Bold,
-                        maxLines = 1,
-                    )
+                if (showHardwareBadge) {
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(4.dp))
+                            .background(Color(0xD90F172A))
+                            .border(0.7.dp, Color(0x9900E5FF), RoundedCornerShape(4.dp))
+                            .padding(horizontal = 4.dp, vertical = 1.dp),
+                    ) {
+                        Text(
+                            text = versionLabel,
+                            color = Color(0xFF00E5FF),
+                            fontFamily = WatermelonMono,
+                            fontSize = 8.5.sp,
+                            lineHeight = 10.sp,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                        )
+                    }
                 }
-                if (hasRaAchievements) {
+                if (hasRaAchievements && showRaBadge) {
                     RaTrophyBadge()
                 }
             }
@@ -517,10 +614,10 @@ fun RomGridCard(
                 modifier = Modifier
                     .align(Alignment.BottomStart)
                     .fillMaxWidth()
-                    .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.88f))))
-                    .padding(start = 8.dp, end = 8.dp, top = 22.dp, bottom = 7.dp),
+                    .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.85f))))
+                    .padding(start = 8.dp, end = 8.dp, top = 20.dp, bottom = 7.dp),
             ) {
-                if (showLegacyRus) {
+                if (showLegacyRus && showHardwareBadge) {
                     Row(
                         horizontalArrangement = Arrangement.spacedBy(3.dp),
                         modifier = Modifier.padding(bottom = 3.dp),
@@ -553,17 +650,21 @@ fun RomGridCard(
                     )
                 }
             }
-        } else if (showLegacyRus) {
+        } else {
             Row(
-                horizontalArrangement = Arrangement.spacedBy(3.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(5.dp),
                 modifier = Modifier
                     .align(Alignment.BottomStart)
-                    .padding(start = 6.dp, bottom = 6.dp),
+                    .padding(7.dp),
             ) {
-                StormCoverPlatformPill(
-                    text = stringResource(R.string.sgw_badge_rus),
-                    accent = Color(0xD9059669),
-                )
+                RomMiniIcon(rom = rom)
+                if (showLegacyRus && showHardwareBadge) {
+                    StormCoverPlatformPill(
+                        text = stringResource(R.string.sgw_badge_rus),
+                        accent = Color(0xD9059669),
+                    )
+                }
             }
         }
     }
@@ -577,8 +678,10 @@ fun RomListRow(
     installedMeta: SgwInstalledMeta? = null,
     hasRaAchievements: Boolean = false,
     gameUpdate: SgwUpdateCandidate? = null,
-    showPlatformBadge: Boolean = true,
-    showRegionBadge: Boolean = true,
+    showPlatformBadge: Boolean = WindosPrefs.showPlatformBadgeState.value,
+    showRegionBadge: Boolean = WindosPrefs.showRegionBadgeState.value,
+    showHardwareBadge: Boolean = WindosPrefs.showHardwareBadgeState.value,
+    showRaBadge: Boolean = WindosPrefs.showRaBadgeState.value,
     onSgwBadgeClick: (() -> Unit)? = null,
     onClick: () -> Unit,
     onLongPress: () -> Unit,
@@ -588,6 +691,32 @@ fun RomListRow(
     val colors = watermelon
     val pills = rememberStormPillPalette()
     val context = LocalContext.current
+    val cardStyle = WindosPrefs.cardStyleState.value
+    val cornerRadius = when (cardStyle) {
+        "3d_boxart" -> 4.dp
+        "flat_minimal" -> 0.dp
+        "solid" -> 8.dp
+        else -> 10.dp
+    }
+    val shape = RoundedCornerShape(cornerRadius)
+    val borderWidth = when (cardStyle) {
+        "3d_boxart" -> 1.2.dp
+        "flat_minimal" -> 0.5.dp
+        else -> 0.75.dp
+    }
+    val borderColor = when (cardStyle) {
+        "3d_boxart" -> Color.White.copy(alpha = 0.22f)
+        else -> colors.line
+    }
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val focused by interaction.collectIsFocusedAsState()
+    val pressScale by animateFloatAsState(
+        targetValue = if (pressed) 0.97f else 1f,
+        animationSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMedium),
+        label = "list_row_press",
+    )
+
     val title = rom.title
     val (regFlag, regCode) = remember(rom.fileName, rom.title) { resolveRomRegionBadge(rom) }
     val isTranslated = remember(rom.fileName, rom.modTag, installedMeta) {
@@ -603,6 +732,7 @@ fun RomListRow(
             ?: tags.firstOrNull()
             ?: rom.modTag.takeIf { it.isNotBlank() }
     }
+    val isExoRom = rom.isExo || rom.isExoCollection
 
     val hoursUnit = stringResource(R.string.unit_hours_short)
     val minutesUnit = stringResource(R.string.unit_minutes_short)
@@ -622,10 +752,20 @@ fun RomListRow(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(10.dp))
+            .graphicsLayer {
+                scaleX = pressScale
+                scaleY = pressScale
+            }
+            .clip(shape)
             .background(colors.surface)
-            .border(0.75.dp, colors.line, RoundedCornerShape(10.dp))
-            .combinedClickable(onClick = onClick, onLongClick = onLongPress),
+            .border(borderWidth, borderColor, shape)
+            .then(if (focused) Modifier.border(2.5.dp, colors.red, shape) else Modifier)
+            .combinedClickable(
+                interactionSource = interaction,
+                indication = null,
+                onClick = onClick,
+                onLongClick = onLongPress,
+            ),
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -660,20 +800,29 @@ fun RomListRow(
                     Text(
                         text = rom.system.label,
                         color = Color.White,
-                        fontFamily = WatermelonMono,
+                        fontFamily = Manrope,
                         fontSize = 10.sp,
                         fontWeight = FontWeight.Bold,
                     )
                 }
 
-                if (showPlatformBadge) {
-                    StormCoverPlatformPill(
-                        text = rom.system.label,
-                        accent = platformPillColor(rom.system),
+                if (showPlatformBadge || (showHardwareBadge && isExoRom)) {
+                    Column(
                         modifier = Modifier
                             .align(Alignment.TopStart)
                             .padding(2.dp),
-                    )
+                        verticalArrangement = Arrangement.spacedBy(2.dp),
+                    ) {
+                        if (showPlatformBadge) {
+                            StormCoverPlatformPill(
+                                text = rom.system.label,
+                                accent = platformPillColor(rom.system),
+                            )
+                        }
+                        if (showHardwareBadge && isExoRom) {
+                            StormExoBadge(compact = true)
+                        }
+                    }
                 }
 
                 if (rom.isFavorite) {
@@ -694,7 +843,7 @@ fun RomListRow(
                     }
                 }
 
-                if (modLabel != null) {
+                if (showHardwareBadge && modLabel != null) {
                     StormCoverModPill(
                         text = modLabel,
                         compact = true,
@@ -738,10 +887,10 @@ fun RomListRow(
                 horizontalAlignment = Alignment.End,
                 verticalArrangement = Arrangement.spacedBy(2.5.dp),
             ) {
-                if (hasRaAchievements) {
+                if (hasRaAchievements && showRaBadge) {
                     RaTrophyBadge(fontSize = 7.5.sp, iconSize = 9.dp)
                 }
-                if (versionLabel.isNotBlank()) {
+                if (showHardwareBadge && versionLabel.isNotBlank()) {
                     StormColorPill(
                         text = versionLabel,
                         bg = pills.cyanBg,
@@ -758,7 +907,7 @@ fun RomListRow(
                         fontSize = 8.5.sp,
                     )
                 }
-                if (isTranslated && modLabel == null) {
+                if (showHardwareBadge && isTranslated && modLabel == null) {
                     StormColorPill(
                         text = stringResource(R.string.sgw_badge_rus),
                         bg = pills.emeraldBg,
@@ -814,7 +963,7 @@ fun RomListRow(
                     Text(
                         text = stringResource(R.string.sgw_badge_update),
                         color = colors.green,
-                        fontFamily = SpaceGrotesk,
+                        fontFamily = Manrope,
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 8.5.sp,
                         lineHeight = 10.sp,

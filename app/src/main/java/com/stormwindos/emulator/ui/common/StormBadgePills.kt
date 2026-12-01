@@ -131,14 +131,35 @@ fun StormColorPill(
 
 const val StormBoxArtAspectRatio = 512f / 458f
 
-fun platformCoverPillColor(platform: Int): Color = when (platform) {
-    ru.stormgames.windos.NativeCore.PLATFORM_MSX -> Color(0xD96366F1)
-    ru.stormgames.windos.NativeCore.PLATFORM_MSX2 -> Color(0xD98B5CF6)
-    ru.stormgames.windos.NativeCore.PLATFORM_MSX2_PLUS -> Color(0xD9D946EF)
-    ru.stormgames.windos.NativeCore.PLATFORM_MSX_TURBO_R -> Color(0xD9EC4899)
-    ru.stormgames.windos.NativeCore.PLATFORM_WINDOWS_3X -> Color(0xD906B6D4)
-    ru.stormgames.windos.NativeCore.PLATFORM_WINDOWS_9X -> Color(0xD910B981)
-    else -> Color(0xD9D97706)
+fun platformCoverPillColor(platform: Int): Color =
+    Color(com.stormwindos.emulator.model.ConsoleSystem.fromPlatform(platform).accentHex).copy(alpha = 0.88f)
+
+@Composable
+fun StormExoBadge(
+    modifier: Modifier = Modifier,
+    compact: Boolean = false,
+) {
+    val shape = RoundedCornerShape(if (compact) 4.dp else 5.dp)
+    Box(
+        modifier = modifier
+            .clip(shape)
+            .background(Color(0xE67C3AED))
+            .border(if (compact) 0.6.dp else 0.7.dp, Color(0xB3C084FC), shape)
+            .padding(
+                horizontal = if (compact) 3.5.dp else 5.dp,
+                vertical = if (compact) 1.dp else 1.5.dp,
+            ),
+    ) {
+        Text(
+            text = "eXo",
+            color = Color.White,
+            fontFamily = Manrope,
+            fontSize = if (compact) 7.sp else 8.sp,
+            lineHeight = if (compact) 8.5.sp else 9.5.sp,
+            fontWeight = FontWeight.ExtraBold,
+            maxLines = 1,
+        )
+    }
 }
 
 @Composable
@@ -162,6 +183,8 @@ fun StormCoverPlatformPill(
             fontSize = 8.5.sp,
             lineHeight = 10.sp,
             maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis,
         )
     }
 }

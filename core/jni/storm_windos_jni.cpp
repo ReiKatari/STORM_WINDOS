@@ -102,6 +102,42 @@ Java_ru_stormgames_windos_NativeCore_nativeSetOsDiskImage(JNIEnv* env, jclass, j
 }
 
 JNIEXPORT void JNICALL
+Java_ru_stormgames_windos_NativeCore_nativeSetBackendOverride(JNIEnv*, jclass, jlong handle, jint backend) {
+    auto* ctx = reinterpret_cast<StormWindosContext*>(handle);
+    if (ctx) storm_windos_set_backend_override(ctx, static_cast<int32_t>(backend));
+}
+
+JNIEXPORT void JNICALL
+Java_ru_stormgames_windos_NativeCore_nativeSetVrMode(JNIEnv*, jclass, jlong handle, jint vrMode) {
+    auto* ctx = reinterpret_cast<StormWindosContext*>(handle);
+    if (ctx) storm_windos_set_vr_mode(ctx, static_cast<int32_t>(vrMode));
+}
+
+JNIEXPORT void JNICALL
+Java_ru_stormgames_windos_NativeCore_nativeSetVrHeadTracking(JNIEnv*, jclass, jlong handle, jfloat yaw, jfloat pitch, jfloat roll) {
+    auto* ctx = reinterpret_cast<StormWindosContext*>(handle);
+    if (ctx) storm_windos_set_vr_head_tracking(ctx, yaw, pitch, roll);
+}
+
+JNIEXPORT void JNICALL
+Java_ru_stormgames_windos_NativeCore_nativeSendSpecialKey(JNIEnv*, jclass, jlong handle, jint code) {
+    auto* ctx = reinterpret_cast<StormWindosContext*>(handle);
+    if (ctx) storm_windos_send_special_key(ctx, static_cast<int32_t>(code));
+}
+
+JNIEXPORT jint JNICALL
+Java_ru_stormgames_windos_NativeCore_nativeGetDiskCount(JNIEnv*, jclass, jlong handle) {
+    auto* ctx = reinterpret_cast<StormWindosContext*>(handle);
+    return static_cast<jint>(storm_windos_get_disk_count(ctx));
+}
+
+JNIEXPORT jboolean JNICALL
+Java_ru_stormgames_windos_NativeCore_nativeSwapDisk(JNIEnv*, jclass, jlong handle, jint index) {
+    auto* ctx = reinterpret_cast<StormWindosContext*>(handle);
+    return storm_windos_swap_disk(ctx, static_cast<int32_t>(index)) ? JNI_TRUE : JNI_FALSE;
+}
+
+JNIEXPORT void JNICALL
 Java_ru_stormgames_windos_NativeCore_nativeSetCoreOption(JNIEnv* env, jclass, jlong handle, jstring key, jstring value) {
     auto* ctx = reinterpret_cast<StormWindosContext*>(handle);
     if (!ctx) return;
@@ -224,6 +260,12 @@ Java_ru_stormgames_windos_NativeCore_nativeCopyFrame(JNIEnv* env, jclass, jlong 
     int32_t copied = storm_windos_copy_frame(ctx, reinterpret_cast<uint32_t*>(ptr), maxPixels, pixelFormat, &w, &h);
     env->ReleaseIntArrayElements(dstPixels, ptr, 0);
     return copied;
+}
+
+JNIEXPORT jlong JNICALL
+Java_ru_stormgames_windos_NativeCore_nativeGetFrameSeq(JNIEnv*, jclass, jlong handle) {
+    auto* ctx = reinterpret_cast<StormWindosContext*>(handle);
+    return static_cast<jlong>(storm_windos_get_frame_seq(ctx));
 }
 
 JNIEXPORT void JNICALL

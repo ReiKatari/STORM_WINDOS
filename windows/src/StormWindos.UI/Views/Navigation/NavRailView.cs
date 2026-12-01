@@ -23,7 +23,7 @@ public class NavRailView : Border
 
     public NavRailView()
     {
-        Width = 82;
+        Width = 72;
         HorizontalAlignment = HorizontalAlignment.Left;
         VerticalAlignment = VerticalAlignment.Stretch;
         BorderThickness = new Thickness(0, 0, 1, 0);
@@ -64,8 +64,8 @@ public class NavRailView : Border
     {
         var container = new Border
         {
-            Width = 68,
-            Height = 58,
+            Width = 56,
+            Height = 56,
             CornerRadius = new CornerRadius(12),
             Background = Brushes.Transparent,
             Cursor = new Cursor(StandardCursorType.Hand),
@@ -212,20 +212,28 @@ public class NavRailView : Border
 
 public class NavDockView : Border
 {
-    private readonly List<(NavSectionKind Kind, Border Container)> _items = [];
+    private readonly List<(NavSectionKind Kind, Border Container, TextBlock LabelText)> _items = [];
 
     public NavDockView()
     {
+        Height = 64;
         HorizontalAlignment = HorizontalAlignment.Center;
         VerticalAlignment = VerticalAlignment.Bottom;
-        Margin = new Thickness(0, 0, 0, 14);
-        Padding = new Thickness(10, 6);
-        CornerRadius = new CornerRadius(18);
+        Margin = new Thickness(12, 0, 12, 10);
+        Padding = new Thickness(8, 4);
+        CornerRadius = new CornerRadius(20);
         BorderThickness = new Thickness(1);
 
-        var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
+        var row = new StackPanel
+        {
+            Orientation = Orientation.Horizontal,
+            HorizontalAlignment = HorizontalAlignment.Center,
+            VerticalAlignment = VerticalAlignment.Center,
+            Spacing = 4
+        };
         AddDockBtn(row, NavSectionKind.Library, AuroraIconKind.LibraryGrid, WindosLoc.T("NavLibrary"));
         AddDockBtn(row, NavSectionKind.Favorites, AuroraIconKind.StarFavorite, WindosLoc.T("NavFavorites"));
+        AddDockBtn(row, NavSectionKind.Recent, AuroraIconKind.RecentClock, WindosLoc.T("NavRecent"));
         AddDockBtn(row, NavSectionKind.Catalog, AuroraIconKind.WifiGlobe, WindosLoc.T("NavCatalog"));
         AddDockBtn(row, NavSectionKind.SkinsAndOverlays, AuroraIconKind.ShaderPrism, WindosLoc.T("NavSkins"));
         AddDockBtn(row, NavSectionKind.Achievements, AuroraIconKind.TrophyCrown, WindosLoc.T("NavAchievements"));
@@ -235,19 +243,24 @@ public class NavDockView : Border
         StormWindosUiState.Instance.NavSectionChanged += _ => UpdateActiveStyles();
         WindosLoc.LanguageChanged += _ => Dispatcher.UIThread.Post(() =>
         {
-            foreach (var (kind, container) in _items)
+            foreach (var (kind, container, labelText) in _items)
             {
                 string tip = kind switch
                 {
                     NavSectionKind.Library => WindosLoc.T("NavLibrary"),
                     NavSectionKind.Favorites => WindosLoc.T("NavFavorites"),
+                    NavSectionKind.Recent => WindosLoc.T("NavRecent"),
                     NavSectionKind.Catalog => WindosLoc.T("NavCatalog"),
                     NavSectionKind.SkinsAndOverlays => WindosLoc.T("NavSkins"),
                     NavSectionKind.Achievements => WindosLoc.T("NavAchievements"),
                     NavSectionKind.Settings => WindosLoc.T("NavSettings"),
                     _ => string.Empty
                 };
-                if (!string.IsNullOrEmpty(tip)) ToolTip.SetTip(container, tip);
+                if (!string.IsNullOrEmpty(tip))
+                {
+                    labelText.Text = tip;
+                    ToolTip.SetTip(container, tip);
+                }
             }
         });
         StormThemeBrushes.BindTheme(this, () =>
@@ -259,23 +272,44 @@ public class NavDockView : Border
         UpdateActiveStyles();
     }
 
-    private void AddDockBtn(StackPanel row, NavSectionKind kind, AuroraIconKind icon, string tooltip)
+    private void AddDockBtn(StackPanel row, NavSectionKind kind, AuroraIconKind icon, string label)
     {
         var btn = new Border
         {
-            Width = 42,
-            Height = 42,
+            Width = 44,
+            Height = 48,
             CornerRadius = new CornerRadius(12),
             Background = Brushes.Transparent,
             Cursor = new Cursor(StandardCursorType.Hand),
-            Child = new AuroraVectorIcon { Kind = icon, Size = 20, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center }
+            HorizontalAlignment = HorizontalAlignment.Center
         };
-        ToolTip.SetTip(btn, tooltip);
+
+        var stack = new StackPanel
+        {
+            HorizontalAlignment = HorizontalAlignment.Center,
+            VerticalAlignment = VerticalAlignment.Center,
+            Spacing = 2
+        };
+        stack.Children.Add(new AuroraVectorIcon { Kind = icon, Size = 20, HorizontalAlignment = HorizontalAlignment.Center });
+        var tb = new TextBlock
+        {
+            Text = label,
+            FontSize = 8.5,
+            FontWeight = FontWeight.Medium,
+            Foreground = StormThemeBrushes.SecondaryText,
+            HorizontalAlignment = HorizontalAlignment.Center,
+            TextTrimming = TextTrimming.CharacterEllipsis,
+            MaxWidth = 42
+        };
+        stack.Children.Add(tb);
+        btn.Child = stack;
+
+        ToolTip.SetTip(btn, label);
         btn.PointerEntered += (_, _) =>
         {
             if (StormWindosUiState.Instance.ActiveNavSection != kind)
             {
-                btn.Background = StormThemeBrushes.RowSurface;
+                btn.Background = StormThemeBrushes.HoverSurface;
                 AuroraTactileFeedbackService.Instance.PlayHoverTick();
             }
         };
@@ -292,7 +326,7 @@ public class NavDockView : Border
             StormWindosUiState.Instance.SetNavSection(kind);
         };
         row.Children.Add(btn);
-        _items.Add((kind, btn));
+        _items.Add((kind, btn, tb));
     }
 
     private void UpdateActiveStyles()
@@ -301,9 +335,11 @@ public class NavDockView : Border
         var theme = AuroraThemeManager.Instance.CurrentTheme;
         var (primary, sec) = AuroraThemeManager.ResolveAccentColors(theme, AuroraThemeManager.Instance.CurrentAccentOverride);
 
-        foreach (var (kind, container) in _items)
+        foreach (var (kind, container, labelText) in _items)
         {
-            if (kind == active)
+            bool isSelected = kind == active;
+            labelText.Foreground = isSelected ? StormThemeBrushes.PrimaryText : StormThemeBrushes.SecondaryText;
+            if (isSelected)
             {
                 container.Background = new LinearGradientBrush
                 {

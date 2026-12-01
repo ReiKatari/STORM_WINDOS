@@ -37,6 +37,20 @@ public enum WindosPlatform : int
     MsxTurboR = 5,
     Windows3x = 6,
     Windows9x = 7,
+    IbmPc = 8,
+    IbmPcJr = 9,
+    TandyVis = 10,
+    ForteVfx1 = 11,
+    Iskra1030 = 12,
+    Poisk = 13,
+    ElektronikaMs1502 = 14,
+    WindowsNt = 15,
+    Windows2000 = 16,
+    WindowsXp = 17,
+    IbmOs2 = 18,
+    DaewooZemmix = 19,
+    SpectraVideoSv318 = 20,
+    SpectraVideoSv328 = 21,
 }
 
 public enum StormCoreBackend : int
@@ -44,6 +58,7 @@ public enum StormCoreBackend : int
     Auto = 0,
     DosboxPure = 1,
     BlueMsx = 2,
+    BochsPc86 = 3,
 }
 
 public enum StormCompilerMode : int
@@ -86,7 +101,6 @@ public enum StormVideoFilter : int
 
 public enum StormAudioHighpassMode : int { Off = 0, Accurate = 1, RemoveDc = 2 }
 public enum StormAudioInterpMode : int { Nearest = 0, Linear = 1, Hermite = 2 }
-public enum StormGbModel : int { Auto = 0 }
 
 [Flags]
 public enum StormHwFlags : uint
@@ -117,7 +131,21 @@ public enum StormUpscaleMode : int { None = 0, Xbrz = 1, ScaleEpx = 2, Mmpx = 3,
 public enum StormSearchCmp : int { Eq = 0, Neq = 1, Gt = 2, Lt = 3, Changed = 4, Unchanged = 5, Increased = 6, Decreased = 7 }
 public enum StormOptimizationProfile : int { Lite = 0, Balanced = 1, Performance = 2, HighAccuracy = 3 }
 public enum StormRaEventType : int { LboardStarted = 0, LboardUpdated = 1, LboardTriggered = 2, LboardCanceled = 3 }
-public enum StormLinkMode : int { None = 0, LanHost = 1, LanClient = 2, WirelessHost = 3, WirelessClient = 4, IrHost = 5, IrClient = 6, DolphinJoyBus = 7, GbPrinter = 8, LocalLoopback = 9 }
+public enum StormLinkMode : int
+{
+    None = 0,
+    LanHost = 1,
+    LanClient = 2,
+    WirelessHost = 3,
+    WirelessClient = 4,
+    IrHost = 5,
+    IrClient = 6,
+    IpxNetwork = 7,
+    DolphinJoyBus = 7,
+    SerialNullModem = 8,
+    GbPrinter = 8,
+    LocalLoopback = 9,
+}
 
 [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Ansi)]
 public struct StormWindosCompilerStats
@@ -189,8 +217,8 @@ public static partial class NativeCoreBindings
 
     public static string GetVersionString()
     {
-        if (!IsAvailable) return "1.0.0";
-        return Marshal.PtrToStringUTF8(storm_windos_version()) ?? "1.0.0";
+        if (!IsAvailable) return "1.1.0";
+        return Marshal.PtrToStringUTF8(storm_windos_version()) ?? "1.1.0";
     }
 
     [LibraryImport(DllName)]
@@ -211,8 +239,26 @@ public static partial class NativeCoreBindings
     [LibraryImport(DllName)]
     public static partial void storm_windos_set_platform_hint(IntPtr ctx, int platform);
 
+    [LibraryImport(DllName)]
+    public static partial void storm_windos_set_backend_override(IntPtr ctx, int backend);
+
     [LibraryImport(DllName, StringMarshalling = StringMarshalling.Utf8)]
     public static partial void storm_windos_set_os_disk_image(IntPtr ctx, string path);
+
+    [LibraryImport(DllName)]
+    public static partial void storm_windos_set_vr_mode(IntPtr ctx, int vrMode);
+
+    [LibraryImport(DllName)]
+    public static partial void storm_windos_set_vr_head_tracking(IntPtr ctx, float yaw, float pitch, float roll);
+
+    [LibraryImport(DllName)]
+    public static partial void storm_windos_send_special_key(IntPtr ctx, int specialKeyCode);
+
+    [LibraryImport(DllName)]
+    public static partial int storm_windos_get_disk_count(IntPtr ctx);
+
+    [LibraryImport(DllName)]
+    public static partial int storm_windos_swap_disk(IntPtr ctx, int index);
 
     [LibraryImport(DllName, StringMarshalling = StringMarshalling.Utf8)]
     public static partial void storm_windos_set_core_option(IntPtr ctx, string key, string? value);
@@ -246,6 +292,9 @@ public static partial class NativeCoreBindings
 
     [LibraryImport(DllName)]
     public static partial void storm_windos_run_frame(IntPtr ctx);
+
+    [LibraryImport(DllName)]
+    public static partial ulong storm_windos_get_frame_seq(IntPtr ctx);
 
     [DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
     public static extern void storm_windos_get_video_info(IntPtr ctx, out StormWindosVideoInfo outInfo);

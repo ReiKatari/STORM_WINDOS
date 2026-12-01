@@ -2,6 +2,7 @@
 // Licensed under the Mozilla Public License, Version 2.0 (MPL-2.0).
 
 using System.Diagnostics;
+using System.Runtime.InteropServices;
 using StormWindos.Core.Audio;
 using StormWindos.Core.Configuration;
 using StormWindos.Core.Input;
@@ -56,14 +57,21 @@ public readonly record struct GbcaFrameMetrics(
 );
 
 /// <summary>
-/// Thread-safe emulation session driving storm_windos_core.dll across all 7 Microsoft systems
-/// (MS-DOS, MSX, MSX2, MSX2+, MSX Turbo R, Windows 3x, Windows 9x), with keyboard, mouse, XInput,
-/// WinMM audio, savestates, and upgraded STORM-Compiler telemetry.
+/// Thread-safe emulation session driving storm_windos_core.dll across all 21 supported systems
+/// (MS-DOS, IBM PC/PCjr, Tandy VIS, Forte VFX1, Soviet XT, Windows 3x/9x/NT/2000/XP, IBM OS-2,
+/// MSX/MSX2/MSX2+/Turbo R, Daewoo Zemmix, SpectraVideo SV-318/328), with keyboard, mouse, XInput,
+/// WinMM audio, savestates, disk swap, VR head tracking, and STORM COMPILER telemetry.
 /// </summary>
-public sealed unsafe class WindosEmulatorSession : IDisposable
+public sealed unsafe partial class WindosEmulatorSession : IDisposable
 {
     public const int SavestateSlotCount = 10;
     private const int MaxPixels = 1920 * 1200;
+
+    [LibraryImport("winmm.dll")]
+    private static partial uint timeBeginPeriod(uint uPeriod);
+
+    [LibraryImport("winmm.dll")]
+    private static partial uint timeEndPeriod(uint uPeriod);
 
     private readonly object _coreLock = new();
     private readonly object _frameLock = new();
@@ -90,13 +98,15 @@ public sealed unsafe class WindosEmulatorSession : IDisposable
     private float _targetFps = 60.0f;
     private long _frameCounter;
     private long _frameSeq;
+    private ulong _lastCopiedFrameSeq;
     private long _lastFrameTicks;
     private long _framePeriodTicks = (long)Math.Round(Stopwatch.Frequency / 60.0);
     private double _measuredFps = 60.0;
     private double _lastFrameMs = 16.67;
-    private string _activeCoreName = "DOSBox-Pure-STORM";
+    private string _activeCoreName = "STORM CORE";
     private string _activeMachineName = string.Empty;
     private string _activeRomKey = string.Empty;
+    private int _currentDiskIndex;
     private StormWindosCompilerStats _lastCompilerStats;
 
     public bool IsRunning => _isRunning;
@@ -144,24 +154,162 @@ public sealed unsafe class WindosEmulatorSession : IDisposable
         if (_ctx == IntPtr.Zero) return;
         lock (_coreLock)
         {
+            StormCoreBackend resolvedBackend = ResolveBackendForPlatform(ActivePlatform, settings);
+            bool usePc86Bios = resolvedBackend == StormCoreBackend.BochsPc86 || IsPc86FamilyPlatform(ActivePlatform);
+
             string sysDir = !string.IsNullOrWhiteSpace(settings.CustomBiosDirectory) && Directory.Exists(settings.CustomBiosDirectory)
                 ? settings.CustomBiosDirectory
-                : StormWindosPaths.MsxSystemDirectory;
+                : (usePc86Bios && Directory.Exists(StormWindosPaths.Pc86BiosDirectory)
+                    ? StormWindosPaths.Pc86BiosDirectory
+                    : StormWindosPaths.MsxSystemDirectory);
             NativeCoreBindings.storm_windos_set_system_dir(_ctx, sysDir);
             NativeCoreBindings.storm_windos_set_save_dir(_ctx, StormWindosPaths.SavesDirectory);
             NativeCoreBindings.storm_windos_set_compiler_mode(_ctx, settings.EnableStormCompiler ? (int)settings.CompilerMode : 0);
+            NativeCoreBindings.storm_windos_set_backend_override(_ctx, (int)resolvedBackend);
+            NativeCoreBindings.storm_windos_set_vr_mode(_ctx, ActivePlatform == WindosPlatform.ForteVfx1 ? 1 : (settings.Depth3dMode == 3 ? 2 : 0));
 
-            string osDisk = ActivePlatform == WindosPlatform.Windows9x ? settings.Win9xOsDiskPath
-                          : ActivePlatform == WindosPlatform.Windows3x ? settings.Win3xOsDiskPath
-                          : string.Empty;
-            if (!string.IsNullOrWhiteSpace(osDisk))
+            string osDisk = ActivePlatform switch
             {
-                NativeCoreBindings.storm_windos_set_os_disk_image(_ctx, osDisk);
-            }
+                WindosPlatform.Windows9x => settings.Win9xOsDiskPath,
+                WindosPlatform.Windows3x => settings.Win3xOsDiskPath,
+                WindosPlatform.WindowsNt => settings.WinNtOsDiskPath,
+                WindosPlatform.Windows2000 => settings.Win2000OsDiskPath,
+                WindosPlatform.WindowsXp => settings.WinXpOsDiskPath,
+                WindosPlatform.IbmOs2 => settings.Os2OsDiskPath,
+                _ => string.Empty,
+            };
+            NativeCoreBindings.storm_windos_set_os_disk_image(_ctx, osDisk ?? string.Empty);
 
             _audioOut.IsMuted = settings.AudioMuted;
             _audioOut.Volume = Math.Clamp(settings.MasterVolume, 0f, 1.5f);
             _fastForwardMult = Math.Clamp(settings.FastForwardMultiplier, 1.5f, 8.0f);
+        }
+    }
+
+    private static bool IsMsxFamilyPlatform(WindosPlatform platform) => platform is
+        WindosPlatform.Msx or
+        WindosPlatform.Msx2 or
+        WindosPlatform.Msx2Plus or
+        WindosPlatform.MsxTurboR or
+        WindosPlatform.DaewooZemmix or
+        WindosPlatform.SpectraVideoSv318 or
+        WindosPlatform.SpectraVideoSv328;
+
+    private static bool IsPc86FamilyPlatform(WindosPlatform platform) => platform is
+        WindosPlatform.IbmPc or
+        WindosPlatform.IbmPcJr or
+        WindosPlatform.TandyVis or
+        WindosPlatform.ForteVfx1 or
+        WindosPlatform.Iskra1030 or
+        WindosPlatform.Poisk or
+        WindosPlatform.ElektronikaMs1502 or
+        WindosPlatform.WindowsNt or
+        WindosPlatform.Windows2000 or
+        WindosPlatform.WindowsXp or
+        WindosPlatform.IbmOs2;
+
+    private static StormCoreBackend ResolveBackendForPlatform(WindosPlatform platform, GbcaAppSettings settings)
+    {
+        if (settings.PerSystemBackends != null &&
+            (settings.PerSystemBackends.TryGetValue(platform.ToString(), out var perSys) ||
+             settings.PerSystemBackends.TryGetValue(((int)platform).ToString(), out perSys)) &&
+            perSys != StormCoreBackend.Auto)
+        {
+            return perSys;
+        }
+
+        if (IsMsxFamilyPlatform(platform))
+        {
+            return settings.PreferredCoreMsx != StormCoreBackend.Auto
+                ? settings.PreferredCoreMsx
+                : settings.PreferredCoreGlobal;
+        }
+
+        if (IsPc86FamilyPlatform(platform))
+        {
+            return settings.PreferredCorePc86 != StormCoreBackend.Auto
+                ? settings.PreferredCorePc86
+                : settings.PreferredCoreGlobal;
+        }
+
+        if (settings.PreferredCoreDos != StormCoreBackend.Auto)
+        {
+            return settings.PreferredCoreDos;
+        }
+
+        return settings.PreferredCoreGlobal;
+    }
+
+    public void SetBackendOverride(StormCoreBackend backend)
+    {
+        if (_ctx == IntPtr.Zero) return;
+        lock (_coreLock)
+        {
+            NativeCoreBindings.storm_windos_set_backend_override(_ctx, (int)backend);
+        }
+    }
+
+    public void SetVrMode(int vrMode)
+    {
+        if (_ctx == IntPtr.Zero) return;
+        lock (_coreLock)
+        {
+            NativeCoreBindings.storm_windos_set_vr_mode(_ctx, vrMode);
+        }
+    }
+
+    public void SetVrHeadTracking(float yaw, float pitch, float roll)
+    {
+        if (_ctx == IntPtr.Zero) return;
+        lock (_coreLock)
+        {
+            NativeCoreBindings.storm_windos_set_vr_head_tracking(_ctx, yaw, pitch, roll);
+        }
+    }
+
+    public void SendSpecialKey(int specialKeyCode)
+    {
+        if (_ctx == IntPtr.Zero) return;
+        lock (_coreLock)
+        {
+            NativeCoreBindings.storm_windos_send_special_key(_ctx, specialKeyCode);
+        }
+    }
+
+    public int GetDiskCount()
+    {
+        if (_ctx == IntPtr.Zero) return 0;
+        lock (_coreLock)
+        {
+            return NativeCoreBindings.storm_windos_get_disk_count(_ctx);
+        }
+    }
+
+    public bool SwapDisk(int index)
+    {
+        if (_ctx == IntPtr.Zero || index < 0) return false;
+        lock (_coreLock)
+        {
+            bool ok = NativeCoreBindings.storm_windos_swap_disk(_ctx, index) != 0;
+            if (ok) _currentDiskIndex = index;
+            return ok;
+        }
+    }
+
+    public int SwapDisk()
+    {
+        if (_ctx == IntPtr.Zero) return -1;
+        lock (_coreLock)
+        {
+            int count = NativeCoreBindings.storm_windos_get_disk_count(_ctx);
+            if (count <= 1) return -1;
+            int next = (_currentDiskIndex + 1) % count;
+            if (NativeCoreBindings.storm_windos_swap_disk(_ctx, next) != 0)
+            {
+                _currentDiskIndex = next;
+                return next;
+            }
+            return -1;
         }
     }
 
@@ -184,6 +332,7 @@ public sealed unsafe class WindosEmulatorSession : IDisposable
                 : (WindosPlatform)NativeCoreBindings.storm_windos_detect_platform_file(romPath);
 
             ApplySettings(settings);
+            _currentDiskIndex = 0;
             int rc = NativeCoreBindings.storm_windos_load_game(_ctx, romPath, (int)platformOverride);
             if (rc != 0)
             {
@@ -193,7 +342,8 @@ public sealed unsafe class WindosEmulatorSession : IDisposable
 
             NativeCoreBindings.storm_windos_get_rom_info(_ctx, out var rinfo);
             ActivePlatform = (WindosPlatform)rinfo.Platform;
-            _activeCoreName = string.IsNullOrWhiteSpace(rinfo.ActiveCore) ? "STORM-Core" : rinfo.ActiveCore;
+            _activeCoreName = "STORM CORE";
+            _lastCopiedFrameSeq = 0;
             _activeMachineName = rinfo.MachineName ?? string.Empty;
             _activeRomKey = Path.GetFileNameWithoutExtension(romPath);
 
@@ -243,6 +393,7 @@ public sealed unsafe class WindosEmulatorSession : IDisposable
         _runnerThread?.Join(1500);
         _runnerThread = null;
         _isRunning = false;
+        _lastCopiedFrameSeq = 0;
         _audioOut.ResetQueue();
 
         lock (_coreLock)
@@ -401,85 +552,104 @@ public sealed unsafe class WindosEmulatorSession : IDisposable
 
     private void EmulationLoop()
     {
+        bool timerPeriodSet = OperatingSystem.IsWindows() && timeBeginPeriod(1) == 0;
         long nextTick = Stopwatch.GetTimestamp();
         long fpsTicks = nextTick;
         int fpsFrames = 0;
 
-        while (!_stopRequested)
+        try
         {
-            if (_isPaused)
+            while (!_stopRequested)
             {
-                Thread.Sleep(16);
-                nextTick = Stopwatch.GetTimestamp();
-                continue;
-            }
-
-            long start = Stopwatch.GetTimestamp();
-            int steps = _fastForwardActive ? Math.Max(1, (int)Math.Round(_fastForwardMult)) : 1;
-
-            lock (_coreLock)
-            {
-                uint xboxMask = _gamepad.PollButtonMask(out float fLx, out float fLy);
-                short lx = (short)Math.Clamp(fLx * 32767f, short.MinValue, short.MaxValue);
-                short ly = (short)Math.Clamp(fLy * 32767f, short.MinValue, short.MaxValue);
-                uint gpMask = _keyboardMask | _overlayMask | xboxMask;
-                NativeCoreBindings.storm_windos_set_gamepad_state(_ctx, 0, gpMask, lx, ly, 0, 0);
-
-                for (int s = 0; s < steps; s++)
+                if (_isPaused)
                 {
-                    NativeCoreBindings.storm_windos_run_frame(_ctx);
+                    Thread.Sleep(16);
+                    nextTick = Stopwatch.GetTimestamp();
+                    continue;
                 }
 
-                CopyCoreFrameLocked(out int w, out int h);
-                _ = w;
-                _ = h;
+                long start = Stopwatch.GetTimestamp();
+                int steps = _fastForwardActive ? Math.Max(1, (int)Math.Round(_fastForwardMult)) : 1;
 
-                fixed (short* pAud = _audioScratch)
+                lock (_coreLock)
                 {
-                    int framesRead = NativeCoreBindings.storm_windos_read_audio(_ctx, pAud, 4096);
-                    if (framesRead > 0 && !_fastForwardActive)
+                    uint xboxMask = _gamepad.PollButtonMask(out float fLx, out float fLy);
+                    short lx = (short)Math.Clamp(fLx * 32767f, short.MinValue, short.MaxValue);
+                    short ly = (short)Math.Clamp(fLy * 32767f, short.MinValue, short.MaxValue);
+                    uint gpMask = _keyboardMask | _overlayMask | xboxMask;
+                    NativeCoreBindings.storm_windos_set_gamepad_state(_ctx, 0, gpMask, lx, ly, 0, 0);
+
+                    for (int s = 0; s < steps; s++)
                     {
-                        _audioOut.SubmitSamples(_audioScratch, framesRead);
+                        NativeCoreBindings.storm_windos_run_frame(_ctx);
+                    }
+
+                    CopyCoreFrameLocked(out int w, out int h);
+                    _ = w;
+                    _ = h;
+
+                    fixed (short* pAud = _audioScratch)
+                    {
+                        int framesRead = NativeCoreBindings.storm_windos_read_audio(_ctx, pAud, 4096);
+                        if (framesRead > 0 && !_fastForwardActive)
+                        {
+                            _audioOut.SubmitSamples(_audioScratch, framesRead);
+                        }
                     }
                 }
-            }
 
-            _frameCounter++;
-            fpsFrames++;
-            long now = Stopwatch.GetTimestamp();
-            _lastFrameMs = (now - start) * 1000.0 / Stopwatch.Frequency;
+                _frameCounter++;
+                fpsFrames++;
+                long now = Stopwatch.GetTimestamp();
+                _lastFrameMs = (now - start) * 1000.0 / Stopwatch.Frequency;
 
-            if (now - fpsTicks >= Stopwatch.Frequency / 2)
-            {
-                _measuredFps = fpsFrames * (double)Stopwatch.Frequency / (now - fpsTicks);
-                fpsFrames = 0;
-                fpsTicks = now;
-                NativeCoreBindings.storm_windos_get_compiler_stats(_ctx, out _lastCompilerStats);
-                var frameMetrics = new GbcaFrameMetrics(
-                    _frameWidth, _frameHeight, _targetFps, _measuredFps, _lastFrameMs,
-                    0f, 0, _activeCoreName, _lastCompilerStats
-                );
-                MetricsUpdated?.Invoke(frameMetrics);
-                FrameCompleted?.Invoke(frameMetrics);
-            }
+                if (now - fpsTicks >= Stopwatch.Frequency / 2)
+                {
+                    _measuredFps = fpsFrames * (double)Stopwatch.Frequency / (now - fpsTicks);
+                    fpsFrames = 0;
+                    fpsTicks = now;
+                    NativeCoreBindings.storm_windos_get_compiler_stats(_ctx, out _lastCompilerStats);
+                    var frameMetrics = new GbcaFrameMetrics(
+                        _frameWidth, _frameHeight, _targetFps, _measuredFps, _lastFrameMs,
+                        0f, 0, _activeCoreName, _lastCompilerStats
+                    );
+                    MetricsUpdated?.Invoke(frameMetrics);
+                    FrameCompleted?.Invoke(frameMetrics);
+                }
 
-            nextTick += _framePeriodTicks;
-            long remaining = nextTick - Stopwatch.GetTimestamp();
-            if (remaining > 0)
-            {
-                double ms = remaining * 1000.0 / Stopwatch.Frequency;
-                if (ms > 2.0) Thread.Sleep((int)(ms - 1.0));
-                while (Stopwatch.GetTimestamp() < nextTick) Thread.SpinWait(16);
+                nextTick += _framePeriodTicks;
+                long remaining = nextTick - Stopwatch.GetTimestamp();
+                if (remaining > 0)
+                {
+                    double ms = remaining * 1000.0 / Stopwatch.Frequency;
+                    if (ms > 2.0) Thread.Sleep((int)(ms - 1.0));
+                    while (Stopwatch.GetTimestamp() < nextTick) Thread.SpinWait(16);
+                }
+                else if (remaining < -_framePeriodTicks * 4)
+                {
+                    nextTick = Stopwatch.GetTimestamp();
+                }
             }
-            else if (remaining < -_framePeriodTicks * 4)
+        }
+        finally
+        {
+            if (timerPeriodSet)
             {
-                nextTick = Stopwatch.GetTimestamp();
+                timeEndPeriod(1);
             }
         }
     }
 
     private void CopyCoreFrameLocked(out int outW, out int outH)
     {
+        ulong coreFrameSeq = NativeCoreBindings.storm_windos_get_frame_seq(_ctx);
+        if (coreFrameSeq != 0 && coreFrameSeq == _lastCopiedFrameSeq)
+        {
+            outW = _frameWidth;
+            outH = _frameHeight;
+            return;
+        }
+
         fixed (uint* pPix = _stagingPixels)
         {
             int count = NativeCoreBindings.storm_windos_copy_frame(
@@ -498,6 +668,7 @@ public sealed unsafe class WindosEmulatorSession : IDisposable
                     _frameWidth = outW;
                     _frameHeight = outH;
                     _frameSeq++;
+                    _lastCopiedFrameSeq = coreFrameSeq;
                     _lastFrameTicks = Stopwatch.GetTimestamp();
                 }
             }

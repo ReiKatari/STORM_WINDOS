@@ -22,12 +22,13 @@ public enum AuroraLanguage
     Spanish,     // es
     Italian,     // it
     Portuguese,  // pt
-    Hindi        // hi
+    Hindi,       // hi
+    Indonesian   // id
 }
 
 /// <summary>
 /// Universal multi-language localization service for STORM applications.
-/// Supports 11 languages, OS Culture auto-detection, strict dd.MM.yyyy / HH:mm formatting,
+/// Supports 12 languages, OS Culture auto-detection, strict dd.MM.yyyy / HH:mm formatting,
 /// and Russian 3-form pluralization.
 /// </summary>
 public sealed class AuroraLocalizationService
@@ -50,6 +51,7 @@ public sealed class AuroraLocalizationService
     private static AuroraLanguage DetectSystemLanguage()
     {
         var twoLetter = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName.ToLowerInvariant();
+        if (twoLetter == "in") twoLetter = "id";
         return twoLetter switch
         {
             "ru" => AuroraLanguage.Russian,
@@ -62,6 +64,7 @@ public sealed class AuroraLocalizationService
             "it" => AuroraLanguage.Italian,
             "pt" => AuroraLanguage.Portuguese,
             "hi" => AuroraLanguage.Hindi,
+            "id" => AuroraLanguage.Indonesian,
             _ => AuroraLanguage.English
         };
     }
@@ -79,6 +82,7 @@ public sealed class AuroraLocalizationService
     {
         var code = (isoCode ?? string.Empty).Trim().ToLowerInvariant();
         if (code.Contains('-')) code = code.Split('-')[0];
+        if (code == "in") code = "id";
         var lang = code switch
         {
             "ru" => AuroraLanguage.Russian,
@@ -91,6 +95,7 @@ public sealed class AuroraLocalizationService
             "it" => AuroraLanguage.Italian,
             "pt" => AuroraLanguage.Portuguese,
             "hi" => AuroraLanguage.Hindi,
+            "id" => AuroraLanguage.Indonesian,
             _ => AuroraLanguage.English
         };
         SetLanguage(lang);
@@ -360,6 +365,25 @@ public sealed class AuroraLocalizationService
             ["TrayOpenMainWindow"] = "मुख्य विंडो खोलें",
             ["TrayExit"] = "बाहर निकलें",
             ["UpdaterBothMirrorsFailed"] = "GitHub Releases और STORM GAMES WORLD मिरर से कनेक्ट नहीं हो सका।"
+        };
+
+        // 12. Indonesian (id)
+        _stringTables[AuroraLanguage.Indonesian] = new(StringComparer.OrdinalIgnoreCase)
+        {
+            ["AppTitle"] = "STORM WINDOS",
+            ["Play"] = "Mainkan",
+            ["Pause"] = "Jeda",
+            ["Stop"] = "Hentikan",
+            ["Settings"] = "Pengaturan",
+            ["Library"] = "Pustaka",
+            ["Favorites"] = "Favorit",
+            ["Recent"] = "Terbaru",
+            ["Search"] = "Cari pustaka...",
+            ["UpdateAvailable"] = "Pembaruan tersedia",
+            ["Exit"] = "Keluar",
+            ["TrayOpenMainWindow"] = "Buka jendela utama",
+            ["TrayExit"] = "Keluar",
+            ["UpdaterBothMirrorsFailed"] = "Gagal terhubung ke GitHub Releases dan cermin STORM GAMES WORLD."
         };
     }
 }

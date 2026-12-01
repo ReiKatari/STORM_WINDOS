@@ -51,14 +51,9 @@ struct retro_core_option_v2_definition option_defs_us_v2[] = {
          { "MSXturboR",   NULL },
          { "MSX2",   NULL },
          { "MSX2+",   NULL },
-         { "SEGA - SG-1000",   NULL },
-         { "SEGA - SC-3000",   NULL },
-         { "SEGA - SF-7000",   NULL },
          { "SVI - Spectravideo SVI-318",   NULL },
          { "SVI - Spectravideo SVI-328",   NULL },
          { "SVI - Spectravideo SVI-328 MK2", NULL },
-         { "ColecoVision", NULL },
-         { "Coleco (Spectravideo SVI-603)", NULL },
          { NULL, NULL },
       },
       "Auto"
@@ -197,20 +192,6 @@ struct retro_core_option_v2_definition option_defs_us_v2[] = {
       "disabled"
    },
    {
-      "use_keyboard_for_coleco",
-      "Colecovision Keyboard Mapping",
-      NULL,
-      "Additionally, use the keyboard for the Colecovision 0-9, #, and * buttons. Player 1: 0-9, # is -, and * is =; Player 2: Keypad 0-9, # is /, and * is *. Gamepad mappings also work.",
-      NULL,
-      "input",
-      {
-         { "enabled",   NULL },
-         { "disabled",   NULL },
-         { NULL, NULL },
-      },
-      "disabled"
-   },
-   {
       "hard_reset_f12",
       "Use F12 to hard reset and restart emulation",
       NULL,
@@ -252,31 +233,9 @@ struct retro_core_option_v2_definition option_defs_us_v2[] = {
          { "korean126",   NULL },
          { "MegaFlashRomScc",   NULL },
          { "MegaFlashRomSccPlus",   NULL },
-         { "SegaBasic",   NULL },
-         { "SG1000",   NULL },
-         { "SG1000Castle",   NULL },
-         { "SG1000RamA",   NULL },
-         { "SG1000RamB",   NULL },
-         { "SC3000",   NULL },
-         { "SC3000MultiCart",   NULL },
-         { "SC3000MegaCart",   NULL },
          { NULL, NULL },
       },
       "Auto"
-   },
-   {
-      "patch_coleco_rom",
-      "Patch Colecovision ROM Fast Boot (Close Content)",
-      NULL,
-      "Patch the NTSC Colecovision ROM for fast booting (3.3s)",
-      NULL,
-      "advanced",
-      {
-         { "enabled",   NULL },
-         { "disabled",   NULL },
-         { NULL, NULL },
-      },
-      "disabled"
    },
    { NULL, NULL, NULL, NULL, NULL, NULL, {{0}}, NULL }
 };
@@ -299,14 +258,9 @@ struct retro_core_option_definition option_defs_us[] = {
          { "MSXturboR",   NULL },
          { "MSX2",   NULL },
          { "MSX2+",   NULL },
-         { "SEGA - SG-1000",   NULL },
-         { "SEGA - SC-3000",   NULL },
-         { "SEGA - SF-7000",   NULL },
          { "SVI - Spectravideo SVI-318",   NULL },
          { "SVI - Spectravideo SVI-328",   NULL },
          { "SVI - Spectravideo SVI-328 MK2", NULL },
-         { "ColecoVision", NULL },
-         { "Coleco (Spectravideo SVI-603)", NULL },
          { NULL, NULL },
       },
       "Auto"
@@ -393,14 +347,6 @@ struct retro_core_option_definition option_defs_us[] = {
          { "korean126",   NULL },
          { "MegaFlashRomScc",   NULL },
          { "MegaFlashRomSccPlus",   NULL },
-         { "SegaBasic",   NULL },
-         { "SG1000",   NULL },
-         { "SG1000Castle",   NULL },
-         { "SG1000RamA",   NULL },
-         { "SG1000RamB",   NULL },
-         { "SC3000",   NULL },
-         { "SC3000MultiCart",   NULL },
-         { "SC3000MegaCart",   NULL },
          { NULL, NULL },
       },
       "Auto"
@@ -450,28 +396,6 @@ struct retro_core_option_definition option_defs_us[] = {
       {
          { "disabled",   NULL },
          { "enabled",   NULL },
-         { NULL, NULL },
-      },
-      "disabled"
-   },
-   {
-      "use_keyboard_for_coleco",
-      "Colecovision Keyboard Mapping",
-      "Additionally, use the keyboard for the Colecovision 0-9, #, and * buttons. Player 1: 0-9, # is -, and * is =; Player 2: Keypad 0-9, # is /, and * is *. Gamepad mappings also work.",
-      {
-         { "enabled",   NULL },
-         { "disabled",   NULL },
-         { NULL, NULL },
-      },
-      "disabled"
-   },
-   {
-      "patch_coleco_rom",
-      "Patch Colecovision ROM Fast Boot (Close Content)",
-      "Patch the NTSC Colecovision ROM for fast booting (3.3s)",
-      {
-         { "enabled",   NULL },
-         { "disabled",   NULL },
          { NULL, NULL },
       },
       "disabled"

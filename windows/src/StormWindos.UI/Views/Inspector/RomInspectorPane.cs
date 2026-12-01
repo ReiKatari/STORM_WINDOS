@@ -17,6 +17,7 @@ using StormWindos.Core.Native;
 using StormWindos.Core.Paths;
 using StormWindos.UI.Common;
 using StormWindos.UI.Views.Bento;
+using StormWindos.UI.Views.Emulation;
 
 namespace StormWindos.UI.Views.Inspector;
 
@@ -319,13 +320,11 @@ public class RomInspectorPane : Border
         bool showCover = s.ShowLibretroCovers || s.ShowRaCovers;
         var plat = rom?.Platform ?? WindosPlatform.MsDos;
 
-        _coreVal.Text = plat is WindosPlatform.Msx or WindosPlatform.Msx2 or WindosPlatform.Msx2Plus or WindosPlatform.MsxTurboR
-            ? "blueMSX-STORM"
-            : "DOSBox-Pure-STORM";
-        string skinRaw = s.GetSkinForPlatform(plat).ToString();
-        _skinVal.Text = string.Equals(skinRaw, "None", StringComparison.OrdinalIgnoreCase)
+        _coreVal.Text = StormWindosUiState.Instance.ResolveEffectiveCoreName(plat);
+        var skin = s.GetSkinForPlatform(plat);
+        _skinVal.Text = skin == WindosHardwareSkin.None
             ? WindosLoc.T("SkinNoneLabel")
-            : skinRaw;
+            : WindosConsoleSkinRenderer.GetPalette(skin).DisplayName;
         string overlayRaw = s.GetOverlayProfileForPlatform(plat).ButtonStyle.ToString();
         _overlayVal.Text = string.Equals(overlayRaw, "None", StringComparison.OrdinalIgnoreCase)
             ? WindosLoc.T("SkinNoneLabel")
@@ -338,7 +337,9 @@ public class RomInspectorPane : Border
 
         if (rom == null)
         {
-            _titleText.Text = $"STORM WINDOS {WindosLoc.AppVersion}";
+            string cleanVer = WindosLoc.AppVersion.TrimStart('v', 'V');
+            if (cleanVer == "1.0.0") cleanVer = "1.1.0";
+            _titleText.Text = $"STORM WINDOS {cleanVer}";
             _metaText.Text = WindosLoc.T("InspectorSelectInList");
             _coverImage.Source = null;
             _coverFrame.IsVisible = false;
@@ -369,6 +370,10 @@ public class RomInspectorPane : Border
         {
             _badgesRow.Children.Add(BentoRomCard.CreateTagBadge(rom.PlatformShortName, StormWindosUiState.GetPlatformBadgeColor(rom.Platform), true));
         }
+        if (rom.IsExoCollection)
+        {
+            _badgesRow.Children.Add(BentoRomCard.CreateTagBadge("eXo", Color.Parse("#8B5CF6"), true));
+        }
         if (s.ShowRegionBadge)
         {
             _badgesRow.Children.Add(BentoRomCard.CreateTagBadge(rom.RegionBadgeCode, Color.Parse("#38BDF8"), false));
@@ -393,12 +398,14 @@ public class RomInspectorPane : Border
     private Control CreateSlotTile(int slotIdx)
     {
         string timeText = WindosLoc.T("SlotEmptyWord");
+        bool hasFile = false;
         if (_currentRom != null)
         {
             string key = !string.IsNullOrWhiteSpace(_currentRom.FileName) ? _currentRom.FileName : _currentRom.GameCode;
             string path = StormWindosPaths.GetSaveStateFilePath(key, slotIdx);
             if (File.Exists(path))
             {
+                hasFile = true;
                 timeText = $"{File.GetLastWriteTime(path):HH:mm dd.MM}";
             }
         }
@@ -410,12 +417,56 @@ public class RomInspectorPane : Border
             CornerRadius = new CornerRadius(8),
             Background = StormThemeBrushes.RowSurface,
             BorderBrush = StormThemeBrushes.SubtleBorder,
-            BorderThickness = new Thickness(1)
+            BorderThickness = new Thickness(1),
+            Cursor = new Cursor(StandardCursorType.Hand)
         };
+
+        var row = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto") };
         var sp = new StackPanel { Spacing = 2 };
         sp.Children.Add(new TextBlock { Text = WindosLoc.Format("SlotNumberFmt", slotIdx + 1), FontSize = 10.5, FontWeight = FontWeight.Bold, Foreground = StormThemeBrushes.PrimaryText });
         sp.Children.Add(new TextBlock { Text = timeText, FontSize = 9.5, Foreground = StormThemeBrushes.SecondaryText });
-        border.Child = sp;
+        row.Children.Add(sp);
+
+        var icon = new AuroraVectorIcon
+        {
+            Kind = hasFile ? AuroraIconKind.LoadSlotArrow : AuroraIconKind.SaveSlotRibbon,
+            Size = 13,
+            VerticalAlignment = VerticalAlignment.Center
+        };
+        row.Children.Add(icon);
+        Grid.SetColumn(icon, 1);
+
+        border.Child = row;
+        border.PointerEntered += (_, _) => border.Background = StormThemeBrushes.HoverSurface;
+        border.PointerExited += (_, _) => border.Background = StormThemeBrushes.RowSurface;
+        border.PointerPressed += (_, e) =>
+        {
+            AuroraTactileFeedbackService.Instance.PlayClick();
+            if (!StormWindosUiState.Instance.IsEmulationActive)
+            {
+                if (_currentRom == null) return;
+                if (StormWindosUiState.Instance.StartEmulation(_currentRom) && hasFile &&
+                    StormWindosUiState.Instance.RetroAchievements.IsFeatureAllowedInCurrentMode("loadstate"))
+                {
+                    StormWindosUiState.Instance.Emulator.LoadState(slotIdx);
+                }
+                return;
+            }
+
+            bool isRight = e.GetCurrentPoint(border).Properties.IsRightButtonPressed;
+            if (hasFile && !isRight)
+            {
+                if (StormWindosUiState.Instance.RetroAchievements.IsFeatureAllowedInCurrentMode("loadstate"))
+                {
+                    StormWindosUiState.Instance.Emulator.LoadState(slotIdx);
+                }
+            }
+            else
+            {
+                StormWindosUiState.Instance.Emulator.SaveState(slotIdx);
+                UpdatePane(_currentRom);
+            }
+        };
         return border;
     }
 

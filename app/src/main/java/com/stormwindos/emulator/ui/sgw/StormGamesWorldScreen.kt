@@ -130,12 +130,24 @@ private enum class SgwRegionFilter(val code: String?) {
     RU("RU"),
 }
 
-private enum class SgwSortMode(val labelRes: Int) {
-    NAME_ASC(R.string.sgw_sort_name_asc),
-    NAME_DESC(R.string.sgw_sort_name_desc),
-    UPDATES_FIRST(R.string.sgw_sort_updates_first),
-    TRANSLATIONS_FIRST(R.string.sgw_sort_translations_first),
-    SIZE_DESC(R.string.sgw_sort_size_desc),
+private enum class SgwSortMode(
+    val labelRes: Int?,
+    val fallbackEn: String,
+    val fallbackRu: String,
+) {
+    NAME_ASC(R.string.sgw_sort_name_asc, "Name (A-Z)", "Название (А-Я)"),
+    NAME_DESC(R.string.sgw_sort_name_desc, "Name (Z-A)", "Название (Я-А)"),
+    TRANSLATIONS_FIRST(R.string.sgw_sort_translations_first, "Translations first", "Сначала переводы"),
+    INSTALLED_FIRST(null, "Installed first", "Сначала установленные"),
+    SIZE_DESC(R.string.sgw_sort_size_desc, "Size (largest)", "Размер (сначала большие)"),
+    SIZE_ASC(null, "Size (smallest)", "Размер (сначала маленькие)");
+
+    @Composable
+    fun localizedLabel(): String {
+        if (labelRes != null) return stringResource(labelRes)
+        val lang = Locale.getDefault().language.lowercase(Locale.ROOT)
+        return if (lang == "ru") fallbackRu else fallbackEn
+    }
 }
 
 private data class SgwDisplayItem(
@@ -284,10 +296,14 @@ fun StormGamesWorldScreen(
         when (sortMode) {
             SgwSortMode.NAME_ASC -> filtered.sortedBy { it.entry.title.lowercase(Locale.ROOT) }
             SgwSortMode.NAME_DESC -> filtered.sortedByDescending { it.entry.title.lowercase(Locale.ROOT) }
-            SgwSortMode.UPDATES_FIRST -> filtered.sortedWith(
-                compareByDescending<SgwDisplayItem> { it.installStatus == SgwEntryStatus.UPDATE_AVAILABLE }
-                    .thenByDescending { it.installStatus == SgwEntryStatus.INSTALLED }
-                    .thenBy { it.entry.title.lowercase(Locale.ROOT) }
+            SgwSortMode.INSTALLED_FIRST -> filtered.sortedWith(
+                compareBy<SgwDisplayItem> {
+                    when (it.installStatus) {
+                        SgwEntryStatus.UPDATE_AVAILABLE -> 0
+                        SgwEntryStatus.INSTALLED -> 1
+                        SgwEntryStatus.NOT_INSTALLED -> 2
+                    }
+                }.thenBy { it.entry.title.lowercase(Locale.ROOT) }
             )
             SgwSortMode.TRANSLATIONS_FIRST -> filtered.sortedWith(
                 compareByDescending<SgwDisplayItem> { it.entry.isStormTeam }
@@ -297,6 +313,11 @@ fun StormGamesWorldScreen(
             SgwSortMode.SIZE_DESC -> filtered.sortedWith(
                 compareByDescending<SgwDisplayItem> { it.entry.fileSizeBytes }
                     .thenBy { it.entry.title.lowercase(Locale.ROOT) }
+            )
+            SgwSortMode.SIZE_ASC -> filtered.sortedWith(
+                compareBy<SgwDisplayItem> {
+                    if (it.entry.fileSizeBytes > 0L) it.entry.fileSizeBytes else Long.MAX_VALUE
+                }.thenBy { it.entry.title.lowercase(Locale.ROOT) }
             )
         }
     }
@@ -382,18 +403,36 @@ fun StormGamesWorldScreen(
                             else "$opLabel: ${downloadProgress.fileName}"
                         }
                         totalCatalogCount > 0 -> {
-                            val dosCnt = snapshot.gamesByPlatform[SgwPlatform.MS_DOS].orEmpty().size
+                            val dosCnt = listOf(
+                                SgwPlatform.MS_DOS,
+                                SgwPlatform.IBM_PC,
+                                SgwPlatform.IBM_PCJR,
+                                SgwPlatform.TANDY_VIS,
+                                SgwPlatform.FORTE_VFX1,
+                                SgwPlatform.ISKRA_1030,
+                                SgwPlatform.POISK,
+                                SgwPlatform.ELEKTRONIKA_MS1502,
+                            ).sumOf { snapshot.gamesByPlatform[it].orEmpty().size }
                             val msxCnt = listOf(
                                 SgwPlatform.MSX,
                                 SgwPlatform.MSX2,
                                 SgwPlatform.MSX2_PLUS,
                                 SgwPlatform.MSX_TURBO_R,
+                                SgwPlatform.DAEWOO_ZEMMIX,
+                                SgwPlatform.SPECTRAVIDEO_SV318,
+                                SgwPlatform.SPECTRAVIDEO_SV328,
                             ).sumOf { snapshot.gamesByPlatform[it].orEmpty().size }
-                            val winCnt = snapshot.gamesByPlatform[SgwPlatform.WINDOWS_3X].orEmpty().size +
-                                snapshot.gamesByPlatform[SgwPlatform.WINDOWS_9X].orEmpty().size
-                            "$totalCatalogCount (DOS: $dosCnt, MSX: $msxCnt, Win: $winCnt)"
+                            val winCnt = listOf(
+                                SgwPlatform.WINDOWS_3X,
+                                SgwPlatform.WINDOWS_9X,
+                                SgwPlatform.WINDOWS_NT,
+                                SgwPlatform.WINDOWS_2000,
+                                SgwPlatform.WINDOWS_XP,
+                                SgwPlatform.IBM_OS2,
+                            ).sumOf { snapshot.gamesByPlatform[it].orEmpty().size }
+                            stringResource(R.string.sgw_catalog_count_summary, totalCatalogCount, dosCnt, msxCnt, winCnt)
                         }
-                        else -> "MS-DOS, MSX / MSX2 / Turbo R, Windows 3x / 9x"
+                        else -> stringResource(R.string.sgw_store_subtitle)
                     }
                     Text(
                         text = subtitleText,
@@ -483,15 +522,13 @@ fun StormGamesWorldScreen(
                 }
             }
 
-            // Platform Tabs (7 systems) + Translations + Updates
-            val tabs = listOf(
-                SgwStoreTab.MS_DOS to "MS-DOS (${snapshot.gamesByPlatform[SgwPlatform.MS_DOS].orEmpty().size})",
-                SgwStoreTab.MSX to "MSX (${snapshot.gamesByPlatform[SgwPlatform.MSX].orEmpty().size})",
-                SgwStoreTab.MSX2 to "MSX2 (${snapshot.gamesByPlatform[SgwPlatform.MSX2].orEmpty().size})",
-                SgwStoreTab.MSX2_PLUS to "MSX2+ (${snapshot.gamesByPlatform[SgwPlatform.MSX2_PLUS].orEmpty().size})",
-                SgwStoreTab.MSX_TURBO_R to "Turbo R (${snapshot.gamesByPlatform[SgwPlatform.MSX_TURBO_R].orEmpty().size})",
-                SgwStoreTab.WINDOWS_3X to "Win 3x (${snapshot.gamesByPlatform[SgwPlatform.WINDOWS_3X].orEmpty().size})",
-                SgwStoreTab.WINDOWS_9X to "Win 9x (${snapshot.gamesByPlatform[SgwPlatform.WINDOWS_9X].orEmpty().size})",
+            // Platform Tabs (21 systems) + Translations + Updates
+            val platformTabs = SgwStoreTab.entries.mapNotNull { tab ->
+                tab.toSgwPlatform()?.let { plat ->
+                    tab to "${tab.shortLabel} (${snapshot.gamesByPlatform[plat].orEmpty().size})"
+                }
+            }
+            val tabs = platformTabs + listOf(
                 SgwStoreTab.TRANSLATIONS to "${stringResource(R.string.sgw_tab_translations)} (${snapshot.translations.size})",
                 SgwStoreTab.UPDATES to stringResource(R.string.sgw_tab_updates, snapshot.updates.size),
             )
@@ -894,7 +931,7 @@ fun StormGamesWorldScreen(
                         modifier = Modifier.size(15.dp),
                     )
                     Text(
-                        text = stringResource(sortMode.labelRes),
+                        text = sortMode.localizedLabel(),
                         color = colors.green,
                         fontFamily = Manrope,
                         fontSize = 11.5.sp,
@@ -1001,7 +1038,7 @@ fun StormGamesWorldScreen(
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Text(
-                                text = stringResource(mode.labelRes),
+                                text = mode.localizedLabel(),
                                 color = if (selected) colors.green else colors.text,
                                 fontFamily = Manrope,
                                 fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,

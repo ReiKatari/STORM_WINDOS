@@ -21,18 +21,32 @@ extern "C" {
   #define STORM_WINDOS_API __attribute__((visibility("default")))
 #endif
 
-#define STORM_WINDOS_VERSION_STRING "1.0.0"
+#define STORM_WINDOS_VERSION_STRING "1.1.0"
 
-/* Target platforms */
+/* Target platforms (21 supported systems) */
 enum {
-    STORM_PLATFORM_NONE        = 0,
-    STORM_PLATFORM_MS_DOS      = 1,
-    STORM_PLATFORM_MSX         = 2,
-    STORM_PLATFORM_MSX2        = 3,
-    STORM_PLATFORM_MSX2_PLUS   = 4,
-    STORM_PLATFORM_MSX_TURBO_R = 5,
-    STORM_PLATFORM_WINDOWS_3X  = 6,
-    STORM_PLATFORM_WINDOWS_9X  = 7,
+    STORM_PLATFORM_NONE             = 0,
+    STORM_PLATFORM_MS_DOS           = 1,
+    STORM_PLATFORM_MSX              = 2,
+    STORM_PLATFORM_MSX2             = 3,
+    STORM_PLATFORM_MSX2_PLUS        = 4,
+    STORM_PLATFORM_MSX_TURBO_R      = 5,
+    STORM_PLATFORM_WINDOWS_3X       = 6,
+    STORM_PLATFORM_WINDOWS_9X       = 7,
+    STORM_PLATFORM_IBM_PC           = 8,
+    STORM_PLATFORM_IBM_PCJR         = 9,
+    STORM_PLATFORM_TANDY_VIS        = 10,
+    STORM_PLATFORM_FORTE_VFX1       = 11,
+    STORM_PLATFORM_ISKRA_1030       = 12,
+    STORM_PLATFORM_POISK            = 13,
+    STORM_PLATFORM_ELEKTRONIKA_MS1502 = 14,
+    STORM_PLATFORM_WINDOWS_NT       = 15,
+    STORM_PLATFORM_WINDOWS_2000     = 16,
+    STORM_PLATFORM_WINDOWS_XP       = 17,
+    STORM_PLATFORM_IBM_OS2          = 18,
+    STORM_PLATFORM_DAEWOO_ZEMMIX    = 19,
+    STORM_PLATFORM_SPECTRAVIDEO_SV318 = 20,
+    STORM_PLATFORM_SPECTRAVIDEO_SV328 = 21,
 };
 
 /* Core backend selection */
@@ -40,6 +54,7 @@ enum {
     STORM_CORE_AUTO         = 0,
     STORM_CORE_DOSBOX_PURE  = 1,
     STORM_CORE_BLUEMSX      = 2,
+    STORM_CORE_PC86         = 3,
 };
 
 /* Pixel output formats for storm_windos_copy_frame */
@@ -123,7 +138,13 @@ STORM_WINDOS_API void storm_windos_destroy(StormWindosContext* ctx);
 STORM_WINDOS_API void storm_windos_set_system_dir(StormWindosContext* ctx, const char* path);
 STORM_WINDOS_API void storm_windos_set_save_dir(StormWindosContext* ctx, const char* path);
 STORM_WINDOS_API void storm_windos_set_platform_hint(StormWindosContext* ctx, int32_t platform);
+STORM_WINDOS_API void storm_windos_set_backend_override(StormWindosContext* ctx, int32_t backend);
 STORM_WINDOS_API void storm_windos_set_os_disk_image(StormWindosContext* ctx, const char* path);
+STORM_WINDOS_API void storm_windos_set_vr_mode(StormWindosContext* ctx, int32_t vr_mode);
+STORM_WINDOS_API void storm_windos_set_vr_head_tracking(StormWindosContext* ctx, float yaw, float pitch, float roll);
+STORM_WINDOS_API void storm_windos_send_special_key(StormWindosContext* ctx, int32_t special_key_code);
+STORM_WINDOS_API int32_t storm_windos_get_disk_count(const StormWindosContext* ctx);
+STORM_WINDOS_API int32_t storm_windos_swap_disk(StormWindosContext* ctx, int32_t index);
 STORM_WINDOS_API void storm_windos_set_core_option(StormWindosContext* ctx, const char* key, const char* value);
 STORM_WINDOS_API void storm_windos_set_compiler_mode(StormWindosContext* ctx, int32_t mode);
 STORM_WINDOS_API int32_t storm_windos_get_compiler_mode(const StormWindosContext* ctx);
@@ -138,8 +159,9 @@ STORM_WINDOS_API int32_t storm_windos_is_loaded(const StormWindosContext* ctx);
 STORM_WINDOS_API void    storm_windos_get_rom_info(const StormWindosContext* ctx, StormWindosRomInfo* out_info);
 
 /* Frame Execution, Video & Audio */
-STORM_WINDOS_API void    storm_windos_run_frame(StormWindosContext* ctx);
-STORM_WINDOS_API void    storm_windos_get_video_info(const StormWindosContext* ctx, StormWindosVideoInfo* out_info);
+STORM_WINDOS_API void     storm_windos_run_frame(StormWindosContext* ctx);
+STORM_WINDOS_API uint64_t storm_windos_get_frame_seq(const StormWindosContext* ctx);
+STORM_WINDOS_API void     storm_windos_get_video_info(const StormWindosContext* ctx, StormWindosVideoInfo* out_info);
 STORM_WINDOS_API int32_t storm_windos_copy_frame(const StormWindosContext* ctx, uint32_t* dst, int32_t max_pixels, int32_t pixel_format, int32_t* out_w, int32_t* out_h);
 STORM_WINDOS_API void    storm_windos_get_audio_info(const StormWindosContext* ctx, StormWindosAudioInfo* out_info);
 STORM_WINDOS_API int32_t storm_windos_read_audio(StormWindosContext* ctx, int16_t* dst_stereo, int32_t max_frames);

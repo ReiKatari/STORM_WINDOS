@@ -67,13 +67,28 @@ object NativeCore {
     const val PLATFORM_MSX_TURBO_R = 5
     const val PLATFORM_WINDOWS_3X = 6
     const val PLATFORM_WINDOWS_9X = 7
+    const val PLATFORM_IBM_PC = 8
+    const val PLATFORM_IBM_PCJR = 9
+    const val PLATFORM_TANDY_VIS = 10
+    const val PLATFORM_FORTE_VFX1 = 11
+    const val PLATFORM_ISKRA_1030 = 12
+    const val PLATFORM_POISK = 13
+    const val PLATFORM_ELEKTRONIKA_MS1502 = 14
+    const val PLATFORM_WINDOWS_NT = 15
+    const val PLATFORM_WINDOWS_2000 = 16
+    const val PLATFORM_WINDOWS_XP = 17
+    const val PLATFORM_IBM_OS2 = 18
+    const val PLATFORM_DAEWOO_ZEMMIX = 19
+    const val PLATFORM_SPECTRAVIDEO_SV318 = 20
+    const val PLATFORM_SPECTRAVIDEO_SV328 = 21
 
-    // Backends
+    // STORM CORE runtime modes (internal engine routing)
     const val CORE_AUTO = 0
-    const val CORE_DOSBOX_PURE = 1
-    const val CORE_BLUEMSX = 2
+    const val CORE_DOSBOX_PURE = 1 // STORM CORE: Accelerated x86 Mode
+    const val CORE_BLUEMSX = 2     // STORM CORE: MSX Family Mode
+    const val CORE_PC86 = 3        // STORM CORE: Hardware PC Mode
 
-    // STORM-Compiler modes
+    // STORM COMPILER modes
     const val COMPILER_OFF = 0
     const val COMPILER_BALANCED = 1
     const val COMPILER_TURBO = 2
@@ -130,6 +145,12 @@ object NativeCore {
     @JvmStatic external fun nativeDestroy(handle: Long)
     @JvmStatic external fun nativeSetDirectories(handle: Long, systemDir: String, saveDir: String)
     @JvmStatic external fun nativeSetOsDiskImage(handle: Long, path: String)
+    @JvmStatic external fun nativeSetBackendOverride(handle: Long, backend: Int)
+    @JvmStatic external fun nativeSetVrMode(handle: Long, vrMode: Int)
+    @JvmStatic external fun nativeSetVrHeadTracking(handle: Long, yaw: Float, pitch: Float, roll: Float)
+    @JvmStatic external fun nativeSendSpecialKey(handle: Long, code: Int)
+    @JvmStatic external fun nativeGetDiskCount(handle: Long): Int
+    @JvmStatic external fun nativeSwapDisk(handle: Long, index: Int): Boolean
     @JvmStatic external fun nativeSetCoreOption(handle: Long, key: String, value: String?)
     @JvmStatic external fun nativeSetCompilerMode(handle: Long, mode: Int)
     @JvmStatic external fun nativeGetCompilerStatsJson(handle: Long): String
@@ -140,6 +161,7 @@ object NativeCore {
     @JvmStatic external fun nativeGetRomInfoJson(handle: Long): String
     @JvmStatic external fun nativeRunFrame(handle: Long)
     @JvmStatic external fun nativeGetVideoInfo(handle: Long, outWH: IntArray): Float
+    @JvmStatic external fun nativeGetFrameSeq(handle: Long): Long
     @JvmStatic external fun nativeGetAudioSampleRate(handle: Long): Int
     @JvmStatic external fun nativeCopyFrame(handle: Long, dstPixels: IntArray, maxPixels: Int, pixelFormat: Int): Int
     @JvmStatic external fun nativeSetGamepadState(handle: Long, port: Int, buttonsMask: Int, lx: Short, ly: Short, rx: Short, ry: Short)

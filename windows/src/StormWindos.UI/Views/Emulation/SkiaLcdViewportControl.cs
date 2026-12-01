@@ -49,6 +49,7 @@ public sealed class SkiaLcdViewportControl : Control
     private static SKRuntimeEffect? s_crtScanlinesEffect;
     private static SKRuntimeEffect? s_xbrzLiteEffect;
     private static SKRuntimeEffect? s_depth3dEffect;
+    private static SKRuntimeEffect? s_phosphorEffect;
 
     private readonly object _stateLock = new();
     private byte[] _prevBgra = [];
@@ -65,6 +66,7 @@ public sealed class SkiaLcdViewportControl : Control
     private bool _frameGeneration;
     private int _depth3dMode;
     private int _depth3dStrength = 50;
+    private int _monitorPhosphorMode;
     private float _depthTiltX;
     private float _depthTiltY;
     private volatile bool _pendingHistoryReset;
@@ -123,7 +125,8 @@ public sealed class SkiaLcdViewportControl : Control
         int fsrQualityMode,
         bool frameGeneration,
         int depth3dMode = 0,
-        int depth3dStrength = 50)
+        int depth3dStrength = 50,
+        int monitorPhosphorMode = 0)
     {
         lock (_stateLock)
         {
@@ -148,6 +151,7 @@ public sealed class SkiaLcdViewportControl : Control
             _frameGeneration = frameGeneration;
             _depth3dMode = Math.Clamp(depth3dMode, 0, 3);
             _depth3dStrength = Math.Clamp(depth3dStrength, 25, 100);
+            _monitorPhosphorMode = Math.Clamp(monitorPhosphorMode, 0, 3);
             if (_depth3dMode != 1)
             {
                 _depthTiltX = 0f;
@@ -241,6 +245,7 @@ public sealed class SkiaLcdViewportControl : Control
         bool frameGen;
         int depth3dMode;
         float depth3dStrength;
+        int phosphorMode;
         float depthTiltX;
         float depthTiltY;
         SKImage? currImage = null;
@@ -266,6 +271,7 @@ public sealed class SkiaLcdViewportControl : Control
             frameGen = _frameGeneration;
             depth3dMode = _depth3dMode;
             depth3dStrength = Math.Clamp(_depth3dStrength / 100f, 0f, 1f);
+            phosphorMode = _monitorPhosphorMode;
             depthTiltX = _depthTiltX;
             depthTiltY = _depthTiltY;
 
@@ -301,12 +307,16 @@ public sealed class SkiaLcdViewportControl : Control
             int outH = Math.Clamp((int)Math.Round(bounds.Height * Math.Max(1f, scaleY)), srcH, 2160);
 
             bool useDepthPass = depth3dMode != 0 && s_depth3dEffect != null && (gr != null || (long)outW * outH <= 960L * 640L);
+            bool usePhosphorPass = phosphorMode != 0 && (gr != null || (long)outW * outH <= 960L * 640L);
+            using SKSurface? phosphorSurface = usePhosphorPass ? CreateOffscreenSurface(gr, outW, outH) : null;
+            if (phosphorSurface == null) usePhosphorPass = false;
             using SKSurface? depthSurface = useDepthPass ? CreateOffscreenSurface(gr, outW, outH) : null;
             if (depthSurface == null) useDepthPass = false;
 
-            SKCanvas drawCanvas = useDepthPass ? depthSurface!.Canvas : canvas;
-            SKRect drawRect = useDepthPass ? SKRect.Create(0, 0, outW, outH) : dstRect;
-            if (useDepthPass)
+            SKCanvas drawCanvas = usePhosphorPass ? phosphorSurface!.Canvas
+                                : (useDepthPass ? depthSurface!.Canvas : canvas);
+            SKRect drawRect = (usePhosphorPass || useDepthPass) ? SKRect.Create(0, 0, outW, outH) : dstRect;
+            if (usePhosphorPass || useDepthPass)
             {
                 drawCanvas.Clear(SKColors.Black);
             }
@@ -335,7 +345,21 @@ public sealed class SkiaLcdViewportControl : Control
                         StormVideoFilter.Bilinear => s_linearSampling,
                         _ => s_catmullRomSampling,
                     };
-                    drawCanvas.DrawImage(workingImage, drawRect, cpuSampling, null);
+                    using var cpuPaint = phosphorMode != 0 && !usePhosphorPass
+                        ? new SKPaint { ColorFilter = CreatePhosphorColorFilter(phosphorMode) }
+                        : null;
+                    drawCanvas.DrawImage(workingImage, drawRect, cpuSampling, cpuPaint);
+                }
+                if (usePhosphorPass)
+                {
+                    using var phosInput = phosphorSurface!.Snapshot();
+                    SKCanvas phosTarget = useDepthPass ? depthSurface!.Canvas : canvas;
+                    SKRect phosRect = useDepthPass ? SKRect.Create(0, 0, outW, outH) : dstRect;
+                    if (phosInput != null && !DrawPhosphorPass(phosTarget, phosInput, outW, outH, phosRect, phosphorMode))
+                    {
+                        using var cfPaint = new SKPaint { ColorFilter = CreatePhosphorColorFilter(phosphorMode) };
+                        phosTarget.DrawImage(phosInput, phosRect, s_linearSampling, cfPaint);
+                    }
                 }
                 if (useDepthPass)
                 {
@@ -407,6 +431,18 @@ public sealed class SkiaLcdViewportControl : Control
                     ? s_nearestSampling
                     : s_catmullRomSampling;
                 drawCanvas.DrawImage(workingImage, drawRect, fallbackSampling, null);
+            }
+
+            if (usePhosphorPass)
+            {
+                using var phosInput = phosphorSurface!.Snapshot();
+                SKCanvas phosTarget = useDepthPass ? depthSurface!.Canvas : canvas;
+                SKRect phosRect = useDepthPass ? SKRect.Create(0, 0, outW, outH) : dstRect;
+                if (phosInput != null && !DrawPhosphorPass(phosTarget, phosInput, outW, outH, phosRect, phosphorMode))
+                {
+                    using var cfPaint = new SKPaint { ColorFilter = CreatePhosphorColorFilter(phosphorMode) };
+                    phosTarget.DrawImage(phosInput, phosRect, s_linearSampling, cfPaint);
+                }
             }
 
             if (useDepthPass)
@@ -674,8 +710,75 @@ public sealed class SkiaLcdViewportControl : Control
             s_crtScanlinesEffect = CompileEffect(CrtScanlinesSksl, "CrtScanlines");
             s_xbrzLiteEffect = CompileEffect(XbrzLiteSksl, "XbrzLite");
             s_depth3dEffect = CompileEffect(Depth3dSksl, "Depth3D");
+            s_phosphorEffect = CompileEffect(PhosphorSksl, "MonitorPhosphor");
             s_shadersInitialized = true;
         }
+    }
+
+    private static bool DrawPhosphorPass(
+        SKCanvas canvas,
+        SKImage inputImage,
+        int srcW,
+        int srcH,
+        SKRect dstRect,
+        int phosphorMode)
+    {
+        if (s_phosphorEffect == null || phosphorMode <= 0) return false;
+
+        using var texShader = inputImage.ToShader(SKShaderTileMode.Clamp, SKShaderTileMode.Clamp, s_linearSampling);
+        using var uniforms = new SKRuntimeEffectUniforms(s_phosphorEffect)
+        {
+            ["uSrcSize"] = new SKPoint(srcW, srcH),
+            ["uDstSize"] = new SKPoint(dstRect.Width, dstRect.Height),
+            ["uMode"] = (float)phosphorMode,
+        };
+        using var children = new SKRuntimeEffectChildren(s_phosphorEffect)
+        {
+            ["uTex"] = texShader,
+        };
+        using var shader = s_phosphorEffect.ToShader(uniforms, children);
+        if (shader == null) return false;
+
+        using var paint = new SKPaint { Shader = shader };
+        canvas.DrawRect(dstRect, paint);
+        return true;
+    }
+
+    private static SKColorFilter CreatePhosphorColorFilter(int phosphorMode)
+    {
+        // Luminance weights (0.299, 0.587, 0.114) mapped to authentic CRT phosphor RGB curves
+        float[] mat = phosphorMode switch
+        {
+            1 => // P31 Green (IBM 5151 / Elektronika MS 1502)
+            [
+                0.05f, 0.10f, 0.02f, 0f, 0.01f,
+                0.28f, 0.58f, 0.12f, 0f, 0.03f,
+                0.08f, 0.16f, 0.04f, 0f, 0.01f,
+                0f,    0f,    0f,    1f, 0f
+            ],
+            2 => // P39 Amber CRT
+            [
+                0.31f, 0.62f, 0.12f, 0f, 0.02f,
+                0.20f, 0.41f, 0.08f, 0f, 0.01f,
+                0.03f, 0.06f, 0.02f, 0f, 0.00f,
+                0f,    0f,    0f,    1f, 0f
+            ],
+            3 => // Soviet Paper White (P4 Monochrome)
+            [
+                0.28f, 0.56f, 0.11f, 0f, 0.02f,
+                0.29f, 0.57f, 0.12f, 0f, 0.02f,
+                0.31f, 0.60f, 0.13f, 0f, 0.03f,
+                0f,    0f,    0f,    1f, 0f
+            ],
+            _ =>
+            [
+                1f, 0f, 0f, 0f, 0f,
+                0f, 1f, 0f, 0f, 0f,
+                0f, 0f, 1f, 0f, 0f,
+                0f, 0f, 0f, 1f, 0f
+            ],
+        };
+        return SKColorFilter.CreateColorMatrix(mat);
     }
 
     private static bool DrawDepth3dPass(
@@ -1247,6 +1350,39 @@ half4 main(float2 fragCoord) {
         return half4(half3(sbsCol), 1.0);
     }
     return half4(half3(sampleUv(uv)), 1.0);
+}
+";
+
+    private const string PhosphorSksl = @"
+uniform shader uTex;
+uniform float2 uSrcSize;
+uniform float2 uDstSize;
+uniform float uMode;
+
+half4 main(float2 fragCoord) {
+    float2 uv = fragCoord / max(uDstSize, float2(1.0));
+    float3 c = float3(uTex.eval(clamp(uv, float2(0.001), float2(0.999)) * uSrcSize).rgb);
+    float y = clamp(dot(c, float3(0.299, 0.587, 0.114)), 0.0, 1.0);
+    float gammaY = pow(y, 0.92);
+    if (uMode > 0.5 && uMode < 1.5) {
+        // P31 Green Phosphor
+        float3 dark = float3(0.015, 0.055, 0.022);
+        float3 peak = float3(0.18, 0.98, 0.42);
+        return half4(half3(mix(dark, peak, gammaY)), 1.0);
+    }
+    if (uMode > 1.5 && uMode < 2.5) {
+        // P39 Amber Phosphor
+        float3 dark = float3(0.06, 0.025, 0.005);
+        float3 peak = float3(1.00, 0.71, 0.14);
+        return half4(half3(mix(dark, peak, gammaY)), 1.0);
+    }
+    if (uMode > 2.5) {
+        // Soviet P4 Paper White Monochrome
+        float3 dark = float3(0.035, 0.042, 0.055);
+        float3 peak = float3(0.93, 0.96, 1.00);
+        return half4(half3(mix(dark, peak, gammaY)), 1.0);
+    }
+    return half4(half3(c), 1.0);
 }
 ";
 }

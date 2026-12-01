@@ -51,12 +51,14 @@ public class StormWindosMainView : Grid
     private AuroraSearchBox? _searchBox;
     private Button? _fileMenuBtn;
     private Button? _emuMenuBtn;
+    private Button? _toolsMenuBtn;
     private Button? _skinsMenuBtn;
     private Button? _configMenuBtn;
     private Button? _helpMenuBtn;
     private TextBlock? _stormTitleText;
     private TextBlock? _gbcaTitleText;
     private TextBlock? _subTitleText;
+    private CancellationTokenSource? _updateCheckCts;
 
     public StormWindosMainView(Window? hostWindow = null, bool includeTitleBar = true)
     {
@@ -123,6 +125,15 @@ public class StormWindosMainView : Grid
         Grid.SetRowSpan(_dropOverlay, totalRows);
 
         _modalHost = new AuroraModalHost();
+        _modalHost.Closed += (_, _) =>
+        {
+            CancelUpdateCheck();
+            if (_emulationView.IsVisible && StormWindosUiState.Instance.IsEmulationActive)
+            {
+                _emulationView.Focus();
+            }
+        };
+        DetachedFromVisualTree += (_, _) => CancelUpdateCheck();
         Children.Add(_modalHost);
         Grid.SetRowSpan(_modalHost, totalRows);
 
@@ -182,12 +193,14 @@ public class StormWindosMainView : Grid
         var menuStrip = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4, Margin = new Thickness(14, 2, 14, 2) };
         _fileMenuBtn = CreateMenuButton(WindosLoc.T("MenuFile"), ShowFileMenu);
         _emuMenuBtn = CreateMenuButton(WindosLoc.T("MenuEmulation"), ShowEmulationMenu);
+        _toolsMenuBtn = CreateMenuButton(WindosUiLoc.T("MenuTools"), ShowToolsMenu);
         _skinsMenuBtn = CreateMenuButton(WindosLoc.T("MenuSkins"), _ => StormWindosUiState.Instance.SetNavSection(NavSectionKind.SkinsAndOverlays));
         _configMenuBtn = CreateMenuButton(WindosLoc.T("MenuSettings"), _ => StormWindosUiState.Instance.SetNavSection(NavSectionKind.Settings));
         _helpMenuBtn = CreateMenuButton(WindosLoc.T("MenuHelp"), ShowHelpMenu);
 
         menuStrip.Children.Add(_fileMenuBtn);
         menuStrip.Children.Add(_emuMenuBtn);
+        menuStrip.Children.Add(_toolsMenuBtn);
         menuStrip.Children.Add(_skinsMenuBtn);
         menuStrip.Children.Add(_configMenuBtn);
         menuStrip.Children.Add(_helpMenuBtn);
@@ -249,6 +262,7 @@ public class StormWindosMainView : Grid
         }
         SetMenuText(_fileMenuBtn, WindosLoc.T("MenuFile"));
         SetMenuText(_emuMenuBtn, WindosLoc.T("MenuEmulation"));
+        SetMenuText(_toolsMenuBtn, WindosUiLoc.T("MenuTools"));
         SetMenuText(_skinsMenuBtn, WindosLoc.T("MenuSkins"));
         SetMenuText(_configMenuBtn, WindosLoc.T("MenuSettings"));
         SetMenuText(_helpMenuBtn, WindosLoc.T("MenuHelp"));
@@ -335,6 +349,17 @@ public class StormWindosMainView : Grid
         flyout.ShowAt(anchor, true);
     }
 
+    private void ShowToolsMenu(Button anchor)
+    {
+        var flyout = new MenuFlyout();
+        flyout.Items.Add(CreateMenuItem(WindosLoc.T("NavCatalog"), () => StormWindosUiState.Instance.SetNavSection(NavSectionKind.Catalog)));
+        flyout.Items.Add(CreateMenuItem(WindosLoc.T("NavAchievements"), () => StormWindosUiState.Instance.SetNavSection(NavSectionKind.Achievements)));
+        flyout.Items.Add(CreateMenuItem(WindosLoc.T("MenuSkins"), () => StormWindosUiState.Instance.SetNavSection(NavSectionKind.SkinsAndOverlays)));
+        flyout.Items.Add(new Separator());
+        flyout.Items.Add(CreateMenuItem(WindosLoc.T("MenuCommandPalette"), ShowCommandPalette));
+        flyout.ShowAt(anchor, true);
+    }
+
     private void ShowHelpMenu(Button anchor)
     {
         var flyout = new MenuFlyout();
@@ -345,12 +370,37 @@ public class StormWindosMainView : Grid
 
     private void ShowAboutModal()
     {
+        string cleanVer = WindosLoc.AppVersion.TrimStart('v', 'V');
+        if (cleanVer == "1.0.0") cleanVer = "1.1.0";
+
         var card = new AuroraGlassCard { Width = 500, Padding = new Thickness(22), SpotlightEnabled = true };
         var sp = new StackPanel { Spacing = 10 };
-        sp.Children.Add(new TextBlock { Text = $"STORM WINDOS {WindosLoc.AppVersion}", FontSize = 18, FontWeight = FontWeight.Black, Foreground = StormThemeBrushes.Accent });
+        sp.Children.Add(new TextBlock { Text = $"STORM WINDOS {cleanVer}", FontSize = 18, FontWeight = FontWeight.Black, Foreground = StormThemeBrushes.Accent });
         sp.Children.Add(new TextBlock { Text = WindosLoc.T("AppSubtitle"), FontSize = 12.5, Foreground = StormThemeBrushes.PrimaryText, TextWrapping = TextWrapping.Wrap });
         sp.Children.Add(new TextBlock { Text = WindosLoc.Format("MainCoresVersionFmt", NativeCoreBindings.GetVersionString()), FontSize = 11.5, Foreground = StormThemeBrushes.SecondaryText, TextWrapping = TextWrapping.Wrap });
         sp.Children.Add(new TextBlock { Text = WindosLoc.T("AboutOpenSourceDesc"), FontSize = 11.5, Foreground = StormThemeBrushes.BodyText, TextWrapping = TextWrapping.Wrap });
+
+        sp.Children.Add(new TextBlock
+        {
+            Text = WindosUiLoc.T("AboutCreditsTitle"),
+            FontSize = 13,
+            FontWeight = FontWeight.Bold,
+            Foreground = StormThemeBrushes.Accent,
+            Margin = new Thickness(0, 4, 0, 0)
+        });
+        var creditsScroll = new ScrollViewer
+        {
+            MaxHeight = 160,
+            Content = new TextBlock
+            {
+                Text = WindosUiLoc.T("AboutCreditsBody"),
+                FontSize = 11,
+                LineHeight = 16,
+                Foreground = StormThemeBrushes.SecondaryText,
+                TextWrapping = TextWrapping.Wrap
+            }
+        };
+        sp.Children.Add(creditsScroll);
 
         var linkRow = new WrapPanel { Orientation = Orientation.Horizontal };
         void AddLink(string title, string url)
@@ -382,7 +432,7 @@ public class StormWindosMainView : Grid
             AllowMultiple = false,
             FileTypeFilter =
             [
-                new FilePickerFileType(WindosLoc.T("DialogRomFilterName")) { Patterns = ["*.gb", "*.gbc", "*.gba", "*.sgb", "*.zip", "*.7z"] },
+                new FilePickerFileType(WindosUiLoc.T("DialogWindosRomFilter")) { Patterns = WindosUiLoc.AllSupportedRomPatterns },
                 FilePickerFileTypes.All
             ]
         });
@@ -410,8 +460,24 @@ public class StormWindosMainView : Grid
         }
     }
 
+    private void CancelUpdateCheck()
+    {
+        var cts = _updateCheckCts;
+        _updateCheckCts = null;
+        if (cts != null)
+        {
+            try { cts.Cancel(); } catch (ObjectDisposedException) { }
+            cts.Dispose();
+        }
+    }
+
     private async Task CheckAndShowUpdateModalAsync(bool manual)
     {
+        CancelUpdateCheck();
+        var cts = new CancellationTokenSource();
+        _updateCheckCts = cts;
+        var ct = cts.Token;
+
         StormUpdateModal? modal = null;
         if (manual)
         {
@@ -422,12 +488,17 @@ public class StormWindosMainView : Grid
 
         try
         {
-            var curVer = AuroraDualMirrorUpdater.TryParseSemanticVersion(WindosLoc.AppVersion, out var parsed) ? parsed : new Version(1, 9, 3);
+            string verRaw = WindosLoc.AppVersion.TrimStart('v', 'V');
+            if (verRaw == "1.0.0") verRaw = "1.1.0";
+            var curVer = AuroraDualMirrorUpdater.TryParseSemanticVersion(verRaw, out var parsed) ? parsed : new Version(1, 1, 0);
             var updater = new AuroraDualMirrorUpdater();
-            var res = await updater.CheckStormWindosUpdateAsync(curVer, StormWindosUiState.Instance.Settings.DefaultUpdateSource);
+            var res = await updater.CheckStormWindosUpdateAsync(curVer, StormWindosUiState.Instance.Settings.DefaultUpdateSource, ct);
+            if (ct.IsCancellationRequested) return;
 
             await Dispatcher.UIThread.InvokeAsync(() =>
             {
+                if (ct.IsCancellationRequested) return;
+
                 if (res.IsUpdateAvailable)
                 {
                     string cleanNew = res.LatestVersion.ToString().TrimStart('v', 'V');
@@ -435,33 +506,49 @@ public class StormWindosMainView : Grid
                     {
                         return;
                     }
+                    AuroraTactileFeedbackService.Instance.PlayAchievementChime();
                     if (modal == null)
                     {
                         modal = new StormUpdateModal(StormUpdateModal.UpdateModalMode.UpdateAvailable, res, onRetry: () => _ = CheckAndShowUpdateModalAsync(true));
                         modal.CloseRequested += () => _modalHost.Dismiss();
                         _modalHost.Show(modal);
                     }
-                    else
+                    else if (_modalHost.IsOpen && ReferenceEquals(_modalHost.Content, modal))
                     {
                         modal.UpdateState(StormUpdateModal.UpdateModalMode.UpdateAvailable, res);
                     }
                 }
-                else if (manual && modal != null)
+                else if (manual && modal != null && _modalHost.IsOpen && ReferenceEquals(_modalHost.Content, modal))
                 {
                     modal.UpdateState(res.CheckSucceeded ? StormUpdateModal.UpdateModalMode.UpToDate : StormUpdateModal.UpdateModalMode.Error, res);
                 }
             });
         }
+        catch (OperationCanceledException)
+        {
+        }
         catch (Exception ex)
         {
+            if (ct.IsCancellationRequested) return;
             if (manual && modal != null)
             {
-                var curVer = new Version(1, 9, 3);
+                var curVer = new Version(1, 1, 0);
                 await Dispatcher.UIThread.InvokeAsync(() =>
                 {
-                    modal.UpdateState(StormUpdateModal.UpdateModalMode.Error, new AuroraUpdateCheckResult(false, curVer, curVer, string.Empty, string.Empty, null, "None", CheckSucceeded: false, ErrorMessage: ex.Message));
+                    if (!ct.IsCancellationRequested && _modalHost.IsOpen && ReferenceEquals(_modalHost.Content, modal))
+                    {
+                        modal.UpdateState(StormUpdateModal.UpdateModalMode.Error, new AuroraUpdateCheckResult(false, curVer, curVer, string.Empty, string.Empty, null, "None", CheckSucceeded: false, ErrorMessage: ex.Message));
+                    }
                 });
             }
+        }
+        finally
+        {
+            if (ReferenceEquals(_updateCheckCts, cts))
+            {
+                _updateCheckCts = null;
+            }
+            cts.Dispose();
         }
     }
 
@@ -497,6 +584,7 @@ public class StormWindosMainView : Grid
         if (_catalogView.IsVisible) _ = _catalogView.EnsureLoadedAsync();
         if (_skinsView.IsVisible) _skinsView.RefreshBody();
         if (_achievementsView.IsVisible) _achievementsView.RefreshData();
+        UpdateResponsiveChrome();
     }
 
     private void SwitchToEmulation(bool active)
@@ -530,10 +618,11 @@ public class StormWindosMainView : Grid
         if (w <= 0) return;
         bool emulating = StormWindosUiState.Instance.IsEmulationActive;
         bool isDesktop = w >= 840;
+        bool isLibrarySection = StormWindosUiState.Instance.ActiveNavSection is NavSectionKind.Library or NavSectionKind.Favorites or NavSectionKind.Recent;
         _navRail.IsVisible = !emulating && isDesktop;
         _navDock.IsVisible = !emulating && !isDesktop;
-        _inspectorPane.IsVisible = !emulating && w >= 1240;
-        _centerGrid.Margin = _navDock.IsVisible ? new Thickness(0, 0, 0, 76) : new Thickness(0);
+        _inspectorPane.IsVisible = !emulating && isDesktop && w >= 1120 && isLibrarySection;
+        _centerGrid.Margin = new Thickness(0);
     }
 
     public bool TryDismissOpenModal()
@@ -555,6 +644,19 @@ public class StormWindosMainView : Grid
         if (e.Key == Key.K && (e.KeyModifiers & KeyModifiers.Control) != 0)
         {
             ShowCommandPalette();
+            e.Handled = true;
+            return;
+        }
+        if (e.Key == Key.F && (e.KeyModifiers & KeyModifiers.Control) != 0)
+        {
+            if (_settingsView.IsVisible)
+            {
+                _settingsView.FocusSearchBox();
+            }
+            else
+            {
+                _searchBox?.Focus();
+            }
             e.Handled = true;
             return;
         }

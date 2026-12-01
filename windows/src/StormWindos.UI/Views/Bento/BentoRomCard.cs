@@ -403,6 +403,10 @@ public class BentoRomCard : AuroraGlassCard
         {
             _hwRow.Children.Add(CreateTagBadge("RUS", Color.Parse("#10B981"), isSolid: true));
         }
+        if (_rom.IsExoCollection)
+        {
+            _hwRow.Children.Add(CreateTagBadge("eXo", Color.Parse("#8B5CF6"), isSolid: true));
+        }
         if (s.ShowHardwareBadges)
         {
             AddHardwareBadges(_hwRow, _rom.HardwareFlags);

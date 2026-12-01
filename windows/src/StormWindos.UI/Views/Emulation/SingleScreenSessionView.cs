@@ -22,9 +22,9 @@ using StormWindos.UI.Common;
 namespace StormWindos.UI.Views.Emulation;
 
 /// <summary>
-/// Single-screen GB / GBC / GBA emulation viewport with zero-alloc WriteableBitmap rendering,
+/// Single-screen PC / MSX / Soviet / Workstation / VR emulation viewport with zero-alloc rendering,
 /// SkiaSharp 3D console skin frame, per-system interactive button overlay, 3D boot splash,
-/// keyboard + XInput + touch/pointer merging, and quick-action HUD bar.
+/// keyboard + XInput + touch/pointer merging, fullscreen floating exit banner, and quick-action HUD bar.
 /// </summary>
 public class SingleScreenSessionView : Grid
 {
@@ -55,11 +55,16 @@ public class SingleScreenSessionView : Grid
     private readonly Image _chassisImage;
     private readonly SkiaLcdViewportControl _lcdViewport;
     private readonly Image _overlayImage;
+    private readonly Border _fpsHudOverlay;
+    private readonly TextBlock _fpsHudText;
+    private readonly Border _fsExitBanner;
+    private readonly TextBlock _fsExitBannerText;
     private readonly Windos3DBootOverlay _bootSplash;
     private readonly EmulationPauseOverlay _pauseOverlay;
     private readonly DispatcherTimer _uiTimer;
     private bool _fgLoopActive;
     private bool _fgLoopScheduled;
+    private bool _showFpsHud;
 
     // Live RetroAchievements HUD overlays
     private readonly Border _raBannerCard;
@@ -91,10 +96,18 @@ public class SingleScreenSessionView : Grid
     private uint _lastOverlayMask = uint.MaxValue;
     private string _lastOverlayKey = string.Empty;
     private List<OverlayHitbox> _hitboxes = [];
+    private List<OverlaySpecialHitbox> _specialHitboxes = [];
     private uint _keyboardMask;
     private uint _pointerOverlayMask;
     private int _activeSlot;
     private bool _isPointerDownOnOverlay;
+
+    private static string Loc(string key, string en, string ru)
+    {
+        string val = WindosLoc.Get(key);
+        if (!string.Equals(val, key, StringComparison.Ordinal)) return val;
+        return string.Equals(WindosLoc.CurrentLanguage, "ru", StringComparison.OrdinalIgnoreCase) ? ru : en;
+    }
 
     public SingleScreenSessionView()
     {
@@ -325,6 +338,75 @@ public class SingleScreenSessionView : Grid
         raHudLayer.Children.Add(statusBottomStack);
         _stageHost.Children.Add(raHudLayer);
 
+        // Toggleable FPS HUD Overlay (F3, STORM DS parity)
+        _fpsHudText = new TextBlock
+        {
+            Text = "60.0 FPS",
+            FontSize = 12,
+            FontWeight = FontWeight.Bold,
+            Foreground = new SolidColorBrush(Color.Parse("#10B981"))
+        };
+        _fpsHudOverlay = new Border
+        {
+            IsVisible = false,
+            HorizontalAlignment = HorizontalAlignment.Left,
+            VerticalAlignment = VerticalAlignment.Top,
+            Margin = new Thickness(12),
+            Padding = new Thickness(10, 5),
+            CornerRadius = new CornerRadius(8),
+            Background = new SolidColorBrush(Color.FromArgb(205, 10, 14, 24)),
+            BorderBrush = new SolidColorBrush(Color.Parse("#10B981")),
+            BorderThickness = new Thickness(1),
+            IsHitTestVisible = false,
+            Child = _fpsHudText
+        };
+        _stageHost.Children.Add(_fpsHudOverlay);
+
+        // Fullscreen Mouse-Exit Pill (top center when pointer hovers near top edge in fullscreen, STORM DS parity)
+        _fsExitBannerText = new TextBlock
+        {
+            Text = Loc("FsExitBanner", "Exit Fullscreen (F11)", "Выйти из полноэкранного режима (F11)"),
+            FontSize = 11.5,
+            FontWeight = FontWeight.SemiBold,
+            Foreground = Brushes.White
+        };
+        _fsExitBanner = new Border
+        {
+            IsVisible = false,
+            HorizontalAlignment = HorizontalAlignment.Center,
+            VerticalAlignment = VerticalAlignment.Top,
+            Margin = new Thickness(0, 10, 0, 0),
+            Padding = new Thickness(14, 7),
+            CornerRadius = new CornerRadius(14),
+            Background = new SolidColorBrush(Color.FromArgb(225, 15, 23, 42)),
+            BorderBrush = new SolidColorBrush(Color.Parse("#38BDF8")),
+            BorderThickness = new Thickness(1),
+            Cursor = new Cursor(StandardCursorType.Hand),
+            Child = _fsExitBannerText
+        };
+        _fsExitBanner.PointerPressed += (_, e) =>
+        {
+            e.Handled = true;
+            StormWindosUiState.Instance.RequestToggleFullscreen();
+        };
+        _stageHost.Children.Add(_fsExitBanner);
+
+        _stageHost.PointerMoved += (_, e) =>
+        {
+            if (StormWindosUiState.Instance.IsFullscreen)
+            {
+                _fsExitBanner.IsVisible = e.GetPosition(_stageHost).Y <= 54;
+            }
+            else if (_fsExitBanner.IsVisible)
+            {
+                _fsExitBanner.IsVisible = false;
+            }
+        };
+        _stageHost.PointerExited += (_, _) =>
+        {
+            if (_fsExitBanner.IsVisible) _fsExitBanner.IsVisible = false;
+        };
+
         _raBannerTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(4) };
         _raBannerTimer.Tick += (_, _) => { _raBannerTimer.Stop(); _raBannerCard.IsVisible = false; };
 
@@ -383,6 +465,7 @@ public class SingleScreenSessionView : Grid
         StormWindosUiState.Instance.FullscreenChanged += fs =>
         {
             _hudBar.IsVisible = !fs;
+            if (!fs) _fsExitBanner.IsVisible = false;
             InvalidateStageVisuals(force: true);
         };
 
@@ -422,11 +505,9 @@ public class SingleScreenSessionView : Grid
         InvalidateStageVisuals(force: true);
         if (StormWindosUiState.Instance.Settings.Show3DBootSplash)
         {
-            string coreName = rom.Platform is WindosPlatform.Msx or WindosPlatform.Msx2 or WindosPlatform.Msx2Plus or WindosPlatform.MsxTurboR
-                ? "blueMSX-STORM"
-                : "DOSBox-Pure-STORM";
-            _bootSplash.PlayForPlatform(rom.Platform, coreName);
+            _bootSplash.PlayForPlatform(rom.Platform, "STORM CORE");
         }
+        StormWindosUiState.Instance.Emulator.SetVrMode(StormWindosUiState.Instance.Settings.Depth3dMode);
         if (!_uiTimer.IsEnabled) _uiTimer.Start();
         EnsureFrameGenLoop();
         Focus();
@@ -481,6 +562,7 @@ public class SingleScreenSessionView : Grid
         ToolTip.SetTip(_psBtn, _psLabel.Text);
         _exLabel.Text = WindosLoc.T("HudExitBtn");
         ToolTip.SetTip(_exBtn, _exLabel.Text);
+        _fsExitBannerText.Text = Loc("FsExitBanner", "Exit Fullscreen (F11)", "Выйти из полноэкранного режима (F11)");
         UpdateHardcoreHudButtons();
     }
 
@@ -618,7 +700,12 @@ public class SingleScreenSessionView : Grid
             string jitTxt = st.ShowCompilerTelemetry && metrics.CompilerStats.Mode > 0
                 ? $" | JIT {metrics.CompilerStats.EffectiveSpeedMhz:0.0}MHz ({metrics.CompilerStats.X86CompiledBlocks + metrics.CompilerStats.MsxSuperblockCompiled})"
                 : string.Empty;
-            _statsText.Text = $"{metrics.MeasuredFps:0.0} FPS{fgTxt} | {metrics.ActiveCore} ({metrics.Width}x{metrics.Height}){jitTxt}";
+            string statLine = $"{metrics.MeasuredFps:0.0} FPS{fgTxt} | {metrics.ActiveCore} ({metrics.Width}x{metrics.Height}){jitTxt}";
+            _statsText.Text = statLine;
+            if (_showFpsHud)
+            {
+                _fpsHudText.Text = statLine;
+            }
         }
     }
 
@@ -692,7 +779,8 @@ public class SingleScreenSessionView : Grid
             settings.FsrQualityMode,
             settings.FrameGeneration,
             settings.Depth3dMode,
-            settings.Depth3dStrength);
+            settings.Depth3dStrength,
+            (int)settings.MonitorPhosphorMode);
 
         if (_lcdViewport.SourceWidth > 0 && _lcdViewport.SourceHeight > 0 &&
             (_lcdW != _lcdViewport.SourceWidth || _lcdH != _lcdViewport.SourceHeight))
@@ -754,13 +842,15 @@ public class SingleScreenSessionView : Grid
         }
 
         var prof = settings.GetOverlayProfileForPlatform(plat);
-        string ovKey = $"{w}x{h}|{plat}|{prof.OverlayLayout}|{prof.ButtonStyle}|{prof.Opacity:0.00}|{prof.Scale:0.00}|{prof.ShowControlsDeck}|{prof.ShowLR}|{prof.SeparateABButtons}|{prof.AbSpacingPercent}|{vp.X},{vp.Y}";
+        string ovKey = $"{w}x{h}|{plat}|{prof.OverlayLayout}|{prof.ButtonStyle}|{prof.Opacity:0.00}|{prof.Scale:0.00}|{prof.ShowControlsDeck}|{prof.ShowLR}|{prof.ShowQuickKeyboard}|{prof.SeparateABButtons}|{prof.AbSpacingPercent}|{vp.X},{vp.Y}";
         if (force || ovKey != _lastOverlayKey)
         {
             _lastOverlayKey = ovKey;
-            _hitboxes = WindosOverlayRenderer.ComputeHitboxes(w, h, prof);
+            _hitboxes = WindosOverlayRenderer.ComputeHitboxes(w, h, prof, plat);
+            _specialHitboxes = WindosOverlayRenderer.ComputeSpecialHitboxes(w, h, prof, plat);
             RefreshOverlayBitmapOnly(_lastOverlayMask == uint.MaxValue ? 0 : _lastOverlayMask);
         }
+        StormWindosUiState.Instance.Emulator.SetVrMode(settings.Depth3dMode);
     }
 
     private void RefreshOverlayBitmapOnly(uint pressedMask)
@@ -795,14 +885,74 @@ public class SingleScreenSessionView : Grid
         StormWindosUiState.Instance.Emulator.SendMouseEvent(0, 0, absX, absY, true, btns, wheelDelta);
     }
 
+    private uint _activeQuickRetroKey;
+
     private void OnOverlayPointerPressed(object? sender, PointerPressedEventArgs e)
     {
         Focus();
         var pos = e.GetPosition(_overlayImage);
+        foreach (var sp in _specialHitboxes)
+        {
+            if (sp.Bounds.Contains(pos))
+            {
+                TriggerOverlaySpecialAction(sp);
+                e.Handled = true;
+                return;
+            }
+        }
         _isPointerDownOnOverlay = true;
         e.Pointer.Capture(_overlayImage);
         UpdatePointerHit(pos);
         ForwardViewportMouse(pos, e.GetCurrentPoint(_overlayImage).Properties);
+    }
+
+    private void TriggerOverlaySpecialAction(OverlaySpecialHitbox sp)
+    {
+        var emu = StormWindosUiState.Instance.Emulator;
+        var settings = StormWindosUiState.Instance.Settings;
+        switch (sp.Action)
+        {
+            case OverlaySpecialAction.CtrlAltDel:
+                emu.SendSpecialKey(1);
+                StormWindosUiState.Instance.NotifyStatus(Loc("StatusCtrlAltDel", "Sent Ctrl+Alt+Del", "Отправлено Ctrl+Alt+Del"));
+                break;
+            case OverlaySpecialAction.AltTab:
+                emu.SendSpecialKey(2);
+                break;
+            case OverlaySpecialAction.WinKey:
+                emu.SendSpecialKey(3);
+                break;
+            case OverlaySpecialAction.SwapDisk:
+                emu.SwapDisk();
+                StormWindosUiState.Instance.NotifyStatus(Loc("StatusDiskSwapped", "Swapped floppy / ISO disk", "Диск / ISO переключён"));
+                break;
+            case OverlaySpecialAction.VrCenter:
+                emu.SetTilt(0f, 0f);
+                emu.SetGyro(0f);
+                StormWindosUiState.Instance.NotifyStatus(Loc("StatusVrCentered", "Forte VFX1 head tracking recentered", "Центровка Forte VFX1 VR сброшена"));
+                break;
+            case OverlaySpecialAction.VrToggle:
+                ToggleVrStereoMode();
+                break;
+            case OverlaySpecialAction.QuickKey when sp.RetroKey != 0:
+                _activeQuickRetroKey = sp.RetroKey;
+                emu.SendRetroKey(sp.RetroKey, pressed: true);
+                break;
+        }
+        AuroraTactileFeedbackService.Instance.PlayClick();
+    }
+
+    private void ToggleVrStereoMode()
+    {
+        var settings = StormWindosUiState.Instance.Settings;
+        var emu = StormWindosUiState.Instance.Emulator;
+        settings.Depth3dMode = settings.Depth3dMode == 3 ? 0 : 3;
+        emu.SetVrMode(settings.Depth3dMode);
+        StormWindosUiState.Instance.SaveSettings();
+        InvalidateStageVisuals(force: true);
+        StormWindosUiState.Instance.NotifyStatus(settings.Depth3dMode == 3
+            ? Loc("StatusVrStereoOn", "VFX1 VR Stereo Mode: ON", "Режим VFX1 VR Стерео: ВКЛ")
+            : Loc("StatusVrStereoOff", "VFX1 VR Stereo Mode: OFF", "Режим VFX1 VR Стерео: ВЫКЛ"));
     }
 
     private void OnOverlayPointerMoved(object? sender, PointerEventArgs e)
@@ -814,6 +964,11 @@ public class SingleScreenSessionView : Grid
 
     private void OnOverlayPointerReleased(object? sender, PointerReleasedEventArgs e)
     {
+        if (_activeQuickRetroKey != 0)
+        {
+            StormWindosUiState.Instance.Emulator.SendRetroKey(_activeQuickRetroKey, pressed: false);
+            _activeQuickRetroKey = 0;
+        }
         if (e.Pointer.Captured == _overlayImage)
         {
             e.Pointer.Capture(null);
@@ -861,9 +1016,49 @@ public class SingleScreenSessionView : Grid
             return;
         }
         var settings = StormWindosUiState.Instance.Settings;
+        var emu = StormWindosUiState.Instance.Emulator;
+        bool ctrl = (e.KeyModifiers & KeyModifiers.Control) != 0;
+        bool alt = (e.KeyModifiers & KeyModifiers.Alt) != 0;
+        bool shift = (e.KeyModifiers & KeyModifiers.Shift) != 0;
+
+        if (e.Key == Key.Delete && ctrl && (alt || shift))
+        {
+            emu.SendSpecialKey(1);
+            StormWindosUiState.Instance.NotifyStatus(Loc("StatusCtrlAltDel", "Sent Ctrl+Alt+Del", "Отправлено Ctrl+Alt+Del"));
+            e.Handled = true;
+            return;
+        }
+        if (e.Key == Key.F3 || MatchesBinding(e.Key, settings.KeyBindings, "ToggleFps"))
+        {
+            _showFpsHud = !_showFpsHud;
+            _fpsHudOverlay.IsVisible = _showFpsHud;
+            e.Handled = true;
+            return;
+        }
+        if (e.Key == Key.F4 || (ctrl && e.Key == Key.V) || MatchesBinding(e.Key, settings.KeyBindings, "VrStereo"))
+        {
+            ToggleVrStereoMode();
+            e.Handled = true;
+            return;
+        }
         if (MatchesBindingOrDefault(e.Key, settings.KeyBindings, "QuickSave", Key.F5))
         {
             PerformQuickSave(_activeSlot);
+            StormWindosUiState.Instance.NotifyStatus(Loc("StatusSlotSaved", $"Saved Slot {_activeSlot + 1}", $"Сохранено в слот {_activeSlot + 1}"));
+            e.Handled = true;
+            return;
+        }
+        if (e.Key == Key.F6 || MatchesBinding(e.Key, settings.KeyBindings, "QuickSlotPrev"))
+        {
+            _activeSlot = (_activeSlot + WindosEmulatorSession.SavestateSlotCount - 1) % WindosEmulatorSession.SavestateSlotCount;
+            StormWindosUiState.Instance.NotifyStatus(WindosLoc.Format("SlotNumberFmt", _activeSlot + 1));
+            e.Handled = true;
+            return;
+        }
+        if (e.Key == Key.F7 || MatchesBinding(e.Key, settings.KeyBindings, "QuickSlotNext"))
+        {
+            _activeSlot = (_activeSlot + 1) % WindosEmulatorSession.SavestateSlotCount;
+            StormWindosUiState.Instance.NotifyStatus(WindosLoc.Format("SlotNumberFmt", _activeSlot + 1));
             e.Handled = true;
             return;
         }
@@ -873,16 +1068,58 @@ public class SingleScreenSessionView : Grid
             e.Handled = true;
             return;
         }
+        if (e.Key == Key.F9 || MatchesBinding(e.Key, settings.KeyBindings, "Reset"))
+        {
+            emu.Reset();
+            StormWindosUiState.Instance.NotifyStatus(Loc("StatusResetDone", "System reset", "Система перезагружена"));
+            e.Handled = true;
+            return;
+        }
+        if (e.Key == Key.F11 || MatchesBinding(e.Key, settings.KeyBindings, "Fullscreen"))
+        {
+            StormWindosUiState.Instance.RequestToggleFullscreen();
+            e.Handled = true;
+            return;
+        }
         if (e.Key == Key.F12)
         {
             TakeScreenshot();
             e.Handled = true;
             return;
         }
+        if (e.Key == Key.VolumeMute || MatchesBinding(e.Key, settings.KeyBindings, "MuteVolume") || (ctrl && e.Key == Key.M))
+        {
+            settings.AudioMuted = !settings.AudioMuted;
+            emu.ApplySettings(settings, StormWindosUiState.Instance.RetroAchievements.IsHardcoreMode);
+            StormWindosUiState.Instance.SaveSettings();
+            StormWindosUiState.Instance.NotifyStatus(settings.AudioMuted
+                ? Loc("StatusAudioMuted", "Audio muted", "Звук выключен")
+                : Loc("StatusAudioUnmuted", "Audio unmuted", "Звук включён"));
+            e.Handled = true;
+            return;
+        }
+        if (e.Key == Key.VolumeUp || MatchesBinding(e.Key, settings.KeyBindings, "VolumeUp") || (ctrl && (e.Key == Key.OemPlus || e.Key == Key.Add)))
+        {
+            settings.AudioMuted = false;
+            settings.MasterVolume = Math.Clamp(settings.MasterVolume + 0.1f, 0f, 2f);
+            emu.ApplySettings(settings, StormWindosUiState.Instance.RetroAchievements.IsHardcoreMode);
+            StormWindosUiState.Instance.SaveSettings();
+            StormWindosUiState.Instance.NotifyStatus($"{Loc("StatusVolume", "Volume", "Громкость")}: {(int)Math.Round(settings.MasterVolume * 100)}%");
+            e.Handled = true;
+            return;
+        }
+        if (e.Key == Key.VolumeDown || MatchesBinding(e.Key, settings.KeyBindings, "VolumeDown") || (ctrl && (e.Key == Key.OemMinus || e.Key == Key.Subtract)))
+        {
+            settings.MasterVolume = Math.Clamp(settings.MasterVolume - 0.1f, 0f, 2f);
+            emu.ApplySettings(settings, StormWindosUiState.Instance.RetroAchievements.IsHardcoreMode);
+            StormWindosUiState.Instance.SaveSettings();
+            StormWindosUiState.Instance.NotifyStatus($"{Loc("StatusVolume", "Volume", "Громкость")}: {(int)Math.Round(settings.MasterVolume * 100)}%");
+            e.Handled = true;
+            return;
+        }
 
         if (MatchesBinding(e.Key, settings.KeyBindings, "FastForward"))
         {
-            var emu = StormWindosUiState.Instance.Emulator;
             if (!emu.IsFastForward)
             {
                 emu.SetFastForward(true, settings.FastForwardMultiplier);
@@ -1006,8 +1243,9 @@ public class SingleScreenSessionView : Grid
         var s = StormWindosUiState.Instance.Settings;
         var plat = StormWindosUiState.Instance.Emulator.ActivePlatform;
         var cur = s.GetSkinForPlatform(plat);
-        int n = Enum.GetValues<WindosHardwareSkin>().Length;
-        s.SetSkinForPlatform(plat, (WindosHardwareSkin)(((int)cur + 1) % n));
+        var values = Enum.GetValues<WindosHardwareSkin>();
+        int idx = Array.IndexOf(values, cur);
+        s.SetSkinForPlatform(plat, values[(idx + 1) % values.Length]);
         StormWindosUiState.Instance.NotifySkinOrOverlayChanged();
         Focus();
     }

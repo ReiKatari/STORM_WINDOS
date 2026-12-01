@@ -10,7 +10,7 @@ using StormWindos.Core.Paths;
 namespace StormWindos.Core.Subsystems;
 
 /// <summary>
-/// Manages per-ROM GameShark, ActionReplay, and GameGenie cheats and pushes them into storm_windos_core.dll.
+/// Manages per-ROM DOS, PC, Windows, and MSX memory cheats and pushes them into storm_windos_core.dll.
 /// </summary>
 public sealed class WindosCheatService
 {

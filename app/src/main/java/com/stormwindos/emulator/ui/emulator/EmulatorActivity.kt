@@ -44,11 +44,15 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.preference.PreferenceManager
 import com.stormwindos.emulator.R
+import com.stormwindos.emulator.data.RaGameSession
+import com.stormwindos.emulator.data.RaPrefs
+import com.stormwindos.emulator.data.RetroAchievementsClient
 import com.stormwindos.emulator.data.RomRepository
 import com.stormwindos.emulator.data.ShaderRepository
 import com.stormwindos.emulator.data.WindosPrefs
@@ -64,9 +68,12 @@ import com.stormwindos.emulator.ui.emulator.overlay.VirtualGamepadOverlay
 import com.stormwindos.emulator.ui.emulator.skin.ConsoleSkinOverlayView
 import com.stormwindos.emulator.ui.emulator.skin.ConsoleSkinPickerDialog
 import com.stormwindos.emulator.ui.emulator.skin.WindosSkinId
+import com.stormwindos.emulator.ui.ra.GameAchievementsDialog
+import com.stormwindos.emulator.ui.ra.RetroAchievementsAccountDialog
 import com.stormwindos.emulator.ui.settings.SettingsActivity
 import com.stormwindos.emulator.ui.settings.WindosInputPrefs
 import com.stormwindos.emulator.ui.settings.WindosPhysicalAction
+import com.stormwindos.emulator.ui.splash.Console3DBootScreen
 import com.stormwindos.emulator.ui.theme.AppOrientationManager
 import com.stormwindos.emulator.ui.theme.AppThemeManager
 import com.stormwindos.emulator.ui.theme.StormWatermelonTheme
@@ -85,6 +92,7 @@ import ru.stormgames.windos.CompilerStats
 import ru.stormgames.windos.NativeCore
 import java.io.File
 import java.io.FileOutputStream
+import java.util.Locale
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.locks.LockSupport
@@ -92,6 +100,7 @@ import java.util.concurrent.locks.ReentrantLock
 import javax.microedition.khronos.egl.EGLConfig
 import javax.microedition.khronos.opengles.GL10
 import kotlin.concurrent.withLock
+import kotlin.math.PI
 import kotlin.math.min
 import kotlin.math.roundToInt
 
@@ -100,7 +109,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
         const val EXTRA_ROM_JSON = "extra_rom_json"
         const val EXTRA_ROM_PATH = "extra_rom_path"
         const val EXTRA_PLATFORM = "extra_platform"
-        private const val APP_VERSION_STAMP = "1.0.0"
+        private const val APP_VERSION_STAMP = "1.1.0"
         private const val FRAME_DURATION_NS = 16_666_667L
     }
 
@@ -128,6 +137,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
     private val physicalKeyMask = AtomicInteger(0)
     private var emuThread: Thread? = null
     private var sessionStartMs = 0L
+    private var currentDiskIndex = 0
 
     private var sensorManager: SensorManager? = null
     private var powerManager: PowerManager? = null
@@ -135,25 +145,43 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
     private val isThermalThrottled = AtomicBoolean(false)
     @Volatile private var isActivityResumed = false
     @Volatile private var activeDepth3dMode = 0
+    @Volatile private var activeVfx1HeadTracking = false
     @Volatile private var depthUsesRotationVector = false
+    @Volatile private var vrUsesRotationVector = false
     @Volatile private var hasDepthBaseline = false
     @Volatile private var baseDepthPitch = 0f
     @Volatile private var baseDepthRoll = 0f
     @Volatile private var smoothDepthTiltX = 0f
     @Volatile private var smoothDepthTiltY = 0f
+    @Volatile private var hasVrBaseline = false
+    @Volatile private var baseVrYaw = 0f
+    @Volatile private var baseVrPitch = 0f
+    @Volatile private var baseVrRoll = 0f
+    @Volatile private var vfx1GyroYaw = 0f
+    @Volatile private var vfx1GyroPitch = 0f
+    @Volatile private var vfx1GyroRoll = 0f
+    @Volatile private var lastGyroTimestampNs = 0L
     private val depthRotMatrix = FloatArray(9)
     private val depthRemappedMatrix = FloatArray(9)
     private val depthOrientAngles = FloatArray(3)
 
+    private val showBootSplashState = mutableStateOf(true)
     private val showPauseMenuState = mutableStateOf(false)
     private val showSkinPickerState = mutableStateOf(false)
     private val showOverlayPickerState = mutableStateOf(false)
+    private val showInGameCheatsState = mutableStateOf(false)
+    private val showAchievementsState = mutableStateOf(false)
+    private val showRaAccountState = mutableStateOf(false)
     private val showRamFinderState = mutableStateOf(false)
     private val showMultiplayerState = mutableStateOf(false)
     private val showVirtualKeyboardState = mutableStateOf(false)
     private val touchMouseEnabledState = mutableStateOf(false)
-    private val activeCoreLabelState = mutableStateOf("DOSBox Pure")
+    private val activeCoreLabelState = mutableStateOf("STORM CORE")
     private val activeBackendLabelState = mutableStateOf("GLES3")
+    @Volatile private var lastFrameSeq: Long = -1L
+    private val diskCountState = mutableIntStateOf(0)
+    private val raSessionState = mutableStateOf<RaGameSession?>(null)
+    private val raLoadingState = mutableStateOf(false)
     private val statusToastState = mutableStateOf<String?>(null)
     private val compilerStatsState = mutableStateOf(CompilerStats())
     private val fpsCounterState = mutableIntStateOf(60)
@@ -187,7 +215,12 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
         }
         romEntry = rom
         activeSystem = rom.system
-        touchMouseEnabledState.value = WindosPrefs.getOverlayProfile(activeSystem).directTouchMouse || activeSystem.isWindows
+        touchMouseEnabledState.value = WindosPrefs.getOverlayProfile(activeSystem).directTouchMouse ||
+            activeSystem.isWindows ||
+            activeSystem == ConsoleSystem.IBM_OS2
+
+        val defaultPrefs = PreferenceManager.getDefaultSharedPreferences(applicationContext)
+        showBootSplashState.value = !defaultPrefs.getBoolean("skip_bios", false)
 
         if (activeSystem.isMsx) {
             videoWidthState.intValue = 256
@@ -197,7 +230,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
             videoHeightState.intValue = 400
         }
 
-        ensureMsxSystemExtracted()
+        RomRepository.ensureRuntimeAssetsExtracted(this)
         ShaderRepository.ensureExtracted(this)
 
         val initOverlay = WindosPrefs.getOverlayProfile(activeSystem)
@@ -236,6 +269,12 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                 val isVulkanActive = useVulkanState.value
                 val showKbd by showVirtualKeyboardState
                 val touchMouse by touchMouseEnabledState
+                val showBootSplash by showBootSplashState
+                val vfx1VrMode = WindosPrefs.vfx1VrModeState.intValue
+                val raSession = raSessionState.value
+                val raBadge = remember(raSession) {
+                    raSession?.takeIf { it.totalCount > 0 }?.let { "${it.unlockedCount}/${it.totalCount}" }
+                }
 
                 LaunchedEffect(overlayProfile.retroArchShaderPath) {
                     runCatching { NativeCore.nativeSetRetroArchShader(overlayProfile.retroArchShaderPath) }
@@ -248,6 +287,8 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                     WindosPrefs.rcasSharpnessState.value,
                     WindosPrefs.depth3dModeState.intValue,
                     WindosPrefs.depth3dStrengthState.value,
+                    WindosPrefs.vfx1VrModeState.intValue,
+                    WindosPrefs.vfx1HeadTrackingState.value,
                 ) {
                     syncPostProcessConfig()
                     requestVideoRender()
@@ -265,7 +306,11 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                 }
 
                 BackHandler {
-                    togglePauseMenu()
+                    if (showBootSplashState.value) {
+                        showBootSplashState.value = false
+                    } else {
+                        togglePauseMenu()
+                    }
                 }
 
                 BoxWithConstraints(
@@ -334,7 +379,8 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                         onToggleMouse = {
                             val next = !touchMouseEnabledState.value
                             touchMouseEnabledState.value = next
-                            showToast(if (next) "Touch Mouse ON" else "Touch Mouse OFF")
+                            val stateLabel = getString(if (next) R.string.enabled else R.string.disabled)
+                            showToast("${getString(R.string.ctrl_direct_touch_mouse)}: $stateLabel")
                         },
                         onGamepadMaskChanged = { mask ->
                             touchKeyMask.set(mask)
@@ -353,6 +399,10 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                         onOpenMenu = { togglePauseMenu() },
                         onQuickSave = { saveStateSlot(1) },
                         onQuickLoad = { loadStateSlot(1) },
+                        onSendSpecialKey = { code -> sendSpecialKey(code) },
+                        onResetVrHead = { resetVfx1HeadTracking() },
+                        onToggleVrMode = { cycleVrMode() },
+                        onSwapDisk = { swapNextDisk() },
                     )
 
                     // Optional Compiler Telemetry + FPS HUD
@@ -378,13 +428,13 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                             }
                             if (WindosPrefs.showCompilerTelemetryState.value) {
                                 val modeName = when (WindosPrefs.getEffectiveCompilerMode()) {
-                                    NativeCore.COMPILER_OFF -> "OFF"
-                                    NativeCore.COMPILER_BALANCED -> "BAL"
-                                    NativeCore.COMPILER_TURBO -> "TURBO"
-                                    else -> "MAX"
+                                    NativeCore.COMPILER_OFF -> stringResource(R.string.off_label)
+                                    NativeCore.COMPILER_BALANCED -> "JIT"
+                                    NativeCore.COMPILER_TURBO -> stringResource(R.string.compiler_mode_turbo)
+                                    else -> stringResource(R.string.compiler_mode_max)
                                 }
                                 Text(
-                                    text = "JIT:$modeName ${String.format("%.1f", stats.speedMhz)}MHz B:${stats.x86Blocks + stats.msxBlocks}",
+                                    text = "JIT:$modeName ${String.format(Locale.US, "%.1f", stats.speedMhz)}MHz B:${stats.x86Blocks + stats.msxBlocks}",
                                     color = Color(0xFF22C55E),
                                     fontFamily = WatermelonMono,
                                     fontSize = 9.5.sp,
@@ -408,6 +458,17 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                         }
                     }
 
+                    // Non-blocking 3D Console Boot Splash Overlay for all 21 platforms
+                    if (showBootSplash && !showPauseMenuState.value) {
+                        Console3DBootScreen(
+                            system = activeSystem,
+                            romTitle = rom.title.ifBlank { rom.fileName },
+                            statusText = stringResource(R.string.boot_initializing),
+                            versionLabel = APP_VERSION_STAMP,
+                            onFinished = { showBootSplashState.value = false },
+                        )
+                    }
+
                     if (showPauseMenuState.value) {
                         PauseMenuOverlay(
                             rom = rom,
@@ -418,13 +479,21 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                             compilerStats = compilerStatsState.value,
                             showVirtualKeyboard = showKbd,
                             touchMouseEnabled = touchMouse,
+                            diskCount = diskCountState.intValue,
+                            vfx1VrMode = vfx1VrMode,
+                            raSummaryBadge = raBadge,
                             onResume = { setPaused(false) },
                             onQuickSave = { slot -> saveStateSlot(slot) },
                             onQuickLoad = { slot -> loadStateSlot(slot) },
                             onSaveSlot = { slot -> saveStateSlot(slot) },
                             onLoadSlot = { slot -> loadStateSlot(slot) },
                             onToggleKeyboard = { showVirtualKeyboardState.value = !showVirtualKeyboardState.value },
-                            onToggleMouse = { touchMouseEnabledState.value = !touchMouseEnabledState.value },
+                            onToggleMouse = {
+                                val next = !touchMouseEnabledState.value
+                                touchMouseEnabledState.value = next
+                                val stateLabel = getString(if (next) R.string.enabled else R.string.disabled)
+                                showToast("${getString(R.string.ctrl_direct_touch_mouse)}: $stateLabel")
+                            },
                             onOpenSkinPicker = { showSkinPickerState.value = true },
                             onOpenOverlayPicker = { showOverlayPickerState.value = true },
                             onOpenLayoutEditor = {
@@ -433,8 +502,16 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                                 }
                                 startActivity(intent)
                             },
+                            onOpenCheats = { showInGameCheatsState.value = true },
+                            onOpenAchievements = {
+                                showAchievementsState.value = true
+                                loadRetroAchievementsAsync(rom)
+                            },
                             onOpenRamFinder = { showRamFinderState.value = true },
                             onOpenMultiplayer = { showMultiplayerState.value = true },
+                            onSendSpecialKey = { code -> sendSpecialKey(code) },
+                            onSwapDisk = { swapNextDisk() },
+                            onChangeVrMode = { mode -> changeVrMode(mode) },
                             onConfigApplied = { applyRuntimeConfig() },
                             onTakeScreenshot = { captureScreenshot() },
                             onOpenSettings = {
@@ -449,6 +526,51 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                             onExit = {
                                 updatePlayTimeStats()
                                 finish()
+                            },
+                        )
+                    }
+
+                    if (showInGameCheatsState.value) {
+                        InGameCheatsDialog(
+                            rom = rom,
+                            onOpenRamFinder = { showRamFinderState.value = true },
+                            onDismiss = { showInGameCheatsState.value = false },
+                        )
+                    }
+
+                    if (showAchievementsState.value) {
+                        GameAchievementsDialog(
+                            gameTitleFallback = rom.title.ifBlank { rom.fileName },
+                            session = raSessionState.value,
+                            isLoading = raLoadingState.value,
+                            raHardcoreActive = RaPrefs.raHardcoreState.value,
+                            onToggleHardcoreMode = { wantHardcore ->
+                                RaPrefs.setRaHardcore(wantHardcore)
+                                if (wantHardcore) {
+                                    coreLock.withLock {
+                                        if (nativeHandle != 0L) NativeCore.nativeReset(nativeHandle)
+                                    }
+                                    showToast(getString(R.string.ra_switched_hardcore_toast))
+                                }
+                            },
+                            onOpenLogin = {
+                                showAchievementsState.value = false
+                                showRaAccountState.value = true
+                            },
+                            onDismiss = { showAchievementsState.value = false },
+                        )
+                    }
+
+                    if (showRaAccountState.value) {
+                        RetroAchievementsAccountDialog(
+                            onHardcoreChanged = { wantHardcore ->
+                                RaPrefs.setRaHardcore(wantHardcore)
+                            },
+                            onDismiss = {
+                                showRaAccountState.value = false
+                                if (RetroAchievementsClient.isLoggedIn()) {
+                                    loadRetroAchievementsAsync(rom, force = true)
+                                }
                             },
                         )
                     }
@@ -496,6 +618,9 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
         }
 
         bootNativeCore(rom)
+        if (RetroAchievementsClient.isLoggedIn()) {
+            loadRetroAchievementsAsync(rom)
+        }
     }
 
     private fun parseIntentRom(): RomEntry? {
@@ -511,7 +636,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
         val file = File(pathExtra)
         return RomEntry(
             id = file.absolutePath,
-            title = file.nameWithoutExtension.ifBlank { "Session" },
+            title = file.nameWithoutExtension.ifBlank { getString(R.string.app_name) },
             fileName = file.name,
             path = file.absolutePath,
             system = ConsoleSystem.fromPlatform(detected),
@@ -519,30 +644,19 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
         )
     }
 
-    private fun ensureMsxSystemExtracted() {
-        runCatching {
-            val msxDir = File(filesDir, "msx_system")
-            val marker = File(msxDir, ".extracted_1_0_0")
-            if (!marker.exists() || marker.readText().trim() != APP_VERSION_STAMP) {
-                copyAssetDir("msx_system", msxDir)
-                msxDir.mkdirs()
-                marker.writeText(APP_VERSION_STAMP)
+    private fun loadRetroAchievementsAsync(rom: RomEntry, force: Boolean = false) {
+        if (!force && (raLoadingState.value || raSessionState.value != null)) return
+        if (!RetroAchievementsClient.isLoggedIn()) return
+        activityScope.launch {
+            raLoadingState.value = true
+            val session = withContext(Dispatchers.IO) {
+                RetroAchievementsClient.currentCoreName = RetroAchievementsClient.coreNameForPlatform(rom.system.platformId)
+                val hash = rom.md5.ifBlank { RetroAchievementsClient.computeRaHash(File(rom.path)) }
+                if (hash.isBlank()) return@withContext null
+                RetroAchievementsClient.lookupGameSession(hash)
             }
-        }
-    }
-
-    private fun copyAssetDir(assetPath: String, outDir: File) {
-        val list = assets.list(assetPath) ?: return
-        if (list.isEmpty()) {
-            outDir.parentFile?.mkdirs()
-            assets.open(assetPath).use { input ->
-                FileOutputStream(outDir).use { output -> input.copyTo(output) }
-            }
-        } else {
-            outDir.mkdirs()
-            for (child in list) {
-                copyAssetDir("$assetPath/$child", File(outDir, child))
-            }
+            raSessionState.value = session
+            raLoadingState.value = false
         }
     }
 
@@ -705,8 +819,47 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
         }
     }
 
+    private fun resolveEffectiveBackend(system: ConsoleSystem): Int {
+        val perSystem = WindosPrefs.getSystemBackendOverride(system)
+        if (perSystem != NativeCore.CORE_AUTO) return perSystem
+        if (!system.isMsx && WindosPrefs.preferredX86BackendState.intValue != NativeCore.CORE_AUTO) {
+            return WindosPrefs.preferredX86BackendState.intValue
+        }
+        return NativeCore.CORE_AUTO
+    }
+
+    private fun resolveSystemDirectory(system: ConsoleSystem, effectiveBackend: Int): String {
+        val bundledRoot = RomRepository.getSystemDir(this)
+        val bundledMsxDir = File(bundledRoot, "msx_system")
+        val customDir = WindosPrefs.customSystemBiosDirState.value.trim()
+        val isPc86Target = !system.isMsx && (
+            effectiveBackend == NativeCore.CORE_PC86 ||
+                (effectiveBackend == NativeCore.CORE_AUTO && system.isPc86Default)
+            )
+        return when {
+            isPc86Target -> {
+                if (customDir.isNotBlank() &&
+                    (File(customDir, "BIOS-bochs-latest").isFile || File(customDir, "pc86_bios/BIOS-bochs-latest").isFile)
+                ) {
+                    customDir
+                } else {
+                    bundledRoot.absolutePath
+                }
+            }
+            system.isMsx -> {
+                if (customDir.isNotBlank() && File(customDir).isDirectory) {
+                    customDir
+                } else {
+                    bundledMsxDir.absolutePath
+                }
+            }
+            else -> bundledRoot.absolutePath
+        }
+    }
+
     private fun bootNativeCore(rom: RomEntry) {
         activityScope.launch(Dispatchers.IO) {
+            RomRepository.ensureRuntimeAssetsExtracted(this@EmulatorActivity)
             val h = NativeCore.nativeCreate()
             if (h == 0L) {
                 withContext(Dispatchers.Main) {
@@ -717,25 +870,19 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
             }
 
             val prefs = PreferenceManager.getDefaultSharedPreferences(applicationContext)
-            val msxSysDir = WindosPrefs.customSystemBiosDirState.value.ifBlank {
-                File(filesDir, "msx_system").absolutePath
-            }
+            val effectiveBackend = resolveEffectiveBackend(rom.system)
+            val systemDir = resolveSystemDirectory(rom.system, effectiveBackend)
             val saveDir = RomRepository.getSaveDir(this@EmulatorActivity).absolutePath
 
             val loadedOk = coreLock.withLock {
                 nativeHandle = h
-                NativeCore.nativeSetDirectories(h, msxSysDir, saveDir)
+                lastFrameSeq = -1L
+                NativeCore.nativeSetDirectories(h, systemDir, saveDir)
+                NativeCore.nativeSetBackendOverride(h, effectiveBackend)
 
-                if (rom.system == ConsoleSystem.WINDOWS_3X) {
-                    val img = WindosPrefs.win3xDiskPathState.value.ifBlank {
-                        prefs.getString("win3x_disk_path", "") ?: ""
-                    }
-                    if (img.isNotBlank()) NativeCore.nativeSetOsDiskImage(h, img)
-                } else if (rom.system == ConsoleSystem.WINDOWS_9X) {
-                    val img = WindosPrefs.win9xDiskPathState.value.ifBlank {
-                        prefs.getString("win9x_disk_path", "") ?: ""
-                    }
-                    if (img.isNotBlank()) NativeCore.nativeSetOsDiskImage(h, img)
+                val osDiskPath = WindosPrefs.getOsDiskPathFor(rom.system)
+                if (osDiskPath.isNotBlank()) {
+                    NativeCore.nativeSetOsDiskImage(h, osDiskPath)
                 }
 
                 NativeCore.nativeSetCompilerMode(h, WindosPrefs.getEffectiveCompilerMode())
@@ -747,16 +894,24 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                     nativeHandle = 0L
                     false
                 } else {
+                    // Apply VR mode after nativeLoadGame (core resets vr_mode on load)
+                    val initialVrMode = if (rom.system == ConsoleSystem.FORTE_VFX1) {
+                        WindosPrefs.vfx1VrModeState.intValue.coerceIn(0, 2)
+                    } else {
+                        0
+                    }
+                    NativeCore.nativeSetVrMode(h, initialVrMode)
+
                     val wh = IntArray(2)
                     NativeCore.nativeGetVideoInfo(h, wh)
                     if (wh[0] > 0 && wh[1] > 0) {
                         videoWidthState.intValue = wh[0]
                         videoHeightState.intValue = wh[1]
                     }
-                    val info = NativeCore.getRomInfo(h)
-                    activeCoreLabelState.value = info.core.ifBlank {
-                        if (rom.system.isMsx) "blueMSX" else "DOSBox Pure"
-                    }
+                    NativeCore.getRomInfo(h)
+                    activeCoreLabelState.value = "STORM CORE"
+                    diskCountState.intValue = NativeCore.nativeGetDiskCount(h).coerceAtLeast(0)
+                    currentDiskIndex = 0
                     val sampleRate = NativeCore.nativeGetAudioSampleRate(h).let { if (it > 0) it else 44100 }
                     NativeCore.nativeAudioStart(sampleRate)
                     if (prefs.getBoolean("audio_muted", false)) {
@@ -776,6 +931,9 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
 
             sessionStartMs = System.currentTimeMillis()
             syncPostProcessConfig()
+            withContext(Dispatchers.Main) {
+                if (isActivityResumed) registerMotionSensorsIfNeeded()
+            }
             startEmulationLoop()
         }
     }
@@ -798,11 +956,83 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
             if (nativeHandle != 0L) {
                 NativeCore.nativeSetCompilerMode(nativeHandle, WindosPrefs.getEffectiveCompilerMode())
                 applyCoreOptionsLocked(nativeHandle)
+                if (activeSystem == ConsoleSystem.FORTE_VFX1) {
+                    NativeCore.nativeSetVrMode(nativeHandle, WindosPrefs.vfx1VrModeState.intValue.coerceIn(0, 2))
+                }
             }
         }
         syncPostProcessConfig()
         requestVideoRender()
     }
+
+    private fun sendSpecialKey(code: Int) {
+        coreLock.withLock {
+            if (nativeHandle != 0L) {
+                NativeCore.nativeSendSpecialKey(nativeHandle, code)
+            }
+        }
+        if (code == 1) {
+            showToast(getString(R.string.pause_ctrl_alt_del))
+        }
+    }
+
+    private fun swapNextDisk() {
+        val (swapped, nextNum, total) = coreLock.withLock {
+            if (nativeHandle == 0L) return
+            val count = NativeCore.nativeGetDiskCount(nativeHandle).coerceAtLeast(0)
+            diskCountState.intValue = count
+            if (count > 1) {
+                val nextIdx = (currentDiskIndex + 1) % count
+                val ok = NativeCore.nativeSwapDisk(nativeHandle, nextIdx)
+                if (ok) currentDiskIndex = nextIdx
+                Triple(ok, nextIdx + 1, count)
+            } else {
+                Triple(false, 1, count.coerceAtLeast(1))
+            }
+        }
+        if (swapped) {
+            showToast("${getString(R.string.pause_swap_disk)} ($nextNum/$total)")
+        } else {
+            showToast("${getString(R.string.pause_swap_disk)} (1/$total)")
+        }
+    }
+
+    private fun changeVrMode(mode: Int) {
+        val clamped = mode.coerceIn(0, 2)
+        WindosPrefs.setVfx1VrMode(clamped)
+        coreLock.withLock {
+            if (nativeHandle != 0L) {
+                NativeCore.nativeSetVrMode(nativeHandle, clamped)
+            }
+        }
+        val modeLabel = when (clamped) {
+            1 -> getString(R.string.vid_depth3d_mode_sbs)
+            2 -> getString(R.string.vid_depth3d_mode_anaglyph)
+            else -> getString(R.string.off_label)
+        }
+        showToast("${getString(R.string.pause_vfx1_vr)}: $modeLabel")
+        requestVideoRender()
+    }
+
+    private fun cycleVrMode() {
+        val next = (WindosPrefs.vfx1VrModeState.intValue + 1) % 3
+        changeVrMode(next)
+    }
+
+    private fun resetVfx1HeadTracking() {
+        hasVrBaseline = false
+        vfx1GyroYaw = 0f
+        vfx1GyroPitch = 0f
+        vfx1GyroRoll = 0f
+        lastGyroTimestampNs = 0L
+        if (nativeHandle != 0L) {
+            NativeCore.nativeSetVrHeadTracking(nativeHandle, 0f, 0f, 0f)
+        }
+        showToast("${getString(R.string.pause_vfx1_vr)}: ${getString(R.string.reset)}")
+    }
+
+    private fun isVfx1HeadTrackingActive(): Boolean =
+        activeSystem == ConsoleSystem.FORTE_VFX1 && WindosPrefs.vfx1HeadTrackingState.value
 
     private fun syncPostProcessConfig() {
         val fsrMode = WindosPrefs.fsrModeState.intValue.coerceIn(0, 2)
@@ -819,29 +1049,18 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
             hasDepthBaseline = false
             runCatching { NativeCore.nativeSetDepth3dTilt(0f, 0f) }
         }
-        if (dMode != activeDepth3dMode) {
+        val wantVfx1Tracking = isVfx1HeadTrackingActive()
+        if (dMode != activeDepth3dMode || wantVfx1Tracking != activeVfx1HeadTracking) {
             activeDepth3dMode = dMode
+            activeVfx1HeadTracking = wantVfx1Tracking
             if (isActivityResumed) registerMotionSensorsIfNeeded()
         }
     }
 
     private fun sleepUntilNs(targetNs: Long) {
-        var remainingNs = targetNs - System.nanoTime()
+        val remainingNs = targetNs - System.nanoTime()
         if (remainingNs <= 0L) return
-        if (isThermalThrottled.get()) {
-            LockSupport.parkNanos(remainingNs)
-            return
-        }
-        if (remainingNs > 2_000_000L) {
-            LockSupport.parkNanos(remainingNs - 1_500_000L)
-        }
-        while (isRunning.get() && !isPaused.get()) {
-            remainingNs = targetNs - System.nanoTime()
-            if (remainingNs <= 0L) break
-            if (remainingNs > 400_000L) Thread.yield()
-            else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) Thread.onSpinWait()
-            else Thread.yield()
-        }
+        LockSupport.parkNanos(remainingNs)
     }
 
     private fun startEmulationLoop() {
@@ -849,6 +1068,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
         emuThread = Thread({
             android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_URGENT_DISPLAY)
             var nextTickNs = System.nanoTime()
+            var frameDurationNs = FRAME_DURATION_NS
             var fpsFrames = 0
             var fpsWindowStart = System.currentTimeMillis()
             val wh = IntArray(2)
@@ -867,19 +1087,30 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                     continue
                 }
 
+                var shouldRender = false
                 coreLock.withLock {
                     if (nativeHandle != 0L) {
                         NativeCore.nativeRunFrame(nativeHandle)
-                        NativeCore.nativeGetVideoInfo(nativeHandle, wh)
+                        val fps = NativeCore.nativeGetVideoInfo(nativeHandle, wh)
+                        if (fps in 24f..120f) {
+                            frameDurationNs = (1_000_000_000.0 / fps).toLong()
+                        }
                         if (wh[0] > 0 && wh[1] > 0 && (wh[0] != videoWidthState.intValue || wh[1] != videoHeightState.intValue)) {
                             videoWidthState.intValue = wh[0]
                             videoHeightState.intValue = wh[1]
                         }
+                        val seq = NativeCore.nativeGetFrameSeq(nativeHandle)
+                        if (seq != lastFrameSeq) {
+                            lastFrameSeq = seq
+                            shouldRender = true
+                        }
                     }
                 }
 
-                pendingVkRender.set(false)
-                requestVideoRender()
+                if (shouldRender) {
+                    pendingVkRender.set(false)
+                    requestVideoRender()
+                }
 
                 fpsFrames++
                 val nowMs = System.currentTimeMillis()
@@ -889,9 +1120,9 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                     fpsWindowStart = nowMs
                 }
 
-                nextTickNs += FRAME_DURATION_NS
+                nextTickNs += frameDurationNs
                 val rem = nextTickNs - System.nanoTime()
-                if (rem < -FRAME_DURATION_NS * 4) {
+                if (rem < -frameDurationNs * 4) {
                     nextTickNs = System.nanoTime()
                 } else if (rem > 0L) {
                     sleepUntilNs(nextTickNs)
@@ -934,6 +1165,10 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
     }
 
     private fun loadStateSlot(slot: Int) {
+        if (RaPrefs.isRaEnabled() && RaPrefs.isRaHardcore()) {
+            showToast(getString(R.string.ra_hardcore_blocked_load_state))
+            return
+        }
         val rom = romEntry ?: return
         val file = RomRepository.getStateFile(this, rom.path, slot)
         if (!file.exists()) {
@@ -944,6 +1179,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
         coreLock.withLock {
             if (nativeHandle == 0L) return
             if (NativeCore.nativeLoadState(nativeHandle, bytes)) {
+                lastFrameSeq = -1L
                 requestVideoRender()
                 showToast(if (slot == 1) getString(R.string.toast_quickload_ok) else getString(R.string.toast_slot_loaded_fmt, slot))
             }
@@ -1029,16 +1265,33 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
         val mgr = sensorManager ?: return
         mgr.unregisterListener(this)
         depthUsesRotationVector = false
+        vrUsesRotationVector = false
         hasDepthBaseline = false
         smoothDepthTiltX = 0f
         smoothDepthTiltY = 0f
-        if (WindosPrefs.depth3dModeState.intValue == 1) {
-            val rotSensor = mgr.getDefaultSensor(Sensor.TYPE_GAME_ROTATION_VECTOR)
-                ?: mgr.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR)
-            if (rotSensor != null) {
-                depthUsesRotationVector = true
-                mgr.registerListener(this, rotSensor, SensorManager.SENSOR_DELAY_GAME)
-            } else {
+        hasVrBaseline = false
+        vfx1GyroYaw = 0f
+        vfx1GyroPitch = 0f
+        vfx1GyroRoll = 0f
+        lastGyroTimestampNs = 0L
+
+        val needDepth = WindosPrefs.depth3dModeState.intValue == 1
+        val needVfx1 = isVfx1HeadTrackingActive()
+        if (!needDepth && !needVfx1) return
+
+        val rotSensor = mgr.getDefaultSensor(Sensor.TYPE_GAME_ROTATION_VECTOR)
+            ?: mgr.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR)
+        if (rotSensor != null) {
+            depthUsesRotationVector = needDepth
+            vrUsesRotationVector = needVfx1
+            mgr.registerListener(this, rotSensor, SensorManager.SENSOR_DELAY_GAME)
+        } else {
+            if (needVfx1) {
+                mgr.getDefaultSensor(Sensor.TYPE_GYROSCOPE)?.let {
+                    mgr.registerListener(this, it, SensorManager.SENSOR_DELAY_GAME)
+                }
+            }
+            if (needDepth) {
                 mgr.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)?.let {
                     mgr.registerListener(this, it, SensorManager.SENSOR_DELAY_GAME)
                 }
@@ -1176,6 +1429,15 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
         super.onDestroy()
     }
 
+    private fun wrapAngleRad(delta: Float): Float {
+        var a = delta
+        val pi = PI.toFloat()
+        val twoPi = pi * 2f
+        while (a > pi) a -= twoPi
+        while (a < -pi) a += twoPi
+        return a
+    }
+
     private fun updateDepthParallaxTilt(rawRoll: Float, rawPitch: Float) {
         if (!hasDepthBaseline) {
             baseDepthRoll = rawRoll
@@ -1190,12 +1452,34 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
         NativeCore.nativeSetDepth3dTilt(smoothDepthTiltX.coerceIn(-1f, 1f), smoothDepthTiltY.coerceIn(-1f, 1f))
     }
 
+    private fun updateVfx1HeadTrackingFromOrientation(rawYaw: Float, rawPitch: Float, rawRoll: Float) {
+        if (!hasVrBaseline) {
+            baseVrYaw = rawYaw
+            baseVrPitch = rawPitch
+            baseVrRoll = rawRoll
+            hasVrBaseline = true
+            return
+        }
+        val relYaw = wrapAngleRad(rawYaw - baseVrYaw)
+        val relPitch = wrapAngleRad(rawPitch - baseVrPitch)
+        val relRoll = wrapAngleRad(rawRoll - baseVrRoll)
+        NativeCore.nativeSetVrHeadTracking(nativeHandle, relYaw, relPitch, relRoll)
+    }
+
     override fun onSensorChanged(event: SensorEvent?) {
-        if (event == null || nativeHandle == 0L || WindosPrefs.depth3dModeState.intValue != 1) return
+        val needDepth = WindosPrefs.depth3dModeState.intValue == 1
+        val needVfx1 = isVfx1HeadTrackingActive()
+        if (event == null || nativeHandle == 0L || (!needDepth && !needVfx1)) return
+
         when (event.sensor.type) {
             Sensor.TYPE_GAME_ROTATION_VECTOR, Sensor.TYPE_ROTATION_VECTOR -> {
                 SensorManager.getRotationMatrixFromVector(depthRotMatrix, event.values)
-                val dispRot = @Suppress("DEPRECATION") windowManager?.defaultDisplay?.rotation ?: Surface.ROTATION_0
+                val dispRot = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                    display?.rotation ?: Surface.ROTATION_0
+                } else {
+                    @Suppress("DEPRECATION")
+                    windowManager?.defaultDisplay?.rotation ?: Surface.ROTATION_0
+                }
                 val (axisX, axisY) = when (dispRot) {
                     Surface.ROTATION_90 -> SensorManager.AXIS_Y to SensorManager.AXIS_MINUS_X
                     Surface.ROTATION_180 -> SensorManager.AXIS_MINUS_X to SensorManager.AXIS_MINUS_Y
@@ -1204,9 +1488,29 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                 }
                 SensorManager.remapCoordinateSystem(depthRotMatrix, axisX, axisY, depthRemappedMatrix)
                 SensorManager.getOrientation(depthRemappedMatrix, depthOrientAngles)
-                updateDepthParallaxTilt(depthOrientAngles[2], depthOrientAngles[1])
+                if (needDepth && depthUsesRotationVector) {
+                    updateDepthParallaxTilt(depthOrientAngles[2], depthOrientAngles[1])
+                }
+                if (needVfx1 && vrUsesRotationVector) {
+                    updateVfx1HeadTrackingFromOrientation(
+                        depthOrientAngles[0],
+                        depthOrientAngles[1],
+                        depthOrientAngles[2],
+                    )
+                }
             }
-            Sensor.TYPE_ACCELEROMETER -> if (!depthUsesRotationVector) {
+            Sensor.TYPE_GYROSCOPE -> if (needVfx1 && !vrUsesRotationVector) {
+                val ts = event.timestamp
+                if (lastGyroTimestampNs != 0L && ts > lastGyroTimestampNs) {
+                    val dt = ((ts - lastGyroTimestampNs) * 1e-9f).coerceIn(0f, 0.1f)
+                    vfx1GyroPitch += event.values[0] * dt
+                    vfx1GyroYaw += event.values[1] * dt
+                    vfx1GyroRoll += event.values[2] * dt
+                    NativeCore.nativeSetVrHeadTracking(nativeHandle, vfx1GyroYaw, vfx1GyroPitch, vfx1GyroRoll)
+                }
+                lastGyroTimestampNs = ts
+            }
+            Sensor.TYPE_ACCELEROMETER -> if (needDepth && !depthUsesRotationVector) {
                 updateDepthParallaxTilt((event.values[0] / 9.81f).coerceIn(-1f, 1f), (event.values[1] / 9.81f).coerceIn(-1f, 1f))
             }
         }
