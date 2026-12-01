@@ -11,6 +11,8 @@ core/build_win/
 core/build_*/
 windows/artifacts/
 windows/publish/
+windows/src/*/publish/
+publish/
 windows/src/*/bin/
 windows/src/*/obj/
 windows/installer/bin/
@@ -23,6 +25,8 @@ WORK/
 *.apk
 *.aab
 *.exe
+*.dll
+*.cer
 *.zip
 *.7z
 *.pdb
