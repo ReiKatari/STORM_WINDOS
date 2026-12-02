@@ -147,7 +147,7 @@ public sealed unsafe partial class WindosEmulatorSession : IDisposable
         }
     }
 
-    public static IReadOnlyList<string> GetDmgPaletteNames() => ["Phosphor Green", "Amber CRT", "Paper White", "STORM Cyan"];
+    public static IReadOnlyList<string> GetDmgPaletteNames() => ["Phosphor Green", "Amber CRT", "Paper White", "STORM CYAN"];
 
     public void ApplySettings(GbcaAppSettings settings, bool hardcoreActive = false)
     {

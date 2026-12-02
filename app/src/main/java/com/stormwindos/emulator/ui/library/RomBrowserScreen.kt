@@ -10,8 +10,12 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
@@ -109,7 +113,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
@@ -209,6 +215,7 @@ fun RomBrowserScreen(
     onRefresh: () -> Unit,
     onCheckUpdates: () -> Unit = {},
     onOpenMultiplayer: () -> Unit = {},
+    hasNearbyMultiplayerRooms: Boolean = false,
     onOpenPlayerStats: () -> Unit = {},
     onReportProblem: () -> Unit = {},
     onOpenSettings: () -> Unit,
@@ -269,7 +276,7 @@ fun RomBrowserScreen(
                 searchOpen = searchOpen,
                 searchQuery = searchQuery,
                 sgwUpdateCount = gameUpdatesMap.size,
-                hasAppUpdate = hasUpdateAvailable,
+                hasNearbyMultiplayerRooms = hasNearbyMultiplayerRooms,
                 onSearchOpenChange = { open ->
                     searchOpen = open
                     if (!open) onSearchQueryChange("")
@@ -277,13 +284,11 @@ fun RomBrowserScreen(
                 onSearchQueryChange = onSearchQueryChange,
                 onOpenSingleRom = onOpenSingleFile,
                 onRandomRom = onRandomRom,
-                onAddFolder = onAddFolder,
                 onRefresh = onRefresh,
                 onCheckUpdates = onCheckUpdates,
                 onOpenMultiplayer = onOpenMultiplayer,
                 onOpenPlayerStats = onOpenPlayerStats,
                 onReportProblem = onReportProblem,
-                onOpenAppUpdateDialog = onOpenUpdateDialog,
                 onOpenSettings = onOpenSettings,
                 onOpenSgwStore = onOpenCatalog,
             )
@@ -808,22 +813,42 @@ private fun LibraryItemsArea(
 }
 
 @Composable
+private fun Pulse() {
+    val transition = rememberInfiniteTransition(label = "pulse")
+    val phase by transition.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(1800), RepeatMode.Restart),
+        label = "phase",
+    )
+    Box(Modifier.size(8.dp), contentAlignment = Alignment.Center) {
+        Box(
+            Modifier
+                .size(8.dp)
+                .scale(1f + phase * 1.6f)
+                .alpha(0.75f * (1f - phase))
+                .clip(CircleShape)
+                .background(watermelon.green),
+        )
+        Box(Modifier.size(8.dp).clip(CircleShape).background(watermelon.green))
+    }
+}
+
+@Composable
 private fun WatermelonLibraryHeader(
     searchOpen: Boolean,
     searchQuery: String,
     sgwUpdateCount: Int,
-    hasAppUpdate: Boolean,
+    hasNearbyMultiplayerRooms: Boolean = false,
     onSearchOpenChange: (Boolean) -> Unit,
     onSearchQueryChange: (String) -> Unit,
     onOpenSingleRom: () -> Unit,
     onRandomRom: () -> Unit,
-    onAddFolder: () -> Unit,
     onRefresh: () -> Unit,
     onCheckUpdates: () -> Unit,
     onOpenMultiplayer: () -> Unit,
     onOpenPlayerStats: () -> Unit,
     onReportProblem: () -> Unit,
-    onOpenAppUpdateDialog: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenSgwStore: (Boolean) -> Unit,
 ) {
@@ -914,19 +939,24 @@ private fun WatermelonLibraryHeader(
 
                 Spacer(Modifier.weight(1f))
 
-                if (hasAppUpdate) {
-                    IconButton(onClick = onOpenAppUpdateDialog, modifier = Modifier.size(38.dp)) {
-                        Icon(Icons.Filled.SystemUpdate, contentDescription = stringResource(R.string.update_dialog_title), tint = colors.green, modifier = Modifier.size(19.dp))
+                Box(modifier = Modifier.size(40.dp), contentAlignment = Alignment.Center) {
+                    IconButton(onClick = onOpenMultiplayer, modifier = Modifier.size(40.dp)) {
+                        Icon(
+                            imageVector = Icons.Filled.Groups,
+                            contentDescription = stringResource(R.string.multiplayer_title),
+                            tint = if (hasNearbyMultiplayerRooms) colors.green else colors.text2,
+                            modifier = Modifier.size(20.dp),
+                        )
                     }
-                }
-
-                IconButton(onClick = onOpenMultiplayer, modifier = Modifier.size(40.dp)) {
-                    Icon(
-                        imageVector = Icons.Filled.Groups,
-                        contentDescription = stringResource(R.string.multiplayer_title),
-                        tint = colors.text2,
-                        modifier = Modifier.size(20.dp),
-                    )
+                    if (hasNearbyMultiplayerRooms) {
+                        Box(
+                            modifier = Modifier
+                                .align(Alignment.TopEnd)
+                                .padding(top = 6.dp, end = 5.dp),
+                        ) {
+                            Pulse()
+                        }
+                    }
                 }
 
                 Box(modifier = Modifier.size(40.dp), contentAlignment = Alignment.Center) {
@@ -968,25 +998,19 @@ private fun WatermelonLibraryHeader(
                     DropdownMenu(expanded = overflowOpen, onDismissRequest = { overflowOpen = false }) {
                         StormPopupImmersiveEffect()
                         DropdownMenuItem(onClick = { overflowOpen = false; onOpenSingleRom() }) {
-                            Text(stringResource(R.string.open_rom_file))
+                            Text(stringResource(R.string.action_open_single_rom))
                         }
                         DropdownMenuItem(onClick = { overflowOpen = false; onRandomRom() }) {
                             Text(stringResource(R.string.rom_list_random_rom))
                         }
-                        DropdownMenuItem(onClick = { overflowOpen = false; onAddFolder() }) {
-                            Text(stringResource(R.string.add_rom_folder))
-                        }
                         DropdownMenuItem(onClick = { overflowOpen = false; onRefresh() }) {
-                            Text(stringResource(R.string.refresh_library))
+                            Text(stringResource(R.string.action_refresh_rom_list))
                         }
                         DropdownMenuItem(onClick = { overflowOpen = false; onCheckUpdates() }) {
                             Text(stringResource(R.string.check_updates))
                         }
                         DropdownMenuItem(onClick = { overflowOpen = false; onOpenSgwStore(false) }) {
                             Text(stringResource(R.string.sgw_store_title))
-                        }
-                        DropdownMenuItem(onClick = { overflowOpen = false; onOpenMultiplayer() }) {
-                            Text(stringResource(R.string.multiplayer_title))
                         }
                         DropdownMenuItem(onClick = { overflowOpen = false; onOpenPlayerStats() }) {
                             Text(stringResource(R.string.feature_stats_menu_title))
@@ -1125,21 +1149,21 @@ private fun FilterChipsRow(
                 RomFilter.WINDOWS_NT -> "\uD83E\uDE9F Win NT"
                 RomFilter.WINDOWS_2000 -> "\uD83E\uDE9F Win 2000"
                 RomFilter.WINDOWS_XP -> "\uD83E\uDE9F Win XP"
-                RomFilter.IBM_OS2 -> "\uD83D\uDDA5\uFE0F ${stringResource(R.string.rom_filter_os2)}"
+                RomFilter.IBM_OS2 -> "\uD83D\uDDA5\uFE0F IBM OS-2"
                 RomFilter.IBM_PC -> "\uD83D\uDDA5\uFE0F IBM PC"
                 RomFilter.IBM_PCJR -> "\uD83D\uDDA5\uFE0F PCjr"
-                RomFilter.TANDY_VIS -> "\uD83D\uDCC0 Tandy VIS"
-                RomFilter.FORTE_VFX1 -> "\uD83E\uDD7D VFX1 VR"
-                RomFilter.ISKRA_1030 -> "\uD83D\uDDA5\uFE0F ${stringResource(R.string.rom_filter_iskra_1030)}"
-                RomFilter.POISK -> "\uD83D\uDDA5\uFE0F ${stringResource(R.string.rom_filter_poisk)}"
-                RomFilter.ELEKTRONIKA_MS1502 -> "\uD83D\uDDA5\uFE0F ${stringResource(R.string.rom_filter_ms1502)}"
+                RomFilter.TANDY_VIS -> "\uD83D\uDCC0 Tandy Memorex VIS"
+                RomFilter.FORTE_VFX1 -> "\uD83E\uDD7D Forte VFX1"
+                RomFilter.ISKRA_1030 -> "\uD83D\uDDA5\uFE0F Искра-1030"
+                RomFilter.POISK -> "\uD83D\uDDA5\uFE0F Поиск"
+                RomFilter.ELEKTRONIKA_MS1502 -> "\uD83D\uDDA5\uFE0F Электроника МС 1502"
                 RomFilter.MSX -> "\uD83D\uDD79\uFE0F MSX"
                 RomFilter.MSX2 -> "\uD83D\uDD79\uFE0F MSX2"
                 RomFilter.MSX2_PLUS -> "\u26A1 MSX2+"
                 RomFilter.MSX_TURBO_R -> "\u26A1 Turbo R"
                 RomFilter.DAEWOO_ZEMMIX -> "\uD83C\uDFAE Zemmix"
-                RomFilter.SPECTRAVIDEO_SV318 -> "\uD83D\uDD79\uFE0F SV-318"
-                RomFilter.SPECTRAVIDEO_SV328 -> "\uD83D\uDD79\uFE0F SV-328"
+                RomFilter.SPECTRAVIDEO_SV318 -> "\uD83D\uDD79\uFE0F SpectraVideo SV-318"
+                RomFilter.SPECTRAVIDEO_SV328 -> "\uD83D\uDD79\uFE0F SpectraVideo SV-328"
                 RomFilter.RUS_TRANSLATIONS -> "\uD83C\uDF10 ${stringResource(R.string.library_filter_rus)}"
             }
             val chipBg = when (filter) {

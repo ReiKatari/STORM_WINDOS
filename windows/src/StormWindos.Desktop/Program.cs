@@ -55,17 +55,27 @@ internal static class Program
 
     public static AppBuilder BuildAvaloniaApp()
     {
+        var rendererPref = StormRendererBackend.Vulkan;
+        try { rendererPref = WindosSettingsStore.Load().RendererBackend; } catch { }
+        Win32RenderingMode[] renderingModes = rendererPref == StormRendererBackend.OpenGL
+            ? [
+                Win32RenderingMode.AngleEgl,
+                Win32RenderingMode.Wgl,
+                Win32RenderingMode.Vulkan,
+                Win32RenderingMode.Software
+            ]
+            : [
+                Win32RenderingMode.Vulkan,
+                Win32RenderingMode.AngleEgl,
+                Win32RenderingMode.Wgl,
+                Win32RenderingMode.Software
+            ];
+
         var builder = AppBuilder.Configure<StormWindosApp>()
             .UsePlatformDetect()
             .With(new Win32PlatformOptions
             {
-                RenderingMode =
-                [
-                    Win32RenderingMode.Vulkan,
-                    Win32RenderingMode.AngleEgl,
-                    Win32RenderingMode.Wgl,
-                    Win32RenderingMode.Software
-                ],
+                RenderingMode = renderingModes,
                 CompositionMode =
                 [
                     Win32CompositionMode.WinUIComposition,
@@ -80,7 +90,7 @@ internal static class Program
     private static int RunSmokeTest()
     {
         string cleanVer = WindosLoc.AppVersion.TrimStart('v', 'V');
-        if (cleanVer == "1.0.0" || cleanVer == "1.1.0") cleanVer = "1.1.1";
+        if (cleanVer == "1.0.0" || cleanVer == "1.1.0" || cleanVer == "1.1.1") cleanVer = "1.2.0";
         Console.WriteLine($"=== STORM WINDOS {cleanVer} SMOKE TEST ===");
 
         var lifetime = new ClassicDesktopStyleApplicationLifetime();

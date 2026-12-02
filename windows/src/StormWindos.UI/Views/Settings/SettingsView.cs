@@ -442,7 +442,7 @@ public class SettingsView : Grid
         // Unified STORM CORE Status / Architecture Card
         string coreVer = NativeCoreBindings.IsAvailable
             ? NativeCoreBindings.GetVersionString().TrimStart('v', 'V')
-            : "1.1.1";
+            : "1.2.0";
         var coreCard = new Border
         {
             Padding = new Thickness(12, 10),
@@ -472,8 +472,11 @@ public class SettingsView : Grid
         Grid.SetColumn(coreTitle, 1);
 
         int effectiveCompilerIdx = s.EnableStormCompiler ? Math.Clamp((int)s.CompilerMode, 0, 3) : 0;
+        string compilerModeName = (StormCompilerMode)effectiveCompilerIdx == StormCompilerMode.Turbo
+            ? "STORM TURBO"
+            : ((StormCompilerMode)effectiveCompilerIdx).ToString();
         string compilerTag = effectiveCompilerIdx > 0
-            ? $"STORM COMPILER: {(StormCompilerMode)effectiveCompilerIdx}"
+            ? $"STORM COMPILER: {compilerModeName}"
             : "STORM COMPILER: Off";
         var compilerBadge = new Border
         {
@@ -544,6 +547,21 @@ public class SettingsView : Grid
                 s.RewindBufferMb = Math.Max(s.RewindBufferMb, 24);
             }
         }, reloadAfter: true));
+        string optDescKey = s.OptimizationProfile switch
+        {
+            StormOptimizationProfile.Lite => "OptLiteDesc",
+            StormOptimizationProfile.Balanced => "OptBalancedDesc",
+            StormOptimizationProfile.HighAccuracy => "OptAccuracyDesc",
+            _ => "OptPerformanceDesc",
+        };
+        p.Children.Add(new TextBlock
+        {
+            Text = WindosLoc.T(optDescKey),
+            FontSize = 11,
+            Foreground = StormThemeBrushes.SecondaryText,
+            TextWrapping = TextWrapping.Wrap,
+            Margin = new Thickness(2, 0, 0, 2)
+        });
         p.Children.Add(new TextBlock
         {
             Text = WindosLoc.Format("SetCpuCoresInfoFmt", Environment.ProcessorCount, Environment.Is64BitOperatingSystem, Environment.ProcessorCount <= 4 ? WindosLoc.T("OptLite") : WindosLoc.T("OptBalanced")),
@@ -572,6 +590,21 @@ public class SettingsView : Grid
                 }
             },
             reloadAfter: true));
+        string compDescKey = effectiveCompilerIdx switch
+        {
+            0 => "CompilerModeOffDesc",
+            1 => "CompilerModeBalancedDesc",
+            3 => "CompilerModeMaxDesc",
+            _ => "CompilerModeTurboDesc",
+        };
+        p.Children.Add(new TextBlock
+        {
+            Text = WindosUiLoc.T(compDescKey),
+            FontSize = 11,
+            Foreground = StormThemeBrushes.SecondaryText,
+            TextWrapping = TextWrapping.Wrap,
+            Margin = new Thickness(2, 0, 0, 2)
+        });
         p.Children.Add(CreateCheck(WindosUiLoc.T("SetCompilerTelemetry"), s.ShowCompilerTelemetry, v => s.ShowCompilerTelemetry = v));
         bool hcCore = StormWindosUiState.Instance.IsEmulationActive && StormWindosUiState.Instance.Emulator.IsHardcoreMode;
         var rwCheck = CreateCheck(hcCore ? WindosLoc.T("SetRewindBlocked") : WindosLoc.T("SetRewindEnable"), hcCore ? false : s.RewindEnabled, v => { if (!hcCore) s.RewindEnabled = v; });
@@ -813,6 +846,24 @@ public class SettingsView : Grid
     private void BuildVideoTab(StackPanel p)
     {
         var s = StormWindosUiState.Instance.Settings;
+
+        p.Children.Add(CreateCombo(
+            WindosLoc.T("GpuRendererLabel"),
+            ["OpenGL", "Vulkan"],
+            s.RendererBackend == StormRendererBackend.OpenGL ? 0 : 1,
+            i =>
+            {
+                s.RendererBackend = i == 0 ? StormRendererBackend.OpenGL : StormRendererBackend.Vulkan;
+            },
+            reloadAfter: true));
+        p.Children.Add(new TextBlock
+        {
+            Text = WindosLoc.T(s.RendererBackend == StormRendererBackend.OpenGL ? "GpuRendererOpenGlDesc" : "GpuRendererVulkanDesc"),
+            FontSize = 11,
+            Foreground = StormThemeBrushes.SecondaryText,
+            TextWrapping = TextWrapping.Wrap,
+            Margin = new Thickness(2, 0, 0, 4)
+        });
 
         var gpuCard = new Border
         {
@@ -2062,9 +2113,16 @@ public class SettingsView : Grid
         var aboutCol = new StackPanel { Spacing = 8 };
         aboutCol.Children.Add(new TextBlock
         {
-            Text = WindosLoc.Format("SetAboutMplDescFmt", WindosLoc.AppVersion.TrimStart('v', 'V') == "1.0.0" ? "1.1.1" : WindosLoc.AppVersion.TrimStart('v', 'V')),
+            Text = WindosLoc.Format("SetAboutMplDescFmt", WindosLoc.AppVersion.TrimStart('v', 'V') == "1.0.0" ? "1.2.0" : WindosLoc.AppVersion.TrimStart('v', 'V')),
             FontSize = 11.5,
             Foreground = StormThemeBrushes.BodyText,
+            TextWrapping = TextWrapping.Wrap
+        });
+        aboutCol.Children.Add(new TextBlock
+        {
+            Text = $"{WindosLoc.T("GpuRendererLabel")} {SkiaLcdViewportControl.ActiveRendererInfo} | {WindosLoc.T("GpuMinReqLabel")} | OS: {Environment.OSVersion.Version} ({(Environment.Is64BitOperatingSystem ? "x64" : "x86")})",
+            FontSize = 11,
+            Foreground = StormThemeBrushes.SecondaryText,
             TextWrapping = TextWrapping.Wrap
         });
         var linksWrap = new WrapPanel { Orientation = Orientation.Horizontal };

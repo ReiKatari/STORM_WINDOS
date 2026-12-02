@@ -13,20 +13,20 @@ enum class SgwPlatform(val defaultPlatformId: Int, val label: String) {
     MSX_TURBO_R(715, "Microsoft MSX Turbo R"),
     WINDOWS_3X(137, "Microsoft Windows 3x"),
     WINDOWS_9X(138, "Microsoft Windows 9x"),
-    IBM_PC(109, "IBM PC / XT"),
+    IBM_PC(109, "IBM PC"),
     IBM_PCJR(110, "IBM PCjr"),
-    TANDY_VIS(596, "Tandy / Memorex VIS"),
-    FORTE_VFX1(808, "Forte VFX1 VR"),
-    ISKRA_1030(760, "Iskra-1030"),
-    POISK(757, "Poisk-1"),
-    ELEKTRONIKA_MS1502(759, "Elektronika MS-1502"),
+    TANDY_VIS(596, "Tandy Memorex VIS"),
+    FORTE_VFX1(808, "Forte VFX1"),
+    ISKRA_1030(760, "Искра-1030"),
+    POISK(757, "Поиск"),
+    ELEKTRONIKA_MS1502(759, "Электроника МС 1502"),
     WINDOWS_NT(694, "Microsoft Windows NT"),
     WINDOWS_2000(695, "Microsoft Windows 2000"),
     WINDOWS_XP(696, "Microsoft Windows XP"),
-    IBM_OS2(705, "IBM OS/2 Warp"),
+    IBM_OS2(705, "IBM OS-2"),
     DAEWOO_ZEMMIX(81, "Daewoo Zemmix"),
-    SPECTRAVIDEO_SV318(279, "Spectravideo SVI-318"),
-    SPECTRAVIDEO_SV328(280, "Spectravideo SVI-328");
+    SPECTRAVIDEO_SV318(279, "SpectraVideo SV-318"),
+    SPECTRAVIDEO_SV328(280, "SpectraVideo SV-328");
 
     fun toConsoleSystem(): ConsoleSystem = when (this) {
         MS_DOS -> ConsoleSystem.MS_DOS

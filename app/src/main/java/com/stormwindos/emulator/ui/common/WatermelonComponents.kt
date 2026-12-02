@@ -24,11 +24,13 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.isImeVisible
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
@@ -408,6 +410,7 @@ fun StormModalDialog(
     onDismissRequest: () -> Unit,
     showBottomBackButton: Boolean = true,
     maxWidth: Dp = 560.dp,
+    fillMaxHeightFraction: Float? = null,
     content: @Composable BoxScope.() -> Unit,
 ) {
     val colors = watermelon
@@ -422,47 +425,41 @@ fun StormModalDialog(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Color.Black.copy(alpha = if (colors.isDark) 0.72f else 0.54f))
+                .background(Color.Black.copy(alpha = if (colors.isDark) 0.82f else 0.65f))
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null,
                     onClick = onDismissRequest,
                 ),
+            contentAlignment = Alignment.BottomCenter,
         ) {
-            Box(
+            Column(
                 modifier = Modifier
-                    .fillMaxSize()
+                    .widthIn(max = maxWidth)
+                    .fillMaxWidth()
                     .stormTopSystemBarPadding()
                     .stormHorizontalSafePadding()
-                    .padding(
-                        start = 16.dp,
-                        end = 16.dp,
-                        top = 12.dp,
-                        bottom = if (showBottomBackButton) StormModalBackBarReservedHeight else StormBackButtonBottomPadding,
+                    .navigationBarsPadding()
+                    .padding(bottom = 16.dp)
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                        onClick = {},
                     ),
-                contentAlignment = Alignment.Center,
+                horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Box(
                     modifier = Modifier
-                        .widthIn(max = maxWidth)
                         .fillMaxWidth()
-                        .clickable(
-                            interactionSource = remember { MutableInteractionSource() },
-                            indication = null,
-                            onClick = {},
-                        ),
-                    contentAlignment = Alignment.Center,
+                        .weight(1f, fill = false)
+                        .let { base ->
+                            if (fillMaxHeightFraction != null) base.fillMaxHeight(fillMaxHeightFraction) else base
+                        }
+                        .padding(start = 14.dp, end = 14.dp, top = 20.dp, bottom = 12.dp),
+                    contentAlignment = Alignment.BottomCenter,
                     content = content,
                 )
-            }
-            if (showBottomBackButton) {
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.BottomCenter)
-                        .stormHorizontalSafePadding()
-                        .padding(bottom = StormBackButtonBottomPadding),
-                    contentAlignment = Alignment.Center,
-                ) {
+                if (showBottomBackButton) {
                     UnifiedBackButton(onClick = onDismissRequest)
                 }
             }
@@ -619,16 +616,17 @@ fun StormSettingsChoiceDialog(
         onDismissRequest = onDismiss,
         showBottomBackButton = true,
         maxWidth = 760.dp,
+        fillMaxHeightFraction = 0.85f,
     ) {
         Surface(
             shape = RoundedCornerShape(20.dp),
             color = colors.surface,
             elevation = 20.dp,
             modifier = Modifier
-                .fillMaxWidth()
+                .fillMaxSize()
                 .border(1.2.dp, colors.line, RoundedCornerShape(20.dp)),
         ) {
-            Column(modifier = Modifier.fillMaxWidth()) {
+            Column(modifier = Modifier.fillMaxSize()) {
                 // Header Bar matching STORM DS SettingsDialogScaffold
                 Row(
                     verticalAlignment = Alignment.Top,

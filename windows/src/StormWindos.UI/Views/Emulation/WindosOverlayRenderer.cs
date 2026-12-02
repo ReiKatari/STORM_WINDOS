@@ -70,7 +70,7 @@ public static class WindosOverlayRenderer
         OverlayButtonStyle.WinXpLuna => new("Windows XP Luna", new SKColor(20, 52, 122, 155), SKColor.Parse("#1D4ED8"), SKColor.Parse("#22C55E"), SKColor.Parse("#F97316"), SKColor.Parse("#3B82F6"), SKColor.Parse("#16A34A"), SKColor.Parse("#FFFFFF"), SKColor.Parse("#60A5FA")),
         OverlayButtonStyle.IbmOs2Warp => new("IBM OS-2 Warp", new SKColor(14, 22, 44, 165), SKColor.Parse("#1E293B"), SKColor.Parse("#E11D48"), SKColor.Parse("#2563EB"), SKColor.Parse("#0EA5E9"), SKColor.Parse("#334155"), SKColor.Parse("#F8FAFC"), SKColor.Parse("#38BDF8")),
         OverlayButtonStyle.ZemmixSpectraPad => new("Zemmix / SpectraVideo Pad", new SKColor(26, 14, 18, 165), SKColor.Parse("#27272A"), SKColor.Parse("#EF4444"), SKColor.Parse("#F97316"), SKColor.Parse("#DC2626"), SKColor.Parse("#3F3F46"), SKColor.Parse("#FFF7ED"), SKColor.Parse("#F97316")),
-        _ => new("STORM Neon", new SKColor(14, 16, 32, 150), SKColor.Parse("#1E293B"), SKColor.Parse("#6366F1"), SKColor.Parse("#8B5CF6"), SKColor.Parse("#06B6D4"), SKColor.Parse("#334155"), SKColor.Parse("#FFFFFF"), SKColor.Parse("#22D3EE")),
+        _ => new("STORM NEON", new SKColor(14, 16, 32, 150), SKColor.Parse("#1E293B"), SKColor.Parse("#6366F1"), SKColor.Parse("#8B5CF6"), SKColor.Parse("#06B6D4"), SKColor.Parse("#334155"), SKColor.Parse("#FFFFFF"), SKColor.Parse("#22D3EE")),
     };
 
     public static List<OverlayHitbox> ComputeHitboxes(int width, int height, SystemOverlayProfile profile)

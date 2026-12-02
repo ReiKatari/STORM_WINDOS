@@ -34,8 +34,8 @@ object WindosPrefs {
     val showCompilerTelemetryState = mutableStateOf(false)
     val showFpsCounterState = mutableStateOf(true)
 
-    // Graphics & Renderer
-    val rendererBackendState = mutableIntStateOf(0) // 0=Auto, 1=Vulkan, 2=GLES3
+    // Graphics & Renderer (1=Vulkan default with safe OpenGL fallback, 2=OpenGL)
+    val rendererBackendState = mutableIntStateOf(1)
     val preferredX86BackendState = mutableIntStateOf(NativeCore.CORE_AUTO)
     val fsrModeState = mutableIntStateOf(0) // 0=Off, 1=FSR1, 2=FSR3
     val fsrQualityState = mutableIntStateOf(1) // 0..3
@@ -220,7 +220,8 @@ object WindosPrefs {
         showCompilerTelemetryState.value = prefs.getBoolean("show_compiler_telemetry", false)
         showFpsCounterState.value = prefs.getBoolean("show_fps_counter", true)
 
-        rendererBackendState.intValue = prefs.getInt("renderer_backend", 0)
+        val rawBackend = prefs.getInt("renderer_backend", 1)
+        rendererBackendState.intValue = if (rawBackend == 2) 2 else 1
         preferredX86BackendState.intValue = prefs.getInt("preferred_x86_backend", NativeCore.CORE_AUTO)
         fsrModeState.intValue = prefs.getInt("fsr_mode", 0)
         fsrQualityState.intValue = prefs.getInt("fsr_quality", 1)
@@ -427,8 +428,9 @@ object WindosPrefs {
         if (!stormCompilerEnabledState.value) NativeCore.COMPILER_OFF else stormCompilerModeState.intValue
 
     fun setRendererBackend(backend: Int) {
-        rendererBackendState.intValue = backend.coerceIn(0, 2)
-        prefs.edit().putInt("renderer_backend", rendererBackendState.intValue).apply()
+        val normalized = if (backend == 2) 2 else 1
+        rendererBackendState.intValue = normalized
+        prefs.edit().putInt("renderer_backend", normalized).apply()
     }
 
     fun setRomFolders(folders: List<String>) {

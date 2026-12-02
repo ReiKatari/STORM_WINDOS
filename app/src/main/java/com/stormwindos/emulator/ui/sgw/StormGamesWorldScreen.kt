@@ -541,22 +541,9 @@ fun StormGamesWorldScreen(
             ) {
                 tabs.forEach { (tab, label) ->
                     val selected = selectedTab == tab
-                    val platAccent = tab.toSgwPlatform()?.let { Color(it.toConsoleSystem().accentHex) }
-                    val activeBorder = when {
-                        selected && platAccent != null -> platAccent
-                        selected -> colors.green
-                        else -> colors.line
-                    }
-                    val activeBg = when {
-                        selected && platAccent != null -> platAccent.copy(alpha = 0.22f)
-                        selected -> colors.red
-                        else -> colors.surface
-                    }
-                    val activeTextColor = when {
-                        selected && platAccent != null -> platAccent
-                        selected -> Color.White
-                        else -> colors.text2
-                    }
+                    val activeBorder = if (selected) colors.green else colors.line
+                    val activeBg = if (selected) colors.red else colors.surface
+                    val activeTextColor = if (selected) Color.White else colors.text2
                     Box(
                         modifier = Modifier
                             .height(34.dp)
@@ -618,11 +605,11 @@ fun StormGamesWorldScreen(
                 items(SgwRegionFilter.entries) { reg ->
                     val label = when (reg) {
                         SgwRegionFilter.ALL -> stringResource(R.string.sgw_filter_region_all)
-                        SgwRegionFilter.US -> stringResource(R.string.region_usa)
-                        SgwRegionFilter.EU -> stringResource(R.string.region_europe)
-                        SgwRegionFilter.JP -> stringResource(R.string.region_japan)
-                        SgwRegionFilter.WW -> stringResource(R.string.region_world)
-                        SgwRegionFilter.RU -> stringResource(R.string.region_russia)
+                        SgwRegionFilter.US -> "USA"
+                        SgwRegionFilter.EU -> "EUR"
+                        SgwRegionFilter.JP -> "JPN"
+                        SgwRegionFilter.WW -> "WW"
+                        SgwRegionFilter.RU -> "RUS"
                     }
                     SgwFilterChip(
                         label = label,
@@ -1211,7 +1198,7 @@ private fun SgwGameCard(
                 ) {
                     if (entry.regions.isNotEmpty()) {
                         StormColorPill(
-                            text = entry.regions.map { localizedRegionLabel(it) }.joinToString(", "),
+                            text = entry.regions.map { canonicalRegionCode(it) }.joinToString(", "),
                             bg = pills.blueBg,
                             textColor = pills.blueText,
                             fontSize = 9.5.sp,
@@ -1227,7 +1214,7 @@ private fun SgwGameCard(
                     }
                     val typePart = entry.translationType?.takeIf { it.isNotBlank() }?.let { formatTranslationType(it) }
                     val progPart = entry.translationProgress?.let { "$it%" }
-                    val typeProgText = listOfNotNull(typePart, progPart).joinToString(" | ")
+                    val typeProgText = listOfNotNull(typePart, progPart).joinToString(" ")
                     if (typeProgText.isNotBlank()) {
                         StormColorPill(
                             text = typeProgText,
@@ -1497,14 +1484,14 @@ private fun SgwSelectedDetailsCard(
                 ) {
                     if (entry.regions.isNotEmpty()) {
                         StormColorPill(
-                            text = entry.regions.map { localizedRegionLabel(it) }.joinToString(", "),
+                            text = entry.regions.map { canonicalRegionCode(it) }.joinToString(", "),
                             bg = pills.blueBg,
                             textColor = pills.blueText,
                             fontSize = 10.sp,
                         )
                     }
                     if (!entry.translatorTeam.isNullOrBlank()) {
-                        val trProgress = entry.translationProgress?.let { " | $it%" }.orEmpty()
+                        val trProgress = entry.translationProgress?.let { " $it%" }.orEmpty()
                         StormColorPill(
                             text = "${entry.translatorTeam}$trProgress",
                             bg = pills.emeraldBg,
@@ -1517,7 +1504,7 @@ private fun SgwSelectedDetailsCard(
                         val label = listOfNotNull(
                             cleanTransVer.takeIf { it.isNotBlank() }?.let { stringResource(R.string.sgw_translation_ver_short, it) },
                             typeStr,
-                        ).joinToString(" | ")
+                        ).joinToString(" ")
                         if (label.isNotBlank()) {
                             StormColorPill(
                                 text = label,
@@ -2033,15 +2020,22 @@ private fun extractEntryModTags(entry: SgwGameEntry): List<String> {
     return emptyList()
 }
 
-@Composable
-private fun localizedRegionLabel(raw: String): String {
+private fun canonicalRegionCode(raw: String): String {
     return when (raw.trim().uppercase(Locale.ROOT)) {
-        "US", "USA" -> stringResource(R.string.region_usa)
-        "EU", "EUR", "EUROPE" -> stringResource(R.string.region_europe)
-        "JP", "JPN", "JAPAN" -> stringResource(R.string.region_japan)
-        "RU", "RUS", "RUSSIA" -> stringResource(R.string.region_russia)
-        "WW", "WLD", "WORLD" -> stringResource(R.string.region_world)
-        else -> raw.uppercase(Locale.ROOT)
+        "US", "USA" -> "USA"
+        "EU", "EUR", "EUROPE" -> "EUR"
+        "JP", "JPN", "JAPAN" -> "JPN"
+        "RU", "RUS", "RUSSIA" -> "RUS"
+        "AU", "AUS", "AUSTRALIA" -> "AUS"
+        "KR", "KOR", "KOREA" -> "KOR"
+        "CN", "CHN", "CHINA" -> "CHN"
+        "DE", "GER", "GERMANY" -> "GER"
+        "FR", "FRA", "FRANCE" -> "FRA"
+        "IT", "ITA", "ITALY" -> "ITA"
+        "ES", "SPA", "SPAIN" -> "SPA"
+        "TW", "TWN", "TAIWAN" -> "TWN"
+        "WW", "WLD", "WORLD", "W" -> "WW"
+        else -> raw.trim().uppercase(Locale.ROOT)
     }
 }
 

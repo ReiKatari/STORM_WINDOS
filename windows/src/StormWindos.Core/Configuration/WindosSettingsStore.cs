@@ -109,6 +109,12 @@ public enum OverlayButtonStyle
     ZemmixSpectraPad = 17,
 }
 
+public enum StormRendererBackend
+{
+    OpenGL = 0,
+    Vulkan = 1,
+}
+
 public enum WindosScaleMode
 {
     AspectFit = 0,
@@ -216,6 +222,7 @@ public sealed class GbcaAppSettings
     public string CustomBiosDirectory { get; set; } = string.Empty;
 
     // Video, Phosphor & VR
+    public StormRendererBackend RendererBackend { get; set; } = StormRendererBackend.Vulkan;
     public StormColorCorrectionMode ColorCorrectionMode { get; set; } = StormColorCorrectionMode.ModernBalanced;
     public int MonitorPhosphorMode { get; set; } = 0; // 0=Color RGB, 1=Phosphor Green, 2=Amber CRT, 3=Paper White
     public bool VrHeadTrackingEnabled { get; set; } = true;
@@ -588,7 +595,7 @@ public sealed class WindosRomRecord
         "Europe" => "EUR",
         "Japan" => "JPN",
         "Russia" => "RUS",
-        _ => "WLD",
+        _ => "WW",
     };
 
     private static readonly Regex s_yearTagRegex = new(@"\s*[\(\[]\s*(?:19|20)\d{2}\b.*", RegexOptions.Compiled);

@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -42,6 +43,7 @@ import androidx.compose.material.icons.filled.Error
 import androidx.compose.material.icons.filled.Leaderboard
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.NetworkCheck
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material.icons.filled.Visibility
@@ -616,6 +618,7 @@ fun GameAchievementsDialog(
     measuredMap: Map<Int, RaMeasuredProgress> = emptyMap(),
     onToggleHardcoreMode: ((Boolean) -> Unit)? = null,
     onOpenLogin: (() -> Unit)? = null,
+    onResumeGame: (() -> Unit)? = null,
     onDismiss: () -> Unit,
 ) {
     val colors = watermelon
@@ -630,38 +633,42 @@ fun GameAchievementsDialog(
     StormModalDialog(
         onDismissRequest = onDismiss,
         showBottomBackButton = true,
-        maxWidth = 560.dp,
+        maxWidth = 840.dp,
+        fillMaxHeightFraction = 0.85f,
     ) {
         Surface(
-            color = colors.bg,
-            shape = RoundedCornerShape(22.dp),
+            color = colors.surface,
+            shape = RoundedCornerShape(20.dp),
+            elevation = 20.dp,
             modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(max = 760.dp)
-                .border(1.dp, colors.line, RoundedCornerShape(22.dp)),
+                .fillMaxSize()
+                .border(1.2.dp, colors.line, RoundedCornerShape(20.dp)),
         ) {
-            Column(modifier = Modifier.padding(16.dp)) {
-                // Header
-                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                    if (!session?.gameIconUrl.isNullOrBlank()) {
-                        AsyncImage(
-                            model = ImageRequest.Builder(context).data(session!!.gameIconUrl).crossfade(true).build(),
-                            contentDescription = null,
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier
-                                .size(46.dp)
-                                .clip(RoundedCornerShape(10.dp))
-                                .border(1.dp, colors.line, RoundedCornerShape(10.dp)),
-                        )
-                    } else {
-                        Box(
-                            modifier = Modifier
-                                .size(46.dp)
-                                .clip(RoundedCornerShape(10.dp))
-                                .background(Color(0x33D4A017)),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Icon(Icons.Filled.EmojiEvents, contentDescription = null, tint = Color(0xFFFACC15))
+            Column(modifier = Modifier.fillMaxSize()) {
+                // Header Bar matching STORM DS AchievementListDialog
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 12.dp),
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(36.dp)
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(colors.surface2)
+                            .border(1.dp, colors.line, RoundedCornerShape(10.dp)),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        if (!session?.gameIconUrl.isNullOrBlank()) {
+                            AsyncImage(
+                                model = ImageRequest.Builder(context).data(session!!.gameIconUrl).crossfade(true).build(),
+                                contentDescription = null,
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier.fillMaxSize(),
+                            )
+                        } else {
+                            Icon(Icons.Filled.EmojiEvents, contentDescription = null, tint = colors.green, modifier = Modifier.size(20.dp))
                         }
                     }
                     Spacer(Modifier.width(12.dp))
@@ -681,27 +688,27 @@ fun GameAchievementsDialog(
                             } else {
                                 "RetroAchievements"
                             },
-                            color = if (session != null && raHardcoreActive) Color(0xFFFACC15) else colors.text2,
+                            color = if (session != null && raHardcoreActive) Color(0xFFFACC15) else colors.text3,
                             fontFamily = WatermelonMono,
-                            fontSize = 11.sp,
+                            fontSize = 10.5.sp,
                         )
                     }
                     if (session != null && onToggleHardcoreMode != null) {
                         val modeColor = if (raHardcoreActive) Color(0xFFFACC15) else Color(0xFF38BDF8)
                         Box(
                             modifier = Modifier
-                                .clip(RoundedCornerShape(9.dp))
+                                .clip(RoundedCornerShape(8.dp))
                                 .background(modeColor.copy(alpha = 0.18f))
-                                .border(1.dp, modeColor, RoundedCornerShape(9.dp))
+                                .border(1.dp, modeColor, RoundedCornerShape(8.dp))
                                 .clickable { onToggleHardcoreMode(!raHardcoreActive) }
-                                .padding(horizontal = 9.dp, vertical = 5.dp),
+                                .padding(horizontal = 8.dp, vertical = 5.dp),
                         ) {
                             Text(
                                 text = stringResource(if (raHardcoreActive) R.string.ra_mode_hardcore else R.string.ra_mode_casual),
                                 color = modeColor,
                                 fontFamily = WatermelonMono,
                                 fontWeight = FontWeight.Bold,
-                                fontSize = 11.sp,
+                                fontSize = 10.5.sp,
                             )
                         }
                         Spacer(Modifier.width(4.dp))
@@ -713,16 +720,49 @@ fun GameAchievementsDialog(
                                     context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(session.webUrl)))
                                 }
                             },
+                            modifier = Modifier.size(34.dp),
                         ) {
-                            Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = stringResource(R.string.ra_open_web), tint = colors.green)
+                            Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = stringResource(R.string.ra_open_web), tint = colors.green, modifier = Modifier.size(18.dp))
                         }
                     }
-                    IconButton(onClick = onDismiss) {
-                        Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.close), tint = colors.text)
+                    if (onResumeGame != null) {
+                        Spacer(Modifier.width(6.dp))
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(colors.surface2)
+                                .border(1.dp, colors.green.copy(alpha = 0.5f), RoundedCornerShape(8.dp))
+                                .clickable(onClick = onResumeGame)
+                                .padding(horizontal = 10.dp, vertical = 5.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(
+                                    imageVector = Icons.Filled.PlayArrow,
+                                    contentDescription = stringResource(R.string.pause_resume),
+                                    tint = colors.green,
+                                    modifier = Modifier.size(15.dp),
+                                )
+                                Spacer(Modifier.width(4.dp))
+                                Text(
+                                    text = stringResource(R.string.pause_resume),
+                                    color = colors.green,
+                                    fontFamily = SpaceGrotesk,
+                                    fontSize = 11.5.sp,
+                                    fontWeight = FontWeight.Bold,
+                                )
+                            }
+                        }
                     }
                 }
+                Box(Modifier.fillMaxWidth().height(1.dp).background(colors.line))
 
-                Spacer(Modifier.height(12.dp))
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                        .padding(16.dp),
+                ) {
 
                 when {
                     isLoading -> {
@@ -907,7 +947,7 @@ fun GameAchievementsDialog(
 
                             LazyColumn(
                                 verticalArrangement = Arrangement.spacedBy(8.dp),
-                                modifier = Modifier.weight(1f, fill = false).heightIn(max = 420.dp),
+                                modifier = Modifier.weight(1f).fillMaxWidth(),
                             ) {
                                 items(filtered, key = { it.id }) { ach ->
                                     AchievementRowCard(
@@ -920,7 +960,7 @@ fun GameAchievementsDialog(
                         }
                     }
                 }
-
+                }
             }
         }
     }

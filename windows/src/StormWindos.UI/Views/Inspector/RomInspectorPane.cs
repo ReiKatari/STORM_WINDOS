@@ -338,7 +338,7 @@ public class RomInspectorPane : Border
         if (rom == null)
         {
             string cleanVer = WindosLoc.AppVersion.TrimStart('v', 'V');
-            if (cleanVer == "1.0.0") cleanVer = "1.1.1";
+            if (cleanVer == "1.0.0") cleanVer = "1.2.0";
             _titleText.Text = $"STORM WINDOS {cleanVer}";
             _metaText.Text = WindosLoc.T("InspectorSelectInList");
             _coverImage.Source = null;

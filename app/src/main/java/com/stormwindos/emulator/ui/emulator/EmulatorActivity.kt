@@ -109,7 +109,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
         const val EXTRA_ROM_JSON = "extra_rom_json"
         const val EXTRA_ROM_PATH = "extra_rom_path"
         const val EXTRA_PLATFORM = "extra_platform"
-        private const val APP_VERSION_STAMP = "1.1.1"
+        private const val APP_VERSION_STAMP = "1.2.0"
         private const val FRAME_DURATION_NS = 16_666_667L
     }
 
@@ -240,11 +240,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
         val backendPref = WindosPrefs.rendererBackendState.intValue
         activeGraphicsBackend = backendPref
         activeCustomDriverPath = WindosPrefs.getActiveVulkanDriverPath()
-        val wantVulkan = when (backendPref) {
-            1 -> true
-            2 -> false
-            else -> runCatching { NativeCore.nativeIsVulkanSupported() }.getOrDefault(false)
-        }
+        val wantVulkan = (backendPref != 2) && runCatching { NativeCore.nativeIsVulkanSupported() }.getOrDefault(false)
         useVulkanState.value = wantVulkan
         activeBackendLabelState.value = if (wantVulkan) "Vulkan" else "GLES3"
         refreshTelemetryAsync(wantVulkan)
@@ -556,6 +552,10 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                             onOpenLogin = {
                                 showAchievementsState.value = false
                                 showRaAccountState.value = true
+                            },
+                            onResumeGame = {
+                                showAchievementsState.value = false
+                                setPaused(false)
                             },
                             onDismiss = { showAchievementsState.value = false },
                         )
@@ -1342,11 +1342,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
         if (backendChanged || driverChanged) {
             activeGraphicsBackend = backendPref
             activeCustomDriverPath = driverPath
-            val wantVulkan = when (backendPref) {
-                1 -> true
-                2 -> false
-                else -> runCatching { NativeCore.nativeIsVulkanSupported() }.getOrDefault(false)
-            }
+            val wantVulkan = (backendPref != 2) && runCatching { NativeCore.nativeIsVulkanSupported() }.getOrDefault(false)
             if (wantVulkan) {
                 if (!useVulkanState.value) {
                     glView?.onPause()

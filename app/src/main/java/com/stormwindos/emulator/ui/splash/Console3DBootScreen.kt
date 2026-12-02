@@ -365,13 +365,13 @@ fun Console3DBootScreen(
     system: ConsoleSystem = ConsoleSystem.MS_DOS,
     romTitle: String = "",
     statusText: String = stringResource(R.string.boot_initializing),
-    versionLabel: String = "1.1.1",
+    versionLabel: String = "1.2.0",
     holdDurationMs: Long = 850L,
     onFinished: () -> Unit,
 ) {
     val spec = remember(system) { resolveSystemBootSpec(system) }
     val cleanVersion = remember(versionLabel) {
-        versionLabel.trim().removePrefix("v").removePrefix("V").ifBlank { "1.1.1" }
+        versionLabel.trim().removePrefix("v").removePrefix("V").ifBlank { "1.2.0" }
     }
     val revealAnim = remember { Animatable(0f) }
     val fadeOutAnim = remember { Animatable(1f) }
@@ -570,7 +570,7 @@ fun Console3DBootScreen(
 
             Spacer(Modifier.height(24.dp))
 
-            // Brand Title + Clean 1.1.1 Version Badge
+            // Brand Title + Clean 1.2.0 Version Badge
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp),

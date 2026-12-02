@@ -144,7 +144,7 @@ private fun localizedOverlayPresetName(preset: OverlayLayoutPreset): String = wh
 @Composable
 private fun localizedCoreBackendName(backend: Int): String = when (backend) {
     NativeCore.CORE_DOSBOX_PURE -> stringResource(R.string.backend_dosbox_pure)
-    NativeCore.CORE_BLUEMSX -> stringResource(R.string.backend_bluemsx)
+    NativeCore.CORE_BLUEMSX -> stringResource(R.string.windos_backend_msx)
     NativeCore.CORE_PC86 -> stringResource(R.string.backend_pc86)
     else -> stringResource(R.string.backend_auto)
 }
@@ -160,9 +160,8 @@ private fun localizedCompilerModeName(mode: Int): String = when (mode) {
 
 @Composable
 private fun localizedRendererName(renderer: Int): String = when (renderer) {
-    1 -> "Vulkan 1.1+"
-    2 -> "OpenGL ES 3.2"
-    else -> stringResource(R.string.auto)
+    2 -> "OpenGL"
+    else -> "Vulkan"
 }
 
 @Composable
@@ -788,9 +787,8 @@ fun RomConfigTab(
     if (showRendererDialog) {
         val items = listOf(
             -1 to StormChoiceOption(stringResource(R.string.use_global_preference_with_value, globalRendererLabel)),
-            0 to StormChoiceOption(stringResource(R.string.auto)),
-            1 to StormChoiceOption("Vulkan 1.1+"),
-            2 to StormChoiceOption("OpenGL ES 3.2"),
+            2 to StormChoiceOption("OpenGL"),
+            1 to StormChoiceOption("Vulkan"),
         )
         StormSettingsChoiceDialog(
             title = stringResource(R.string.rom_config_video_renderer),

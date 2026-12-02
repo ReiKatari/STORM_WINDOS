@@ -836,7 +836,7 @@ public sealed class CatalogView : Grid
                 if (game.TranslationProgress.HasValue) extras.Add($"{game.TranslationProgress.Value}%");
                 if (extras.Count > 0)
                 {
-                    translatorDisplay = $"{translatorBase} ({string.Join(", ", extras)})";
+                    translatorDisplay = $"{translatorBase} ({string.Join(" ", extras)})";
                 }
             }
             AddMetaRow(

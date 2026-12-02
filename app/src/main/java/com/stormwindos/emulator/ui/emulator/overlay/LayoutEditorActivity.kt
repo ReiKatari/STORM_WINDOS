@@ -104,7 +104,7 @@ private enum class LayoutEditorCategory(
         ),
     ),
     MSX_FAMILY(
-        R.string.sgw_tab_gbc,
+        R.string.windos_cat_msx_family,
         listOf(
             ConsoleSystem.MSX,
             ConsoleSystem.MSX2,

@@ -158,7 +158,7 @@ public sealed class StormUpdateModal : AuroraGlassCard
             return $"{Math.Max(0, ver.Major)}.{Math.Max(0, ver.Minor)}.{Math.Max(0, ver.Build)}";
         }
         string clean = WindosLoc.AppVersion.Trim().TrimStart('v', 'V');
-        return clean == "1.0.0" ? "1.1.1" : clean;
+        return clean == "1.0.0" ? "1.2.0" : clean;
     }
 
     private static string NormalizeLocaleCode(string raw)

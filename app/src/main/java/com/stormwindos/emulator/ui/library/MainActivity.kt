@@ -926,7 +926,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun copyDeviceDiagnostics() {
-        val cleanVer = BuildConfig.VERSION_NAME.trim().removePrefix("v").removePrefix("V").ifBlank { "1.1.1" }
+        val cleanVer = BuildConfig.VERSION_NAME.trim().removePrefix("v").removePrefix("V").ifBlank { "1.2.0" }
         val vkSupported = packageManager.hasSystemFeature(PackageManager.FEATURE_VULKAN_HARDWARE_VERSION)
         val vkStatus = getString(if (vkSupported) R.string.v780_diagnostics_vulkan_supported else R.string.v780_diagnostics_vulkan_unsupported)
         val diag = buildString {

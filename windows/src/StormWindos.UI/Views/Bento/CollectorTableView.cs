@@ -228,7 +228,7 @@ public class CollectorTableView : Border
             row.Children.Add(platCell);
 
             row.Children.Add(CreateDataCell(rom.GetDisplayTitle(), 1, subtle, bodyText, allCells, bodyTexts, bold: true));
-            row.Children.Add(CreateDataCell(WindosLoc.LocalizeRegion(rom.RegionBadgeCode), 2, subtle, bodyText, allCells, bodyTexts, hexColor: "#38BDF8"));
+            row.Children.Add(CreateDataCell(rom.RegionBadgeCode, 2, subtle, bodyText, allCells, bodyTexts, hexColor: "#38BDF8"));
 
             var codeCell = CreateDataCell(string.IsNullOrWhiteSpace(rom.GameCode) ? "-" : rom.GameCode, 3, subtle, bodyText, allCells, bodyTexts);
             codeCell.IsVisible = !_isNarrow;

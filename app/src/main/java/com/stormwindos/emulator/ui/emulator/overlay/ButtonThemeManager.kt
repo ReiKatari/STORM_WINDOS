@@ -37,7 +37,7 @@ object ButtonThemeManager {
     val STYLES: List<WindosButtonStyle> = listOf(
         WindosButtonStyle(
             key = "dos_crt",
-            labelRes = R.string.btn_style_dmg_magenta,
+            labelRes = R.string.windos_btn_style_dos_crt,
             fallbackLabel = "DOS Phosphor CRT",
             dpadBgTop = Color(0xFF222823), dpadBgBottom = Color(0xFF101411), dpadBorder = Color(0xFF22C55E),
             btnATop = Color(0xFF16A34A), btnABottom = Color(0xFF052E16),
@@ -47,7 +47,7 @@ object ButtonThemeManager {
         ),
         WindosButtonStyle(
             key = "msx_neon",
-            labelRes = R.string.btn_style_gbc_atomic,
+            labelRes = R.string.windos_btn_style_msx_neon,
             fallbackLabel = "MSX HitBit Neon",
             dpadBgTop = Color(0xFF2E2249), dpadBgBottom = Color(0xFF161028), dpadBorder = Color(0xFF8B5CF6),
             btnATop = Color(0xFF8B5CF6), btnABottom = Color(0xFF4C1D95),
@@ -57,7 +57,7 @@ object ButtonThemeManager {
         ),
         WindosButtonStyle(
             key = "win_glass",
-            labelRes = R.string.btn_style_gba_glacier,
+            labelRes = R.string.windos_btn_style_win_glass,
             fallbackLabel = "Windows Classic Glass",
             dpadBgTop = Color(0xFF1E3A5F), dpadBgBottom = Color(0xFF0F172A), dpadBorder = Color(0xFF38BDF8),
             btnATop = Color(0xFF0284C7), btnABottom = Color(0xFF075985),
@@ -68,7 +68,7 @@ object ButtonThemeManager {
         WindosButtonStyle(
             key = "storm_neon",
             labelRes = R.string.btn_style_storm_neon,
-            fallbackLabel = "STORM Neon",
+            fallbackLabel = "STORM NEON",
             dpadBgTop = Color(0xFF151E2E), dpadBgBottom = Color(0xFF090D16), dpadBorder = Color(0xFF00E5FF),
             btnATop = Color(0xFF00E5FF), btnABottom = Color(0xFF0284C7),
             btnBTop = Color(0xFFA855F7), btnBBottom = Color(0xFF6B21A8),

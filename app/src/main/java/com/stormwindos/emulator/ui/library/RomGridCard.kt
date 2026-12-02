@@ -166,7 +166,7 @@ private fun mapRegionToFlagAndCode(region: String): Pair<String, String> {
         "FR", "FRA", "FRANCE" -> "\uD83C\uDDEB\uD83C\uDDF7" to "FRA"
         "IT", "ITA", "ITALY" -> "\uD83C\uDDEE\uD83C\uDDF9" to "ITA"
         "ES", "SPA", "SPAIN" -> "\uD83C\uDDEA\uD83C\uDDF8" to "SPA"
-        else -> "\uD83C\uDF10" to "WLD"
+        else -> "\uD83C\uDF10" to "WW"
     }
 }
 

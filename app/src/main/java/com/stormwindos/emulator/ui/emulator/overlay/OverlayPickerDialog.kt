@@ -100,7 +100,7 @@ private enum class OverlaySystemCategory(
         ),
     ),
     MSX_FAMILY(
-        R.string.sgw_tab_gbc,
+        R.string.windos_cat_msx_family,
         listOf(
             ConsoleSystem.MSX,
             ConsoleSystem.MSX2,
@@ -146,7 +146,7 @@ private enum class OverlaySystemCategory(
 private fun OverlayLayoutPreset.localizedLabel(): String = when (this) {
     OverlayLayoutPreset.PC_GAMEPAD -> stringResource(R.string.ctrl_section_dos)
     OverlayLayoutPreset.MSX_COMPUTER -> stringResource(R.string.ctrl_section_msx)
-    OverlayLayoutPreset.WINDOWS_MOUSE -> stringResource(R.string.ctrl_section_gba)
+    OverlayLayoutPreset.WINDOWS_MOUSE -> stringResource(R.string.windos_overlay_preset_windows_mouse)
     OverlayLayoutPreset.TANDY_VIS_REMOTE -> stringResource(R.string.overlay_preset_tandy_vis)
     OverlayLayoutPreset.FORTE_VFX1_PUCK -> stringResource(R.string.overlay_preset_vfx1)
     OverlayLayoutPreset.ZEMMIX_CONSOLE -> stringResource(R.string.overlay_preset_zemmix)

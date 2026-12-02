@@ -477,7 +477,7 @@ private fun SettingsScreen(
     val sessionDownloadState by StormUpdateSession.state.collectAsState()
     val sessionBackgrounded by StormUpdateSession.isBackgrounded.collectAsState()
     val cleanAppVer = remember {
-        BuildConfig.VERSION_NAME.trim().removePrefix("v").removePrefix("V").ifBlank { "1.1.1" }
+        BuildConfig.VERSION_NAME.trim().removePrefix("v").removePrefix("V").ifBlank { "1.2.0" }
     }
 
     val runManualUpdateCheck: () -> Unit = {
@@ -591,11 +591,7 @@ private fun SettingsScreen(
     }
     val systemLiveSummary = stringResource(R.string.set_system_summary_fmt, jitLabel)
 
-    val rendererLabel = when (WindosPrefs.rendererBackendState.intValue) {
-        1 -> "Vulkan"
-        2 -> "GLES 3.2"
-        else -> stringResource(R.string.auto)
-    }
+    val rendererLabel = if (WindosPrefs.rendererBackendState.intValue == 2) "OpenGL" else "Vulkan"
     val fsrShortLabel = when (WindosPrefs.fsrModeState.intValue) {
         1 -> "FSR 1"
         2 -> "FSR 3"
@@ -653,124 +649,187 @@ private fun SettingsScreen(
     val generalLiveSummary = "$themeDisplayName \u2022 $orientationDisplayName"
     val aboutLiveSummary = "STORM WINDOS $cleanAppVer \u2022 Android ${Build.VERSION.RELEASE} \u2022 ${WindosPrefs.detectedPrimaryAbi}"
 
-    // Search Index (all settings across all 11 pages)
+    // Search Index (all settings across all 11 pages, localized RU + EN keywords)
     val searchItems = listOf(
         SettingsSearchItem(
             title = stringResource(R.string.sys_engine_section),
             subtitle = systemLiveSummary,
-            keywords = "storm core compiler jit x86 z80 r800 turbo max balanced telemetry profile cpu",
+            keywords = "storm core compiler jit x86 z80 r800 turbo storm turbo max balanced telemetry profile cpu ядро компилятор турбо макс баланс телеметрия процессор",
+            icon = Icons.Filled.Memory,
+            page = SettingsPage.SYSTEM,
+        ),
+        SettingsSearchItem(
+            title = stringResource(R.string.sys_core_mode_title),
+            subtitle = stringResource(R.string.core_mode_auto_desc),
+            keywords = "core mode auto dosbox pure pc86 x86 execution backend режим ядра авто ускоренный аппаратный",
+            icon = Icons.Filled.Memory,
+            page = SettingsPage.SYSTEM,
+        ),
+        SettingsSearchItem(
+            title = stringResource(R.string.sys_dosbox_cycles_title),
+            subtitle = stringResource(R.string.cpu_timing_auto_desc),
+            keywords = "cpu timing cycles 8086 486 max auto скорость процессор циклы частота тайминг",
+            icon = Icons.Filled.Memory,
+            page = SettingsPage.SYSTEM,
+        ),
+        SettingsSearchItem(
+            title = stringResource(R.string.sys_compiler_section),
+            subtitle = jitLabel,
+            keywords = "storm compiler jit storm turbo off balanced max telemetry рекомпилятор компилятор турбо джит телеметрия",
+            icon = Icons.Filled.Memory,
+            page = SettingsPage.SYSTEM,
+        ),
+        SettingsSearchItem(
+            title = stringResource(R.string.opt_profile_title),
+            subtitle = stringResource(R.string.opt_balanced),
+            keywords = "optimization profile lite balanced performance accuracy профиль оптимизации легкий баланс производительность точность",
             icon = Icons.Filled.Memory,
             page = SettingsPage.SYSTEM,
         ),
         SettingsSearchItem(
             title = stringResource(R.string.sys_os_disks_section),
             subtitle = "Windows 3x / 9x / NT / 2000 / XP / IBM OS-2",
-            keywords = "os disk image windows 3x 9x nt 2000 xp os2 warp img vhd iso msx bios",
+            keywords = "os disk image windows 3x 9x nt 2000 xp os2 warp img vhd iso msx bios образ диска ос биос система",
             icon = Icons.Filled.Storage,
             page = SettingsPage.SYSTEM,
         ),
         SettingsSearchItem(
             title = stringResource(R.string.sys_memory_rewind_section),
             subtitle = stringResource(R.string.sys_rewind),
-            keywords = "memory storage run ahead rewind skip bios",
+            keywords = "memory storage run ahead rewind skip bios память перемотка упреждение пропуск биос",
             icon = Icons.Filled.Memory,
             page = SettingsPage.SYSTEM,
         ),
         SettingsSearchItem(
-            title = stringResource(R.string.sys_show_fps),
-            subtitle = videoLiveSummary,
-            keywords = "fps counter hud overlay performance video",
+            title = stringResource(R.string.vid_renderer_title),
+            subtitle = rendererLabel,
+            keywords = "video renderer vulkan opengl graphics api backend рендерер видео вулкан опенгл графика движок",
             icon = Icons.Filled.Videocam,
             page = SettingsPage.VIDEO,
         ),
         SettingsSearchItem(
-            title = stringResource(R.string.vid_renderer_title),
-            subtitle = videoLiveSummary,
-            keywords = "video renderer vulkan opengl gles turnip driver gpu fsr rcas 3d depth",
+            title = stringResource(R.string.vk_mgr_title),
+            subtitle = stringResource(R.string.vk_mgr_storm_title),
+            keywords = "vulkan turnip adreno panvk storm driver gpu драйвер вулкан турнип адрено",
             icon = Icons.Filled.Videocam,
+            page = SettingsPage.VIDEO,
+        ),
+        SettingsSearchItem(
+            title = stringResource(R.string.sys_show_fps),
+            subtitle = videoLiveSummary,
+            keywords = "fps counter hud overlay performance video счетчик кадров фпс оверлей",
+            icon = Icons.Filled.Videocam,
+            page = SettingsPage.VIDEO,
+        ),
+        SettingsSearchItem(
+            title = stringResource(R.string.vid_fsr_section),
+            subtitle = fsrShortLabel,
+            keywords = "fsr 1 3 rcas sharpness quality frame generation апскейл резкость кадры фср",
+            icon = Icons.Filled.GridView,
+            page = SettingsPage.VIDEO,
+        ),
+        SettingsSearchItem(
+            title = stringResource(R.string.vid_depth3d_section),
+            subtitle = stringResource(R.string.vid_depth3d_mode_title),
+            keywords = "3d depth parallax anaglyph sbs stereo xr vr глубина параллакс анаглиф стерео",
+            icon = Icons.Filled.GridView,
             page = SettingsPage.VIDEO,
         ),
         SettingsSearchItem(
             title = stringResource(R.string.vid_vfx1_section),
             subtitle = stringResource(R.string.vid_vfx1_vr_mode),
-            keywords = "vfx1 vr headset stereo sbs anaglyph gyro head tracking",
+            keywords = "vfx1 vr headset stereo sbs anaglyph gyro head tracking шлем визор гироскоп трекинг головы",
             icon = Icons.Filled.Visibility,
             page = SettingsPage.VIDEO,
         ),
         SettingsSearchItem(
             title = stringResource(R.string.vid_phosphor_title),
             subtitle = phosphorLabel,
-            keywords = "crt monitor phosphor green amber paper white cga composite trinitron",
+            keywords = "crt monitor phosphor green amber paper white cga composite trinitron элт люминофор монитор зеленый янтарный белый",
             icon = Icons.Filled.Tv,
             page = SettingsPage.VIDEO,
         ),
         SettingsSearchItem(
             title = stringResource(R.string.vid_shaders),
             subtitle = stringResource(if (librashaderReady) R.string.set_librashader_active else R.string.set_librashader_fallback),
-            keywords = "shader slangp retroarch librashader scanlines crt",
+            keywords = "shader slangp retroarch librashader scanlines crt шейдеры сглаживание развертка",
             icon = Icons.Filled.GridView,
             page = SettingsPage.VIDEO,
         ),
         SettingsSearchItem(
             title = stringResource(R.string.set_audio_title),
             subtitle = audioLiveSummary,
-            keywords = "audio sound soundblaster adlib psg mute volume drc",
+            keywords = "audio sound soundblaster adlib psg mute volume drc звук громкость отключение звука микшер",
             icon = Icons.Filled.GraphicEq,
             page = SettingsPage.AUDIO,
         ),
         SettingsSearchItem(
             title = stringResource(R.string.set_controls_title),
             subtitle = controlsLiveSummary,
-            keywords = "controls input skin overlay layout mouse touch keyboard screen",
+            keywords = "controls input skin overlay layout mouse touch keyboard screen управление корпус оверлей мышь клавиатура раскладка экран",
             icon = Icons.Filled.Gamepad,
             page = SettingsPage.CONTROLS,
         ),
         SettingsSearchItem(
             title = stringResource(R.string.ctrl_gamepad),
             subtitle = stringResource(R.string.ctrl_gamepad_sub),
-            keywords = "gamepad bluetooth usb controller physical keys bindings",
+            keywords = "gamepad bluetooth usb controller physical keys bindings геймпад контроллер кнопки привязка клавиши",
             icon = Icons.Filled.Gamepad,
             page = SettingsPage.GAMEPAD,
         ),
         SettingsSearchItem(
             title = stringResource(R.string.set_ra_title),
             subtitle = raLiveSummary,
-            keywords = "retroachievements ra achievements hardcore softcore trophy login",
+            keywords = "retroachievements ra achievements hardcore softcore trophy login достижения трофеи хардкор ретроачивки вход",
             icon = Icons.Filled.EmojiEvents,
             page = SettingsPage.RETRO_ACHIEVEMENTS,
         ),
         SettingsSearchItem(
             title = stringResource(R.string.set_multiplayer_title),
             subtitle = mpLiveSummary,
-            keywords = "multiplayer ipx udp lan wifi netplay serial com loopback printer",
+            keywords = "multiplayer ipx udp lan wifi netplay serial com loopback мультиплеер сеть локальная игра комнаты",
             icon = Icons.Filled.Cable,
             page = SettingsPage.MULTIPLAYER,
         ),
         SettingsSearchItem(
             title = stringResource(R.string.set_library_title),
             subtitle = libraryLiveSummary,
-            keywords = "roms folders library card style glassmorphism solid 3d minimal badges covers exo",
+            keywords = "roms folders library card style glassmorphism solid 3d minimal badges covers exo clear cache ромы папки библиотека карточки бейджи обложки кэш",
+            icon = Icons.Filled.Folder,
+            page = SettingsPage.LIBRARY,
+        ),
+        SettingsSearchItem(
+            title = stringResource(R.string.badge_show_hardware),
+            subtitle = stringResource(R.string.badge_show_hardware_sub),
+            keywords = "badge platform region hardware ra exo mod version бейдж платформа регион версия мод достижения",
+            icon = Icons.Filled.Folder,
+            page = SettingsPage.LIBRARY,
+        ),
+        SettingsSearchItem(
+            title = stringResource(R.string.clear_cover_cache),
+            subtitle = stringResource(R.string.clear_cover_cache_sub),
+            keywords = "clear cover cache libretro boxart обложки очистить кэш",
             icon = Icons.Filled.Folder,
             page = SettingsPage.LIBRARY,
         ),
         SettingsSearchItem(
             title = stringResource(R.string.set_saves_title),
             subtitle = savesLiveSummary,
-            keywords = "save files state auto-save auto-load periodic interval directory",
+            keywords = "save files state auto-save auto-load periodic interval directory сохранения слоты автосохранение автозагрузка папка",
             icon = Icons.Filled.Save,
             page = SettingsPage.SAVES,
         ),
         SettingsSearchItem(
             title = stringResource(R.string.set_general_title),
             subtitle = generalLiveSummary,
-            keywords = "theme system accent color language indonesian english russian orientation backup",
+            keywords = "theme system accent color language indonesian english russian orientation backup тема акцент цвет язык ориентация экран резервная копия",
             icon = Icons.Filled.Palette,
             page = SettingsPage.GENERAL,
         ),
         SettingsSearchItem(
             title = stringResource(R.string.set_about_title),
             subtitle = aboutLiveSummary,
-            keywords = "about version diagnostics copy credits libraries license updates github mirror",
+            keywords = "about version diagnostics copy credits libraries license updates github storm games world о программе версия диагностика обновления авторы лицензии",
             icon = Icons.Filled.Info,
             page = SettingsPage.ABOUT,
         ),
@@ -1127,6 +1186,17 @@ private fun SettingsScreen(
                                     }
                                 }
                             }
+                            Text(
+                                text = stringResource(
+                                    when (prefBackend) {
+                                        NativeCore.CORE_DOSBOX_PURE -> R.string.core_mode_fast_x86_desc
+                                        NativeCore.CORE_PC86 -> R.string.core_mode_hardware_pc_desc
+                                        else -> R.string.core_mode_auto_desc
+                                    },
+                                ),
+                                color = colors.text2,
+                                fontSize = 11.5.sp,
+                            )
 
                             var cyclesPref by remember { mutableStateOf(prefs.getString("dosbox_pure_cycles", "auto") ?: "auto") }
                             Text(
@@ -1149,10 +1219,22 @@ private fun SettingsScreen(
                                     }
                                 }
                             }
+                            Text(
+                                text = stringResource(
+                                    when (cyclesPref) {
+                                        "max" -> R.string.cpu_timing_max_desc
+                                        "3000" -> R.string.cpu_timing_8086_desc
+                                        "25000" -> R.string.cpu_timing_486_desc
+                                        else -> R.string.cpu_timing_auto_desc
+                                    },
+                                ),
+                                color = colors.text2,
+                                fontSize = 11.5.sp,
+                            )
 
                             WatermelonRowSeparator()
 
-                            // ONE 4-state STORM COMPILER selector (Off / Balanced / Turbo / Max)
+                            // ONE 4-state STORM COMPILER selector (Off / Balanced / STORM TURBO / Max)
                             val compilerMode = WindosPrefs.getEffectiveCompilerMode()
                             Text(
                                 text = stringResource(R.string.sys_compiler_section),
@@ -1176,6 +1258,18 @@ private fun SettingsScreen(
                                     }
                                 }
                             }
+                            Text(
+                                text = stringResource(
+                                    when (compilerMode) {
+                                        NativeCore.COMPILER_OFF -> R.string.compiler_mode_off_desc
+                                        NativeCore.COMPILER_BALANCED -> R.string.compiler_mode_balanced_desc
+                                        NativeCore.COMPILER_MAX -> R.string.compiler_mode_max_desc
+                                        else -> R.string.compiler_mode_turbo_desc
+                                    },
+                                ),
+                                color = colors.text2,
+                                fontSize = 11.5.sp,
+                            )
 
                             // Optimization Profile
                             val recLabel = stringResource(if (WindosPrefs.isLowEndDevice) R.string.opt_balanced else R.string.compiler_mode_turbo)
@@ -1210,6 +1304,18 @@ private fun SettingsScreen(
                                     }
                                 }
                             }
+                            Text(
+                                text = stringResource(
+                                    when (optProfile) {
+                                        0 -> R.string.opt_lite_desc
+                                        1 -> R.string.opt_balanced_desc
+                                        3 -> R.string.opt_accuracy_desc
+                                        else -> R.string.opt_performance_desc
+                                    },
+                                ),
+                                color = colors.text2,
+                                fontSize = 11.5.sp,
+                            )
 
                             SettingsSwitchRow(stringResource(R.string.sys_compiler_telemetry), WindosPrefs.showCompilerTelemetryState.value) { c ->
                                 WindosPrefs.showCompilerTelemetryState.value = c
@@ -1359,11 +1465,10 @@ private fun SettingsScreen(
                 }
 
                 SettingsPage.VIDEO -> {
-                    val rendererIdx = WindosPrefs.rendererBackendState.intValue.coerceIn(0, 2)
+                    val rendererIdx = if (WindosPrefs.rendererBackendState.intValue == 2) 0 else 1
                     val rendererOptions = listOf(
-                        StormChoiceOption(title = stringResource(R.string.auto), enabled = true),
-                        StormChoiceOption(title = "Vulkan 1.1+", enabled = vkSupported),
-                        StormChoiceOption(title = "OpenGL ES 3.2", enabled = true),
+                        StormChoiceOption(title = "OpenGL", enabled = true),
+                        StormChoiceOption(title = "Vulkan", enabled = vkSupported),
                     )
 
                     WatermelonSectionLabel(stringResource(R.string.vid_renderer_section))
@@ -1849,7 +1954,7 @@ private fun SettingsScreen(
                         WatermelonRowSeparator()
                         SettingsSwitchSubRow(
                             title = stringResource(R.string.badge_show_hardware),
-                            subtitle = "",
+                            subtitle = stringResource(R.string.badge_show_hardware_sub),
                             checked = WindosPrefs.showHardwareBadgeState.value,
                         ) { WindosPrefs.setShowHardwareBadge(it) }
                         WatermelonRowSeparator()
@@ -1884,7 +1989,7 @@ private fun SettingsScreen(
                         SettingsNavRow(
                             icon = Icons.Filled.Delete,
                             title = stringResource(R.string.clear_cover_cache),
-                            subtitle = "",
+                            subtitle = stringResource(R.string.clear_cover_cache_sub),
                             iconTint = colors.red,
                         ) {
                             scope.launch {
@@ -2240,12 +2345,11 @@ private fun SettingsScreen(
             title = stringResource(R.string.vid_renderer_title),
             icon = Icons.Filled.Tv,
             options = listOf(
-                StormChoiceOption(title = stringResource(R.string.auto), enabled = true),
-                StormChoiceOption(title = "Vulkan 1.1+", enabled = vkSupported),
-                StormChoiceOption(title = "OpenGL ES 3.2", enabled = true),
+                StormChoiceOption(title = "OpenGL", enabled = true),
+                StormChoiceOption(title = "Vulkan", enabled = vkSupported),
             ),
-            selectedIndex = WindosPrefs.rendererBackendState.intValue.coerceIn(0, 2),
-            onSelect = { idx -> WindosPrefs.setRendererBackend(idx) },
+            selectedIndex = if (WindosPrefs.rendererBackendState.intValue == 2) 0 else 1,
+            onSelect = { idx -> WindosPrefs.setRendererBackend(if (idx == 0) 2 else 1) },
             onDismiss = { showRendererChoice = false },
         )
     }
