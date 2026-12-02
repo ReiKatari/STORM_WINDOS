@@ -42,6 +42,7 @@ import androidx.compose.material.Surface
 import androidx.compose.material.Text
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AspectRatio
+import androidx.compose.material.icons.filled.AutoFixHigh
 import androidx.compose.material.icons.filled.Cable
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Close
@@ -54,6 +55,7 @@ import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.Gamepad
 import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.GridView
+import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
@@ -101,6 +103,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.preference.PreferenceManager
 import com.stormwindos.emulator.BuildConfig
 import com.stormwindos.emulator.R
+import com.stormwindos.emulator.data.BezelRepository
 import com.stormwindos.emulator.data.BoxArtRepository
 import com.stormwindos.emulator.data.RaPrefs
 import com.stormwindos.emulator.data.RetroArchShaderPreset
@@ -122,9 +125,11 @@ import com.stormwindos.emulator.ui.common.WatermelonSwitch
 import com.stormwindos.emulator.ui.common.stormHorizontalSafePadding
 import com.stormwindos.emulator.ui.common.stormTopSystemBarPadding
 import com.stormwindos.emulator.ui.emulator.MultiplayerPanelContent
+import com.stormwindos.emulator.ui.emulator.bezel.BezelPickerDialog
 import com.stormwindos.emulator.ui.emulator.overlay.ButtonThemeManager
 import com.stormwindos.emulator.ui.emulator.overlay.LayoutEditorActivity
 import com.stormwindos.emulator.ui.emulator.overlay.OverlayPickerDialog
+import com.stormwindos.emulator.ui.emulator.shader.RetroArchShaderEditorDialog
 import com.stormwindos.emulator.ui.emulator.skin.ConsoleSkinPickerDialog
 import com.stormwindos.emulator.ui.emulator.skin.WindosSkinId
 import com.stormwindos.emulator.ui.ra.RetroAchievementsSettingsContent
@@ -442,6 +447,8 @@ private fun SettingsScreen(
     var controlsSystemTab by remember { mutableStateOf(ConsoleSystem.MS_DOS) }
     var shaderTabSystem by remember { mutableStateOf(ConsoleSystem.MS_DOS) }
     var skinDialogSystem by remember { mutableStateOf<ConsoleSystem?>(null) }
+    var bezelDialogSystem by remember { mutableStateOf<ConsoleSystem?>(null) }
+    var shaderEditorSystem by remember { mutableStateOf<ConsoleSystem?>(null) }
     var overlayDialogSystem by remember { mutableStateOf<ConsoleSystem?>(null) }
     var showVulkanDriverSheet by remember { mutableStateOf(false) }
     var showRendererChoice by remember { mutableStateOf(false) }
@@ -477,7 +484,7 @@ private fun SettingsScreen(
     val sessionDownloadState by StormUpdateSession.state.collectAsState()
     val sessionBackgrounded by StormUpdateSession.isBackgrounded.collectAsState()
     val cleanAppVer = remember {
-        BuildConfig.VERSION_NAME.trim().removePrefix("v").removePrefix("V").ifBlank { "1.3.0" }
+        BuildConfig.VERSION_NAME.trim().removePrefix("v").removePrefix("V").ifBlank { "1.4.0" }
     }
 
     val runManualUpdateCheck: () -> Unit = {
@@ -1743,6 +1750,12 @@ private fun SettingsScreen(
 
                             SystemSelectorGrid(selectedSystem = shaderTabSystem, onSelect = { shaderTabSystem = it })
 
+                            SettingsNavRow(
+                                icon = Icons.Filled.AutoFixHigh,
+                                title = stringResource(R.string.shader_editor_title),
+                                subtitle = stringResource(R.string.shader_editor_settings_sub),
+                            ) { shaderEditorSystem = shaderTabSystem }
+
                             val activeShaderPath = WindosPrefs.getOverlayProfile(shaderTabSystem).retroArchShaderPath
                             shaderPresets.chunked(2).forEach { pair ->
                                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
@@ -1813,6 +1826,15 @@ private fun SettingsScreen(
                             title = stringResource(R.string.ctrl_screen_fmt, controlsSystemTab.label),
                             subtitle = if (ov.portraitScreen.useCustom || ov.landscapeScreen.useCustom) stringResource(R.string.screen_preset_custom) else stringResource(R.string.auto),
                         ) { onOpenLayoutEditor(controlsSystemTab) }
+                        WatermelonRowSeparator()
+                        val activeBezelName = remember(ov.bezelId) {
+                            BezelRepository.findById(context, ov.bezelId)?.name
+                        }
+                        SettingsNavRow(
+                            icon = Icons.Filled.Image,
+                            title = stringResource(R.string.ctrl_bezel_fmt, controlsSystemTab.label),
+                            subtitle = activeBezelName ?: stringResource(R.string.off_label),
+                        ) { bezelDialogSystem = controlsSystemTab }
                         WatermelonRowSeparator()
                         SettingsSwitchSubRow(
                             title = stringResource(R.string.ctrl_enable_3d_chassis),
@@ -2356,6 +2378,18 @@ private fun SettingsScreen(
 
     skinDialogSystem?.let { sys ->
         ConsoleSkinPickerDialog(initialSystem = sys, onDismiss = { skinDialogSystem = null })
+    }
+
+    bezelDialogSystem?.let { sys ->
+        BezelPickerDialog(initialSystem = sys, onDismiss = { bezelDialogSystem = null })
+    }
+
+    shaderEditorSystem?.let { sys ->
+        RetroArchShaderEditorDialog(
+            initialSystem = sys,
+            onApplied = { _, _ -> /* preset updated */ },
+            onDismiss = { shaderEditorSystem = null },
+        )
     }
 
     overlayDialogSystem?.let { sys ->

@@ -616,27 +616,19 @@ public class WindosSkinAndOverlayViews : Grid
 
         screenCard.Content = screenStack;
         _bodyStack.Children.Add(screenCard);
+
+        // 4. Graphic System Bezels Gallery (Horizontal / Vertical Auto-Fit, Online Catalog, Import)
+        var bezelCard = new AuroraGlassCard { Padding = new Thickness(16), SpotlightEnabled = true };
+        bezelCard.Content = new WindosBezelGalleryPanel(plat);
+        _bodyStack.Children.Add(bezelCard);
+
+        // 5. Full RetroArch Multi-Pass Shader Pass Editor (dot.glsl + All Shaders + Online Catalog)
+        var shaderEditorCard = new AuroraGlassCard { Padding = new Thickness(16), SpotlightEnabled = true };
+        shaderEditorCard.Content = new WindosRetroArchShaderPanel(plat);
+        _bodyStack.Children.Add(shaderEditorCard);
     }
 
-    private static List<string> DiscoverRetroArchShaders()
-    {
-        var dirs = new[]
-        {
-            Path.Combine(AppContext.BaseDirectory, "shaders"),
-            Path.Combine(AppContext.BaseDirectory, "assets", "shaders"),
-            @"F:\STORM WINDOS\windows\assets\shaders"
-        };
-        foreach (string dir in dirs)
-        {
-            if (Directory.Exists(dir))
-            {
-                return Directory.EnumerateFiles(dir, "*.slangp", SearchOption.TopDirectoryOnly)
-                    .OrderBy(f => f, StringComparer.OrdinalIgnoreCase)
-                    .ToList();
-            }
-        }
-        return [];
-    }
+    private static List<string> DiscoverRetroArchShaders() => RetroArchShaderEngine.ListAvailablePresets();
 
     private void UpdateOverlayPreview(WindosPlatform plat, SystemOverlayProfile prof)
     {

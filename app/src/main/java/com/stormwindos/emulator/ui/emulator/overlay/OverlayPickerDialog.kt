@@ -64,6 +64,7 @@ import com.stormwindos.emulator.model.OverlayLayoutPreset
 import com.stormwindos.emulator.model.SystemOverlayProfile
 import com.stormwindos.emulator.ui.common.StormModalDialog
 import com.stormwindos.emulator.ui.common.WatermelonSwitch
+import com.stormwindos.emulator.ui.emulator.shader.RetroArchShaderEditorDialog
 import com.stormwindos.emulator.ui.settings.InterlockInlineHint
 import com.stormwindos.emulator.ui.theme.SpaceGrotesk
 import com.stormwindos.emulator.ui.theme.Theme
@@ -257,6 +258,7 @@ fun OverlayPickerDialog(
 
     var raPresets by remember { mutableStateOf<List<RetroArchShaderPreset>>(emptyList()) }
     var librashaderReady by remember { mutableStateOf(false) }
+    var showPassEditor by remember { mutableStateOf(false) }
 
     fun updateProfile(transform: (SystemOverlayProfile) -> SystemOverlayProfile) {
         val next = transform(profile)
@@ -540,6 +542,16 @@ fun OverlayPickerDialog(
                         Box(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(8.dp))
+                                .background(colors.green)
+                                .clickable { showPassEditor = true }
+                                .padding(horizontal = 9.dp, vertical = 5.dp),
+                        ) {
+                            Text(stringResource(R.string.shader_pass_editor_short), color = Color(0xFF05060A), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        }
+                        Spacer(Modifier.width(6.dp))
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(8.dp))
                                 .background(colors.greenDim)
                                 .border(1.dp, colors.green.copy(alpha = 0.5f), RoundedCornerShape(8.dp))
                                 .clickable { shaderImportLauncher.launch(arrayOf("*/*")) }
@@ -786,5 +798,19 @@ fun OverlayPickerDialog(
                 }
             }
         }
+    }
+
+    if (showPassEditor) {
+        RetroArchShaderEditorDialog(
+            initialSystem = activeTab,
+            onApplied = { sys, path ->
+                if (sys == activeTab) {
+                    profile = WindosPrefs.getOverlayProfile(activeTab)
+                }
+                shaderListTick++
+                onShaderChanged?.invoke(sys, path)
+            },
+            onDismiss = { showPassEditor = false },
+        )
     }
 }

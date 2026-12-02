@@ -69,8 +69,8 @@ android {
         applicationId = "com.stormwindos.emulator"
         minSdk = 26
         targetSdk = 36
-        versionCode = 10300
-        versionName = "1.3.0"
+        versionCode = 10400
+        versionName = "1.4.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         ndk {
@@ -196,15 +196,15 @@ tasks.register("copyNamedReleaseApk") {
     doLast {
         val releaseDir = layout.buildDirectory.dir("outputs/apk/release").get().asFile
         val defaultApk = File(releaseDir, "app-release.apk")
-        val targetApk = File(releaseDir, "STORM_WINDOS_1.3.0.apk")
+        val targetApk = File(releaseDir, "STORM_WINDOS_1.4.0.apk")
         val releasesDir = rootDir.resolve("releases").apply { mkdirs() }
-        val persistentApk = File(releasesDir, "STORM_WINDOS_1.3.0.apk")
+        val persistentApk = File(releasesDir, "STORM_WINDOS_1.4.0.apk")
         val filesDir = rootDir.resolve("Files")
         if (defaultApk.exists()) {
             defaultApk.copyTo(targetApk, overwrite = true)
             defaultApk.copyTo(persistentApk, overwrite = true)
             if (filesDir.isDirectory) {
-                defaultApk.copyTo(File(filesDir, "STORM_WINDOS_1.3.0.apk"), overwrite = true)
+                defaultApk.copyTo(File(filesDir, "STORM_WINDOS_1.4.0.apk"), overwrite = true)
             }
         }
     }

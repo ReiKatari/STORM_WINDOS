@@ -16,7 +16,7 @@ import java.security.MessageDigest
 import java.util.Locale
 
 object RomRepository {
-    private const val ASSETS_VERSION = "1.3.0"
+    private const val ASSETS_VERSION = "1.4.0"
 
     val SUPPORTED_EXTENSIONS: Set<String> = ArchivePayloadHelper.SUPPORTED_ROM_EXTENSIONS
 

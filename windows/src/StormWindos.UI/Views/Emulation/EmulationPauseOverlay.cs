@@ -492,6 +492,9 @@ public class EmulationPauseOverlay : Border
             StormWindosUiState.Instance.NotifySkinOrOverlayChanged();
         };
         _bodyPanel.Children.Add(dimCheck);
+
+        _bodyPanel.Children.Add(new Border { Height = 1, Background = StormThemeBrushes.SubtleBorder, Margin = new Thickness(0, 6) });
+        _bodyPanel.Children.Add(new WindosBezelGalleryPanel(plat));
     }
 
     private void BuildVideoTab()
@@ -773,6 +776,9 @@ public class EmulationPauseOverlay : Border
             s.FastForwardMultiplier = (float)v;
             StormWindosUiState.Instance.SaveSettings();
         }));
+
+        _bodyPanel.Children.Add(new Border { Height = 1, Background = StormThemeBrushes.SubtleBorder, Margin = new Thickness(0, 8, 0, 4) });
+        _bodyPanel.Children.Add(new WindosRetroArchShaderPanel(activePlat, () => Dispatcher.UIThread.Post(RefreshTab)));
     }
 
     private static string FormatActiveFsrSummary(GbcaAppSettings s)

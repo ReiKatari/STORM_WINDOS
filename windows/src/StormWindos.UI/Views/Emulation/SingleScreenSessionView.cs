@@ -54,6 +54,7 @@ public class SingleScreenSessionView : Grid
     private readonly Grid _stageHost;
     private readonly Image _chassisImage;
     private readonly SkiaLcdViewportControl _lcdViewport;
+    private readonly Image _bezelImage;
     private readonly Image _overlayImage;
     private readonly Border _fpsHudOverlay;
     private readonly TextBlock _fpsHudText;
@@ -93,6 +94,7 @@ public class SingleScreenSessionView : Grid
 
     private WindosPlatform _lastSkinPlatform = WindosPlatform.None;
     private string _lastSkinKey = string.Empty;
+    private string _lastBezelKey = string.Empty;
     private uint _lastOverlayMask = uint.MaxValue;
     private string _lastOverlayKey = string.Empty;
     private List<OverlayHitbox> _hitboxes = [];
@@ -220,6 +222,7 @@ public class SingleScreenSessionView : Grid
             VerticalAlignment = VerticalAlignment.Top,
             IsHitTestVisible = false
         };
+        _bezelImage = new Image { Stretch = Stretch.Fill, IsHitTestVisible = false, IsVisible = false };
         _overlayImage = new Image { Stretch = Stretch.Fill, Cursor = new Cursor(StandardCursorType.Hand) };
 
         _overlayImage.PointerPressed += OnOverlayPointerPressed;
@@ -229,6 +232,7 @@ public class SingleScreenSessionView : Grid
 
         _stageHost.Children.Add(_chassisImage);
         _stageHost.Children.Add(_lcdViewport);
+        _stageHost.Children.Add(_bezelImage);
         _stageHost.Children.Add(_overlayImage);
 
         // Live RetroAchievements HUD Layer
@@ -771,6 +775,8 @@ public class SingleScreenSessionView : Grid
         var emu = StormWindosUiState.Instance.Emulator;
         var settings = StormWindosUiState.Instance.Settings;
         var effectiveFilter = settings.VideoFilter;
+        var activePlat = emu.ActivePlatform == WindosPlatform.None ? WindosPlatform.MsDos : emu.ActivePlatform;
+        var prof = settings.GetOverlayProfileForPlatform(activePlat);
 
         _lcdViewport.UpdateFromSession(
             emu,
@@ -780,7 +786,9 @@ public class SingleScreenSessionView : Grid
             settings.FrameGeneration,
             settings.Depth3dMode,
             settings.Depth3dStrength,
-            (int)settings.MonitorPhosphorMode);
+            (int)settings.MonitorPhosphorMode,
+            prof.RetroArchShaderPath,
+            prof.RetroArchShaderGeneration);
 
         if (_lcdViewport.SourceWidth > 0 && _lcdViewport.SourceHeight > 0 &&
             (_lcdW != _lcdViewport.SourceWidth || _lcdH != _lcdViewport.SourceHeight))
@@ -816,10 +824,14 @@ public class SingleScreenSessionView : Grid
             ? WindosLoc.T("SkinNoneLabel")
             : palette.DisplayName;
 
-        var vp = WindosConsoleSkinRenderer.ComputeScreenViewport(w, h, natW, natH, plat, settings);
+        var prof = settings.GetOverlayProfileForPlatform(plat);
+        var activeBezel = WindosBezelCatalog.FindById(prof.GraphicBezelId);
+
+        var vp = (activeBezel != null && prof.BezelAutoFitScreen)
+            ? WindosBezelRenderer.ComputeViewport(w, h, natW, natH, activeBezel, prof, settings.ScaleMode)
+            : WindosConsoleSkinRenderer.ComputeScreenViewport(w, h, natW, natH, plat, settings);
         _lastViewportRect = vp;
-        var activeProf = settings.GetOverlayProfileForPlatform(plat);
-        int rot = activeProf.ScreenRect?.RotationDeg ?? 0;
+        int rot = prof.ScreenRect?.RotationDeg ?? 0;
         bool rotSwap = rot == 90 || rot == 270;
         double imgW = rotSwap ? vp.Height : vp.Width;
         double imgH = rotSwap ? vp.Width : vp.Height;
@@ -833,17 +845,32 @@ public class SingleScreenSessionView : Grid
         _lcdViewport.RenderTransform = rot != 0 ? new RotateTransform(rot) : null;
         _lcdViewport.InvalidateVisual();
 
-        bool hideSkin = WindosConsoleSkinRenderer.ShouldHideSkinForScreen(plat, settings);
-        _chassisImage.IsVisible = !hideSkin;
-        string skinKey = $"{w}x{h}|{plat}|{palette.DisplayName}|{settings.Enable3dChassis}|{settings.SkinNightDimming}|{hideSkin}|{vp.X},{vp.Y},{vp.Width},{vp.Height}";
-        if (!hideSkin && (force || skinKey != _lastSkinKey || _lastSkinPlatform != plat))
+        if (activeBezel != null)
         {
-            _lastSkinKey = skinKey;
-            _lastSkinPlatform = plat;
-            _chassisImage.Source = WindosConsoleSkinRenderer.RenderChassisBitmap(w, h, vp, plat, palette, settings.SkinNightDimming);
+            _chassisImage.IsVisible = false;
+            _bezelImage.IsVisible = true;
+            string bezKey = $"{w}x{h}|{plat}|{activeBezel.Id}|{prof.BezelOpacity:0.00}|{prof.BezelAutoFitScreen}|{prof.BezelPortraitAutoAdapt}|{prof.ShowControlsDeck}|{vp.X},{vp.Y},{vp.Width},{vp.Height}";
+            if (force || bezKey != _lastBezelKey)
+            {
+                _lastBezelKey = bezKey;
+                _bezelImage.Source = WindosBezelRenderer.RenderBezelBitmap(w, h, vp, activeBezel, prof);
+            }
+        }
+        else
+        {
+            _bezelImage.IsVisible = false;
+            _lastBezelKey = string.Empty;
+            bool hideSkin = WindosConsoleSkinRenderer.ShouldHideSkinForScreen(plat, settings);
+            _chassisImage.IsVisible = !hideSkin;
+            string skinKey = $"{w}x{h}|{plat}|{palette.DisplayName}|{settings.Enable3dChassis}|{settings.SkinNightDimming}|{hideSkin}|{vp.X},{vp.Y},{vp.Width},{vp.Height}";
+            if (!hideSkin && (force || skinKey != _lastSkinKey || _lastSkinPlatform != plat))
+            {
+                _lastSkinKey = skinKey;
+                _lastSkinPlatform = plat;
+                _chassisImage.Source = WindosConsoleSkinRenderer.RenderChassisBitmap(w, h, vp, plat, palette, settings.SkinNightDimming);
+            }
         }
 
-        var prof = settings.GetOverlayProfileForPlatform(plat);
         string ovKey = $"{w}x{h}|{plat}|{prof.OverlayLayout}|{prof.ButtonStyle}|{prof.Opacity:0.00}|{prof.Scale:0.00}|{prof.ShowControlsDeck}|{prof.ShowLR}|{prof.ShowQuickKeyboard}|{prof.SeparateABButtons}|{prof.AbSpacingPercent}|{vp.X},{vp.Y}";
         if (force || ovKey != _lastOverlayKey)
         {

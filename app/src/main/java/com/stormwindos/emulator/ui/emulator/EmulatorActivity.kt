@@ -50,6 +50,8 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.preference.PreferenceManager
 import com.stormwindos.emulator.R
+import com.stormwindos.emulator.data.BezelRepository
+import com.stormwindos.emulator.data.LoadedBezelGraphics
 import com.stormwindos.emulator.data.RaGameSession
 import com.stormwindos.emulator.data.RaPrefs
 import com.stormwindos.emulator.data.RetroAchievementsClient
@@ -72,6 +74,10 @@ import com.stormwindos.emulator.ui.emulator.overlay.LayoutEditorActivity
 import com.stormwindos.emulator.ui.emulator.overlay.OverlayPickerDialog
 import com.stormwindos.emulator.ui.emulator.overlay.OverlayTopIconBar
 import com.stormwindos.emulator.ui.emulator.overlay.VirtualGamepadOverlay
+import com.stormwindos.emulator.ui.emulator.bezel.BezelLayoutMath
+import com.stormwindos.emulator.ui.emulator.bezel.BezelOverlayView
+import com.stormwindos.emulator.ui.emulator.bezel.BezelPickerDialog
+import com.stormwindos.emulator.ui.emulator.shader.RetroArchShaderEditorDialog
 import com.stormwindos.emulator.ui.emulator.skin.ConsoleSkinOverlayView
 import com.stormwindos.emulator.ui.emulator.skin.ConsoleSkinPickerDialog
 import com.stormwindos.emulator.ui.emulator.skin.WindosSkinId
@@ -116,7 +122,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
         const val EXTRA_ROM_JSON = "extra_rom_json"
         const val EXTRA_ROM_PATH = "extra_rom_path"
         const val EXTRA_PLATFORM = "extra_platform"
-        private const val APP_VERSION_STAMP = "1.3.0"
+        private const val APP_VERSION_STAMP = "1.4.0"
         private const val FRAME_DURATION_NS = 16_666_667L
     }
 
@@ -175,7 +181,10 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
     private val showBootSplashState = mutableStateOf(true)
     private val showPauseMenuState = mutableStateOf(false)
     private val showSkinPickerState = mutableStateOf(false)
+    private val showBezelPickerState = mutableStateOf(false)
+    private val showShaderEditorState = mutableStateOf(false)
     private val showOverlayPickerState = mutableStateOf(false)
+    private val activeBezelGraphicsState = mutableStateOf<LoadedBezelGraphics?>(null)
     private val showInGameCheatsState = mutableStateOf(false)
     private val showAchievementsState = mutableStateOf(false)
     private val showRaAccountState = mutableStateOf(false)
@@ -292,6 +301,10 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                     runCatching { NativeCore.nativeSetRetroArchShader(overlayProfile.retroArchShaderPath) }
                 }
 
+                LaunchedEffect(overlayProfile.bezelId) {
+                    activeBezelGraphicsState.value = BezelRepository.loadBezelGraphics(this@EmulatorActivity, overlayProfile.bezelId)
+                }
+
                 LaunchedEffect(
                     overlayProfile.shaderOverlay,
                     WindosPrefs.fsrModeState.intValue,
@@ -341,17 +354,55 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                         requestVideoRender()
                     }
 
-                    val screenRect = remember(
-                        wPx, hPx, activeScreenCfg,
-                        videoWidthState.intValue, videoHeightState.intValue,
+                    val activeBezel = activeBezelGraphicsState.value
+                    val bezelPlan = remember(
+                        activeBezel,
+                        wPx,
+                        hPx,
+                        overlayProfile.bezelAutoFitScreen,
+                        overlayProfile.bezelPortraitAutoAdapt,
+                        overlayProfile.showVirtualControls,
+                        activeScreenCfg.aspectMode,
+                        videoWidthState.intValue,
+                        videoHeightState.intValue,
                     ) {
-                        computeViewportRect(
+                        val bez = activeBezel ?: return@remember null
+                        val isPort = hPx > wPx
+                        val usePortImg = isPort && bez.portraitBitmap != null
+                        val bmp = if (usePortImg) bez.portraitBitmap!! else (bez.landscapeBitmap ?: bez.portraitBitmap)
+                        val cut = if (usePortImg) (bez.entry.portraitCutout ?: bez.entry.cutout) else bez.entry.cutout
+                        BezelLayoutMath.computePlan(
                             containerW = wPx.toFloat(),
                             containerH = hPx.toFloat(),
-                            cfg = activeScreenCfg,
+                            imgW = bmp?.width ?: bez.entry.width,
+                            imgH = bmp?.height ?: bez.entry.height,
+                            cutout = cut,
+                            hasDedicatedPortrait = usePortImg,
+                            portraitAutoAdapt = overlayProfile.bezelPortraitAutoAdapt,
+                            showVirtualControls = overlayProfile.showVirtualControls,
                             nativeW = videoWidthState.intValue,
                             nativeH = videoHeightState.intValue,
+                            aspectMode = activeScreenCfg.aspectMode,
+                            leftPillarColorArgb = bez.leftPillarColorArgb,
+                            rightPillarColorArgb = bez.rightPillarColorArgb,
                         )
+                    }
+
+                    val screenRect = remember(
+                        wPx, hPx, activeScreenCfg, bezelPlan, overlayProfile.bezelAutoFitScreen,
+                        videoWidthState.intValue, videoHeightState.intValue,
+                    ) {
+                        if (bezelPlan != null && overlayProfile.bezelAutoFitScreen) {
+                            bezelPlan.viewportRect
+                        } else {
+                            computeViewportRect(
+                                containerW = wPx.toFloat(),
+                                containerH = hPx.toFloat(),
+                                cfg = activeScreenCfg,
+                                nativeW = videoWidthState.intValue,
+                                nativeH = videoHeightState.intValue,
+                            )
+                        }
                     }
 
                     SideEffect {
@@ -368,11 +419,20 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                         AndroidView(factory = { glSurface }, modifier = Modifier.fillMaxSize())
                     }
 
+                    if (activeBezel != null && bezelPlan != null) {
+                        BezelOverlayView(
+                            graphics = activeBezel,
+                            plan = bezelPlan,
+                            opacity = overlayProfile.bezelOpacity,
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                    }
+
                     val isFullscreenMode = activeScreenCfg.screenPreset == 1 ||
                         activeScreenCfg.screenPreset == 2 ||
                         (activeScreenCfg.useCustom && activeScreenCfg.widthFraction >= 0.96f && activeScreenCfg.heightFraction >= 0.88f)
                     val chassisEnabled = WindosPrefs.enable3dChassisState.value
-                    val effectiveSkinId = if (!chassisEnabled || (isFullscreenMode && activeScreenCfg.hideSkinInFullscreen)) {
+                    val effectiveSkinId = if (activeBezel != null || !chassisEnabled || (isFullscreenMode && activeScreenCfg.hideSkinInFullscreen)) {
                         WindosSkinId.NONE
                     } else {
                         skinId
@@ -625,6 +685,8 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                                 showToast("${getString(R.string.ctrl_direct_touch_mouse)}: $stateLabel")
                             },
                             onOpenControlProfiles = { showControlProfileManagerState.value = true },
+                            onOpenBezelPicker = { showBezelPickerState.value = true },
+                            onOpenShaderEditor = { showShaderEditorState.value = true },
                             onOpenSkinPicker = { showSkinPickerState.value = true },
                             onOpenOverlayPicker = { showOverlayPickerState.value = true },
                             onOpenLayoutEditor = {
@@ -726,6 +788,34 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                         ConsoleSkinPickerDialog(
                             initialSystem = activeSystem,
                             onDismiss = { showSkinPickerState.value = false },
+                        )
+                    }
+
+                    if (showBezelPickerState.value) {
+                        BezelPickerDialog(
+                            initialSystem = activeSystem,
+                            onBezelChanged = { sys, id ->
+                                if (sys == activeSystem) {
+                                    activityScope.launch {
+                                        activeBezelGraphicsState.value = BezelRepository.loadBezelGraphics(this@EmulatorActivity, id)
+                                        requestVideoRender()
+                                    }
+                                }
+                            },
+                            onDismiss = { showBezelPickerState.value = false },
+                        )
+                    }
+
+                    if (showShaderEditorState.value) {
+                        RetroArchShaderEditorDialog(
+                            initialSystem = activeSystem,
+                            onApplied = { sys, path ->
+                                if (sys == activeSystem) {
+                                    runCatching { NativeCore.nativeSetRetroArchShader(path) }
+                                    requestVideoRender()
+                                }
+                            },
+                            onDismiss = { showShaderEditorState.value = false },
                         )
                     }
 

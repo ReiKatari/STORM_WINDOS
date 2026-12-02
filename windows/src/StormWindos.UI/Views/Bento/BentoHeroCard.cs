@@ -268,7 +268,7 @@ public class BentoHeroCard : AuroraGlassCard
             }
             _badgesRow.IsVisible = _badgesRow.Children.Count > 0;
             string cleanVer = WindosLoc.AppVersion.TrimStart('v', 'V');
-            if (cleanVer == "1.0.0") cleanVer = "1.3.0";
+            if (cleanVer == "1.0.0") cleanVer = "1.4.0";
             _titleText.Text = WindosLoc.Format("HeroReadyBannerFmt", cleanVer);
             _metaText.Text = WindosUiLoc.T("HeroSpecLineAll");
             _descText.Text = WindosLoc.T("HeroDropTip");

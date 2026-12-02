@@ -442,7 +442,7 @@ public class SettingsView : Grid
         // Unified STORM CORE Status / Architecture Card
         string coreVer = NativeCoreBindings.IsAvailable
             ? NativeCoreBindings.GetVersionString().TrimStart('v', 'V')
-            : "1.3.0";
+            : "1.4.0";
         var coreCard = new Border
         {
             Padding = new Thickness(12, 10),
@@ -1157,6 +1157,12 @@ public class SettingsView : Grid
             s.Enable3dChassis = v;
             StormWindosUiState.Instance.NotifySkinOrOverlayChanged();
         }));
+
+        var shaderPlat = StormWindosUiState.Instance.IsEmulationActive
+            ? StormWindosUiState.Instance.Emulator.ActivePlatform
+            : WindosPlatform.MsDos;
+        p.Children.Add(CreateSectionTitle(WindosUiLoc.T("StudioShaderLabel")));
+        p.Children.Add(new WindosRetroArchShaderPanel(shaderPlat, () => Dispatcher.UIThread.Post(ReloadActiveTabPreservingScroll)));
     }
 
     private static string GetActiveRetroArchShaderPath(GbcaAppSettings s)
@@ -1567,6 +1573,11 @@ public class SettingsView : Grid
             }));
         }
         p.Children.Add(CreateCheck(WindosLoc.T("SetSkinDimLabel"), s.SkinNightDimming, v => { s.SkinNightDimming = v; StormWindosUiState.Instance.NotifySkinOrOverlayChanged(); }));
+
+        var bezelPlat = StormWindosUiState.Instance.IsEmulationActive
+            ? StormWindosUiState.Instance.Emulator.ActivePlatform
+            : WindosPlatform.MsDos;
+        p.Children.Add(new WindosBezelGalleryPanel(bezelPlat, () => Dispatcher.UIThread.Post(ReloadActiveTabPreservingScroll)));
 
         var openStudioBtn = new AuroraVolumetricButton { IsHero = true, Height = 38, Padding = new Thickness(18, 0), HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 6, 0, 0) };
         openStudioBtn.Content = new TextBlock { Text = WindosLoc.T("SetOpenStudioBtn"), FontSize = 12, FontWeight = FontWeight.Bold, Foreground = Brushes.White, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
@@ -2125,7 +2136,7 @@ public class SettingsView : Grid
         var aboutCol = new StackPanel { Spacing = 8 };
         aboutCol.Children.Add(new TextBlock
         {
-            Text = WindosLoc.Format("SetAboutMplDescFmt", WindosLoc.AppVersion.TrimStart('v', 'V') == "1.0.0" ? "1.3.0" : WindosLoc.AppVersion.TrimStart('v', 'V')),
+            Text = WindosLoc.Format("SetAboutMplDescFmt", WindosLoc.AppVersion.TrimStart('v', 'V') == "1.0.0" ? "1.4.0" : WindosLoc.AppVersion.TrimStart('v', 'V')),
             FontSize = 11.5,
             Foreground = StormThemeBrushes.BodyText,
             TextWrapping = TextWrapping.Wrap

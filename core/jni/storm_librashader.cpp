@@ -153,10 +153,10 @@ public:
 
     void set_preset(const std::string& path) {
         std::lock_guard<std::mutex> lock(mu_);
-        if (desired_preset_ != path) {
-            desired_preset_ = path;
-            failed_preset_.clear();
-        }
+        desired_preset_ = path;
+        desired_gen_++;
+        failed_preset_.clear();
+        failed_gen_ = 0;
     }
 
     std::string get_preset() {
@@ -181,12 +181,12 @@ public:
             if (gl_chain_) reset_gl_locked();
             return false;
         }
-        if (failed_preset_ == desired_preset_) return false;
+        if (failed_preset_ == desired_preset_ && failed_gen_ == desired_gen_) return false;
 
         auto& api = loader();
         if (!api.ensure_loaded() || !api.gl_create || !api.gl_frame) return false;
 
-        if (gl_chain_ && gl_active_preset_ != desired_preset_) {
+        if (gl_chain_ && (gl_active_preset_ != desired_preset_ || gl_active_gen_ != desired_gen_)) {
             reset_gl_locked();
         }
 
@@ -198,6 +198,7 @@ public:
             if (libra_error_t err = api.preset_ctx_create(&ctx)) {
                 last_status_ = api.consume_error("gl.ctx_create", err);
                 failed_preset_ = desired_preset_;
+                failed_gen_ = desired_gen_;
                 return false;
             }
             if (api.preset_ctx_set_runtime) {
@@ -212,6 +213,7 @@ public:
                 last_status_ = api.consume_error("gl.preset_create", err);
                 if (ctx) api.preset_ctx_free(&ctx);
                 failed_preset_ = desired_preset_;
+                failed_gen_ = desired_gen_;
                 return false;
             }
             if (ctx) api.preset_ctx_free(&ctx);
@@ -221,15 +223,17 @@ public:
             c_opt.glsl_version = 0;
             c_opt.use_dsa = false;
             c_opt.force_no_mipmaps = false;
-            c_opt.disable_cache = false;
+            c_opt.disable_cache = true;
 
             if (libra_error_t err = api.gl_create(&preset, &android_gl_loader, &c_opt, &gl_chain_)) {
                 last_status_ = api.consume_error("gl.chain_create", err);
                 if (preset) api.preset_free(&preset);
                 failed_preset_ = desired_preset_;
+                failed_gen_ = desired_gen_;
                 return false;
             }
             gl_active_preset_ = desired_preset_;
+            gl_active_gen_ = desired_gen_;
             gl_frame_count_ = 0;
             last_status_ = "OpenGL ES 3.2: " + desired_preset_;
         }
@@ -270,6 +274,7 @@ public:
         if (libra_error_t err = api.gl_frame(&gl_chain_, static_cast<size_t>(gl_frame_count_), src, dst, &vp, nullptr, &f_opt)) {
             last_status_ = api.consume_error("gl.chain_frame", err);
             failed_preset_ = desired_preset_;
+            failed_gen_ = desired_gen_;
             return false;
         }
 
@@ -294,12 +299,12 @@ public:
             if (vk_chain_) reset_vk_locked();
             return false;
         }
-        if (failed_preset_ == desired_preset_) return false;
+        if (failed_preset_ == desired_preset_ && failed_gen_ == desired_gen_) return false;
 
         auto& api = loader();
         if (!api.ensure_loaded() || !api.vk_create || !api.vk_frame) return false;
 
-        if (vk_chain_ && (vk_active_preset_ != desired_preset_ || vk_device_ != device)) {
+        if (vk_chain_ && (vk_active_preset_ != desired_preset_ || vk_active_gen_ != desired_gen_ || vk_device_ != device)) {
             reset_vk_locked();
         }
 
@@ -309,6 +314,7 @@ public:
             if (libra_error_t err = api.preset_ctx_create(&ctx)) {
                 last_status_ = api.consume_error("vk.ctx_create", err);
                 failed_preset_ = desired_preset_;
+                failed_gen_ = desired_gen_;
                 return false;
             }
             if (api.preset_ctx_set_runtime) {
@@ -323,6 +329,7 @@ public:
                 last_status_ = api.consume_error("vk.preset_create", err);
                 if (ctx) api.preset_ctx_free(&ctx);
                 failed_preset_ = desired_preset_;
+                failed_gen_ = desired_gen_;
                 return false;
             }
             if (ctx) api.preset_ctx_free(&ctx);
@@ -339,15 +346,17 @@ public:
             c_opt.frames_in_flight = std::max<uint32_t>(2u, frames_in_flight);
             c_opt.force_no_mipmaps = false;
             c_opt.use_dynamic_rendering = false;
-            c_opt.disable_cache = false;
+            c_opt.disable_cache = true;
 
             if (libra_error_t err = api.vk_create(&preset, vk_info, &c_opt, &vk_chain_)) {
                 last_status_ = api.consume_error("vk.chain_create", err);
                 if (preset) api.preset_free(&preset);
                 failed_preset_ = desired_preset_;
+                failed_gen_ = desired_gen_;
                 return false;
             }
             vk_active_preset_ = desired_preset_;
+            vk_active_gen_ = desired_gen_;
             vk_device_ = device;
             vk_frame_count_ = 0;
             last_status_ = "Vulkan: " + desired_preset_;
@@ -372,6 +381,7 @@ public:
         if (libra_error_t err = api.vk_frame(&vk_chain_, cmd, static_cast<size_t>(vk_frame_count_), src, dst, &vp, nullptr, &f_opt)) {
             last_status_ = api.consume_error("vk.chain_frame", err);
             failed_preset_ = desired_preset_;
+            failed_gen_ = desired_gen_;
             return false;
         }
         return true;
@@ -388,6 +398,7 @@ private:
         if (gl_out_tex_) { glDeleteTextures(1, &gl_out_tex_); gl_out_tex_ = 0; }
         gl_out_w_ = gl_out_h_ = 0;
         gl_active_preset_.clear();
+        gl_active_gen_ = 0;
         gl_frame_count_ = 0;
     }
 
@@ -399,16 +410,20 @@ private:
         vk_chain_ = nullptr;
         vk_device_ = VK_NULL_HANDLE;
         vk_active_preset_.clear();
+        vk_active_gen_ = 0;
         vk_frame_count_ = 0;
     }
 
     std::mutex mu_;
     std::string desired_preset_;
+    uint64_t desired_gen_ = 0;
     std::string failed_preset_;
+    uint64_t failed_gen_ = 0;
     std::string last_status_ = "Ожидание пресета";
 
     libra_gl_filter_chain_t gl_chain_ = nullptr;
     std::string gl_active_preset_;
+    uint64_t gl_active_gen_ = 0;
     GLuint gl_out_tex_ = 0;
     GLuint gl_out_fbo_ = 0;
     uint32_t gl_out_w_ = 0;
@@ -418,6 +433,7 @@ private:
     libra_vk_filter_chain_t vk_chain_ = nullptr;
     VkDevice vk_device_ = VK_NULL_HANDLE;
     std::string vk_active_preset_;
+    uint64_t vk_active_gen_ = 0;
     uint64_t vk_frame_count_ = 0;
 };
 

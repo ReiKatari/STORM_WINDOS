@@ -1,0 +1,1112 @@
+{
+  "version": 1,
+  "bezels": [
+    {
+      "id": "bp_msdos_artwork",
+      "name": "MS-DOS Classic Side-Art",
+      "source": "TheBezelProject",
+      "category": "DOS & IBM PC",
+      "systems": [
+        "MS_DOS",
+        "IBM_PC"
+      ],
+      "assetFile": "bp_msdos_artwork.webp",
+      "portraitAssetFile": "",
+      "portraitCutoutLeft": null,
+      "portraitCutoutTop": null,
+      "portraitCutoutRight": null,
+      "portraitCutoutBottom": null,
+      "width": 1280,
+      "height": 720,
+      "cutoutLeft": 0.132,
+      "cutoutTop": 0.0139,
+      "cutoutRight": 0.8664,
+      "cutoutBottom": 0.9861,
+      "sizeBytes": 45398
+    },
+    {
+      "id": "bpsa_msdos_console",
+      "name": "MS-DOS System Artwork",
+      "source": "TheBezelProject SA",
+      "category": "DOS & IBM PC",
+      "systems": [
+        "MS_DOS",
+        "IBM_PC"
+      ],
+      "assetFile": "bpsa_msdos_console.webp",
+      "portraitAssetFile": "",
+      "portraitCutoutLeft": null,
+      "portraitCutoutTop": null,
+      "portraitCutoutRight": null,
+      "portraitCutoutBottom": null,
+      "width": 1280,
+      "height": 720,
+      "cutoutLeft": 0.132,
+      "cutoutTop": 0.0139,
+      "cutoutRight": 0.8664,
+      "cutoutBottom": 0.9861,
+      "sizeBytes": 45194
+    },
+    {
+      "id": "nosh_msdos_retro",
+      "name": "MS-DOS Retro Cabinet",
+      "source": "nosh01",
+      "category": "DOS & IBM PC",
+      "systems": [
+        "MS_DOS",
+        "IBM_PC",
+        "WINDOWS_3X"
+      ],
+      "assetFile": "nosh_msdos_retro.webp",
+      "portraitAssetFile": "",
+      "portraitCutoutLeft": null,
+      "portraitCutoutTop": null,
+      "portraitCutoutRight": null,
+      "portraitCutoutBottom": null,
+      "width": 1280,
+      "height": 720,
+      "cutoutLeft": 0.125,
+      "cutoutTop": 0.0,
+      "cutoutRight": 0.875,
+      "cutoutBottom": 1.0,
+      "sizeBytes": 89668
+    },
+    {
+      "id": "duimon_dosbox_day",
+      "name": "DOSBox CRT Workstation (Day)",
+      "source": "Duimon",
+      "category": "DOS & IBM PC",
+      "systems": [
+        "MS_DOS",
+        "WINDOWS_3X",
+        "WINDOWS_9X"
+      ],
+      "assetFile": "duimon_dosbox_day.webp",
+      "portraitAssetFile": "duimon_dosbox_day_portrait.webp",
+      "portraitCutoutLeft": 0.1722,
+      "portraitCutoutTop": 0.4367,
+      "portraitCutoutRight": 0.8292,
+      "portraitCutoutBottom": 0.7156,
+      "width": 1280,
+      "height": 720,
+      "cutoutLeft": 0.1891,
+      "cutoutTop": 0.0861,
+      "cutoutRight": 0.8109,
+      "cutoutBottom": 0.9139,
+      "sizeBytes": 26466
+    },
+    {
+      "id": "duimon_dosbox_night",
+      "name": "DOSBox CRT Workstation (Night)",
+      "source": "Duimon",
+      "category": "DOS & IBM PC",
+      "systems": [
+        "MS_DOS",
+        "WINDOWS_3X",
+        "WINDOWS_9X"
+      ],
+      "assetFile": "duimon_dosbox_night.webp",
+      "portraitAssetFile": "duimon_dosbox_night_portrait.webp",
+      "portraitCutoutLeft": 0.1722,
+      "portraitCutoutTop": 0.4367,
+      "portraitCutoutRight": 0.8292,
+      "portraitCutoutBottom": 0.7156,
+      "width": 1280,
+      "height": 720,
+      "cutoutLeft": 0.1891,
+      "cutoutTop": 0.0861,
+      "cutoutRight": 0.8109,
+      "cutoutBottom": 0.9139,
+      "sizeBytes": 23912
+    },
+    {
+      "id": "duimon_ibm_5151",
+      "name": "IBM 5151 Green Monitor",
+      "source": "Duimon",
+      "category": "DOS & IBM PC",
+      "systems": [
+        "IBM_PC",
+        "MS_DOS",
+        "ISKRA_1030"
+      ],
+      "assetFile": "duimon_ibm_5151.webp",
+      "portraitAssetFile": "",
+      "portraitCutoutLeft": null,
+      "portraitCutoutTop": null,
+      "portraitCutoutRight": null,
+      "portraitCutoutBottom": null,
+      "width": 1280,
+      "height": 720,
+      "cutoutLeft": 0.2727,
+      "cutoutTop": 0.1306,
+      "cutoutRight": 0.7273,
+      "cutoutBottom": 0.7361,
+      "sizeBytes": 52128
+    },
+    {
+      "id": "duimon_ibm_5153",
+      "name": "IBM 5153 Color CGA Monitor",
+      "source": "Duimon",
+      "category": "DOS & IBM PC",
+      "systems": [
+        "IBM_PC",
+        "IBM_PCJR",
+        "MS_DOS"
+      ],
+      "assetFile": "duimon_ibm_5153.webp",
+      "portraitAssetFile": "",
+      "portraitCutoutLeft": null,
+      "portraitCutoutTop": null,
+      "portraitCutoutRight": null,
+      "portraitCutoutBottom": null,
+      "width": 1280,
+      "height": 720,
+      "cutoutLeft": 0.2727,
+      "cutoutTop": 0.1306,
+      "cutoutRight": 0.7273,
+      "cutoutBottom": 0.7361,
+      "sizeBytes": 52804
+    },
+    {
+      "id": "duimon_ibm_5154",
+      "name": "IBM 5154 Enhanced EGA Monitor",
+      "source": "Duimon",
+      "category": "DOS & IBM PC",
+      "systems": [
+        "IBM_PC",
+        "MS_DOS",
+        "WINDOWS_3X"
+      ],
+      "assetFile": "duimon_ibm_5154.webp",
+      "portraitAssetFile": "",
+      "portraitCutoutLeft": null,
+      "portraitCutoutTop": null,
+      "portraitCutoutRight": null,
+      "portraitCutoutBottom": null,
+      "width": 1280,
+      "height": 720,
+      "cutoutLeft": 0.2727,
+      "cutoutTop": 0.1306,
+      "cutoutRight": 0.7273,
+      "cutoutBottom": 0.7361,
+      "sizeBytes": 54662
+    },
+    {
+      "id": "duimon_pvm20_studio",
+      "name": "Sony PVM-20 Studio Monitor",
+      "source": "Duimon",
+      "category": "ALL",
+      "systems": [
+        "ALL"
+      ],
+      "assetFile": "duimon_pvm20_studio.webp",
+      "portraitAssetFile": "",
+      "portraitCutoutLeft": null,
+      "portraitCutoutTop": null,
+      "portraitCutoutRight": null,
+      "portraitCutoutBottom": null,
+      "width": 1280,
+      "height": 720,
+      "cutoutLeft": 0.2742,
+      "cutoutTop": 0.1194,
+      "cutoutRight": 0.7258,
+      "cutoutBottom": 0.7208,
+      "sizeBytes": 37252
+    },
+    {
+      "id": "bp_msx_artwork",
+      "name": "Microsoft MSX Classic",
+      "source": "TheBezelProject",
+      "category": "MSX Family",
+      "systems": [
+        "MSX",
+        "SPECTRAVIDEO_SV318",
+        "SPECTRAVIDEO_SV328"
+      ],
+      "assetFile": "bp_msx_artwork.webp",
+      "portraitAssetFile": "",
+      "portraitCutoutLeft": null,
+      "portraitCutoutTop": null,
+      "portraitCutoutRight": null,
+      "portraitCutoutBottom": null,
+      "width": 1280,
+      "height": 720,
+      "cutoutLeft": 0.1328,
+      "cutoutTop": 0.0139,
+      "cutoutRight": 0.8672,
+      "cutoutBottom": 0.9861,
+      "sizeBytes": 36010
+    },
+    {
+      "id": "duimon_msx_day",
+      "name": "Sony HitBit MSX Studio (Day)",
+      "source": "Duimon",
+      "category": "MSX Family",
+      "systems": [
+        "MSX",
+        "DAEWOO_ZEMMIX"
+      ],
+      "assetFile": "duimon_msx_day.webp",
+      "portraitAssetFile": "",
+      "portraitCutoutLeft": null,
+      "portraitCutoutTop": null,
+      "portraitCutoutRight": null,
+      "portraitCutoutBottom": null,
+      "width": 1280,
+      "height": 720,
+      "cutoutLeft": 0.1891,
+      "cutoutTop": 0.0861,
+      "cutoutRight": 0.8109,
+      "cutoutBottom": 0.9139,
+      "sizeBytes": 28578
+    },
+    {
+      "id": "duimon_msx_night",
+      "name": "Sony HitBit MSX Studio (Night)",
+      "source": "Duimon",
+      "category": "MSX Family",
+      "systems": [
+        "MSX",
+        "DAEWOO_ZEMMIX"
+      ],
+      "assetFile": "duimon_msx_night.webp",
+      "portraitAssetFile": "",
+      "portraitCutoutLeft": null,
+      "portraitCutoutTop": null,
+      "portraitCutoutRight": null,
+      "portraitCutoutBottom": null,
+      "width": 1280,
+      "height": 720,
+      "cutoutLeft": 0.1891,
+      "cutoutTop": 0.0861,
+      "cutoutRight": 0.8109,
+      "cutoutBottom": 0.9139,
+      "sizeBytes": 23014
+    },
+    {
+      "id": "nosh_msx_banner",
+      "name": "Microsoft MSX Side-Art",
+      "source": "nosh01",
+      "category": "MSX Family",
+      "systems": [
+        "MSX",
+        "MSX2"
+      ],
+      "assetFile": "nosh_msx_banner.webp",
+      "portraitAssetFile": "",
+      "portraitCutoutLeft": null,
+      "portraitCutoutTop": null,
+      "portraitCutoutRight": null,
+      "portraitCutoutBottom": null,
+      "width": 1280,
+      "height": 720,
+      "cutoutLeft": 0.125,
+      "cutoutTop": 0.0,
+      "cutoutRight": 0.875,
+      "cutoutBottom": 1.0,
+      "sizeBytes": 20964
+    },
+    {
+      "id": "bp_msx2_artwork",
+      "name": "Microsoft MSX2 Classic",
+      "source": "TheBezelProject",
+      "category": "MSX Family",
+      "systems": [
+        "MSX2",
+        "MSX2_PLUS",
+        "MSX_TURBO_R"
+      ],
+      "assetFile": "bp_msx2_artwork.webp",
+      "portraitAssetFile": "",
+      "portraitCutoutLeft": null,
+      "portraitCutoutTop": null,
+      "portraitCutoutRight": null,
+      "portraitCutoutBottom": null,
+      "width": 1280,
+      "height": 720,
+      "cutoutLeft": 0.1328,
+      "cutoutTop": 0.0139,
+      "cutoutRight": 0.8672,
+      "cutoutBottom": 0.9861,
+      "sizeBytes": 36010
+    },
+    {
+      "id": "duimon_msx2_day",
+      "name": "MSX2 Hardware Studio (Day)",
+      "source": "Duimon",
+      "category": "MSX Family",
+      "systems": [
+        "MSX2",
+        "MSX2_PLUS"
+      ],
+      "assetFile": "duimon_msx2_day.webp",
+      "portraitAssetFile": "",
+      "portraitCutoutLeft": null,
+      "portraitCutoutTop": null,
+      "portraitCutoutRight": null,
+      "portraitCutoutBottom": null,
+      "width": 1280,
+      "height": 720,
+      "cutoutLeft": 0.1891,
+      "cutoutTop": 0.0861,
+      "cutoutRight": 0.8109,
+      "cutoutBottom": 0.9139,
+      "sizeBytes": 28606
+    },
+    {
+      "id": "duimon_msx2_night",
+      "name": "MSX2 Hardware Studio (Night)",
+      "source": "Duimon",
+      "category": "MSX Family",
+      "systems": [
+        "MSX2",
+        "MSX2_PLUS",
+        "MSX_TURBO_R"
+      ],
+      "assetFile": "duimon_msx2_night.webp",
+      "portraitAssetFile": "",
+      "portraitCutoutLeft": null,
+      "portraitCutoutTop": null,
+      "portraitCutoutRight": null,
+      "portraitCutoutBottom": null,
+      "width": 1280,
+      "height": 720,
+      "cutoutLeft": 0.1891,
+      "cutoutTop": 0.0861,
+      "cutoutRight": 0.8109,
+      "cutoutBottom": 0.9139,
+      "sizeBytes": 23572
+    },
+    {
+      "id": "bp_msx2plus_artwork",
+      "name": "Microsoft MSX2+ Side-Art",
+      "source": "TheBezelProject",
+      "category": "MSX Family",
+      "systems": [
+        "MSX2_PLUS"
+      ],
+      "assetFile": "bp_msx2plus_artwork.webp",
+      "portraitAssetFile": "",
+      "portraitCutoutLeft": null,
+      "portraitCutoutTop": null,
+      "portraitCutoutRight": null,
+      "portraitCutoutBottom": null,
+      "width": 1280,
+      "height": 720,
+      "cutoutLeft": 0.1328,
+      "cutoutTop": 0.0139,
+      "cutoutRight": 0.8672,
+      "cutoutBottom": 0.9861,
+      "sizeBytes": 36010
+    },
+    {
+      "id": "bp_msxturbor_artwork",
+      "name": "Microsoft MSX Turbo R Side-Art",
+      "source": "TheBezelProject",
+      "category": "MSX Family",
+      "systems": [
+        "MSX_TURBO_R"
+      ],
+      "assetFile": "bp_msxturbor_artwork.webp",
+      "portraitAssetFile": "",
+      "portraitCutoutLeft": null,
+      "portraitCutoutTop": null,
+      "portraitCutoutRight": null,
+      "portraitCutoutBottom": null,
+      "width": 1280,
+      "height": 720,
+      "cutoutLeft": 0.1328,
+      "cutoutTop": 0.0139,
+      "cutoutRight": 0.8672,
+      "cutoutBottom": 0.9861,
+      "sizeBytes": 36010
+    },
+    {
+      "id": "storm_msdos_cyber",
+      "name": "STORM MS-DOS Neon Cabinet",
+      "source": "STORM Studio",
+      "category": "DOS & IBM PC",
+      "systems": [
+        "MS_DOS",
+        "IBM_PC"
+      ],
+      "assetFile": "storm_msdos_cyber.webp",
+      "portraitAssetFile": "",
+      "width": 1280,
+      "height": 720,
+      "cutoutLeft": 0.1469,
+      "cutoutTop": 0.0292,
+      "cutoutRight": 0.8531,
+      "cutoutBottom": 0.9708,
+      "sizeBytes": 47866
+    },
+    {
+      "id": "storm_ibm_pcjr_home",
+      "name": "IBM PCjr 4860 Tandy Side-Art",
+      "source": "STORM Studio",
+      "category": "DOS & IBM PC",
+      "systems": [
+        "IBM_PCJR",
+        "IBM_PC"
+      ],
+      "assetFile": "storm_ibm_pcjr_home.webp",
+      "portraitAssetFile": "",
+      "width": 1280,
+      "height": 720,
+      "cutoutLeft": 0.1469,
+      "cutoutTop": 0.0292,
+      "cutoutRight": 0.8531,
+      "cutoutBottom": 0.9708,
+      "sizeBytes": 41996
+    },
+    {
+      "id": "storm_tandy_vis_av",
+      "name": "Tandy Memorex VIS Interactive",
+      "source": "STORM Studio",
+      "category": "DOS & IBM PC",
+      "systems": [
+        "TANDY_VIS"
+      ],
+      "assetFile": "storm_tandy_vis_av.webp",
+      "portraitAssetFile": "",
+      "width": 1280,
+      "height": 720,
+      "cutoutLeft": 0.1469,
+      "cutoutTop": 0.0292,
+      "cutoutRight": 0.8531,
+      "cutoutBottom": 0.9708,
+      "sizeBytes": 51726
+    },
+    {
+      "id": "storm_tandy_vis_living",
+      "name": "Tandy VIS Home Living Room",
+      "source": "STORM Studio",
+      "category": "DOS & IBM PC",
+      "systems": [
+        "TANDY_VIS"
+      ],
+      "assetFile": "storm_tandy_vis_living.webp",
+      "portraitAssetFile": "",
+      "width": 1280,
+      "height": 720,
+      "cutoutLeft": 0.1469,
+      "cutoutTop": 0.0292,
+      "cutoutRight": 0.8531,
+      "cutoutBottom": 0.9708,
+      "sizeBytes": 50322
+    },
+    {
+      "id": "storm_vfx1_cybergear",
+      "name": "Forte VFX1 CyberGear HUD",
+      "source": "STORM Studio",
+      "category": "DOS & IBM PC",
+      "systems": [
+        "FORTE_VFX1"
+      ],
+      "assetFile": "storm_vfx1_cybergear.webp",
+      "portraitAssetFile": "",
+      "width": 1280,
+      "height": 720,
+      "cutoutLeft": 0.1469,
+      "cutoutTop": 0.0292,
+      "cutoutRight": 0.8531,
+      "cutoutBottom": 0.9708,
+      "sizeBytes": 50960
+    },
+    {
+      "id": "storm_vfx1_grid",
+      "name": "Forte VFX1 Stereo Grid",
+      "source": "STORM Studio",
+      "category": "DOS & IBM PC",
+      "systems": [
+        "FORTE_VFX1"
+      ],
+      "assetFile": "storm_vfx1_grid.webp",
+      "portraitAssetFile": "",
+      "width": 1280,
+      "height": 720,
+      "cutoutLeft": 0.1469,
+      "cutoutTop": 0.0292,
+      "cutoutRight": 0.8531,
+      "cutoutBottom": 0.9708,
+      "sizeBytes": 45346
+    },
+    {
+      "id": "storm_soviet_iskra",
+      "name": "Iskra-1030M Engineering Bezel",
+      "source": "STORM Studio",
+      "category": "Soviet PC",
+      "systems": [
+        "ISKRA_1030",
+        "POISK",
+        "ELEKTRONIKA_MS1502"
+      ],
+      "assetFile": "storm_soviet_iskra.webp",
+      "portraitAssetFile": "",
+      "width": 1280,
+      "height": 720,
+      "cutoutLeft": 0.1469,
+      "cutoutTop": 0.0292,
+      "cutoutRight": 0.8531,
+      "cutoutBottom": 0.9708,
+      "sizeBytes": 42936
+    },
+    {
+      "id": "storm_soviet_poisk",
+      "name": "Poisk-1 Kiev Hardware Art",
+      "source": "STORM Studio",
+      "category": "Soviet PC",
+      "systems": [
+        "POISK",
+        "ISKRA_1030"
+      ],
+      "assetFile": "storm_soviet_poisk.webp",
+      "portraitAssetFile": "",
+      "width": 1280,
+      "height": 720,
+      "cutoutLeft": 0.1469,
+      "cutoutTop": 0.0292,
+      "cutoutRight": 0.8531,
+      "cutoutBottom": 0.9708,
+      "sizeBytes": 45936
+    },
+    {
+      "id": "storm_soviet_ms1502",
+      "name": "Elektronika MS 1502 Classic",
+      "source": "STORM Studio",
+      "category": "Soviet PC",
+      "systems": [
+        "ELEKTRONIKA_MS1502"
+      ],
+      "assetFile": "storm_soviet_ms1502.webp",
+      "portraitAssetFile": "",
+      "width": 1280,
+      "height": 720,
+      "cutoutLeft": 0.1469,
+      "cutoutTop": 0.0292,
+      "cutoutRight": 0.8531,
+      "cutoutBottom": 0.9708,
+      "sizeBytes": 43446
+    },
+    {
+      "id": "storm_msx_turbo_gold",
+      "name": "Panasonic MSX Turbo R Gold",
+      "source": "STORM Studio",
+      "category": "MSX Family",
+      "systems": [
+        "MSX_TURBO_R",
+        "MSX2_PLUS"
+      ],
+      "assetFile": "storm_msx_turbo_gold.webp",
+      "portraitAssetFile": "",
+      "width": 1280,
+      "height": 720,
+      "cutoutLeft": 0.1469,
+      "cutoutTop": 0.0292,
+      "cutoutRight": 0.8531,
+      "cutoutBottom": 0.9708,
+      "sizeBytes": 50148
+    },
+    {
+      "id": "storm_msx2p_yjk",
+      "name": "Sony MSX2+ YJK Studio Art",
+      "source": "STORM Studio",
+      "category": "MSX Family",
+      "systems": [
+        "MSX2_PLUS",
+        "MSX2"
+      ],
+      "assetFile": "storm_msx2p_yjk.webp",
+      "portraitAssetFile": "",
+      "width": 1280,
+      "height": 720,
+      "cutoutLeft": 0.1469,
+      "cutoutTop": 0.0292,
+      "cutoutRight": 0.8531,
+      "cutoutBottom": 0.9708,
+      "sizeBytes": 48114
+    },
+    {
+      "id": "storm_zemmix_v",
+      "name": "Daewoo Zemmix Super V Arcade",
+      "source": "STORM Studio",
+      "category": "Zemmix & SVI",
+      "systems": [
+        "DAEWOO_ZEMMIX"
+      ],
+      "assetFile": "storm_zemmix_v.webp",
+      "portraitAssetFile": "",
+      "width": 1280,
+      "height": 720,
+      "cutoutLeft": 0.1469,
+      "cutoutTop": 0.0292,
+      "cutoutRight": 0.8531,
+      "cutoutBottom": 0.9708,
+      "sizeBytes": 48466
+    },
+    {
+      "id": "storm_zemmix_white",
+      "name": "Daewoo Zemmix CPC-51 Studio",
+      "source": "STORM Studio",
+      "category": "Zemmix & SVI",
+      "systems": [
+        "DAEWOO_ZEMMIX"
+      ],
+      "assetFile": "storm_zemmix_white.webp",
+      "portraitAssetFile": "",
+      "width": 1280,
+      "height": 720,
+      "cutoutLeft": 0.1469,
+      "cutoutTop": 0.0292,
+      "cutoutRight": 0.8531,
+      "cutoutBottom": 0.9708,
+      "sizeBytes": 48304
+    },
+    {
+      "id": "storm_svi_318",
+      "name": "SpectraVideo SVI-318 Dark Red",
+      "source": "STORM Studio",
+      "category": "Zemmix & SVI",
+      "systems": [
+        "SPECTRAVIDEO_SV318",
+        "SPECTRAVIDEO_SV328"
+      ],
+      "assetFile": "storm_svi_318.webp",
+      "portraitAssetFile": "",
+      "width": 1280,
+      "height": 720,
+      "cutoutLeft": 0.1469,
+      "cutoutTop": 0.0292,
+      "cutoutRight": 0.8531,
+      "cutoutBottom": 0.9708,
+      "sizeBytes": 44784
+    },
+    {
+      "id": "storm_svi_328",
+      "name": "SpectraVideo SVI-328 MKII Pro",
+      "source": "STORM Studio",
+      "category": "Zemmix & SVI",
+      "systems": [
+        "SPECTRAVIDEO_SV328",
+        "SPECTRAVIDEO_SV318"
+      ],
+      "assetFile": "storm_svi_328.webp",
+      "portraitAssetFile": "",
+      "width": 1280,
+      "height": 720,
+      "cutoutLeft": 0.1469,
+      "cutoutTop": 0.0292,
+      "cutoutRight": 0.8531,
+      "cutoutBottom": 0.9708,
+      "sizeBytes": 49958
+    },
+    {
+      "id": "storm_win3x_teal",
+      "name": "Windows 3.11 Program Manager",
+      "source": "STORM Studio",
+      "category": "Workstation & Windows",
+      "systems": [
+        "WINDOWS_3X"
+      ],
+      "assetFile": "storm_win3x_teal.webp",
+      "portraitAssetFile": "",
+      "width": 1280,
+      "height": 720,
+      "cutoutLeft": 0.1469,
+      "cutoutTop": 0.0292,
+      "cutoutRight": 0.8531,
+      "cutoutBottom": 0.9708,
+      "sizeBytes": 43784
+    },
+    {
+      "id": "storm_win3x_thinkpad",
+      "name": "IBM ThinkPad 700C TrackPoint",
+      "source": "STORM Studio",
+      "category": "Workstation & Windows",
+      "systems": [
+        "WINDOWS_3X",
+        "IBM_PC"
+      ],
+      "assetFile": "storm_win3x_thinkpad.webp",
+      "portraitAssetFile": "",
+      "width": 1280,
+      "height": 720,
+      "cutoutLeft": 0.1469,
+      "cutoutTop": 0.0292,
+      "cutoutRight": 0.8531,
+      "cutoutBottom": 0.9708,
+      "sizeBytes": 41576
+    },
+    {
+      "id": "storm_win9x_95",
+      "name": "Windows 95 Multimedia PC",
+      "source": "STORM Studio",
+      "category": "Workstation & Windows",
+      "systems": [
+        "WINDOWS_9X"
+      ],
+      "assetFile": "storm_win9x_95.webp",
+      "portraitAssetFile": "",
+      "width": 1280,
+      "height": 720,
+      "cutoutLeft": 0.1469,
+      "cutoutTop": 0.0292,
+      "cutoutRight": 0.8531,
+      "cutoutBottom": 0.9708,
+      "sizeBytes": 46584
+    },
+    {
+      "id": "storm_win9x_voodoo",
+      "name": "Windows 98 SE 3dfx Trinitron",
+      "source": "STORM Studio",
+      "category": "Workstation & Windows",
+      "systems": [
+        "WINDOWS_9X"
+      ],
+      "assetFile": "storm_win9x_voodoo.webp",
+      "portraitAssetFile": "",
+      "width": 1280,
+      "height": 720,
+      "cutoutLeft": 0.1469,
+      "cutoutTop": 0.0292,
+      "cutoutRight": 0.8531,
+      "cutoutBottom": 0.9708,
+      "sizeBytes": 42722
+    },
+    {
+      "id": "storm_win_nt",
+      "name": "Windows NT 4.0 Workstation",
+      "source": "STORM Studio",
+      "category": "Workstation & Windows",
+      "systems": [
+        "WINDOWS_NT"
+      ],
+      "assetFile": "storm_win_nt.webp",
+      "portraitAssetFile": "",
+      "width": 1280,
+      "height": 720,
+      "cutoutLeft": 0.1469,
+      "cutoutTop": 0.0292,
+      "cutoutRight": 0.8531,
+      "cutoutBottom": 0.9708,
+      "sizeBytes": 42014
+    },
+    {
+      "id": "storm_win_2000",
+      "name": "Windows 2000 Pro Studio",
+      "source": "STORM Studio",
+      "category": "Workstation & Windows",
+      "systems": [
+        "WINDOWS_2000",
+        "WINDOWS_NT"
+      ],
+      "assetFile": "storm_win_2000.webp",
+      "portraitAssetFile": "",
+      "width": 1280,
+      "height": 720,
+      "cutoutLeft": 0.1469,
+      "cutoutTop": 0.0292,
+      "cutoutRight": 0.8531,
+      "cutoutBottom": 0.9708,
+      "sizeBytes": 44438
+    },
+    {
+      "id": "storm_win_xp_luna",
+      "name": "Windows XP Luna Bliss Frame",
+      "source": "STORM Studio",
+      "category": "Workstation & Windows",
+      "systems": [
+        "WINDOWS_XP"
+      ],
+      "assetFile": "storm_win_xp_luna.webp",
+      "portraitAssetFile": "",
+      "width": 1280,
+      "height": 720,
+      "cutoutLeft": 0.1469,
+      "cutoutTop": 0.0292,
+      "cutoutRight": 0.8531,
+      "cutoutBottom": 0.9708,
+      "sizeBytes": 50242
+    },
+    {
+      "id": "storm_ibm_os2",
+      "name": "IBM OS-2 Warp 4 Workstation",
+      "source": "STORM Studio",
+      "category": "Workstation & Windows",
+      "systems": [
+        "IBM_OS2"
+      ],
+      "assetFile": "storm_ibm_os2.webp",
+      "portraitAssetFile": "",
+      "width": 1280,
+      "height": 720,
+      "cutoutLeft": 0.1469,
+      "cutoutTop": 0.0292,
+      "cutoutRight": 0.8531,
+      "cutoutBottom": 0.9708,
+      "sizeBytes": 40962
+    },
+    {
+      "id": "storm_quantum_all",
+      "name": "STORM AURORA Carbon Bezel",
+      "source": "STORM Studio",
+      "category": "ALL",
+      "systems": [
+        "ALL"
+      ],
+      "assetFile": "storm_quantum_all.webp",
+      "portraitAssetFile": "",
+      "width": 1280,
+      "height": 720,
+      "cutoutLeft": 0.1469,
+      "cutoutTop": 0.0292,
+      "cutoutRight": 0.8531,
+      "cutoutBottom": 0.9708,
+      "sizeBytes": 40326
+    }
+  ],
+  "onlineCatalog": [
+    {
+      "id": "duimon_dosbox_monitor",
+      "name": "Duimon DOSBox Classic Monitor",
+      "source": "Duimon",
+      "systems": [
+        "MS_DOS",
+        "WINDOWS_3X"
+      ],
+      "url": "https://raw.githubusercontent.com/Duimon/Retroarch-Overlays/master/Logo/DOSBox/DOSBox_Monitor.png",
+      "portrait": false
+    },
+    {
+      "id": "duimon_ibm_5151_night",
+      "name": "Duimon IBM 5151 Green (Night)",
+      "source": "Duimon",
+      "systems": [
+        "IBM_PC",
+        "MS_DOS"
+      ],
+      "url": "https://raw.githubusercontent.com/Duimon/Retroarch-Overlays/master/Logo/IBM_5150/5151_Night.png",
+      "portrait": false
+    },
+    {
+      "id": "duimon_ibm_5153_night",
+      "name": "Duimon IBM 5153 CGA (Night)",
+      "source": "Duimon",
+      "systems": [
+        "IBM_PC",
+        "IBM_PCJR"
+      ],
+      "url": "https://raw.githubusercontent.com/Duimon/Retroarch-Overlays/master/Logo/IBM_5150/5153_Night.png",
+      "portrait": false
+    },
+    {
+      "id": "duimon_ibm_5154_night",
+      "name": "Duimon IBM 5154 EGA (Night)",
+      "source": "Duimon",
+      "systems": [
+        "IBM_PC",
+        "MS_DOS"
+      ],
+      "url": "https://raw.githubusercontent.com/Duimon/Retroarch-Overlays/master/Logo/IBM_5150/5154_Night.png",
+      "portrait": false
+    },
+    {
+      "id": "duimon_ibm_5175_vga",
+      "name": "Duimon IBM 5175 VGA Display",
+      "source": "Duimon",
+      "systems": [
+        "IBM_PC",
+        "MS_DOS",
+        "WINDOWS_3X"
+      ],
+      "url": "https://raw.githubusercontent.com/Duimon/Retroarch-Overlays/master/Logo/IBM_5150/5175.png",
+      "portrait": false
+    },
+    {
+      "id": "duimon_ibm_5175_night",
+      "name": "Duimon IBM 5175 VGA (Night)",
+      "source": "Duimon",
+      "systems": [
+        "IBM_PC",
+        "MS_DOS",
+        "WINDOWS_3X"
+      ],
+      "url": "https://raw.githubusercontent.com/Duimon/Retroarch-Overlays/master/Logo/IBM_5150/5175_Night.png",
+      "portrait": false
+    },
+    {
+      "id": "duimon_pvm20_02",
+      "name": "Duimon Sony PVM-20 Edition 2",
+      "source": "Duimon",
+      "systems": [
+        "ALL"
+      ],
+      "url": "https://raw.githubusercontent.com/Duimon/Retroarch-Overlays/master/Logo/PVM_PVM20/PVM20_02.png",
+      "portrait": false
+    },
+    {
+      "id": "duimon_pvm20_03",
+      "name": "Duimon Sony PVM-20 Edition 3",
+      "source": "Duimon",
+      "systems": [
+        "ALL"
+      ],
+      "url": "https://raw.githubusercontent.com/Duimon/Retroarch-Overlays/master/Logo/PVM_PVM20/PVM20_03.png",
+      "portrait": false
+    },
+    {
+      "id": "duimon_pvm_tm20",
+      "name": "Duimon Sony PVM TM20 Monitor",
+      "source": "Duimon",
+      "systems": [
+        "ALL"
+      ],
+      "url": "https://raw.githubusercontent.com/Duimon/Retroarch-Overlays/master/Logo/PVM_TM20/TM20_01.png",
+      "portrait": false
+    },
+    {
+      "id": "duimon_msx_c1",
+      "name": "Duimon MSX Edition C1",
+      "source": "Duimon",
+      "systems": [
+        "MSX"
+      ],
+      "url": "https://raw.githubusercontent.com/Duimon/Retroarch-Overlays/master/Logo/MSX/MSX_C1.png",
+      "portrait": false
+    },
+    {
+      "id": "duimon_msx_c1_night",
+      "name": "Duimon MSX Edition C1 (Night)",
+      "source": "Duimon",
+      "systems": [
+        "MSX"
+      ],
+      "url": "https://raw.githubusercontent.com/Duimon/Retroarch-Overlays/master/Logo/MSX/MSX_C1_Night.png",
+      "portrait": false
+    },
+    {
+      "id": "duimon_msx2_p1",
+      "name": "Duimon MSX2 Hardware P1",
+      "source": "Duimon",
+      "systems": [
+        "MSX2",
+        "MSX2_PLUS"
+      ],
+      "url": "https://raw.githubusercontent.com/Duimon/Retroarch-Overlays/master/Logo/MSX2/MSX2_P1.png",
+      "portrait": false
+    },
+    {
+      "id": "duimon_dos_vert",
+      "name": "Duimon DOSBox Vertical Portrait",
+      "source": "Duimon",
+      "systems": [
+        "MS_DOS",
+        "WINDOWS_3X"
+      ],
+      "url": "https://raw.githubusercontent.com/Duimon/Retroarch-Overlays/master/4K%20Vertical/DOSBox_4K_Vertical.png",
+      "portrait": true
+    },
+    {
+      "id": "duimon_dos_vert_night",
+      "name": "Duimon DOSBox Vertical (Night)",
+      "source": "Duimon",
+      "systems": [
+        "MS_DOS",
+        "WINDOWS_3X"
+      ],
+      "url": "https://raw.githubusercontent.com/Duimon/Retroarch-Overlays/master/4K%20Vertical%20Night/DOSBox_4K_Vertical_Night.png",
+      "portrait": true
+    },
+    {
+      "id": "bpsa_msx_alt",
+      "name": "TheBezelProjectSA Microsoft MSX",
+      "source": "TheBezelProject SA",
+      "systems": [
+        "MSX"
+      ],
+      "url": "https://raw.githubusercontent.com/thebezelproject/bezelprojectSA-MSX/master/retroarch/overlay/Microsoft-MSX.png",
+      "portrait": false
+    },
+    {
+      "id": "bpsa_msx2_alt",
+      "name": "TheBezelProjectSA Microsoft MSX2",
+      "source": "TheBezelProject SA",
+      "systems": [
+        "MSX2"
+      ],
+      "url": "https://raw.githubusercontent.com/thebezelproject/bezelprojectSA-MSX2/master/retroarch/overlay/Microsoft-MSX2.png",
+      "portrait": false
+    },
+    {
+      "id": "bpsa_msx2p_alt",
+      "name": "TheBezelProjectSA Microsoft MSX2+",
+      "source": "TheBezelProject SA",
+      "systems": [
+        "MSX2_PLUS"
+      ],
+      "url": "https://raw.githubusercontent.com/thebezelproject/bezelprojectSA-MSX2Plus/master/retroarch/overlay/Microsoft-MSX2Plus.png",
+      "portrait": false
+    },
+    {
+      "id": "bpsa_turbor_alt",
+      "name": "TheBezelProjectSA MSX Turbo R",
+      "source": "TheBezelProject SA",
+      "systems": [
+        "MSX_TURBO_R"
+      ],
+      "url": "https://raw.githubusercontent.com/thebezelproject/bezelprojectSA-MSXTurbo/master/retroarch/overlay/Microsoft-MSXTurbo.png",
+      "portrait": false
+    },
+    {
+      "id": "bp_dos_doom",
+      "name": "DOOM (1993) DOS Game Bezel",
+      "source": "TheBezelProject",
+      "systems": [
+        "MS_DOS"
+      ],
+      "url": "https://raw.githubusercontent.com/thebezelproject/bezelproject-PC/master/retroarch/overlay/GameBezels/PC/Doom%20(1993).png",
+      "portrait": false
+    },
+    {
+      "id": "bp_dos_duke3d",
+      "name": "Duke Nukem 3D DOS Game Bezel",
+      "source": "TheBezelProject",
+      "systems": [
+        "MS_DOS"
+      ],
+      "url": "https://raw.githubusercontent.com/thebezelproject/bezelproject-PC/master/retroarch/overlay/GameBezels/PC/Duke%20Nukem%203D%20(1996).png",
+      "portrait": false
+    },
+    {
+      "id": "bp_dos_wolf3d",
+      "name": "Wolfenstein 3D DOS Game Bezel",
+      "source": "TheBezelProject",
+      "systems": [
+        "MS_DOS"
+      ],
+      "url": "https://raw.githubusercontent.com/thebezelproject/bezelproject-PC/master/retroarch/overlay/GameBezels/PC/Wolfenstein%203D%20(1992).png",
+      "portrait": false
+    },
+    {
+      "id": "bp_msx_mg",
+      "name": "Metal Gear (MSX2) Game Bezel",
+      "source": "TheBezelProject",
+      "systems": [
+        "MSX2"
+      ],
+      "url": "https://raw.githubusercontent.com/thebezelproject/bezelproject-MSX2/master/retroarch/overlay/GameBezels/MSX2/Metal%20Gear%20(Japan).png",
+      "portrait": false
+    },
+    {
+      "id": "nosh_dos_16x9",
+      "name": "nosh01 MS-DOS Classic 16:9",
+      "source": "nosh01",
+      "systems": [
+        "MS_DOS",
+        "IBM_PC"
+      ],
+      "url": "https://raw.githubusercontent.com/nosh01/retroarch-overlays/master/MS-DOS-Bezel-16x9-2560x1440.png",
+      "portrait": false
+    }
+  ]
+}

@@ -59,6 +59,7 @@ import androidx.compose.material.icons.filled.AccessTime
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Album
 import androidx.compose.material.icons.filled.AspectRatio
+import androidx.compose.material.icons.filled.AutoFixHigh
 import androidx.compose.material.icons.filled.BatteryStd
 import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.Cable
@@ -74,6 +75,7 @@ import androidx.compose.material.icons.filled.Gamepad
 import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.HourglassTop
+import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.Keyboard
 import androidx.compose.material.icons.filled.Layers
 import androidx.compose.material.icons.filled.Lock
@@ -243,6 +245,8 @@ fun PauseMenuOverlay(
     onToggleKeyboard: () -> Unit,
     onToggleMouse: () -> Unit,
     onOpenControlProfiles: () -> Unit = {},
+    onOpenBezelPicker: () -> Unit = {},
+    onOpenShaderEditor: () -> Unit = {},
     onOpenSkinPicker: () -> Unit,
     onOpenOverlayPicker: () -> Unit,
     onOpenLayoutEditor: () -> Unit,
@@ -320,6 +324,7 @@ fun PauseMenuOverlay(
     val showPc86Primary = system.isPc86Default || system.isWindows || system == ConsoleSystem.IBM_OS2
     val showDiskSwapPrimary = diskCount > 1 || system.isPc86Default || system == ConsoleSystem.TANDY_VIS
     val showVfx1Primary = system == ConsoleSystem.FORTE_VFX1
+    val curProf = WindosPrefs.getOverlayProfile(system)
 
     // Exact STORM DS flat tile order (12 crisp tiles in standard mode, expandable via switch)
     val allTiles = listOf(
@@ -392,6 +397,24 @@ fun PauseMenuOverlay(
             badge = raSummaryBadge,
         ) {
             onOpenAchievements()
+        },
+        PauseTileItem(
+            key = "bezels",
+            label = stringResource(R.string.pause_bezels),
+            icon = Icons.Filled.Image,
+            badge = if (curProf.bezelId.isNotBlank()) activeBadgeText else null,
+            highlighted = curProf.bezelId.isNotBlank(),
+        ) {
+            onOpenBezelPicker()
+        },
+        PauseTileItem(
+            key = "shaders",
+            label = stringResource(R.string.pause_shaders),
+            icon = Icons.Filled.AutoFixHigh,
+            badge = curProf.retroArchShaderPath.takeIf { it.isNotBlank() }?.let { File(it).nameWithoutExtension.take(8) },
+            highlighted = curProf.retroArchShaderPath.isNotBlank(),
+        ) {
+            onOpenShaderEditor()
         },
         PauseTileItem(
             key = "skins",

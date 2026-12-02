@@ -90,7 +90,7 @@ internal static class Program
     private static int RunSmokeTest()
     {
         string cleanVer = WindosLoc.AppVersion.TrimStart('v', 'V');
-        if (cleanVer == "1.0.0" || cleanVer == "1.1.0" || cleanVer == "1.1.1") cleanVer = "1.3.0";
+        if (cleanVer == "1.0.0" || cleanVer == "1.1.0" || cleanVer == "1.1.1") cleanVer = "1.4.0";
         Console.WriteLine($"=== STORM WINDOS {cleanVer} SMOKE TEST ===");
 
         var lifetime = new ClassicDesktopStyleApplicationLifetime();

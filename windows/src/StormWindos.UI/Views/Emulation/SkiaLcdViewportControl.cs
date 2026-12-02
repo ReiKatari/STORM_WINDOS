@@ -69,6 +69,8 @@ public sealed class SkiaLcdViewportControl : Control
     private int _monitorPhosphorMode;
     private float _depthTiltX;
     private float _depthTiltY;
+    private string _retroArchShaderPath = string.Empty;
+    private int _retroArchShaderGen;
     private volatile bool _pendingHistoryReset;
 
     private nint _lastGrHandle;
@@ -126,7 +128,9 @@ public sealed class SkiaLcdViewportControl : Control
         bool frameGeneration,
         int depth3dMode = 0,
         int depth3dStrength = 50,
-        int monitorPhosphorMode = 0)
+        int monitorPhosphorMode = 0,
+        string? retroArchShaderPath = null,
+        int retroArchShaderGen = 0)
     {
         lock (_stateLock)
         {
@@ -152,6 +156,8 @@ public sealed class SkiaLcdViewportControl : Control
             _depth3dMode = Math.Clamp(depth3dMode, 0, 3);
             _depth3dStrength = Math.Clamp(depth3dStrength, 25, 100);
             _monitorPhosphorMode = Math.Clamp(monitorPhosphorMode, 0, 3);
+            _retroArchShaderPath = retroArchShaderPath ?? string.Empty;
+            _retroArchShaderGen = retroArchShaderGen;
             if (_depth3dMode != 1)
             {
                 _depthTiltX = 0f;
@@ -248,6 +254,8 @@ public sealed class SkiaLcdViewportControl : Control
         int phosphorMode;
         float depthTiltX;
         float depthTiltY;
+        string raShaderPath;
+        int raShaderGen;
         SKImage? currImage = null;
         SKImage? prevImage = null;
 
@@ -274,6 +282,8 @@ public sealed class SkiaLcdViewportControl : Control
             phosphorMode = _monitorPhosphorMode;
             depthTiltX = _depthTiltX;
             depthTiltY = _depthTiltY;
+            raShaderPath = _retroArchShaderPath;
+            raShaderGen = _retroArchShaderGen;
 
             var srcInfo = new SKImageInfo(srcW, srcH, SKColorType.Bgra8888, SKAlphaType.Premul);
             currImage = SKImage.FromPixelCopy(srcInfo, _currBgra.AsSpan(0, need), srcW * 4);
@@ -328,7 +338,11 @@ public sealed class SkiaLcdViewportControl : Control
                 bool drawn = false;
                 if ((long)outW * outH <= 960L * 640L)
                 {
-                    if (filter is StormVideoFilter.Fsr1 or StormVideoFilter.Fsr3)
+                    if (!string.IsNullOrWhiteSpace(raShaderPath))
+                    {
+                        drawn = RetroArchShaderEngine.RenderChain(drawCanvas, null, workingImage, srcW, srcH, outW, outH, drawRect, frameSeq, raShaderPath, raShaderGen);
+                    }
+                    else if (filter is StormVideoFilter.Fsr1 or StormVideoFilter.Fsr3)
                     {
                         drawn = DrawRcasPass(drawCanvas, workingImage, srcW, srcH, drawRect, fsrSharpness, fsrQualityMode);
                     }
@@ -411,15 +425,20 @@ public sealed class SkiaLcdViewportControl : Control
             }
 
             bool gpuDrawn = false;
-            if (filter == StormVideoFilter.Fsr1)
+            if (!string.IsNullOrWhiteSpace(raShaderPath))
+            {
+                DisposeHistoryOnRenderThread();
+                gpuDrawn = RetroArchShaderEngine.RenderChain(drawCanvas, gr, workingImage, srcW, srcH, outW, outH, drawRect, frameSeq, raShaderPath, raShaderGen);
+            }
+            if (!gpuDrawn && filter == StormVideoFilter.Fsr1)
             {
                 gpuDrawn = RenderFsr1(drawCanvas, gr, workingImage, srcW, srcH, outW, outH, drawRect, fsrSharpness, fsrQualityMode);
             }
-            else if (filter == StormVideoFilter.Fsr3)
+            else if (!gpuDrawn && filter == StormVideoFilter.Fsr3)
             {
                 gpuDrawn = RenderFsr3(drawCanvas, gr, workingImage, prevImage ?? workingImage, srcW, srcH, outW, outH, drawRect, haltonIndex, fsrSharpness, fsrQualityMode);
             }
-            else
+            else if (!gpuDrawn)
             {
                 DisposeHistoryOnRenderThread();
                 gpuDrawn = DrawSinglePassEffect(drawCanvas, workingImage, srcW, srcH, drawRect, filter);

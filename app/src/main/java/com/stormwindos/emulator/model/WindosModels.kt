@@ -209,6 +209,10 @@ data class SystemOverlayProfile(
     val portraitScreen: ScreenRectConfig = ScreenRectConfig(),
     val landscapeScreen: ScreenRectConfig = ScreenRectConfig(centerY = 0.50f, widthFraction = 0.72f, heightFraction = 0.88f),
     val defaultSkinKey: String = "",
+    val bezelId: String = "",
+    val bezelOpacity: Float = 1.0f,
+    val bezelAutoFitScreen: Boolean = true,
+    val bezelPortraitAutoAdapt: Boolean = true,
     val mouseSensitivity: Float = 1.35f,
     val directTouchMouse: Boolean = false,
 )

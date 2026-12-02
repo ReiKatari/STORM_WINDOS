@@ -147,6 +147,11 @@ public sealed class SystemOverlayProfile
     public bool SeparateABButtons { get; set; } = false;
     public int AbSpacingPercent { get; set; } = 100;
     public string RetroArchShaderPath { get; set; } = string.Empty;
+    public int RetroArchShaderGeneration { get; set; } = 0;
+    public string GraphicBezelId { get; set; } = string.Empty;
+    public float BezelOpacity { get; set; } = 1.0f;
+    public bool BezelAutoFitScreen { get; set; } = true;
+    public bool BezelPortraitAutoAdapt { get; set; } = true;
     public ScreenRectSettings ScreenRect { get; set; } = new();
 }
 

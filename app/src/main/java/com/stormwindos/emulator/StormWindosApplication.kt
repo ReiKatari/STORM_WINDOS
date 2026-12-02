@@ -58,7 +58,7 @@ class StormWindosApplication : Application(), ImageLoaderFactory {
         val imageClient = SgwApiClient.imageHttpClient.newBuilder()
             .addInterceptor { chain ->
                 val req = chain.request().newBuilder()
-                    .header("User-Agent", "STORM-WINDOS/1.3.0 (Android)")
+                    .header("User-Agent", "STORM-WINDOS/1.4.0 (Android)")
                     .build()
                 chain.proceed(req)
             }
