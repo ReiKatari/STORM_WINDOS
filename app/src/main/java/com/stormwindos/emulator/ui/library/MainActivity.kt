@@ -97,7 +97,12 @@ import com.stormwindos.emulator.update.UpdateCheckResult
 import com.stormwindos.emulator.update.UpdateDownloadState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
@@ -137,6 +142,8 @@ class MainActivity : AppCompatActivity() {
     private val showReportProblemDialogState = mutableStateOf(false)
 
     private var sgwUpdateCheckJob: Job? = null
+    private var coverFetchJob: Job? = null
+    private var raConfirmJob: Job? = null
     private var pendingCoverRom: RomEntry? = null
     private var pendingImportSaveTargetRom: RomEntry? = null
     private val pendingImportSaveConfirmState = mutableStateOf<Pair<RomEntry, Uri>?>(null)
@@ -337,8 +344,9 @@ class MainActivity : AppCompatActivity() {
                         }
                 }
 
-                LaunchedEffect(romsState.value) {
+                LaunchedEffect(romsState.value, sgwSnapshot.fetchedAtEpochMs) {
                     refreshCoverMap(romsState.value)
+                    refreshConfirmedRaBadges(romsState.value, sgwSnapshot)
                 }
 
                 LaunchedEffect(romsState.value, continuePlayingRoms) {
@@ -696,16 +704,111 @@ class MainActivity : AppCompatActivity() {
     private fun refreshCoverMap(roms: List<RomEntry>) {
         val coversDir = File(filesDir, "custom_covers")
         val next = HashMap<String, String>(roms.size)
+        val missing = ArrayList<RomEntry>()
         for (rom in roms) {
-            val custom = File(coversDir, "${rom.id}.png")
-            when {
-                custom.isFile && custom.length() > 0L -> next[rom.path] = custom.absolutePath
-                !rom.coverPath.isNullOrBlank() && File(rom.coverPath).isFile -> next[rom.path] = rom.coverPath
-                else -> BoxArtRepository.getCachedBoxArtPath(this, rom)?.let { next[rom.path] = it }
+            val customById = File(coversDir, "${rom.id}.png")
+            val cached = when {
+                customById.isFile && customById.length() > 128L -> customById.absolutePath
+                !rom.coverPath.isNullOrBlank() && File(rom.coverPath).let { it.isFile && it.length() > 128L } -> rom.coverPath
+                else -> BoxArtRepository.getCachedBoxArtPath(this, rom, allowLibretro = true, allowRa = true)
+            }
+            if (!cached.isNullOrBlank()) {
+                next[rom.path] = cached
+            } else {
+                missing.add(rom)
             }
         }
-        boxArtMap.clear()
+        val activePaths = roms.mapTo(HashSet(roms.size)) { it.path }
+        boxArtMap.keys.toList().forEach { key ->
+            if (key !in activePaths) boxArtMap.remove(key)
+        }
         boxArtMap.putAll(next)
+
+        if (missing.isEmpty()) return
+        val prefs = PreferenceManager.getDefaultSharedPreferences(this)
+        val useLibretro = prefs.getBoolean("enable_libretro_covers", true)
+        val useRa = prefs.getBoolean("enable_ra_covers", true)
+        if (!useLibretro && !useRa) return
+
+        coverFetchJob?.cancel()
+        coverFetchJob = lifecycleScope.launch(Dispatchers.IO) {
+            val sem = Semaphore(4)
+            coroutineScope {
+                missing.map { rom ->
+                    async {
+                        sem.withPermit {
+                            val resolved = BoxArtRepository.fetchOrGetBoxArt(
+                                context = this@MainActivity,
+                                rom = rom,
+                                useLibretro = useLibretro,
+                                useRa = useRa,
+                                forceRefresh = false,
+                            )
+                            if (!resolved.isNullOrBlank()) {
+                                withContext(Dispatchers.Main) {
+                                    boxArtMap[rom.path] = resolved
+                                }
+                            }
+                        }
+                    }
+                }.awaitAll()
+            }
+        }
+    }
+
+    private fun refreshConfirmedRaBadges(
+        roms: List<RomEntry>,
+        sgwSnapshot: com.stormwindos.emulator.sgw.SgwCatalogSnapshot,
+    ) {
+        if (roms.isEmpty()) {
+            confirmedRaIdsState.value = emptySet()
+            return
+        }
+        val immediate = HashSet<String>(confirmedRaIdsState.value)
+        val sgwRaEntries = (sgwSnapshot.allMainGames + sgwSnapshot.translations).filter { it.hasRetroAchievements }
+        val metaMap = installedMetaByPathState.value
+        for (rom in roms) {
+            val meta = metaMap[rom.path]
+            val norm = com.stormwindos.emulator.sgw.SgwVersionMatcher.normalizeTitle(rom.fileName)
+                .ifBlank { com.stormwindos.emulator.sgw.SgwVersionMatcher.normalizeTitle(rom.title) }
+            val matchedSgw = sgwRaEntries.any { e ->
+                e.platform.toConsoleSystem() == rom.system && (
+                    (meta != null && meta.gameId > 0 && meta.gameId == e.id) ||
+                        (!e.fileName.isNullOrBlank() && e.fileName.equals(rom.fileName, ignoreCase = true)) ||
+                        (norm.isNotBlank() && e.normalizedTitle == norm)
+                    )
+            }
+            if (matchedSgw) immediate.add(rom.id)
+        }
+        confirmedRaIdsState.value = immediate
+
+        if (!com.stormwindos.emulator.data.RetroAchievementsClient.isLoggedIn()) return
+        val toProbe = roms.filter { it.id !in immediate }
+        if (toProbe.isEmpty()) return
+
+        raConfirmJob?.cancel()
+        raConfirmJob = lifecycleScope.launch(Dispatchers.IO) {
+            val sem = Semaphore(3)
+            val discovered = HashSet<String>(immediate)
+            coroutineScope {
+                toProbe.map { rom ->
+                    async {
+                        sem.withPermit {
+                            val file = File(rom.path)
+                            if (file.isFile && file.length() > 0L) {
+                                val hash = com.stormwindos.emulator.data.RetroAchievementsClient.computeRaHash(file)
+                                if (hash.length == 32 && com.stormwindos.emulator.data.RetroAchievementsClient.lookupGameId(hash) > 0) {
+                                    synchronized(discovered) { discovered.add(rom.id) }
+                                }
+                            }
+                        }
+                    }
+                }.awaitAll()
+            }
+            withContext(Dispatchers.Main) {
+                confirmedRaIdsState.value = confirmedRaIdsState.value + discovered
+            }
+        }
     }
 
     private fun clearCustomCover(rom: RomEntry) {
@@ -926,7 +1029,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun copyDeviceDiagnostics() {
-        val cleanVer = BuildConfig.VERSION_NAME.trim().removePrefix("v").removePrefix("V").ifBlank { "1.2.0" }
+        val cleanVer = BuildConfig.VERSION_NAME.trim().removePrefix("v").removePrefix("V").ifBlank { "1.3.0" }
         val vkSupported = packageManager.hasSystemFeature(PackageManager.FEATURE_VULKAN_HARDWARE_VERSION)
         val vkStatus = getString(if (vkSupported) R.string.v780_diagnostics_vulkan_supported else R.string.v780_diagnostics_vulkan_unsupported)
         val diag = buildString {

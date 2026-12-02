@@ -226,6 +226,7 @@ fun StormGamesWorldScreen(
             }
             else -> {
                 val list = when (selectedTab) {
+                    SgwStoreTab.ALL -> snapshot.allMainGames
                     SgwStoreTab.TRANSLATIONS -> snapshot.translations
                     SgwStoreTab.UPDATES -> emptyList()
                     else -> selectedTab.toSgwPlatform()?.let { snapshot.gamesByPlatform[it].orEmpty() }.orEmpty()
@@ -403,34 +404,10 @@ fun StormGamesWorldScreen(
                             else "$opLabel: ${downloadProgress.fileName}"
                         }
                         totalCatalogCount > 0 -> {
-                            val dosCnt = listOf(
-                                SgwPlatform.MS_DOS,
-                                SgwPlatform.IBM_PC,
-                                SgwPlatform.IBM_PCJR,
-                                SgwPlatform.TANDY_VIS,
-                                SgwPlatform.FORTE_VFX1,
-                                SgwPlatform.ISKRA_1030,
-                                SgwPlatform.POISK,
-                                SgwPlatform.ELEKTRONIKA_MS1502,
-                            ).sumOf { snapshot.gamesByPlatform[it].orEmpty().size }
-                            val msxCnt = listOf(
-                                SgwPlatform.MSX,
-                                SgwPlatform.MSX2,
-                                SgwPlatform.MSX2_PLUS,
-                                SgwPlatform.MSX_TURBO_R,
-                                SgwPlatform.DAEWOO_ZEMMIX,
-                                SgwPlatform.SPECTRAVIDEO_SV318,
-                                SgwPlatform.SPECTRAVIDEO_SV328,
-                            ).sumOf { snapshot.gamesByPlatform[it].orEmpty().size }
-                            val winCnt = listOf(
-                                SgwPlatform.WINDOWS_3X,
-                                SgwPlatform.WINDOWS_9X,
-                                SgwPlatform.WINDOWS_NT,
-                                SgwPlatform.WINDOWS_2000,
-                                SgwPlatform.WINDOWS_XP,
-                                SgwPlatform.IBM_OS2,
-                            ).sumOf { snapshot.gamesByPlatform[it].orEmpty().size }
-                            stringResource(R.string.sgw_catalog_count_summary, totalCatalogCount, dosCnt, msxCnt, winCnt)
+                            val activeLabel = selectedTab.toSgwPlatform()?.let { plat ->
+                                "${plat.label}: ${snapshot.gamesByPlatform[plat].orEmpty().size}"
+                            } ?: "${stringResource(R.string.sgw_tab_translations)}: ${snapshot.translations.size}"
+                            "$totalCatalogCount - $activeLabel"
                         }
                         else -> stringResource(R.string.sgw_store_subtitle)
                     }
@@ -522,13 +499,15 @@ fun StormGamesWorldScreen(
                 }
             }
 
-            // Platform Tabs (21 systems) + Translations + Updates
+            // Platform Tabs (All + ALL 21 supported systems with full names) + Translations + Updates
             val platformTabs = SgwStoreTab.entries.mapNotNull { tab ->
                 tab.toSgwPlatform()?.let { plat ->
-                    tab to "${tab.shortLabel} (${snapshot.gamesByPlatform[plat].orEmpty().size})"
+                    tab to "${plat.label} (${snapshot.gamesByPlatform[plat].orEmpty().size})"
                 }
             }
-            val tabs = platformTabs + listOf(
+            val tabs = listOf(
+                SgwStoreTab.ALL to "${stringResource(R.string.sgw_filter_all)} ($totalCatalogCount)",
+            ) + platformTabs + listOf(
                 SgwStoreTab.TRANSLATIONS to "${stringResource(R.string.sgw_tab_translations)} (${snapshot.translations.size})",
                 SgwStoreTab.UPDATES to stringResource(R.string.sgw_tab_updates, snapshot.updates.size),
             )
@@ -1081,7 +1060,7 @@ private fun SgwGameCard(
         else -> colors.line
     }
 
-    val (platShort, platAccent) = platformShortBadge(entry.platform)
+    val (platFullName, platAccent) = platformFullBadge(entry.platform)
     val primaryMod = modTags.firstOrNull()
 
     Row(
@@ -1106,13 +1085,6 @@ private fun SgwGameCard(
                 onResolveCover = onResolveCover,
                 isUpdate = installStatus == SgwEntryStatus.UPDATE_AVAILABLE,
                 modifier = Modifier.fillMaxSize(),
-            )
-            StormCoverPlatformPill(
-                text = platShort,
-                accent = platAccent,
-                modifier = Modifier
-                    .align(Alignment.TopStart)
-                    .padding(3.dp),
             )
             if (primaryMod != null) {
                 StormCoverModPill(
@@ -1146,6 +1118,12 @@ private fun SgwGameCard(
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
                 verticalArrangement = Arrangement.spacedBy(3.dp),
             ) {
+                StormColorPill(
+                    text = platFullName,
+                    bg = platAccent.copy(alpha = 0.22f),
+                    textColor = platAccent,
+                    fontSize = 9.5.sp,
+                )
                 val versionBadgeText = if (updateCandidate != null && !localVerClean.isNullOrBlank()) {
                     "$localVerClean -> $remoteVerClean"
                 } else {
@@ -1158,6 +1136,16 @@ private fun SgwGameCard(
                     fontSize = 9.5.sp,
                     mono = true,
                 )
+
+                if (entry.hasRetroAchievements) {
+                    StormColorPill(
+                        text = "RA",
+                        bg = Color(0x33F59E0B),
+                        textColor = Color(0xFFFBBF24),
+                        fontSize = 9.5.sp,
+                        mono = true,
+                    )
+                }
 
                 if (cleanTransVer.isNotBlank()) {
                     StormColorPill(
@@ -1381,7 +1369,6 @@ private fun SgwSelectedDetailsCard(
     val cleanTransVer = entry.translationVersion?.let(SgwVersionMatcher::stripVersionPrefix).orEmpty()
     val copyTarget = entry.serialId?.takeIf { it.isNotBlank() }
         ?: entry.codeName?.takeIf { it.isNotBlank() }
-    val (platShort, platAccent) = platformShortBadge(entry.platform)
 
     Column(
         modifier = modifier
@@ -1408,13 +1395,6 @@ private fun SgwSelectedDetailsCard(
                     onResolveCover = onResolveCover,
                     isUpdate = item.installStatus == SgwEntryStatus.UPDATE_AVAILABLE,
                     modifier = Modifier.fillMaxSize(),
-                )
-                StormCoverPlatformPill(
-                    text = platShort,
-                    accent = platAccent,
-                    modifier = Modifier
-                        .align(Alignment.TopStart)
-                        .padding(3.dp),
                 )
             }
 
@@ -1911,16 +1891,17 @@ private fun SgwEntryCoverBox(
     val colors = watermelon
     val context = LocalContext.current
     val remoteUrl = entry.coverUrl?.takeIf { it.isNotBlank() }
+    var remoteFailed by remember(entry.entryKey, remoteUrl) { mutableStateOf(false) }
 
-    LaunchedEffect(entry.entryKey, remoteUrl) {
-        if (remoteUrl == null) {
+    LaunchedEffect(entry.entryKey, remoteUrl, remoteFailed) {
+        if (remoteUrl == null || remoteFailed) {
             onResolveCover()
         }
     }
 
     val modelData: Any? = when {
         coverFile != null && coverFile.exists() && coverFile.length() > 128L -> coverFile
-        remoteUrl != null -> remoteUrl
+        remoteUrl != null && !remoteFailed -> remoteUrl
         else -> null
     }
 
@@ -1935,11 +1916,17 @@ private fun SgwEntryCoverBox(
             AsyncImage(
                 model = ImageRequest.Builder(context)
                     .data(modelData)
+                    .allowHardware(false)
                     .crossfade(true)
                     .build(),
                 imageLoader = imageLoader,
                 contentDescription = entry.title,
                 contentScale = ContentScale.Crop,
+                onError = {
+                    if (modelData == remoteUrl && !remoteFailed) {
+                        remoteFailed = true
+                    }
+                },
                 modifier = Modifier.fillMaxSize(),
             )
         } else {
@@ -2006,9 +1993,9 @@ private fun SgwEmptyState(
     }
 }
 
-private fun platformShortBadge(platform: SgwPlatform): Pair<String, Color> {
+private fun platformFullBadge(platform: SgwPlatform): Pair<String, Color> {
     val sys = platform.toConsoleSystem()
-    return sys.label to Color(sys.accentHex).copy(alpha = 0.90f)
+    return sys.fullName to Color(sys.accentHex).copy(alpha = 0.90f)
 }
 
 private fun extractEntryModTags(entry: SgwGameEntry): List<String> {

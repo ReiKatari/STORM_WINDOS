@@ -52,7 +52,7 @@ public class CoverViewerModal : AuroraGlassCard
         var badges = new WrapPanel { Orientation = Orientation.Horizontal };
         if (settings.ShowPlatformBadge)
         {
-            badges.Children.Add(BentoRomCard.CreateTagBadge(rom.PlatformShortName, StormWindosUiState.GetPlatformBadgeColor(rom.Platform), true));
+            badges.Children.Add(BentoRomCard.CreateTagBadge(rom.PlatformFullName, StormWindosUiState.GetPlatformBadgeColor(rom.Platform), true));
         }
         if (settings.ShowRegionBadge)
         {

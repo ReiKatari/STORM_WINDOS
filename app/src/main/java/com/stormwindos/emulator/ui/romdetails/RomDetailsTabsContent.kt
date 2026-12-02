@@ -452,7 +452,7 @@ fun RomConfigTab(
                 Column {
                     ConfigRow(
                         title = stringResource(R.string.info_platform),
-                        subtitle = "${rom.system.fullName} (${rom.system.label})",
+                        subtitle = rom.system.fullName,
                         onClick = { showPlatformDialog = true },
                     )
                     WatermelonRowSeparator()

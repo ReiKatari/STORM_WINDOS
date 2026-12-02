@@ -206,7 +206,7 @@ public class AchievementsView : ScrollViewer
             Cursor = new Cursor(StandardCursorType.Hand)
         };
         var g = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto") };
-        g.Children.Add(BentoRomCard.CreateTagBadge(rom.PlatformShortName, StormWindosUiState.GetPlatformBadgeColor(rom.Platform), true));
+        g.Children.Add(BentoRomCard.CreateTagBadge(rom.PlatformFullName, StormWindosUiState.GetPlatformBadgeColor(rom.Platform), true));
 
         var info = new StackPanel { Spacing = 2, Margin = new Thickness(10, 0), VerticalAlignment = VerticalAlignment.Center };
         info.Children.Add(new TextBlock { Text = rom.GetDisplayTitle(), FontSize = 12.5, FontWeight = FontWeight.SemiBold, Foreground = StormThemeBrushes.PrimaryText, TextWrapping = TextWrapping.Wrap });

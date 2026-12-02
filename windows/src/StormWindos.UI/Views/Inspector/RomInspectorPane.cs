@@ -338,7 +338,7 @@ public class RomInspectorPane : Border
         if (rom == null)
         {
             string cleanVer = WindosLoc.AppVersion.TrimStart('v', 'V');
-            if (cleanVer == "1.0.0") cleanVer = "1.2.0";
+            if (cleanVer == "1.0.0") cleanVer = "1.3.0";
             _titleText.Text = $"STORM WINDOS {cleanVer}";
             _metaText.Text = WindosLoc.T("InspectorSelectInList");
             _coverImage.Source = null;
@@ -368,7 +368,7 @@ public class RomInspectorPane : Border
 
         if (s.ShowPlatformBadge)
         {
-            _badgesRow.Children.Add(BentoRomCard.CreateTagBadge(rom.PlatformShortName, StormWindosUiState.GetPlatformBadgeColor(rom.Platform), true));
+            _badgesRow.Children.Add(BentoRomCard.CreateTagBadge(rom.PlatformFullName, StormWindosUiState.GetPlatformBadgeColor(rom.Platform), true));
         }
         if (rom.IsExoCollection)
         {

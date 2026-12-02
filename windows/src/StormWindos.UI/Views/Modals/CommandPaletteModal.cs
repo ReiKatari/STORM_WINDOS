@@ -145,7 +145,7 @@ public class CommandPaletteModal : AuroraGlassCard
             _resultsStack.Children.Add(CreateRow(
                 AuroraIconKind.RomCartridge,
                 captured.GetDisplayTitle(),
-                $"{captured.PlatformShortName} | {captured.RegionBadgeCode} | CRC32: {captured.Crc32Hex}",
+                $"{captured.PlatformFullName} | {captured.RegionBadgeCode} | CRC32: {captured.Crc32Hex}",
                 () =>
                 {
                     CloseRequested?.Invoke();

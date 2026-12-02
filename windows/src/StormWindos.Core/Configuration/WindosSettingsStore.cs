@@ -178,15 +178,17 @@ public sealed class GbcaAppSettings
     public bool PauseWhenUnfocused { get; set; } = true;
     public bool AutoSaveOnExit { get; set; } = true;
     public int AutoSaveIntervalSeconds { get; set; } = 0; // 0 = Off, 60 / 180 / 300
-    public bool ShowFpsCounter { get; set; } = true;
+    public bool ShowFpsCounter { get; set; } = false;
     public bool ShowRomInspector { get; set; } = true;
     public bool ShowLibretroCovers { get; set; } = true;
-    public bool ShowRaCovers { get; set; } = false;
+    public bool ShowRaCovers { get; set; } = true;
     public bool ShowPlatformBadge { get; set; } = true;
     public bool ShowRegionBadge { get; set; } = true;
     public bool ShowHardwareBadges { get; set; } = true;
     public bool ShowRaBadge { get; set; } = true;
     public int UiBadgeDefaultsVersion { get; set; } = 1;
+    public bool Enable3dChassis { get; set; } = false;
+    public int Ui3dChassisDefaultVersion { get; set; } = 0;
 
     // Hardware Optimization Profile & STORM COMPILER
     public StormOptimizationProfile OptimizationProfile { get; set; } = StormOptimizationProfile.Balanced;
@@ -562,6 +564,33 @@ public sealed class WindosRomRecord
     public string Crc32Hex => $"{Crc32:X8}";
 
     [JsonIgnore]
+    public string PlatformFullName => Platform switch
+    {
+        WindosPlatform.MsDos => "Microsoft MS-DOS",
+        WindosPlatform.Msx => "Microsoft MSX",
+        WindosPlatform.Msx2 => "Microsoft MSX2",
+        WindosPlatform.Msx2Plus => "Microsoft MSX2+",
+        WindosPlatform.MsxTurboR => "Microsoft MSX Turbo R",
+        WindosPlatform.Windows3x => "Microsoft Windows 3x",
+        WindosPlatform.Windows9x => "Microsoft Windows 9x",
+        WindosPlatform.IbmPc => "IBM PC",
+        WindosPlatform.IbmPcJr => "IBM PCjr",
+        WindosPlatform.TandyVis => "Tandy Memorex VIS",
+        WindosPlatform.ForteVfx1 => "Forte VFX1",
+        WindosPlatform.Iskra1030 => "Искра-1030",
+        WindosPlatform.Poisk => "Поиск",
+        WindosPlatform.ElektronikaMs1502 => "Электроника МС 1502",
+        WindosPlatform.WindowsNt => "Microsoft Windows NT",
+        WindosPlatform.Windows2000 => "Microsoft Windows 2000",
+        WindosPlatform.WindowsXp => "Microsoft Windows XP",
+        WindosPlatform.IbmOs2 => "IBM OS-2",
+        WindosPlatform.DaewooZemmix => "Daewoo Zemmix",
+        WindosPlatform.SpectraVideoSv318 => "SpectraVideo SV-318",
+        WindosPlatform.SpectraVideoSv328 => "SpectraVideo SV-328",
+        _ => "IBM PC",
+    };
+
+    [JsonIgnore]
     public string PlatformShortName => Platform switch
     {
         WindosPlatform.MsDos => "DOS",
@@ -687,6 +716,7 @@ public static class WindosSettingsStore
 
     private static void MigrateBadgeDefaultsIfNeeded(GbcaAppSettings settings)
     {
+        bool dirty = false;
         if (settings.UiBadgeDefaultsVersion < 1)
         {
             settings.ShowPlatformBadge = true;
@@ -694,6 +724,16 @@ public static class WindosSettingsStore
             settings.ShowHardwareBadges = true;
             settings.ShowRaBadge = true;
             settings.UiBadgeDefaultsVersion = 1;
+            dirty = true;
+        }
+        if (settings.Ui3dChassisDefaultVersion < 1)
+        {
+            settings.Enable3dChassis = false;
+            settings.Ui3dChassisDefaultVersion = 1;
+            dirty = true;
+        }
+        if (dirty)
+        {
             Save(settings);
         }
     }

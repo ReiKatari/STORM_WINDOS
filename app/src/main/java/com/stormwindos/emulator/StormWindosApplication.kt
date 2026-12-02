@@ -9,13 +9,18 @@ import android.os.Build
 import android.os.LocaleList
 import androidx.annotation.StringRes
 import androidx.appcompat.app.AppCompatDelegate
+import coil.ImageLoader
+import coil.ImageLoaderFactory
+import coil.disk.DiskCache
+import coil.memory.MemoryCache
 import com.stormwindos.emulator.data.WindosPrefs
+import com.stormwindos.emulator.sgw.SgwApiClient
 import com.stormwindos.emulator.ui.theme.AppOrientationManager
 import com.stormwindos.emulator.ui.theme.AppThemeManager
 import java.io.File
 import java.io.FileOutputStream
 
-class StormWindosApplication : Application() {
+class StormWindosApplication : Application(), ImageLoaderFactory {
     companion object {
         const val NOTIFICATION_CHANNEL_ID_APP_UPDATES = "channel_app_updates"
 
@@ -47,6 +52,33 @@ class StormWindosApplication : Application() {
         AppOrientationManager.registerLifecycleCallbacks(this)
         AppThemeManager.init(this)
         createNotificationChannels()
+    }
+
+    override fun newImageLoader(): ImageLoader {
+        val imageClient = SgwApiClient.imageHttpClient.newBuilder()
+            .addInterceptor { chain ->
+                val req = chain.request().newBuilder()
+                    .header("User-Agent", "STORM-WINDOS/1.3.0 (Android)")
+                    .build()
+                chain.proceed(req)
+            }
+            .build()
+        return ImageLoader.Builder(this)
+            .okHttpClient(imageClient)
+            .respectCacheHeaders(false)
+            .memoryCache {
+                MemoryCache.Builder(this)
+                    .maxSizePercent(0.25)
+                    .build()
+            }
+            .diskCache {
+                DiskCache.Builder()
+                    .directory(File(cacheDir, "coil_image_cache"))
+                    .maxSizeBytes(64L * 1024L * 1024L)
+                    .build()
+            }
+            .crossfade(true)
+            .build()
     }
 
     private fun extractBundledAssetsIfNeeded() {

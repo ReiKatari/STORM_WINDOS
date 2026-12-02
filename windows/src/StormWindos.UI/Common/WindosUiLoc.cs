@@ -22,27 +22,27 @@ public static class WindosUiLoc
 
     public static readonly IReadOnlyList<PlatformDescriptor> AllPlatforms =
     [
-        new(WindosPlatform.MsDos, "MS-DOS", "MS-DOS", "dos", "pc"),
+        new(WindosPlatform.MsDos, "Microsoft MS-DOS", "Microsoft MS-DOS", "dos", "pc"),
         new(WindosPlatform.IbmPc, "IBM PC", "IBM PC", "ibm-pc", "pc"),
-        new(WindosPlatform.IbmPcJr, "IBM PCjr", "PCjr", "ibm-pcjr", "pc"),
-        new(WindosPlatform.TandyVis, "Tandy Memorex VIS", "VIS", "tandy-vis", "pc"),
-        new(WindosPlatform.ForteVfx1, "Forte VFX1", "VFX1", "forte-vfx1", "pc"),
-        new(WindosPlatform.Iskra1030, "Искра-1030", "Искра", "iskra-1030", "soviet"),
+        new(WindosPlatform.IbmPcJr, "IBM PCjr", "IBM PCjr", "ibm-pcjr", "pc"),
+        new(WindosPlatform.TandyVis, "Tandy Memorex VIS", "Tandy Memorex VIS", "tandy-vis", "pc"),
+        new(WindosPlatform.ForteVfx1, "Forte VFX1", "Forte VFX1", "forte-vfx1", "pc"),
+        new(WindosPlatform.Iskra1030, "Искра-1030", "Искра-1030", "iskra-1030", "soviet"),
         new(WindosPlatform.Poisk, "Поиск", "Поиск", "poisk", "soviet"),
-        new(WindosPlatform.ElektronikaMs1502, "Электроника МС 1502", "МС 1502", "elektronika-ms-1502", "soviet"),
-        new(WindosPlatform.Windows3x, "Windows 3x", "Win 3x", "win3x", "windows"),
-        new(WindosPlatform.Windows9x, "Windows 9x", "Win 9x", "win9x", "windows"),
-        new(WindosPlatform.WindowsNt, "Windows NT", "Win NT", "winnt", "windows"),
-        new(WindosPlatform.Windows2000, "Windows 2000", "Win 2000", "win2000", "windows"),
-        new(WindosPlatform.WindowsXp, "Windows XP", "Win XP", "winxp", "windows"),
-        new(WindosPlatform.IbmOs2, "IBM OS-2", "OS-2", "ibm-os2", "windows"),
-        new(WindosPlatform.Msx, "MSX", "MSX", "msx", "msx"),
-        new(WindosPlatform.Msx2, "MSX2", "MSX2", "msx2", "msx"),
-        new(WindosPlatform.Msx2Plus, "MSX2+", "MSX2+", "msx2plus", "msx"),
-        new(WindosPlatform.MsxTurboR, "MSX Turbo R", "Turbo R", "msx-turbor", "msx"),
-        new(WindosPlatform.DaewooZemmix, "Daewoo Zemmix", "Zemmix", "zemmix", "msx"),
-        new(WindosPlatform.SpectraVideoSv318, "SpectraVideo SV-318", "SV-318", "svi-318", "msx"),
-        new(WindosPlatform.SpectraVideoSv328, "SpectraVideo SV-328", "SV-328", "svi-328", "msx"),
+        new(WindosPlatform.ElektronikaMs1502, "Электроника МС 1502", "Электроника МС 1502", "elektronika-ms-1502", "soviet"),
+        new(WindosPlatform.Windows3x, "Microsoft Windows 3x", "Microsoft Windows 3x", "win3x", "windows"),
+        new(WindosPlatform.Windows9x, "Microsoft Windows 9x", "Microsoft Windows 9x", "win9x", "windows"),
+        new(WindosPlatform.WindowsNt, "Microsoft Windows NT", "Microsoft Windows NT", "winnt", "windows"),
+        new(WindosPlatform.Windows2000, "Microsoft Windows 2000", "Microsoft Windows 2000", "win2000", "windows"),
+        new(WindosPlatform.WindowsXp, "Microsoft Windows XP", "Microsoft Windows XP", "winxp", "windows"),
+        new(WindosPlatform.IbmOs2, "IBM OS-2", "IBM OS-2", "ibm-os2", "windows"),
+        new(WindosPlatform.Msx, "Microsoft MSX", "Microsoft MSX", "msx", "msx"),
+        new(WindosPlatform.Msx2, "Microsoft MSX2", "Microsoft MSX2", "msx2", "msx"),
+        new(WindosPlatform.Msx2Plus, "Microsoft MSX2+", "Microsoft MSX2+", "msx2plus", "msx"),
+        new(WindosPlatform.MsxTurboR, "Microsoft MSX Turbo R", "Microsoft MSX Turbo R", "msx-turbor", "msx"),
+        new(WindosPlatform.DaewooZemmix, "Daewoo Zemmix", "Daewoo Zemmix", "zemmix", "msx"),
+        new(WindosPlatform.SpectraVideoSv318, "SpectraVideo SV-318", "SpectraVideo SV-318", "svi-318", "msx"),
+        new(WindosPlatform.SpectraVideoSv328, "SpectraVideo SV-328", "SpectraVideo SV-328", "svi-328", "msx"),
     ];
 
     public static readonly string[] AllSupportedRomPatterns =
@@ -200,6 +200,7 @@ public static class WindosUiLoc
             ["StormCoreCardDescFmt"] = "Единое ядро для 21 системы (x86 / DOS / Windows 3x-XP / OS-2 / MSX-SVI / Советские ПК) | storm_windos_core {0}",
             ["OsDisksExpanderTitle"] = "Образы дисков ОС (6 слотов)",
             ["OsDisksConfiguredFmt"] = "{0}/6 настроено",
+            ["SetEnable3dChassis"] = "Показывать 3D-корпус консоли",
             ["DialogWindosRomFilter"] = "Образы игр и дисков STORM WINDOS",
         },
         ["en"] = new(StringComparer.OrdinalIgnoreCase)
@@ -279,6 +280,7 @@ public static class WindosUiLoc
             ["StormCoreCardDescFmt"] = "Unified 21-system engine (x86 / DOS / Windows 3x-XP / OS-2 / MSX-SVI / Soviet PC) | storm_windos_core {0}",
             ["OsDisksExpanderTitle"] = "OS Disk Images (6 slots)",
             ["OsDisksConfiguredFmt"] = "{0}/6 configured",
+            ["SetEnable3dChassis"] = "Show 3D Console Chassis",
             ["DialogWindosRomFilter"] = "STORM WINDOS Disk & Game Images",
         },
         ["de"] = new(StringComparer.OrdinalIgnoreCase)
@@ -358,6 +360,7 @@ public static class WindosUiLoc
             ["StormCoreCardDescFmt"] = "Einheitlicher 21-System-Kern (x86 / DOS / Windows 3x-XP / OS-2 / MSX-SVI / Sowjet-PCs) | storm_windos_core {0}",
             ["OsDisksExpanderTitle"] = "OS-Datentrager-Images (6 Slots)",
             ["OsDisksConfiguredFmt"] = "{0}/6 konfiguriert",
+            ["SetEnable3dChassis"] = "3D-Konsolengehäuse anzeigen",
             ["DialogWindosRomFilter"] = "STORM WINDOS Disketten- und Spiele-Images",
         },
         ["fr"] = new(StringComparer.OrdinalIgnoreCase)
@@ -437,6 +440,7 @@ public static class WindosUiLoc
             ["StormCoreCardDescFmt"] = "Noyau unifie 21 systemes (x86 / DOS / Windows 3x-XP / OS-2 / MSX-SVI / PC sovietiques) | storm_windos_core {0}",
             ["OsDisksExpanderTitle"] = "Images disque OS (6 emplacements)",
             ["OsDisksConfiguredFmt"] = "{0}/6 configures",
+            ["SetEnable3dChassis"] = "Afficher le châssis 3D de la console",
             ["DialogWindosRomFilter"] = "Images disque et jeux STORM WINDOS",
         },
         ["es"] = new(StringComparer.OrdinalIgnoreCase)
@@ -516,6 +520,7 @@ public static class WindosUiLoc
             ["StormCoreCardDescFmt"] = "Nucleo unificado de 21 sistemas (x86 / DOS / Windows 3x-XP / OS-2 / MSX-SVI / PC sovieticos) | storm_windos_core {0}",
             ["OsDisksExpanderTitle"] = "Imagenes de disco OS (6 ranuras)",
             ["OsDisksConfiguredFmt"] = "{0}/6 configurados",
+            ["SetEnable3dChassis"] = "Mostrar chasis 3D de la consola",
             ["DialogWindosRomFilter"] = "Imagenes de disco y juegos STORM WINDOS",
         },
         ["it"] = new(StringComparer.OrdinalIgnoreCase)
@@ -595,6 +600,7 @@ public static class WindosUiLoc
             ["StormCoreCardDescFmt"] = "Core unificato per 21 sistemi (x86 / DOS / Windows 3x-XP / OS-2 / MSX-SVI / PC sovietici) | storm_windos_core {0}",
             ["OsDisksExpanderTitle"] = "Immagini disco OS (6 slot)",
             ["OsDisksConfiguredFmt"] = "{0}/6 configurati",
+            ["SetEnable3dChassis"] = "Mostra chassis 3D della console",
             ["DialogWindosRomFilter"] = "Immagini disco e giochi STORM WINDOS",
         },
         ["pt"] = new(StringComparer.OrdinalIgnoreCase)
@@ -674,6 +680,7 @@ public static class WindosUiLoc
             ["StormCoreCardDescFmt"] = "Nucleo unificado de 21 sistemas (x86 / DOS / Windows 3x-XP / OS-2 / MSX-SVI / PCs sovieticos) | storm_windos_core {0}",
             ["OsDisksExpanderTitle"] = "Imagens de disco OS (6 slots)",
             ["OsDisksConfiguredFmt"] = "{0}/6 configurados",
+            ["SetEnable3dChassis"] = "Mostrar chassi 3D do console",
             ["DialogWindosRomFilter"] = "Imagens de disco e jogos STORM WINDOS",
         },
         ["ja"] = new(StringComparer.OrdinalIgnoreCase)
@@ -753,6 +760,7 @@ public static class WindosUiLoc
             ["StormCoreCardDescFmt"] = "21機種統合エンジン (x86 / DOS / Windows 3x-XP / OS-2 / MSX-SVI / ソ連製PC) | storm_windos_core {0}",
             ["OsDisksExpanderTitle"] = "OSディスクイメージ (6スロット)",
             ["OsDisksConfiguredFmt"] = "{0}/6 設定済み",
+            ["SetEnable3dChassis"] = "3Dコンソール筐体を表示",
             ["DialogWindosRomFilter"] = "STORM WINDOS ディスク・ゲームイメージ",
         },
         ["zh"] = new(StringComparer.OrdinalIgnoreCase)
@@ -832,6 +840,7 @@ public static class WindosUiLoc
             ["StormCoreCardDescFmt"] = "21 系统统一内核 (x86 / DOS / Windows 3x-XP / OS-2 / MSX-SVI / 苏联PC) | storm_windos_core {0}",
             ["OsDisksExpanderTitle"] = "操作系统磁盘镜像 (6 个插槽)",
             ["OsDisksConfiguredFmt"] = "已配置 {0}/6",
+            ["SetEnable3dChassis"] = "显示 3D 主机外壳",
             ["DialogWindosRomFilter"] = "STORM WINDOS 磁盘与游戏镜像",
         },
         ["ko"] = new(StringComparer.OrdinalIgnoreCase)
@@ -911,6 +920,7 @@ public static class WindosUiLoc
             ["StormCoreCardDescFmt"] = "21개 시스템 통합 코어 (x86 / DOS / Windows 3x-XP / OS-2 / MSX-SVI / 소련 PC) | storm_windos_core {0}",
             ["OsDisksExpanderTitle"] = "OS 디스크 이미지 (6슬롯)",
             ["OsDisksConfiguredFmt"] = "{0}/6 설정됨",
+            ["SetEnable3dChassis"] = "3D 콘솔 섀시 표시",
             ["DialogWindosRomFilter"] = "STORM WINDOS 디스크 및 게임 이미지",
         },
         ["hi"] = new(StringComparer.OrdinalIgnoreCase)
@@ -990,6 +1000,7 @@ public static class WindosUiLoc
             ["StormCoreCardDescFmt"] = "21 सिस्टम एकीकृत इंजन (x86 / DOS / Windows 3x-XP / OS-2 / MSX-SVI / सोवियत पीसी) | storm_windos_core {0}",
             ["OsDisksExpanderTitle"] = "OS डिस्क इमेज (6 स्लॉट)",
             ["OsDisksConfiguredFmt"] = "{0}/6 कॉन्फ़िगर किए गए",
+            ["SetEnable3dChassis"] = "3D कंसोल चेसिस दिखाएं",
             ["DialogWindosRomFilter"] = "STORM WINDOS डिस्क और गेम इमेज",
         },
         ["id"] = new(StringComparer.OrdinalIgnoreCase)
@@ -1069,6 +1080,7 @@ public static class WindosUiLoc
             ["StormCoreCardDescFmt"] = "Mesin terpadu 21 sistem (x86 / DOS / Windows 3x-XP / OS-2 / MSX-SVI / PC Soviet) | storm_windos_core {0}",
             ["OsDisksExpanderTitle"] = "Image Disk OS (6 slot)",
             ["OsDisksConfiguredFmt"] = "{0}/6 dikonfigurasi",
+            ["SetEnable3dChassis"] = "Tampilkan Sasis Konsol 3D",
             ["DialogWindosRomFilter"] = "Citra Disk & Game STORM WINDOS",
         },
     };

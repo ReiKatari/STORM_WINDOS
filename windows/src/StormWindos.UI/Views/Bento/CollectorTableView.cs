@@ -221,7 +221,7 @@ public class CollectorTableView : Border
                 {
                     HorizontalAlignment = HorizontalAlignment.Center,
                     VerticalAlignment = VerticalAlignment.Center,
-                    Child = BentoRomCard.CreateTagBadge(rom.PlatformShortName, platColor, true)
+                    Child = BentoRomCard.CreateTagBadge(rom.PlatformFullName, platColor, true)
                 }
             };
             allCells.Add(platCell);

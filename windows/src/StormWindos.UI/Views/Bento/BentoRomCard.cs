@@ -130,7 +130,8 @@ public class BentoRomCard : AuroraGlassCard
         artLayer.Children.Add(topGloss);
 
         // Top-left Platform Badge inside boxart (independent toggle)
-        _platPill = CreateTagBadge(rom.PlatformShortName, platColor, isSolid: true);
+        _platPill = CreateTagBadge(rom.PlatformFullName, platColor, isSolid: true);
+        _platPill.MaxWidth = 104;
         _platPill.HorizontalAlignment = HorizontalAlignment.Left;
         _platPill.VerticalAlignment = VerticalAlignment.Top;
         _platPill.Margin = new Thickness(8, 8, 0, 0);
@@ -447,7 +448,7 @@ public class BentoRomCard : AuroraGlassCard
         });
         titleBlock = new TextBlock
         {
-            Text = string.IsNullOrWhiteSpace(rom.Title) ? rom.PlatformShortName : rom.Title,
+            Text = string.IsNullOrWhiteSpace(rom.Title) ? rom.PlatformFullName : rom.Title,
             FontSize = 10,
             FontWeight = FontWeight.Bold,
             Foreground = StormThemeBrushes.PrimaryText,
@@ -488,7 +489,8 @@ public class BentoRomCard : AuroraGlassCard
                 Text = text,
                 FontSize = 9,
                 FontWeight = FontWeight.Bold,
-                Foreground = isSolid ? Brushes.White : new SolidColorBrush(textColor)
+                Foreground = isSolid ? Brushes.White : new SolidColorBrush(textColor),
+                TextTrimming = TextTrimming.CharacterEllipsis
             }
         };
     }

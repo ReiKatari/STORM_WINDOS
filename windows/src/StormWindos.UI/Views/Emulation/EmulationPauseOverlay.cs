@@ -207,7 +207,7 @@ public class EmulationPauseOverlay : Border
         var link = StormWindosUiState.Instance.Emulator.GetLinkStatus();
         string linkTag = link.Mode == StormLinkMode.None ? "" : WindosLoc.Format("PauseLinkTagFmt", link.Mode, link.PlayerCount);
         string hcTag = StormWindosUiState.Instance.Emulator.IsHardcoreMode ? WindosLoc.T("PauseHardcoreTag") : "";
-        _bannerTelemetry.Text = $"{DateTime.Now:HH:mm}  |  {StormWindosUiState.Instance.Emulator.ActivePlatform}  |  {WindosLoc.T("PauseEscResume")}{hcTag}{linkTag}";
+        _bannerTelemetry.Text = $"{DateTime.Now:HH:mm}  |  {WindosUiLoc.GetPlatformDisplayName(StormWindosUiState.Instance.Emulator.ActivePlatform)}  |  {WindosLoc.T("PauseEscResume")}{hcTag}{linkTag}";
     }
 
     public void RefreshOnOpen()
@@ -424,12 +424,22 @@ public class EmulationPauseOverlay : Border
 
         _bodyPanel.Children.Add(new TextBlock { Text = WindosLoc.Format("PauseActivePlatFmt", plat), FontSize = 12, FontWeight = FontWeight.Bold, Foreground = StormThemeBrushes.Accent });
 
+        var chassisCheck = new AuroraNeonCheckBox { Label = WindosUiLoc.T("SetEnable3dChassis"), IsChecked = s.Enable3dChassis };
+        chassisCheck.IsCheckedChanged += (_, v) =>
+        {
+            s.Enable3dChassis = v;
+            StormWindosUiState.Instance.NotifySkinOrOverlayChanged();
+        };
+        _bodyPanel.Children.Add(chassisCheck);
+
         var skinValues = Enum.GetValues<WindosHardwareSkin>();
         string[] skinNames = skinValues.Select(sk => sk == WindosHardwareSkin.None ? WindosLoc.T("SkinNoneLabel") : WindosConsoleSkinRenderer.GetPalette(sk).DisplayName).ToArray();
         int curSkinIdx = Math.Max(0, Array.IndexOf(skinValues, s.GetSkinForPlatform(plat)));
         _bodyPanel.Children.Add(CreateCombo(Loc("PauseHardwareSkinLabel", "3D Hardware Skin:", "3D корпус устройства:"), skinNames, curSkinIdx, idx =>
         {
-            s.SetSkinForPlatform(plat, skinValues[Math.Clamp(idx, 0, skinValues.Length - 1)]);
+            var chosen = skinValues[Math.Clamp(idx, 0, skinValues.Length - 1)];
+            s.SetSkinForPlatform(plat, chosen);
+            s.Enable3dChassis = chosen != WindosHardwareSkin.None;
             StormWindosUiState.Instance.NotifySkinOrOverlayChanged();
         }));
 

@@ -528,80 +528,80 @@ fun RomGridCard(
             }
         }
 
-        Row(
+        Column(
             modifier = Modifier
                 .align(Alignment.TopStart)
                 .fillMaxWidth()
                 .padding(start = 7.dp, end = 7.dp, top = topBadgeGap, bottom = 7.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.Top,
+            verticalArrangement = Arrangement.spacedBy(3.dp),
         ) {
-            Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .padding(end = 4.dp),
-                verticalArrangement = Arrangement.spacedBy(3.dp),
-            ) {
-                if (showPlatformBadge || showRegionBadge) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp),
-                    ) {
-                        if (showPlatformBadge) {
-                            StormCoverPlatformPill(
-                                text = rom.system.label,
-                                accent = platformPillColor(rom.system),
-                            )
-                        }
-                        if (showRegionBadge) {
-                            RegionBadge(flag = regFlag, code = regCode)
-                        }
-                    }
-                }
-                if (showHardwareBadge && isExoRom) {
-                    StormExoBadge(compact = false)
-                }
-                if (showHardwareBadge && modLabel != null) {
-                    StormCoverModPill(
-                        text = modLabel,
-                        compact = false,
-                    )
-                }
+            if (showPlatformBadge) {
+                StormCoverPlatformPill(
+                    text = rom.system.fullName,
+                    accent = platformPillColor(rom.system),
+                    modifier = Modifier.fillMaxWidth(0.96f),
+                )
             }
 
-            Column(
-                horizontalAlignment = Alignment.End,
-                verticalArrangement = Arrangement.spacedBy(2.dp),
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.Top,
             ) {
-                if (rom.isFavorite) {
-                    Icon(
-                        imageVector = Icons.Filled.Star,
-                        contentDescription = null,
-                        tint = WatermelonColors.favoriteStar,
-                        modifier = Modifier.size(13.dp),
-                    )
-                }
-                if (showHardwareBadge) {
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(4.dp))
-                            .background(Color(0xD90F172A))
-                            .border(0.7.dp, Color(0x9900E5FF), RoundedCornerShape(4.dp))
-                            .padding(horizontal = 4.dp, vertical = 1.dp),
-                    ) {
-                        Text(
-                            text = versionLabel,
-                            color = Color(0xFF00E5FF),
-                            fontFamily = WatermelonMono,
-                            fontSize = 8.5.sp,
-                            lineHeight = 10.sp,
-                            fontWeight = FontWeight.Bold,
-                            maxLines = 1,
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(end = 4.dp),
+                    verticalArrangement = Arrangement.spacedBy(3.dp),
+                ) {
+                    if (showRegionBadge) {
+                        RegionBadge(flag = regFlag, code = regCode)
+                    }
+                    if (showHardwareBadge && isExoRom) {
+                        StormExoBadge(compact = false)
+                    }
+                    if (showHardwareBadge && modLabel != null) {
+                        StormCoverModPill(
+                            text = modLabel,
+                            compact = false,
                         )
                     }
                 }
-                if (hasRaAchievements && showRaBadge) {
-                    RaTrophyBadge()
+
+                Column(
+                    horizontalAlignment = Alignment.End,
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    if (rom.isFavorite) {
+                        Icon(
+                            imageVector = Icons.Filled.Star,
+                            contentDescription = null,
+                            tint = WatermelonColors.favoriteStar,
+                            modifier = Modifier.size(13.dp),
+                        )
+                    }
+                    if (showHardwareBadge) {
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(4.dp))
+                                .background(Color(0xD90F172A))
+                                .border(0.7.dp, Color(0x9900E5FF), RoundedCornerShape(4.dp))
+                                .padding(horizontal = 4.dp, vertical = 1.dp),
+                        ) {
+                            Text(
+                                text = versionLabel,
+                                color = Color(0xFF00E5FF),
+                                fontFamily = WatermelonMono,
+                                fontSize = 8.5.sp,
+                                lineHeight = 10.sp,
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1,
+                            )
+                        }
+                    }
+                    if (hasRaAchievements && showRaBadge) {
+                        RaTrophyBadge()
+                    }
                 }
             }
         }
@@ -650,7 +650,7 @@ fun RomGridCard(
                     )
                 }
             }
-        } else {
+        } else if (showLegacyRus && showHardwareBadge) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(5.dp),
@@ -658,13 +658,10 @@ fun RomGridCard(
                     .align(Alignment.BottomStart)
                     .padding(7.dp),
             ) {
-                RomMiniIcon(rom = rom)
-                if (showLegacyRus && showHardwareBadge) {
-                    StormCoverPlatformPill(
-                        text = stringResource(R.string.sgw_badge_rus),
-                        accent = Color(0xD9059669),
-                    )
-                }
+                StormCoverPlatformPill(
+                    text = stringResource(R.string.sgw_badge_rus),
+                    accent = Color(0xD9059669),
+                )
             }
         }
     }
@@ -797,31 +794,27 @@ fun RomListRow(
                         modifier = Modifier.fillMaxSize(),
                     )
                 } else {
+                    val initials = remember(title) {
+                        title.split(' ', '-', ':', '_').filter { it.isNotBlank() && it.first().isLetterOrDigit() }.take(2)
+                            .joinToString("") { it.take(1).uppercase() }.ifBlank { "PC" }
+                    }
                     Text(
-                        text = rom.system.label,
+                        text = initials,
                         color = Color.White,
                         fontFamily = Manrope,
-                        fontSize = 10.sp,
+                        fontSize = 14.sp,
                         fontWeight = FontWeight.Bold,
                     )
                 }
 
-                if (showPlatformBadge || (showHardwareBadge && isExoRom)) {
+                if (showHardwareBadge && isExoRom) {
                     Column(
                         modifier = Modifier
                             .align(Alignment.TopStart)
                             .padding(2.dp),
                         verticalArrangement = Arrangement.spacedBy(2.dp),
                     ) {
-                        if (showPlatformBadge) {
-                            StormCoverPlatformPill(
-                                text = rom.system.label,
-                                accent = platformPillColor(rom.system),
-                            )
-                        }
-                        if (showHardwareBadge && isExoRom) {
-                            StormExoBadge(compact = true)
-                        }
+                        StormExoBadge(compact = true)
                     }
                 }
 

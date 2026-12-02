@@ -130,6 +130,7 @@ data class SgwGameEntry(
     val crc: String? = null,
     val fileName: String? = null,
     val gameVersion: String? = null,
+    val hasRetroAchievements: Boolean = false,
 ) {
     val entryKey: String
         get() = "${platform.name}_${sourceKind.name}_${id}_${translationReleaseId ?: 0}"

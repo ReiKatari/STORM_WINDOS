@@ -25,7 +25,7 @@ import java.util.concurrent.atomic.AtomicReference
 
 object SgwApiClient {
     const val BASE_URL = "https://stormgamesworld.ru"
-    private const val USER_AGENT = "STORM-WINDOS/1.2.0 (Android)"
+    private const val USER_AGENT = "STORM-WINDOS/1.3.0 (Android)"
 
     private val REGION_TAG_REGEX = Regex("""\[(US|EU|JP|WW|AU|RU)\]""", RegexOption.IGNORE_CASE)
     private val COVER_BRACKET_GROUP_REGEX = Regex("""\[([^\]]+)\]""")
@@ -859,6 +859,9 @@ object SgwApiClient {
 
         val md5 = o.optCleanString("md5").takeIf { it.isNotBlank() }
         val crc = o.optCleanString("crc").takeIf { it.isNotBlank() }
+        val hasRa = o.optBoolean("retroachievements", false) ||
+            o.optInt("retroachievements", 0) > 0 ||
+            o.optCleanString("retroachievementsUrl").isNotBlank()
 
         return SgwGameEntry(
             id = id,
@@ -885,6 +888,7 @@ object SgwApiClient {
             crc = crc,
             fileName = fileName,
             gameVersion = gameVersion,
+            hasRetroAchievements = hasRa,
         )
     }
 
@@ -927,12 +931,76 @@ object SgwApiClient {
 
     private fun resolveUrl(raw: String): String {
         val trimmed = raw.trim()
-        return if (trimmed.startsWith("http://", ignoreCase = true) || trimmed.startsWith("https://", ignoreCase = true)) {
+        val full = if (trimmed.startsWith("http://", ignoreCase = true) || trimmed.startsWith("https://", ignoreCase = true)) {
             trimmed
         } else {
             "$BASE_URL${if (trimmed.startsWith("/")) trimmed else "/$trimmed"}"
         }
+        return encodeUrlPathSegments(full)
     }
+
+    internal fun encodeUrlPathSegments(url: String): String {
+        val qIdx = url.indexOf('?')
+        val hIdx = url.indexOf('#')
+        val splitIdx = listOf(qIdx, hIdx).filter { it >= 0 }.minOrNull() ?: url.length
+        val base = url.substring(0, splitIdx)
+        val suffix = url.substring(splitIdx)
+        val schemeIdx = base.indexOf("://")
+        val prefix = if (schemeIdx >= 0) {
+            val slashAfterHost = base.indexOf('/', schemeIdx + 3)
+            if (slashAfterHost < 0) return url
+            base.substring(0, slashAfterHost)
+        } else {
+            ""
+        }
+        val pathPart = base.substring(prefix.length)
+        val encodedPath = pathPart.split('/').joinToString("/") { seg ->
+            if (seg.isEmpty()) {
+                ""
+            } else {
+                encodePathSegmentSafe(seg)
+            }
+        }
+        return prefix + encodedPath + suffix
+    }
+
+    private fun encodePathSegmentSafe(segment: String): String {
+        val sb = StringBuilder(segment.length + 8)
+        var i = 0
+        while (i < segment.length) {
+            val c = segment[i]
+            if (c == '%' && i + 2 < segment.length &&
+                segment[i + 1].isHexDigit() && segment[i + 2].isHexDigit()
+            ) {
+                sb.append(segment, i, i + 3)
+                i += 3
+                continue
+            }
+            val cp = segment.codePointAt(i)
+            val charCount = Character.charCount(cp)
+            val isUnreserved = (cp in 'a'.code..'z'.code) ||
+                (cp in 'A'.code..'Z'.code) ||
+                (cp in '0'.code..'9'.code) ||
+                cp == '-'.code || cp == '_'.code || cp == '.'.code || cp == '~'.code ||
+                cp == '+'.code
+            if (isUnreserved) {
+                sb.append(c)
+            } else {
+                val bytes = String(Character.toChars(cp)).toByteArray(Charsets.UTF_8)
+                for (b in bytes) {
+                    val v = b.toInt() and 0xFF
+                    sb.append('%')
+                    sb.append("0123456789ABCDEF"[v ushr 4])
+                    sb.append("0123456789ABCDEF"[v and 0x0F])
+                }
+            }
+            i += charCount
+        }
+        return sb.toString()
+    }
+
+    private fun Char.isHexDigit(): Boolean =
+        this in '0'..'9' || this in 'a'..'f' || this in 'A'..'F'
 
     private fun hasRussianTextLang(arr: JSONArray?): Boolean {
         if (arr == null || arr.length() == 0) return false

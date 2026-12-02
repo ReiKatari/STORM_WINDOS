@@ -7,6 +7,7 @@ import com.stormwindos.emulator.model.ConsoleSystem
 import com.stormwindos.emulator.model.RomEntry
 import com.stormwindos.emulator.sgw.SgwApiClient
 import com.stormwindos.emulator.sgw.SgwVersionMatcher
+import com.stormwindos.emulator.ui.sgw.StormGamesWorldViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -33,7 +34,7 @@ import java.util.concurrent.TimeUnit
  */
 object BoxArtRepository {
     private const val TAG = "BoxArtRepository"
-    private const val USER_AGENT = "STORM-WINDOS/1.2.0 (Android)"
+    private const val USER_AGENT = "STORM-WINDOS/1.3.0 (Android)"
     private const val FUZZY_MATCH_THRESHOLD = 0.58
 
     private const val REPO_DOS = "DOS"
@@ -368,13 +369,58 @@ object BoxArtRepository {
         }
 
         if (useLibretro) {
+            fetchSgwCatalogBoxArt(context, rom, key)?.let { return@withContext it }
             fetchLibretroBoxArt(context, rom, key, forceRefresh)?.let { return@withContext it }
         }
         if (useRa) {
             fetchRaBoxArt(context, rom, key, forceRefresh)?.let { return@withContext it }
-            fetchLibretroBoxArt(context, rom, key, forceRefresh)?.let { return@withContext it }
+            if (!useLibretro) {
+                fetchSgwCatalogBoxArt(context, rom, key)?.let { return@withContext it }
+                fetchLibretroBoxArt(context, rom, key, forceRefresh)?.let { return@withContext it }
+            }
         }
         null
+    }
+
+    suspend fun cacheSgwCoverForRom(
+        context: Context,
+        rom: RomEntry,
+        coverUrl: String?,
+        preCachedFile: File? = null,
+    ): String? = withContext(Dispatchers.IO) {
+        val outFile = File(libretroCacheDir(context), "${coverKey(rom)}.png")
+        if (outFile.isFile && outFile.length() > 128L) return@withContext outFile.absolutePath
+        if (preCachedFile != null && preCachedFile.isFile && preCachedFile.length() > 128L) {
+            runCatching {
+                preCachedFile.copyTo(outFile, overwrite = true)
+            }
+            if (outFile.isFile && outFile.length() > 128L) return@withContext outFile.absolutePath
+        }
+        val validUrl = coverUrl?.trim()?.takeIf { it.isNotBlank() } ?: return@withContext null
+        downloadImageToFile(validUrl, outFile, httpClientOverride = SgwApiClient.imageHttpClient)
+    }
+
+    private fun fetchSgwCatalogBoxArt(
+        context: Context,
+        rom: RomEntry,
+        key: String,
+    ): String? {
+        val snapshot = StormGamesWorldViewModel.sharedSnapshot.value
+        val installedMeta = WindosPrefs.getSgwInstalledMeta()[rom.path]
+        val romNorm = SgwVersionMatcher.normalizeTitle(rom.fileName)
+            .ifBlank { SgwVersionMatcher.normalizeTitle(rom.title) }
+        val pool = snapshot.gamesByPlatform[com.stormwindos.emulator.sgw.SgwPlatform.fromConsoleSystem(rom.system)].orEmpty() +
+            snapshot.allMainGames.filter { it.platform.toConsoleSystem().isMsx == rom.system.isMsx }
+        val match = pool.firstOrNull { entry ->
+            !entry.coverUrl.isNullOrBlank() && (
+                (installedMeta != null && installedMeta.gameId > 0 && entry.id == installedMeta.gameId) ||
+                    (!entry.fileName.isNullOrBlank() && entry.fileName.equals(rom.fileName, ignoreCase = true)) ||
+                    (romNorm.isNotBlank() && entry.normalizedTitle == romNorm)
+                )
+        } ?: return null
+        val url = match.coverUrl?.takeIf { it.isNotBlank() } ?: return null
+        val outFile = File(libretroCacheDir(context), "$key.png")
+        return downloadImageToFile(url, outFile, httpClientOverride = SgwApiClient.imageHttpClient)
     }
 
     private fun extractPreferredRegionsForRom(rom: RomEntry): List<String> {
@@ -505,23 +551,42 @@ object BoxArtRepository {
 
     private fun fetchGithubTreeIndex(system: ConsoleSystem): String? {
         val repo = repoNameFor(system)
-        val url = "https://api.github.com/repos/libretro-thumbnails/$repo/git/trees/master?recursive=1"
+        val rootTreeUrl = "https://api.github.com/repos/libretro-thumbnails/$repo/git/trees/master"
         return runCatching {
-            val req = Request.Builder()
-                .url(url)
+            val rootReq = Request.Builder()
+                .url(rootTreeUrl)
                 .header("User-Agent", USER_AGENT)
                 .header("Accept", "application/vnd.github+json")
                 .build()
-            client.newCall(req).execute().use { resp ->
+            val subSha = client.newCall(rootReq).execute().use { resp ->
+                if (!resp.isSuccessful) return@use null
+                val arr = JSONObject(resp.body?.string() ?: "{}").optJSONArray("tree") ?: return@use null
+                var sha: String? = null
+                for (i in 0 until arr.length()) {
+                    val obj = arr.optJSONObject(i) ?: continue
+                    if (obj.optString("path") == "Named_Boxarts") {
+                        sha = obj.optString("sha").takeIf { it.isNotBlank() }
+                        break
+                    }
+                }
+                sha
+            } ?: return@runCatching null
+
+            val subReq = Request.Builder()
+                .url("https://api.github.com/repos/libretro-thumbnails/$repo/git/trees/$subSha")
+                .header("User-Agent", USER_AGENT)
+                .header("Accept", "application/vnd.github+json")
+                .build()
+            client.newCall(subReq).execute().use { resp ->
                 if (!resp.isSuccessful) return@use null
                 val body = resp.body?.string() ?: return@use null
                 val arr = JSONObject(body).optJSONArray("tree") ?: return@use null
-                val names = ArrayList<String>(arr.length() / 2)
+                val names = ArrayList<String>(arr.length())
                 for (i in 0 until arr.length()) {
                     val obj = arr.optJSONObject(i) ?: continue
                     val p = obj.optString("path")
-                    if (p.startsWith("Named_Boxarts/") && p.endsWith(".png")) {
-                        names.add(p.removePrefix("Named_Boxarts/"))
+                    if (p.endsWith(".png")) {
+                        names.add(p)
                     }
                 }
                 if (names.size < 20) null else names.sorted().joinToString("\n")
@@ -723,13 +788,14 @@ object BoxArtRepository {
     }
 
     private fun isValidImageBytes(bytes: ByteArray): Boolean {
-        if (bytes.size < 256) return false
+        if (bytes.size < 128) return false
         val isPng = bytes[0] == 0x89.toByte() && bytes[1] == 0x50.toByte() &&
             bytes[2] == 0x4E.toByte() && bytes[3] == 0x47.toByte()
         val isJpg = bytes[0] == 0xFF.toByte() && bytes[1] == 0xD8.toByte() && bytes[2] == 0xFF.toByte()
         val isWebp = bytes[0] == 0x52.toByte() && bytes[1] == 0x49.toByte() &&
             bytes[2] == 0x46.toByte() && bytes[3] == 0x46.toByte()
-        return isPng || isJpg || isWebp
+        val isGif = bytes[0] == 0x47.toByte() && bytes[1] == 0x49.toByte() && bytes[2] == 0x46.toByte()
+        return isPng || isJpg || isWebp || isGif
     }
 
     private val japanRomajiAliases: Map<String, List<String>> = mapOf(

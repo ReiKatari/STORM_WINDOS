@@ -189,7 +189,7 @@ public sealed class SgwCatalogService
     public const string PrimaryHost = "https://stormgamesworld.ru";
     public const string SgwHostname = "stormgamesworld.ru";
     public const string SgwFallbackIp = "87.255.6.63";
-    public const string UserAgentHeader = "STORM-WINDOS/1.2.0 (Windows)";
+    public const string UserAgentHeader = "STORM-WINDOS/1.3.0 (Windows)";
     public const int FallbackMsDosPlatformId = 136;
     public const int FallbackMsxPlatformId = 712;
     public const int FallbackMsx2PlatformId = 713;
@@ -622,28 +622,28 @@ public sealed class SgwCatalogService
 
     private static string PlatformLabel(WindosPlatform p) => p switch
     {
-        WindosPlatform.MsDos => "DOS",
-        WindosPlatform.Msx => "MSX",
-        WindosPlatform.Msx2 => "MSX2",
-        WindosPlatform.Msx2Plus => "MSX2+",
-        WindosPlatform.MsxTurboR => "TURBO R",
-        WindosPlatform.Windows3x => "WIN 3x",
-        WindosPlatform.Windows9x => "WIN 9x",
+        WindosPlatform.MsDos => "Microsoft MS-DOS",
+        WindosPlatform.Msx => "Microsoft MSX",
+        WindosPlatform.Msx2 => "Microsoft MSX2",
+        WindosPlatform.Msx2Plus => "Microsoft MSX2+",
+        WindosPlatform.MsxTurboR => "Microsoft MSX Turbo R",
+        WindosPlatform.Windows3x => "Microsoft Windows 3x",
+        WindosPlatform.Windows9x => "Microsoft Windows 9x",
         WindosPlatform.IbmPc => "IBM PC",
-        WindosPlatform.IbmPcJr => "PCjr",
-        WindosPlatform.TandyVis => "VIS",
-        WindosPlatform.ForteVfx1 => "VFX1",
-        WindosPlatform.Iskra1030 => "ISKRA",
-        WindosPlatform.Poisk => "POISK",
-        WindosPlatform.ElektronikaMs1502 => "MS-1502",
-        WindosPlatform.WindowsNt => "WIN NT",
-        WindosPlatform.Windows2000 => "WIN 2K",
-        WindosPlatform.WindowsXp => "WIN XP",
-        WindosPlatform.IbmOs2 => "OS-2",
-        WindosPlatform.DaewooZemmix => "ZEMMIX",
-        WindosPlatform.SpectraVideoSv318 => "SV-318",
-        WindosPlatform.SpectraVideoSv328 => "SV-328",
-        _ => "DOS",
+        WindosPlatform.IbmPcJr => "IBM PCjr",
+        WindosPlatform.TandyVis => "Tandy Memorex VIS",
+        WindosPlatform.ForteVfx1 => "Forte VFX1",
+        WindosPlatform.Iskra1030 => "Искра-1030",
+        WindosPlatform.Poisk => "Поиск",
+        WindosPlatform.ElektronikaMs1502 => "Электроника МС 1502",
+        WindosPlatform.WindowsNt => "Microsoft Windows NT",
+        WindosPlatform.Windows2000 => "Microsoft Windows 2000",
+        WindosPlatform.WindowsXp => "Microsoft Windows XP",
+        WindosPlatform.IbmOs2 => "IBM OS-2",
+        WindosPlatform.DaewooZemmix => "Daewoo Zemmix",
+        WindosPlatform.SpectraVideoSv318 => "SpectraVideo SV-318",
+        WindosPlatform.SpectraVideoSv328 => "SpectraVideo SV-328",
+        _ => "Microsoft MS-DOS",
     };
 
     private async Task<Dictionary<WindosPlatform, int>> ResolvePlatformIdsAsync(string host, CancellationToken ct)
@@ -3081,12 +3081,37 @@ public sealed class SgwCatalogService
     {
         if (string.IsNullOrWhiteSpace(raw)) return string.Empty;
         string s = raw.Trim();
-        if (s.StartsWith("http://", StringComparison.OrdinalIgnoreCase) ||
+        string full = (s.StartsWith("http://", StringComparison.OrdinalIgnoreCase) ||
             s.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
+            ? s
+            : (s.StartsWith('/') ? host + s : $"{host}/{s}");
+        return EncodePathSegmentsSafe(full);
+    }
+
+    private static string EncodePathSegmentsSafe(string url)
+    {
+        int qIdx = url.IndexOf('?');
+        int hIdx = url.IndexOf('#');
+        int split = (qIdx >= 0 && hIdx >= 0) ? Math.Min(qIdx, hIdx) : Math.Max(qIdx, hIdx);
+        string baseUrl = split >= 0 ? url[..split] : url;
+        string suffix = split >= 0 ? url[split..] : string.Empty;
+        int schemeIdx = baseUrl.IndexOf("://", StringComparison.Ordinal);
+        string prefix = string.Empty;
+        if (schemeIdx >= 0)
         {
-            return s;
+            int slash = baseUrl.IndexOf('/', schemeIdx + 3);
+            if (slash < 0) return url;
+            prefix = baseUrl[..slash];
         }
-        return s.StartsWith('/') ? host + s : $"{host}/{s}";
+        string path = baseUrl[prefix.Length..];
+        string[] segs = path.Split('/');
+        for (int i = 0; i < segs.Length; i++)
+        {
+            if (segs[i].Length == 0) continue;
+            string decoded = Uri.UnescapeDataString(segs[i]);
+            segs[i] = Uri.EscapeDataString(decoded).Replace("%2B", "+");
+        }
+        return prefix + string.Join("/", segs) + suffix;
     }
 
     private static string FirstNonEmpty(params string?[] vals)

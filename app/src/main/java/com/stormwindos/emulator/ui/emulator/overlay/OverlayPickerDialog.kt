@@ -50,6 +50,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -225,6 +226,12 @@ private fun localizedOverlayControlText(key: String): String {
             "direct_mouse" -> "डायरेक्ट टच माउस मोड"
             else -> key
         }
+        "id", "in" -> when (key) {
+            "mouse_sens" -> "Sensitivitas Mouse"
+            "show_controls" -> "Tampilkan Kontrol Virtual"
+            "direct_mouse" -> "Mode Mouse Sentuh Langsung"
+            else -> key
+        }
         else -> when (key) {
             "mouse_sens" -> "Mouse Sensitivity"
             "show_controls" -> "Show Virtual Controls"
@@ -319,95 +326,97 @@ fun OverlayPickerDialog(
                     }
                 }
 
-                // 5 Hardware Category Tabs + Systems for all 21 platforms
-                Column(
-                    verticalArrangement = Arrangement.spacedBy(5.dp),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 14.dp),
-                ) {
-                    OverlaySystemCategory.entries.chunked(3).forEach { catRow ->
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(5.dp),
-                            modifier = Modifier.fillMaxWidth(),
-                        ) {
-                            catRow.forEach { cat ->
-                                val selected = cat == activeCategory
-                                Box(
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .clip(RoundedCornerShape(9.dp))
-                                        .background(if (selected) colors.green else colors.surface2)
-                                        .border(1.dp, if (selected) colors.green else colors.line, RoundedCornerShape(9.dp))
-                                        .clickable {
-                                            activeCategory = cat
-                                            if (activeTab !in cat.systems) {
-                                                activeTab = cat.systems.first()
-                                            }
-                                        }
-                                        .padding(vertical = 6.dp, horizontal = 4.dp),
-                                    contentAlignment = Alignment.Center,
-                                ) {
-                                    Text(
-                                        text = stringResource(cat.labelRes),
-                                        color = if (selected) Color(0xFF05060A) else colors.text,
-                                        fontFamily = SpaceGrotesk,
-                                        fontSize = 10.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                    )
-                                }
-                            }
-                            repeat(3 - catRow.size) {
-                                Spacer(Modifier.weight(1f))
-                            }
-                        }
-                    }
-
-                    activeCategory.systems.chunked(3).forEach { rowSystems ->
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(5.dp),
-                            modifier = Modifier.fillMaxWidth(),
-                        ) {
-                            rowSystems.forEach { sys ->
-                                val selected = sys == activeTab
-                                Box(
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .clip(RoundedCornerShape(8.dp))
-                                        .background(if (selected) colors.greenDim else colors.surface2)
-                                        .border(1.dp, if (selected) colors.green else colors.line, RoundedCornerShape(8.dp))
-                                        .clickable { activeTab = sys }
-                                        .padding(vertical = 6.dp, horizontal = 4.dp),
-                                    contentAlignment = Alignment.Center,
-                                ) {
-                                    Text(
-                                        text = sys.label,
-                                        color = if (selected) colors.green else colors.text,
-                                        fontFamily = WatermelonMono,
-                                        fontSize = 10.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                    )
-                                }
-                            }
-                            repeat(3 - rowSystems.size) {
-                                Spacer(Modifier.weight(1f))
-                            }
-                        }
-                    }
-                }
-
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .heightIn(max = 430.dp)
+                        .weight(1f, fill = false)
                         .verticalScroll(rememberScrollState())
                         .padding(14.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
+                    // 5 Hardware Category Tabs + Systems for all 21 platforms
+                    Column(
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        OverlaySystemCategory.entries.chunked(2).forEach { catRow ->
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                catRow.forEach { cat ->
+                                    val selected = cat == activeCategory
+                                    Box(
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .heightIn(min = 34.dp)
+                                            .clip(RoundedCornerShape(9.dp))
+                                            .background(if (selected) colors.green else colors.surface2)
+                                            .border(1.dp, if (selected) colors.green else colors.line, RoundedCornerShape(9.dp))
+                                            .clickable {
+                                                activeCategory = cat
+                                                if (activeTab !in cat.systems) {
+                                                    activeTab = cat.systems.first()
+                                                }
+                                            }
+                                            .padding(vertical = 6.dp, horizontal = 6.dp),
+                                        contentAlignment = Alignment.Center,
+                                    ) {
+                                        Text(
+                                            text = stringResource(cat.labelRes),
+                                            color = if (selected) Color(0xFF05060A) else colors.text,
+                                            fontFamily = SpaceGrotesk,
+                                            fontSize = 10.5.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            textAlign = TextAlign.Center,
+                                            maxLines = 2,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                    }
+                                }
+                                if (catRow.size == 1) {
+                                    Spacer(Modifier.weight(1f))
+                                }
+                            }
+                        }
+
+                        activeCategory.systems.chunked(2).forEach { rowSystems ->
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                rowSystems.forEach { sys ->
+                                    val selected = sys == activeTab
+                                    Box(
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .heightIn(min = 34.dp)
+                                            .clip(RoundedCornerShape(8.dp))
+                                            .background(if (selected) colors.greenDim else colors.surface2)
+                                            .border(1.dp, if (selected) colors.green else colors.line, RoundedCornerShape(8.dp))
+                                            .clickable { activeTab = sys }
+                                            .padding(vertical = 6.dp, horizontal = 6.dp),
+                                        contentAlignment = Alignment.Center,
+                                    ) {
+                                        Text(
+                                            text = sys.fullName,
+                                            color = if (selected) colors.green else colors.text,
+                                            fontFamily = WatermelonMono,
+                                            fontSize = 10.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            textAlign = TextAlign.Center,
+                                            maxLines = 2,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                    }
+                                }
+                                if (rowSystems.size == 1) {
+                                    Spacer(Modifier.weight(1f))
+                                }
+                            }
+                        }
+                    }
+
                     // Open Interactive Screen Size + Position + Buttons Editor
                     Box(
                         modifier = Modifier
@@ -420,18 +429,20 @@ fun OverlayPickerDialog(
                                 }
                                 context.startActivity(intent)
                             }
-                            .padding(vertical = 11.dp),
+                            .padding(vertical = 11.dp, horizontal = 10.dp),
                         contentAlignment = Alignment.Center,
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(Icons.Filled.OpenWith, contentDescription = null, tint = Color(0xFF05060A), modifier = Modifier.size(17.dp))
                             Spacer(Modifier.width(8.dp))
                             Text(
-                                stringResource(R.string.overlay_editor_btn_fmt, activeTab.label),
+                                stringResource(R.string.overlay_editor_btn_fmt, activeTab.fullName),
                                 color = Color(0xFF05060A),
                                 fontFamily = SpaceGrotesk,
                                 fontWeight = FontWeight.Bold,
-                                fontSize = 13.sp,
+                                fontSize = 12.5.sp,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
                             )
                         }
                     }

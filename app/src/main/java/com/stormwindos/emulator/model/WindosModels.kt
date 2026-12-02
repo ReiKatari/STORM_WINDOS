@@ -10,27 +10,27 @@ enum class ConsoleSystem(
     val sgwPlatformId: Int,
     val accentHex: Long,
 ) {
-    MS_DOS(NativeCore.PLATFORM_MS_DOS, "DOS", "Microsoft MS-DOS", 136, 0xFF06B6D4),
-    MSX(NativeCore.PLATFORM_MSX, "MSX", "Microsoft MSX", 712, 0xFF6366F1),
-    MSX2(NativeCore.PLATFORM_MSX2, "MSX2", "Microsoft MSX2", 713, 0xFF8B5CF6),
-    MSX2_PLUS(NativeCore.PLATFORM_MSX2_PLUS, "MSX2+", "Microsoft MSX2+", 714, 0xFFD946EF),
-    MSX_TURBO_R(NativeCore.PLATFORM_MSX_TURBO_R, "TURBO R", "Microsoft MSX Turbo R", 715, 0xFFF59E0B),
-    WINDOWS_3X(NativeCore.PLATFORM_WINDOWS_3X, "WIN 3x", "Microsoft Windows 3x", 137, 0xFF14B8A6),
-    WINDOWS_9X(NativeCore.PLATFORM_WINDOWS_9X, "WIN 9x", "Microsoft Windows 9x", 138, 0xFF3B82F6),
+    MS_DOS(NativeCore.PLATFORM_MS_DOS, "Microsoft MS-DOS", "Microsoft MS-DOS", 136, 0xFF06B6D4),
+    MSX(NativeCore.PLATFORM_MSX, "Microsoft MSX", "Microsoft MSX", 712, 0xFF6366F1),
+    MSX2(NativeCore.PLATFORM_MSX2, "Microsoft MSX2", "Microsoft MSX2", 713, 0xFF8B5CF6),
+    MSX2_PLUS(NativeCore.PLATFORM_MSX2_PLUS, "Microsoft MSX2+", "Microsoft MSX2+", 714, 0xFFD946EF),
+    MSX_TURBO_R(NativeCore.PLATFORM_MSX_TURBO_R, "Microsoft MSX Turbo R", "Microsoft MSX Turbo R", 715, 0xFFF59E0B),
+    WINDOWS_3X(NativeCore.PLATFORM_WINDOWS_3X, "Microsoft Windows 3x", "Microsoft Windows 3x", 137, 0xFF14B8A6),
+    WINDOWS_9X(NativeCore.PLATFORM_WINDOWS_9X, "Microsoft Windows 9x", "Microsoft Windows 9x", 138, 0xFF3B82F6),
     IBM_PC(NativeCore.PLATFORM_IBM_PC, "IBM PC", "IBM PC", 109, 0xFF0EA5E9),
-    IBM_PCJR(NativeCore.PLATFORM_IBM_PCJR, "PCJR", "IBM PCjr", 110, 0xFF0284C7),
-    TANDY_VIS(NativeCore.PLATFORM_TANDY_VIS, "VIS", "Tandy Memorex VIS", 596, 0xFFEC4899),
-    FORTE_VFX1(NativeCore.PLATFORM_FORTE_VFX1, "VFX1", "Forte VFX1", 808, 0xFF22D3EE),
-    ISKRA_1030(NativeCore.PLATFORM_ISKRA_1030, "ISKRA", "Искра-1030", 760, 0xFFEF4444),
-    POISK(NativeCore.PLATFORM_POISK, "POISK", "Поиск", 757, 0xFFF97316),
-    ELEKTRONIKA_MS1502(NativeCore.PLATFORM_ELEKTRONIKA_MS1502, "MS-1502", "Электроника МС 1502", 759, 0xFFEAB308),
-    WINDOWS_NT(NativeCore.PLATFORM_WINDOWS_NT, "WIN NT", "Microsoft Windows NT", 694, 0xFF2563EB),
-    WINDOWS_2000(NativeCore.PLATFORM_WINDOWS_2000, "WIN 2000", "Microsoft Windows 2000", 695, 0xFF1D4ED8),
-    WINDOWS_XP(NativeCore.PLATFORM_WINDOWS_XP, "WIN XP", "Microsoft Windows XP", 696, 0xFF10B981),
-    IBM_OS2(NativeCore.PLATFORM_IBM_OS2, "OS-2", "IBM OS-2", 705, 0xFF0D9488),
-    DAEWOO_ZEMMIX(NativeCore.PLATFORM_DAEWOO_ZEMMIX, "ZEMMIX", "Daewoo Zemmix", 81, 0xFFA855F7),
-    SPECTRAVIDEO_SV318(NativeCore.PLATFORM_SPECTRAVIDEO_SV318, "SV-318", "SpectraVideo SV-318", 279, 0xFF7C3AED),
-    SPECTRAVIDEO_SV328(NativeCore.PLATFORM_SPECTRAVIDEO_SV328, "SV-328", "SpectraVideo SV-328", 280, 0xFF6D28D9);
+    IBM_PCJR(NativeCore.PLATFORM_IBM_PCJR, "IBM PCjr", "IBM PCjr", 110, 0xFF0284C7),
+    TANDY_VIS(NativeCore.PLATFORM_TANDY_VIS, "Tandy Memorex VIS", "Tandy Memorex VIS", 596, 0xFFEC4899),
+    FORTE_VFX1(NativeCore.PLATFORM_FORTE_VFX1, "Forte VFX1", "Forte VFX1", 808, 0xFF22D3EE),
+    ISKRA_1030(NativeCore.PLATFORM_ISKRA_1030, "Искра-1030", "Искра-1030", 760, 0xFFEF4444),
+    POISK(NativeCore.PLATFORM_POISK, "Поиск", "Поиск", 757, 0xFFF97316),
+    ELEKTRONIKA_MS1502(NativeCore.PLATFORM_ELEKTRONIKA_MS1502, "Электроника МС 1502", "Электроника МС 1502", 759, 0xFFEAB308),
+    WINDOWS_NT(NativeCore.PLATFORM_WINDOWS_NT, "Microsoft Windows NT", "Microsoft Windows NT", 694, 0xFF2563EB),
+    WINDOWS_2000(NativeCore.PLATFORM_WINDOWS_2000, "Microsoft Windows 2000", "Microsoft Windows 2000", 695, 0xFF1D4ED8),
+    WINDOWS_XP(NativeCore.PLATFORM_WINDOWS_XP, "Microsoft Windows XP", "Microsoft Windows XP", 696, 0xFF10B981),
+    IBM_OS2(NativeCore.PLATFORM_IBM_OS2, "IBM OS-2", "IBM OS-2", 705, 0xFF0D9488),
+    DAEWOO_ZEMMIX(NativeCore.PLATFORM_DAEWOO_ZEMMIX, "Daewoo Zemmix", "Daewoo Zemmix", 81, 0xFFA855F7),
+    SPECTRAVIDEO_SV318(NativeCore.PLATFORM_SPECTRAVIDEO_SV318, "SpectraVideo SV-318", "SpectraVideo SV-318", 279, 0xFF7C3AED),
+    SPECTRAVIDEO_SV328(NativeCore.PLATFORM_SPECTRAVIDEO_SV328, "SpectraVideo SV-328", "SpectraVideo SV-328", 280, 0xFF6D28D9);
 
     val isMsx: Boolean
         get() = this == MSX ||
@@ -150,8 +150,8 @@ data class OrientationControlsLayout(
 ) {
     companion object {
         fun defaultPortrait(): OrientationControlsLayout = OrientationControlsLayout(
-            dpadPos = CustomControlPos(0.18f, 0.74f, 1.0f),
-            abxyPos = CustomControlPos(0.82f, 0.74f, 1.0f),
+            dpadPos = CustomControlPos(0.20f, 0.74f, 1.0f),
+            abxyPos = CustomControlPos(0.76f, 0.74f, 1.0f),
             selectPos = CustomControlPos(0.32f, 0.91f, 1.0f),
             startPos = CustomControlPos(0.68f, 0.91f, 1.0f),
             kbdTogglePos = CustomControlPos(0.22f, 0.57f, 1.0f),
@@ -164,8 +164,8 @@ data class OrientationControlsLayout(
         )
 
         fun defaultLandscape(): OrientationControlsLayout = OrientationControlsLayout(
-            dpadPos = CustomControlPos(0.105f, 0.62f, 1.0f),
-            abxyPos = CustomControlPos(0.895f, 0.62f, 1.0f),
+            dpadPos = CustomControlPos(0.13f, 0.68f, 1.0f),
+            abxyPos = CustomControlPos(0.86f, 0.68f, 1.0f),
             selectPos = CustomControlPos(0.105f, 0.90f, 1.0f),
             startPos = CustomControlPos(0.895f, 0.90f, 1.0f),
             kbdTogglePos = CustomControlPos(0.105f, 0.32f, 1.0f),

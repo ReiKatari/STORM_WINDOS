@@ -32,7 +32,8 @@ object WindosPrefs {
     val stormCompilerEnabledState = mutableStateOf(true)
     val stormCompilerModeState = mutableIntStateOf(NativeCore.COMPILER_TURBO)
     val showCompilerTelemetryState = mutableStateOf(false)
-    val showFpsCounterState = mutableStateOf(true)
+    val showFpsCounterState = mutableStateOf(false)
+    val enable3dChassisState = mutableStateOf(false)
 
     // Graphics & Renderer (1=Vulkan default with safe OpenGL fallback, 2=OpenGL)
     val rendererBackendState = mutableIntStateOf(1)
@@ -218,7 +219,20 @@ object WindosPrefs {
             if (isLowEndDevice) NativeCore.COMPILER_BALANCED else NativeCore.COMPILER_TURBO,
         )
         showCompilerTelemetryState.value = prefs.getBoolean("show_compiler_telemetry", false)
-        showFpsCounterState.value = prefs.getBoolean("show_fps_counter", true)
+        if (!prefs.getBoolean("v130_hide_fps_default", false)) {
+            prefs.edit()
+                .putBoolean("show_fps_counter", false)
+                .putBoolean("v130_hide_fps_default", true)
+                .apply()
+        }
+        showFpsCounterState.value = prefs.getBoolean("show_fps_counter", false)
+        if (!prefs.getBoolean("v130_disable_3d_chassis_default", false)) {
+            prefs.edit()
+                .putBoolean("enable_3d_chassis", false)
+                .putBoolean("v130_disable_3d_chassis_default", true)
+                .apply()
+        }
+        enable3dChassisState.value = prefs.getBoolean("enable_3d_chassis", false)
 
         val rawBackend = prefs.getInt("renderer_backend", 1)
         rendererBackendState.intValue = if (rawBackend == 2) 2 else 1
@@ -294,6 +308,13 @@ object WindosPrefs {
     fun setSkinKey(system: ConsoleSystem, key: String) {
         systemSkinStates[system]?.value = key
         prefs.edit().putString("skin_${system.name}", key).apply()
+    }
+
+    fun setEnable3dChassis(enabled: Boolean) {
+        enable3dChassisState.value = enabled
+        if (::prefs.isInitialized) {
+            prefs.edit().putBoolean("enable_3d_chassis", enabled).apply()
+        }
     }
 
     fun getSkinDimming(system: ConsoleSystem): Int = systemSkinDimmingStates[system]?.intValue ?: 100

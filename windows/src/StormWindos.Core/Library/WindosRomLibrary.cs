@@ -100,7 +100,7 @@ public sealed partial class WindosRomLibrary
 
     public WindosRomLibrary()
     {
-        _httpClient.DefaultRequestHeaders.UserAgent.ParseAdd("STORM-WINDOS/1.2.0 (Windows)");
+        _httpClient.DefaultRequestHeaders.UserAgent.ParseAdd("STORM-WINDOS/1.3.0 (Windows)");
         try
         {
             var initial = WindosSettingsStore.Load();
@@ -1195,34 +1195,52 @@ public sealed partial class WindosRomLibrary
             if (lines == null)
             {
                 string repo = RepoNameForKey(sysKey);
-                string apiUrl = $"https://api.github.com/repos/libretro-thumbnails/{repo}/git/trees/master?recursive=1";
+                string rootTreeUrl = $"https://api.github.com/repos/libretro-thumbnails/{repo}/git/trees/master";
                 try
                 {
-                    string json = await _httpClient.GetStringAsync(apiUrl, ct).ConfigureAwait(false);
-                    using var doc = JsonDocument.Parse(json);
-                    var names = new List<string>(4096);
-                    if (doc.RootElement.TryGetProperty("tree", out var tree))
+                    string rootJson = await _httpClient.GetStringAsync(rootTreeUrl, ct).ConfigureAwait(false);
+                    using var rootDoc = JsonDocument.Parse(rootJson);
+                    string? subSha = null;
+                    if (rootDoc.RootElement.TryGetProperty("tree", out var rootTree))
                     {
-                        foreach (var item in tree.EnumerateArray())
+                        foreach (var item in rootTree.EnumerateArray())
                         {
-                            if (item.TryGetProperty("path", out var pEl))
+                            if (item.TryGetProperty("path", out var pEl) && pEl.GetString() == "Named_Boxarts" &&
+                                item.TryGetProperty("sha", out var sEl))
                             {
-                                string p = pEl.GetString() ?? "";
-                                if (p.StartsWith("Named_Boxarts/", StringComparison.Ordinal) &&
-                                    p.EndsWith(".png", StringComparison.OrdinalIgnoreCase))
-                                {
-                                    names.Add(p["Named_Boxarts/".Length..]);
-                                }
+                                subSha = sEl.GetString();
+                                break;
                             }
                         }
                     }
-                    if (names.Count > 50)
+                    if (!string.IsNullOrWhiteSpace(subSha))
                     {
-                        Directory.CreateDirectory(StormWindosPaths.CacheDirectory);
-                        string cacheFile = Path.Combine(StormWindosPaths.CacheDirectory, $"gh_idx_{sysKey}_v2.txt");
-                        await File.WriteAllLinesAsync(cacheFile, names, ct).ConfigureAwait(false);
-                        lines = names;
-                        _indexCache[sysKey] = lines;
+                        string subUrl = $"https://api.github.com/repos/libretro-thumbnails/{repo}/git/trees/{subSha}";
+                        string json = await _httpClient.GetStringAsync(subUrl, ct).ConfigureAwait(false);
+                        using var doc = JsonDocument.Parse(json);
+                        var names = new List<string>(4096);
+                        if (doc.RootElement.TryGetProperty("tree", out var tree))
+                        {
+                            foreach (var item in tree.EnumerateArray())
+                            {
+                                if (item.TryGetProperty("path", out var pEl))
+                                {
+                                    string p = pEl.GetString() ?? "";
+                                    if (p.EndsWith(".png", StringComparison.OrdinalIgnoreCase))
+                                    {
+                                        names.Add(p);
+                                    }
+                                }
+                            }
+                        }
+                        if (names.Count > 50)
+                        {
+                            Directory.CreateDirectory(StormWindosPaths.CacheDirectory);
+                            string cacheFile = Path.Combine(StormWindosPaths.CacheDirectory, $"gh_idx_{sysKey}_v2.txt");
+                            await File.WriteAllLinesAsync(cacheFile, names, ct).ConfigureAwait(false);
+                            lines = names;
+                            _indexCache[sysKey] = lines;
+                        }
                     }
                 }
                 catch

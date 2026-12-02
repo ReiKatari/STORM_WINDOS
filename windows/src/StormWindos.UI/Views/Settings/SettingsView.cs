@@ -442,7 +442,7 @@ public class SettingsView : Grid
         // Unified STORM CORE Status / Architecture Card
         string coreVer = NativeCoreBindings.IsAvailable
             ? NativeCoreBindings.GetVersionString().TrimStart('v', 'V')
-            : "1.2.0";
+            : "1.3.0";
         var coreCard = new Border
         {
             Padding = new Thickness(12, 10),
@@ -1152,6 +1152,11 @@ public class SettingsView : Grid
 
         p.Children.Add(CreateSlider(WindosLoc.T("SetGhostingCheck"), 0, 100, s.LcdGhosting, "%", v => s.LcdGhosting = (int)v));
         p.Children.Add(CreateCheck(WindosLoc.T("SetBoot3dCheck"), s.Show3DBootSplash, v => s.Show3DBootSplash = v));
+        p.Children.Add(CreateCheck(WindosUiLoc.T("SetEnable3dChassis"), s.Enable3dChassis, v =>
+        {
+            s.Enable3dChassis = v;
+            StormWindosUiState.Instance.NotifySkinOrOverlayChanged();
+        }));
     }
 
     private static string GetActiveRetroArchShaderPath(GbcaAppSettings s)
@@ -1541,6 +1546,11 @@ public class SettingsView : Grid
     {
         var s = StormWindosUiState.Instance.Settings;
         p.Children.Add(CreateSectionTitle(WindosLoc.T("SetSecSkins")));
+        p.Children.Add(CreateCheck(WindosUiLoc.T("SetEnable3dChassis"), s.Enable3dChassis, v =>
+        {
+            s.Enable3dChassis = v;
+            StormWindosUiState.Instance.NotifySkinOrOverlayChanged();
+        }));
         var allSkins = Enum.GetValues<WindosHardwareSkin>();
         string[] skinNames = allSkins.Select(sk => sk == WindosHardwareSkin.None ? WindosLoc.T("SkinNoneLabel") : WindosConsoleSkinRenderer.GetPalette(sk).DisplayName).ToArray();
         foreach (var desc in WindosUiLoc.AllPlatforms)
@@ -1550,7 +1560,9 @@ public class SettingsView : Grid
             int curIdx = Math.Max(0, Array.IndexOf(allSkins, cur));
             p.Children.Add(CreateCombo(WindosUiLoc.Format("SkinForPlatformFmt", desc.DisplayName), skinNames, curIdx, i =>
             {
-                s.SetSkinForPlatform(plat, allSkins[Math.Clamp(i, 0, allSkins.Length - 1)]);
+                var chosen = allSkins[Math.Clamp(i, 0, allSkins.Length - 1)];
+                s.SetSkinForPlatform(plat, chosen);
+                s.Enable3dChassis = chosen != WindosHardwareSkin.None;
                 StormWindosUiState.Instance.NotifySkinOrOverlayChanged();
             }));
         }
@@ -2113,7 +2125,7 @@ public class SettingsView : Grid
         var aboutCol = new StackPanel { Spacing = 8 };
         aboutCol.Children.Add(new TextBlock
         {
-            Text = WindosLoc.Format("SetAboutMplDescFmt", WindosLoc.AppVersion.TrimStart('v', 'V') == "1.0.0" ? "1.2.0" : WindosLoc.AppVersion.TrimStart('v', 'V')),
+            Text = WindosLoc.Format("SetAboutMplDescFmt", WindosLoc.AppVersion.TrimStart('v', 'V') == "1.0.0" ? "1.3.0" : WindosLoc.AppVersion.TrimStart('v', 'V')),
             FontSize = 11.5,
             Foreground = StormThemeBrushes.BodyText,
             TextWrapping = TextWrapping.Wrap

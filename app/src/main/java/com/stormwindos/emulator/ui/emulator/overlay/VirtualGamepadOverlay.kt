@@ -1,10 +1,14 @@
 package com.stormwindos.emulator.ui.emulator.overlay
 
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -15,16 +19,18 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.Icon
 import androidx.compose.material.Text
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Keyboard
-import androidx.compose.material.icons.filled.Menu
-import androidx.compose.material.icons.filled.Mouse
-import androidx.compose.material.icons.filled.Save
-import androidx.compose.material.icons.filled.Upload
+import androidx.compose.material.icons.rounded.DashboardCustomize
+import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.History
+import androidx.compose.material.icons.rounded.Menu
+import androidx.compose.material.icons.rounded.Mouse
+import androidx.compose.material.icons.rounded.Save
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -35,8 +41,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
@@ -48,6 +58,9 @@ import com.stormwindos.emulator.R
 import com.stormwindos.emulator.model.ConsoleSystem
 import com.stormwindos.emulator.model.OverlayLayoutPreset
 import com.stormwindos.emulator.model.SystemOverlayProfile
+import com.stormwindos.emulator.ui.common.stormBottomSystemBarPadding
+import com.stormwindos.emulator.ui.common.stormHorizontalSafePadding
+import com.stormwindos.emulator.ui.common.stormTopSystemBarPadding
 import ru.stormgames.windos.NativeCore
 import kotlin.math.roundToInt
 
@@ -64,6 +77,244 @@ private fun resolveEffectivePreset(system: ConsoleSystem, presetKey: String): Ov
         ConsoleSystem.WINDOWS_3X, ConsoleSystem.WINDOWS_9X -> OverlayLayoutPreset.WINDOWS_MOUSE
         ConsoleSystem.MSX, ConsoleSystem.MSX2, ConsoleSystem.MSX2_PLUS, ConsoleSystem.MSX_TURBO_R -> OverlayLayoutPreset.MSX_COMPUTER
         else -> OverlayLayoutPreset.PC_GAMEPAD
+    }
+}
+
+/**
+ * Sleek translucent icon-only top bar shared across Standard & Per-Game Custom Overlays.
+ */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+fun OverlayTopIconBar(
+    buttonStyleKey: String,
+    alpha: Float,
+    touchMouseEnabled: Boolean,
+    showVirtualKeyboard: Boolean,
+    useCustomOverlay: Boolean,
+    hasCustomProfile: Boolean,
+    onOpenMenu: () -> Unit,
+    onQuickSave: () -> Unit,
+    onQuickLoad: () -> Unit,
+    onToggleMouse: () -> Unit,
+    onToggleKeyboard: () -> Unit,
+    onToggleOverlayMode: () -> Unit,
+    onOpenProfileManager: () -> Unit,
+    onEditCustomProfile: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val style = remember(buttonStyleKey) { ButtonThemeManager.resolve(buttonStyleKey) }
+    val safeAlpha = alpha.coerceIn(0.35f, 1.0f)
+
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .stormTopSystemBarPadding()
+            .stormHorizontalSafePadding()
+            .padding(top = 6.dp, start = 10.dp, end = 10.dp)
+            .alpha(safeAlpha),
+        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        OverlayIconButton(
+            contentDescription = stringResource(R.string.qbtn_menu),
+            style = style,
+            highlighted = false,
+            onClick = onOpenMenu,
+        ) { tint ->
+            Icon(Icons.Rounded.Menu, contentDescription = null, tint = tint, modifier = Modifier.size(19.dp))
+        }
+
+        OverlayIconButton(
+            contentDescription = stringResource(R.string.save),
+            style = style,
+            highlighted = false,
+            onClick = onQuickSave,
+        ) { tint ->
+            Icon(Icons.Rounded.Save, contentDescription = null, tint = tint, modifier = Modifier.size(18.dp))
+        }
+
+        OverlayIconButton(
+            contentDescription = stringResource(R.string.load),
+            style = style,
+            highlighted = false,
+            onClick = onQuickLoad,
+        ) { tint ->
+            Icon(Icons.Rounded.History, contentDescription = null, tint = tint, modifier = Modifier.size(19.dp))
+        }
+
+        OverlayIconButton(
+            contentDescription = stringResource(R.string.ctrl_direct_touch_mouse),
+            style = style,
+            highlighted = touchMouseEnabled,
+            onClick = onToggleMouse,
+        ) { tint ->
+            Icon(Icons.Rounded.Mouse, contentDescription = null, tint = tint, modifier = Modifier.size(18.dp))
+        }
+
+        OverlayIconButton(
+            contentDescription = "Keyboard",
+            style = style,
+            highlighted = showVirtualKeyboard,
+            onClick = onToggleKeyboard,
+        ) { tint ->
+            StormKeyboardVectorIcon(
+                tint = tint,
+                active = showVirtualKeyboard,
+                modifier = Modifier.size(22.dp),
+            )
+        }
+
+        OverlayIconButton(
+            contentDescription = stringResource(R.string.overlay_switch_mode_desc),
+            style = style,
+            highlighted = useCustomOverlay,
+            onClick = onToggleOverlayMode,
+            onLongClick = onOpenProfileManager,
+        ) { tint ->
+            Icon(
+                imageVector = Icons.Rounded.DashboardCustomize,
+                contentDescription = null,
+                tint = if (hasCustomProfile && useCustomOverlay) Color(0xFF22C55E) else tint,
+                modifier = Modifier.size(18.dp),
+            )
+        }
+
+        if (useCustomOverlay) {
+            OverlayIconButton(
+                contentDescription = stringResource(R.string.profile_edit_layout),
+                style = style,
+                highlighted = false,
+                onClick = onEditCustomProfile,
+            ) { tint ->
+                Icon(Icons.Rounded.Edit, contentDescription = null, tint = tint, modifier = Modifier.size(17.dp))
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun OverlayIconButton(
+    contentDescription: String,
+    style: WindosButtonStyle,
+    highlighted: Boolean,
+    onClick: () -> Unit,
+    onLongClick: (() -> Unit)? = null,
+    content: @Composable (tint: Color) -> Unit,
+) {
+    val activeAccent = Color(0xFF22C55E)
+    val borderColor = if (highlighted) activeAccent else style.glow.copy(alpha = 0.55f)
+    val bgColor = if (highlighted) Color(0xD00B2218) else style.pillBg.copy(alpha = 0.78f)
+    val tint = if (highlighted) activeAccent else style.labelColor
+    val shape = RoundedCornerShape(12.dp)
+
+    Box(
+        modifier = Modifier
+            .size(38.dp)
+            .clip(shape)
+            .background(bgColor)
+            .border(if (highlighted) 1.5.dp else 1.dp, borderColor, shape)
+            .then(
+                if (onLongClick != null) {
+                    Modifier.combinedClickable(onClick = onClick, onLongClick = onLongClick)
+                } else {
+                    Modifier.clickable(onClick = onClick)
+                },
+            ),
+        contentAlignment = Alignment.Center,
+    ) {
+        content(tint)
+    }
+}
+
+/**
+ * Custom beveled hardware keyboard vector icon with staggered keycaps, spacebar, and power LED.
+ */
+@Composable
+fun StormKeyboardVectorIcon(
+    tint: Color,
+    active: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    Canvas(modifier = modifier) {
+        val w = size.width
+        val h = size.height
+        val top = h * 0.16f
+        val bodyH = h * 0.68f
+        val bodyLeft = w * 0.06f
+        val bodyW = w * 0.88f
+
+        // Chassis fill + beveled outline
+        drawRoundRect(
+            color = tint.copy(alpha = 0.16f),
+            topLeft = Offset(bodyLeft, top),
+            size = Size(bodyW, bodyH),
+            cornerRadius = CornerRadius(w * 0.14f, w * 0.14f),
+        )
+        drawRoundRect(
+            color = tint,
+            topLeft = Offset(bodyLeft, top),
+            size = Size(bodyW, bodyH),
+            cornerRadius = CornerRadius(w * 0.14f, w * 0.14f),
+            style = Stroke(width = w * 0.075f),
+        )
+
+        // Row 1 keycaps (5)
+        val row1Y = top + bodyH * 0.22f
+        val keyW = bodyW * 0.11f
+        val keyH = bodyH * 0.16f
+        for (i in 0 until 5) {
+            val kx = bodyLeft + bodyW * (0.11f + i * 0.165f)
+            drawRoundRect(
+                color = tint,
+                topLeft = Offset(kx, row1Y),
+                size = Size(keyW, keyH),
+                cornerRadius = CornerRadius(w * 0.03f, w * 0.03f),
+            )
+        }
+
+        // Row 2 staggered keycaps (4)
+        val row2Y = top + bodyH * 0.45f
+        for (i in 0 until 4) {
+            val kx = bodyLeft + bodyW * (0.17f + i * 0.175f)
+            drawRoundRect(
+                color = tint,
+                topLeft = Offset(kx, row2Y),
+                size = Size(keyW * 1.05f, keyH),
+                cornerRadius = CornerRadius(w * 0.03f, w * 0.03f),
+            )
+        }
+
+        // Spacebar row
+        drawRoundRect(
+            color = tint,
+            topLeft = Offset(bodyLeft + bodyW * 0.24f, top + bodyH * 0.70f),
+            size = Size(bodyW * 0.52f, keyH),
+            cornerRadius = CornerRadius(w * 0.04f, w * 0.04f),
+        )
+
+        // Small Ctrl/Alt side keys
+        drawRoundRect(
+            color = tint.copy(alpha = 0.85f),
+            topLeft = Offset(bodyLeft + bodyW * 0.10f, top + bodyH * 0.70f),
+            size = Size(bodyW * 0.10f, keyH),
+            cornerRadius = CornerRadius(w * 0.03f, w * 0.03f),
+        )
+        drawRoundRect(
+            color = tint.copy(alpha = 0.85f),
+            topLeft = Offset(bodyLeft + bodyW * 0.80f, top + bodyH * 0.70f),
+            size = Size(bodyW * 0.10f, keyH),
+            cornerRadius = CornerRadius(w * 0.03f, w * 0.03f),
+        )
+
+        // Glowing LED indicator in top-right bezel
+        if (active) {
+            drawCircle(
+                color = Color(0xFF22C55E),
+                radius = w * 0.065f,
+                center = Offset(bodyLeft + bodyW * 0.88f, top + bodyH * 0.12f),
+            )
+        }
     }
 }
 
@@ -116,6 +367,9 @@ fun VirtualGamepadOverlay(
         val density = LocalDensity.current
         val maxW = constraints.maxWidth.toFloat().coerceAtLeast(1f)
         val maxH = constraints.maxHeight.toFloat().coerceAtLeast(1f)
+        val safeMarginPx = with(density) { 12.dp.toPx() }
+        val topSafePx = with(density) { 64.dp.toPx() }
+        val bottomSafePx = with(density) { 68.dp.toPx() }
 
         // Interactive Trackpad Mouse Surface when touch mouse mode is active
         if (touchMouseEnabled) {
@@ -150,96 +404,64 @@ fun VirtualGamepadOverlay(
             )
         }
 
-        if (profile.showVirtualControls) {
-            // Top Quick Action Pills
-            Row(
+        if (profile.showVirtualControls && !showVirtualKeyboard) {
+            // D-Pad (Left) clamped strictly inside safe screen margins
+            val dpadSizeDp = (132f * profile.overlayScale).dp
+            val dpadPx = with(density) { dpadSizeDp.toPx() }
+            val (dpadX, dpadY) = clampWidgetTopLeftPx(
+                centerXFraction = layout.dpadPos.xFraction,
+                centerYFraction = layout.dpadPos.yFraction,
+                widgetWidthPx = dpadPx,
+                widgetHeightPx = dpadPx,
+                containerW = maxW,
+                containerH = maxH,
+                sideMarginPx = safeMarginPx,
+                topMarginPx = topSafePx,
+                bottomMarginPx = bottomSafePx,
+            )
+            Box(
                 modifier = Modifier
-                    .align(Alignment.TopCenter)
-                    .padding(top = 10.dp)
+                    .offset { IntOffset(dpadX.roundToInt(), dpadY.roundToInt()) }
+                    .size(dpadSizeDp)
                     .alpha(alpha),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically,
             ) {
-                OverlayQuickIconPill(
-                    icon = Icons.Default.Menu,
-                    label = stringResource(R.string.qbtn_menu),
+                PcDPadWidget(
                     style = buttonStyle,
-                    onClick = onOpenMenu,
-                )
-                OverlayQuickIconPill(
-                    icon = Icons.Default.Save,
-                    label = stringResource(R.string.save),
-                    style = buttonStyle,
-                    onClick = onQuickSave,
-                )
-                OverlayQuickIconPill(
-                    icon = Icons.Default.Upload,
-                    label = stringResource(R.string.load),
-                    style = buttonStyle,
-                    onClick = onQuickLoad,
-                )
-                OverlayQuickIconPill(
-                    icon = Icons.Default.Mouse,
-                    label = if (touchMouseEnabled) "M:ON" else "M",
-                    style = buttonStyle,
-                    highlighted = touchMouseEnabled,
-                    onClick = onToggleMouse,
-                )
-                OverlayQuickIconPill(
-                    icon = Icons.Default.Keyboard,
-                    label = if (showVirtualKeyboard) "KB:ON" else "KB",
-                    style = buttonStyle,
-                    highlighted = showVirtualKeyboard,
-                    onClick = onToggleKeyboard,
+                    onDirection = { u, d, l, r ->
+                        val dirMask = (if (u) NativeCore.KEY_UP else 0) or
+                            (if (d) NativeCore.KEY_DOWN else 0) or
+                            (if (l) NativeCore.KEY_LEFT else 0) or
+                            (if (r) NativeCore.KEY_RIGHT else 0)
+                        val clr = (NativeCore.KEY_UP or NativeCore.KEY_DOWN or NativeCore.KEY_LEFT or NativeCore.KEY_RIGHT).inv()
+                        val next = (mask and clr) or dirMask
+                        if (next != mask) {
+                            mask = next
+                            onGamepadMaskChanged(next)
+                        }
+                    },
                 )
             }
 
-            if (!showVirtualKeyboard) {
-                // D-Pad (Left)
-                val dpadSizeDp = (132f * profile.overlayScale).dp
-                val dpadPx = with(density) { dpadSizeDp.toPx() }
-                Box(
-                    modifier = Modifier
-                        .offset {
-                            IntOffset(
-                                (layout.dpadPos.xFraction * maxW - dpadPx / 2f).roundToInt(),
-                                (layout.dpadPos.yFraction * maxH - dpadPx / 2f).roundToInt(),
-                            )
-                        }
-                        .size(dpadSizeDp)
-                        .alpha(alpha),
-                ) {
-                    PcDPadWidget(
-                        style = buttonStyle,
-                        onDirection = { u, d, l, r ->
-                            val dirMask = (if (u) NativeCore.KEY_UP else 0) or
-                                (if (d) NativeCore.KEY_DOWN else 0) or
-                                (if (l) NativeCore.KEY_LEFT else 0) or
-                                (if (r) NativeCore.KEY_RIGHT else 0)
-                            val clr = (NativeCore.KEY_UP or NativeCore.KEY_DOWN or NativeCore.KEY_LEFT or NativeCore.KEY_RIGHT).inv()
-                            val next = (mask and clr) or dirMask
-                            if (next != mask) {
-                                mask = next
-                                onGamepadMaskChanged(next)
-                            }
-                        },
-                    )
-                }
-
-                // Right Action Cluster tailored per OverlayLayoutPreset
-                val clusterSizeDp = (152f * profile.overlayScale).dp
-                val clusterPx = with(density) { clusterSizeDp.toPx() }
-                Box(
-                    modifier = Modifier
-                        .offset {
-                            IntOffset(
-                                (layout.abxyPos.xFraction * maxW - clusterPx / 2f).roundToInt(),
-                                (layout.abxyPos.yFraction * maxH - clusterPx / 2f).roundToInt(),
-                            )
-                        }
-                        .size(clusterSizeDp)
-                        .alpha(alpha),
-                ) {
+            // Right Action Cluster clamped strictly inside safe screen margins (zero clipped B button)
+            val clusterSizeDp = (152f * profile.overlayScale).dp
+            val clusterPx = with(density) { clusterSizeDp.toPx() }
+            val (clusterX, clusterY) = clampWidgetTopLeftPx(
+                centerXFraction = layout.abxyPos.xFraction,
+                centerYFraction = layout.abxyPos.yFraction,
+                widgetWidthPx = clusterPx,
+                widgetHeightPx = clusterPx,
+                containerW = maxW,
+                containerH = maxH,
+                sideMarginPx = safeMarginPx,
+                topMarginPx = topSafePx,
+                bottomMarginPx = bottomSafePx,
+            )
+            Box(
+                modifier = Modifier
+                    .offset { IntOffset(clusterX.roundToInt(), clusterY.roundToInt()) }
+                    .size(clusterSizeDp)
+                    .alpha(alpha),
+            ) {
                     when (activePreset) {
                         OverlayLayoutPreset.TANDY_VIS_REMOTE -> {
                             Column(
@@ -422,15 +644,18 @@ fun VirtualGamepadOverlay(
                     }
                 }
 
-                // Bottom System Keys Strip
-                if (profile.showQuickKeysBar && activePreset != OverlayLayoutPreset.COMPACT_MINIMAL) {
-                    Row(
-                        modifier = Modifier
-                            .align(Alignment.BottomCenter)
-                            .padding(bottom = 14.dp)
-                            .alpha(alpha),
-                        horizontalArrangement = Arrangement.spacedBy(7.dp),
-                    ) {
+            // Bottom System Keys Strip
+            if (profile.showQuickKeysBar && activePreset != OverlayLayoutPreset.COMPACT_MINIMAL) {
+                Row(
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .stormBottomSystemBarPadding()
+                        .stormHorizontalSafePadding()
+                        .horizontalScroll(rememberScrollState())
+                        .padding(horizontal = 10.dp, vertical = 12.dp)
+                        .alpha(alpha),
+                    horizontalArrangement = Arrangement.spacedBy(7.dp),
+                ) {
                         when (activePreset) {
                             OverlayLayoutPreset.WORKSTATION_NT -> {
                                 HoldQuickKeyChip("ESC", NativeCore.RETROK_ESCAPE, 27, accent, onSendRetroKey)
@@ -480,7 +705,6 @@ fun VirtualGamepadOverlay(
                     }
                 }
             }
-        }
 
         // Toggleable On-Screen Retro QWERTY / Cyrillic / MSX Keyboard
         if (showVirtualKeyboard) {
@@ -494,30 +718,6 @@ fun VirtualGamepadOverlay(
                     .fillMaxWidth(),
             )
         }
-    }
-}
-
-@Composable
-private fun OverlayQuickIconPill(
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
-    label: String,
-    style: WindosButtonStyle,
-    highlighted: Boolean = false,
-    onClick: () -> Unit,
-) {
-    val borderCol = if (highlighted) Color(0xFF22C55E) else style.glow.copy(alpha = 0.65f)
-    Row(
-        modifier = Modifier
-            .clip(RoundedCornerShape(14.dp))
-            .background(style.pillBg.copy(alpha = 0.85f))
-            .border(1.dp, borderCol, RoundedCornerShape(14.dp))
-            .clickable(onClick = onClick)
-            .padding(horizontal = 9.dp, vertical = 6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(5.dp),
-    ) {
-        Icon(icon, contentDescription = label, tint = style.labelColor, modifier = Modifier.size(15.dp))
-        Text(label, color = style.labelColor, fontSize = 10.5.sp, fontWeight = FontWeight.SemiBold)
     }
 }
 

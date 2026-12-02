@@ -48,7 +48,7 @@ public class RomDetailsModal : AuroraGlassCard
         header.Children.Add(new AuroraVectorIcon { Kind = AuroraIconKind.RomCartridge, Size = 20, VerticalAlignment = VerticalAlignment.Center });
         _headerTitle = new TextBlock
         {
-            Text = $"{_rom.GetCleanTitleBeforeYear()} ({_rom.PlatformShortName})",
+            Text = $"{_rom.GetCleanTitleBeforeYear()} ({_rom.PlatformFullName})",
             FontSize = 14,
             FontWeight = FontWeight.Bold,
             Foreground = StormThemeBrushes.Accent,
@@ -169,7 +169,7 @@ public class RomDetailsModal : AuroraGlassCard
         stack.Children.Add(CreateMetaRow(WindosLoc.T("RomFieldTitle"), _rom.GetCleanTitleBeforeYear()));
         stack.Children.Add(CreateMetaRow(WindosLoc.T("RomFieldFile"), _rom.FilePath));
         stack.Children.Add(CreateMetaRow(WindosLoc.T("RomFieldExtension"), ext));
-        stack.Children.Add(CreateMetaRow(WindosLoc.T("RomFieldPlatform"), _rom.PlatformShortName));
+        stack.Children.Add(CreateMetaRow(WindosLoc.T("RomFieldPlatform"), _rom.PlatformFullName));
         stack.Children.Add(CreateMetaRow(WindosLoc.T("RomFieldHeader"), string.IsNullOrWhiteSpace(_rom.Title) ? "-" : _rom.Title));
         stack.Children.Add(CreateMetaRow(WindosLoc.T("RomFieldCode"), string.IsNullOrWhiteSpace(_rom.GameCode) ? "-" : _rom.GameCode));
         stack.Children.Add(CreateMetaRow(WindosLoc.T("RomFieldRegion"), WindosLoc.LocalizeRegion(_rom.Region)));

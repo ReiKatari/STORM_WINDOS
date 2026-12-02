@@ -460,8 +460,8 @@ private fun SettingsScreen(
     var autoSaveOnExit by remember { mutableStateOf(prefs.getBoolean("auto_save_state_on_exit", false)) }
     var autoLoadOnLaunch by remember { mutableStateOf(prefs.getBoolean("auto_load_state_on_launch", false)) }
     var periodicSaveMin by remember { mutableIntStateOf(prefs.getInt("periodic_auto_save_interval_minutes", 0)) }
-    var enableLibretroCovers by remember { mutableStateOf(prefs.getBoolean("enable_libretro_covers", false)) }
-    var enableRaCovers by remember { mutableStateOf(prefs.getBoolean("enable_ra_covers", false)) }
+    var enableLibretroCovers by remember { mutableStateOf(prefs.getBoolean("enable_libretro_covers", true)) }
+    var enableRaCovers by remember { mutableStateOf(prefs.getBoolean("enable_ra_covers", true)) }
     var currentLangTag by remember { mutableStateOf(WindosPrefs.getAppLanguageTag()) }
     var currentOrientation by remember {
         mutableStateOf(AppOrientation.fromPrefValue(prefs.getString("app_orientation", AppOrientation.AUTO.prefValue)))
@@ -477,7 +477,7 @@ private fun SettingsScreen(
     val sessionDownloadState by StormUpdateSession.state.collectAsState()
     val sessionBackgrounded by StormUpdateSession.isBackgrounded.collectAsState()
     val cleanAppVer = remember {
-        BuildConfig.VERSION_NAME.trim().removePrefix("v").removePrefix("V").ifBlank { "1.2.0" }
+        BuildConfig.VERSION_NAME.trim().removePrefix("v").removePrefix("V").ifBlank { "1.3.0" }
     }
 
     val runManualUpdateCheck: () -> Unit = {
@@ -603,7 +603,11 @@ private fun SettingsScreen(
     val audioLiveSummary = stringResource(if (audioMuted) R.string.set_audio_muted else R.string.set_audio_enabled)
 
     val dosOverlay = WindosPrefs.getOverlayProfile(ConsoleSystem.MS_DOS)
-    val dosSkinLabel = WindosSkinId.fromKey(WindosPrefs.getSkinKey(ConsoleSystem.MS_DOS), ConsoleSystem.MS_DOS).localizedLabel(context)
+    val dosSkinLabel = if (WindosPrefs.enable3dChassisState.value) {
+        WindosSkinId.fromKey(WindosPrefs.getSkinKey(ConsoleSystem.MS_DOS), ConsoleSystem.MS_DOS).localizedLabel(context)
+    } else {
+        stringResource(R.string.off_label)
+    }
     val directTouchLabel = stringResource(if (dosOverlay.directTouchMouse) R.string.rom_config_audio_enabled else R.string.off_label)
     val controlsLiveSummary = stringResource(R.string.set_controls_summary_fmt, dosSkinLabel, directTouchLabel)
 
@@ -1547,6 +1551,15 @@ private fun SettingsScreen(
                                 WindosPrefs.showFpsCounterState.value = c
                                 prefs.edit().putBoolean("show_fps_counter", c).apply()
                             }
+                            WatermelonRowSeparator()
+                            SettingsSwitchSubRow(
+                                title = stringResource(R.string.ctrl_enable_3d_chassis),
+                                subtitle = stringResource(R.string.ctrl_enable_3d_chassis_sub),
+                                checked = WindosPrefs.enable3dChassisState.value,
+                                horizontalPad = 0.dp,
+                            ) { c ->
+                                WindosPrefs.setEnable3dChassis(c)
+                            }
                         }
                     }
 
@@ -1801,10 +1814,23 @@ private fun SettingsScreen(
                             subtitle = if (ov.portraitScreen.useCustom || ov.landscapeScreen.useCustom) stringResource(R.string.screen_preset_custom) else stringResource(R.string.auto),
                         ) { onOpenLayoutEditor(controlsSystemTab) }
                         WatermelonRowSeparator()
+                        SettingsSwitchSubRow(
+                            title = stringResource(R.string.ctrl_enable_3d_chassis),
+                            subtitle = stringResource(R.string.ctrl_enable_3d_chassis_sub),
+                            checked = WindosPrefs.enable3dChassisState.value,
+                        ) { c ->
+                            WindosPrefs.setEnable3dChassis(c)
+                        }
+                        WatermelonRowSeparator()
+                        val chassisEnabled = WindosPrefs.enable3dChassisState.value
                         SettingsNavRow(
                             icon = Icons.Filled.Devices,
                             title = stringResource(R.string.ctrl_skin_fmt, controlsSystemTab.label),
-                            subtitle = "${WindosSkinId.fromKey(WindosPrefs.getSkinKey(controlsSystemTab), controlsSystemTab).localizedLabel(context)} (${WindosPrefs.getSkinDimming(controlsSystemTab)}%)",
+                            subtitle = if (!chassisEnabled) {
+                                stringResource(R.string.off_label)
+                            } else {
+                                "${WindosSkinId.fromKey(WindosPrefs.getSkinKey(controlsSystemTab), controlsSystemTab).localizedLabel(context)} (${WindosPrefs.getSkinDimming(controlsSystemTab)}%)"
+                            },
                         ) { skinDialogSystem = controlsSystemTab }
                         WatermelonRowSeparator()
                         SettingsNavRow(
@@ -2608,14 +2634,14 @@ private fun SystemSelectorGrid(
     onSelect: (ConsoleSystem) -> Unit,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
-        ConsoleSystem.entries.chunked(4).forEach { rowSystems ->
+        ConsoleSystem.entries.chunked(2).forEach { rowSystems ->
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
                 rowSystems.forEach { sys ->
-                    GridSelectChip(sys.label, sys == selectedSystem, Modifier.weight(1f)) {
+                    GridSelectChip(sys.fullName, sys == selectedSystem, Modifier.weight(1f)) {
                         onSelect(sys)
                     }
                 }
-                repeat(4 - rowSystems.size) {
+                if (rowSystems.size < 2) {
                     Spacer(Modifier.weight(1f))
                 }
             }

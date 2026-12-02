@@ -812,7 +812,9 @@ public class SingleScreenSessionView : Grid
         int natH = _lcdH > 0 ? _lcdH : 400;
 
         var palette = WindosConsoleSkinRenderer.ResolvePalette(plat, settings);
-        _skinLabel.Text = palette.DisplayName == "None" ? WindosLoc.T("SkinNoneLabel") : palette.DisplayName;
+        _skinLabel.Text = (!settings.Enable3dChassis || palette.DisplayName == "None")
+            ? WindosLoc.T("SkinNoneLabel")
+            : palette.DisplayName;
 
         var vp = WindosConsoleSkinRenderer.ComputeScreenViewport(w, h, natW, natH, plat, settings);
         _lastViewportRect = vp;
@@ -833,7 +835,7 @@ public class SingleScreenSessionView : Grid
 
         bool hideSkin = WindosConsoleSkinRenderer.ShouldHideSkinForScreen(plat, settings);
         _chassisImage.IsVisible = !hideSkin;
-        string skinKey = $"{w}x{h}|{plat}|{palette.DisplayName}|{settings.SkinNightDimming}|{hideSkin}|{vp.X},{vp.Y},{vp.Width},{vp.Height}";
+        string skinKey = $"{w}x{h}|{plat}|{palette.DisplayName}|{settings.Enable3dChassis}|{settings.SkinNightDimming}|{hideSkin}|{vp.X},{vp.Y},{vp.Width},{vp.Height}";
         if (!hideSkin && (force || skinKey != _lastSkinKey || _lastSkinPlatform != plat))
         {
             _lastSkinKey = skinKey;

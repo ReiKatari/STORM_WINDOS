@@ -222,21 +222,23 @@ fun ConsoleSkinOverlayView(
                     alpha = alpha,
                 )
 
-                // Engraved system nameplate below screen
-                drawIntoCanvas { canvas ->
-                    val paint = android.graphics.Paint().apply {
-                        isAntiAlias = true
-                        color = accentCol.toArgb()
-                        textSize = 22f
-                        textAlign = android.graphics.Paint.Align.LEFT
-                        typeface = android.graphics.Typeface.create(android.graphics.Typeface.MONOSPACE, android.graphics.Typeface.BOLD)
+                // Engraved system nameplate below screen (only when bezel has clean clearance)
+                if (skin.badgeText.isNotBlank() && holeRect.bottom + 28f < size.height) {
+                    drawIntoCanvas { canvas ->
+                        val paint = android.graphics.Paint().apply {
+                            isAntiAlias = true
+                            color = accentCol.toArgb()
+                            textSize = 16f
+                            textAlign = android.graphics.Paint.Align.LEFT
+                            typeface = android.graphics.Typeface.create(android.graphics.Typeface.MONOSPACE, android.graphics.Typeface.BOLD)
+                        }
+                        canvas.nativeCanvas.drawText(
+                            skin.badgeText,
+                            holeRect.left + 10f,
+                            (holeRect.bottom + 24f).coerceAtMost(size.height - 8f),
+                            paint,
+                        )
                     }
-                    canvas.nativeCanvas.drawText(
-                        skin.badgeText,
-                        holeRect.left + 10f,
-                        (holeRect.bottom + 21f).coerceAtMost(size.height - 8f),
-                        paint,
-                    )
                 }
             }
 

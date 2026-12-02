@@ -62,8 +62,15 @@ import com.stormwindos.emulator.model.ScreenRectConfig
 import com.stormwindos.emulator.ui.common.stormBottomSystemBarPadding
 import com.stormwindos.emulator.ui.common.stormHorizontalSafePadding
 import com.stormwindos.emulator.ui.common.stormTopSystemBarPadding
+import com.stormwindos.emulator.ui.emulator.overlay.CustomGameControlOverlay
+import com.stormwindos.emulator.ui.emulator.overlay.CustomProfileEditorOverlay
+import com.stormwindos.emulator.ui.emulator.overlay.GameControlCatalog
+import com.stormwindos.emulator.ui.emulator.overlay.GameControlProfile
+import com.stormwindos.emulator.ui.emulator.overlay.GameControlProfileManagerDialog
+import com.stormwindos.emulator.ui.emulator.overlay.GameControlProfileStore
 import com.stormwindos.emulator.ui.emulator.overlay.LayoutEditorActivity
 import com.stormwindos.emulator.ui.emulator.overlay.OverlayPickerDialog
+import com.stormwindos.emulator.ui.emulator.overlay.OverlayTopIconBar
 import com.stormwindos.emulator.ui.emulator.overlay.VirtualGamepadOverlay
 import com.stormwindos.emulator.ui.emulator.skin.ConsoleSkinOverlayView
 import com.stormwindos.emulator.ui.emulator.skin.ConsoleSkinPickerDialog
@@ -109,7 +116,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
         const val EXTRA_ROM_JSON = "extra_rom_json"
         const val EXTRA_ROM_PATH = "extra_rom_path"
         const val EXTRA_PLATFORM = "extra_platform"
-        private const val APP_VERSION_STAMP = "1.2.0"
+        private const val APP_VERSION_STAMP = "1.3.0"
         private const val FRAME_DURATION_NS = 16_666_667L
     }
 
@@ -176,6 +183,10 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
     private val showMultiplayerState = mutableStateOf(false)
     private val showVirtualKeyboardState = mutableStateOf(false)
     private val touchMouseEnabledState = mutableStateOf(false)
+    private val activeGameProfileState = mutableStateOf<GameControlProfile?>(null)
+    private val useCustomOverlayState = mutableStateOf(false)
+    private val showControlProfileManagerState = mutableStateOf(false)
+    private val showCustomProfileEditorState = mutableStateOf(false)
     private val activeCoreLabelState = mutableStateOf("STORM CORE")
     private val activeBackendLabelState = mutableStateOf("GLES3")
     @Volatile private var lastFrameSeq: Long = -1L
@@ -215,6 +226,11 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
         }
         romEntry = rom
         activeSystem = rom.system
+        val gameKey = GameControlProfileStore.canonicalGameKey(rom)
+        val autoLoadedProfile = GameControlProfileStore.getBoundProfileForGame(this, gameKey)
+        activeGameProfileState.value = autoLoadedProfile
+        useCustomOverlayState.value = autoLoadedProfile != null &&
+            GameControlProfileStore.isCustomOverlayEnabledForGame(this, gameKey)
         touchMouseEnabledState.value = WindosPrefs.getOverlayProfile(activeSystem).directTouchMouse ||
             activeSystem.isWindows ||
             activeSystem == ConsoleSystem.IBM_OS2
@@ -355,53 +371,170 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                     val isFullscreenMode = activeScreenCfg.screenPreset == 1 ||
                         activeScreenCfg.screenPreset == 2 ||
                         (activeScreenCfg.useCustom && activeScreenCfg.widthFraction >= 0.96f && activeScreenCfg.heightFraction >= 0.88f)
-                    val effectiveSkinId = if (isFullscreenMode && activeScreenCfg.hideSkinInFullscreen) WindosSkinId.NONE else skinId
+                    val chassisEnabled = WindosPrefs.enable3dChassisState.value
+                    val effectiveSkinId = if (!chassisEnabled || (isFullscreenMode && activeScreenCfg.hideSkinInFullscreen)) {
+                        WindosSkinId.NONE
+                    } else {
+                        skinId
+                    }
 
-                    ConsoleSkinOverlayView(
-                        skin = effectiveSkinId,
-                        screenRect = activeScreenCfg,
-                        isLandscape = isLandscape,
-                        dimmingPct = skinDim,
-                        modifier = Modifier.fillMaxSize(),
-                    )
+                    if (effectiveSkinId != WindosSkinId.NONE) {
+                        ConsoleSkinOverlayView(
+                            skin = effectiveSkinId,
+                            screenRect = activeScreenCfg,
+                            isLandscape = isLandscape,
+                            dimmingPct = skinDim,
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                    }
 
-                    VirtualGamepadOverlay(
-                        system = activeSystem,
-                        profile = overlayProfile,
-                        isLandscape = isLandscape,
-                        showVirtualKeyboard = showKbd,
-                        touchMouseEnabled = touchMouse,
-                        onToggleKeyboard = { showVirtualKeyboardState.value = !showVirtualKeyboardState.value },
-                        onToggleMouse = {
-                            val next = !touchMouseEnabledState.value
-                            touchMouseEnabledState.value = next
-                            val stateLabel = getString(if (next) R.string.enabled else R.string.disabled)
-                            showToast("${getString(R.string.ctrl_direct_touch_mouse)}: $stateLabel")
-                        },
-                        onGamepadMaskChanged = { mask ->
-                            touchKeyMask.set(mask)
-                            pushCombinedKeys()
-                        },
-                        onSendRetroKey = { retroKey, pressed, unicodeChar ->
-                            if (nativeHandle != 0L) {
-                                NativeCore.nativeSendKeyEvent(nativeHandle, retroKey, pressed, unicodeChar, 0)
-                            }
-                        },
-                        onSendMouseDelta = { dx, dy, buttonsMask ->
-                            if (nativeHandle != 0L) {
-                                NativeCore.nativeSendMouseEvent(nativeHandle, dx, dy, 0, 0, false, buttonsMask, 0)
-                            }
-                        },
-                        onOpenMenu = { togglePauseMenu() },
-                        onQuickSave = { saveStateSlot(1) },
-                        onQuickLoad = { loadStateSlot(1) },
-                        onSendSpecialKey = { code -> sendSpecialKey(code) },
-                        onResetVrHead = { resetVfx1HeadTracking() },
-                        onToggleVrMode = { cycleVrMode() },
-                        onSwapDisk = { swapNextDisk() },
-                    )
+                    val activeGameProfile = activeGameProfileState.value
+                    val useCustomOverlay = useCustomOverlayState.value && activeGameProfile != null
+                    val showProfileEditor = showCustomProfileEditorState.value
+                    val onToggleOverlayModeAction: () -> Unit = {
+                        if (useCustomOverlayState.value) {
+                            useCustomOverlayState.value = false
+                            GameControlProfileStore.setCustomOverlayEnabledForGame(this@EmulatorActivity, gameKey, false)
+                            showToast(getString(R.string.overlay_mode_standard))
+                        } else {
+                            val ensured = activeGameProfileState.value
+                                ?: GameControlProfileStore.getOrCreateDefaultProfileForGame(this@EmulatorActivity, rom)
+                            activeGameProfileState.value = ensured
+                            useCustomOverlayState.value = true
+                            GameControlProfileStore.bindProfileToGame(this@EmulatorActivity, gameKey, ensured.id)
+                            GameControlProfileStore.setCustomOverlayEnabledForGame(this@EmulatorActivity, gameKey, true)
+                            showToast("${getString(R.string.overlay_mode_custom)}: ${ensured.name}")
+                        }
+                    }
 
-                    // Optional Compiler Telemetry + FPS HUD
+                    if (!showProfileEditor) {
+                        if (useCustomOverlay && activeGameProfile != null) {
+                            CustomGameControlOverlay(
+                                system = activeSystem,
+                                profile = activeGameProfile,
+                                isLandscape = isLandscape,
+                                showVirtualKeyboard = showKbd,
+                                touchMouseEnabled = touchMouse,
+                                mouseSensitivity = overlayProfile.mouseSensitivity,
+                                onToggleKeyboard = { showVirtualKeyboardState.value = !showVirtualKeyboardState.value },
+                                onToggleMouse = {
+                                    val next = !touchMouseEnabledState.value
+                                    touchMouseEnabledState.value = next
+                                    val stateLabel = getString(if (next) R.string.enabled else R.string.disabled)
+                                    showToast("${getString(R.string.ctrl_direct_touch_mouse)}: $stateLabel")
+                                },
+                                onGamepadMaskChanged = { mask ->
+                                    touchKeyMask.set(mask)
+                                    pushCombinedKeys()
+                                },
+                                onSendRetroKey = { retroKey, pressed, unicodeChar ->
+                                    if (nativeHandle != 0L) {
+                                        NativeCore.nativeSendKeyEvent(nativeHandle, retroKey, pressed, unicodeChar, 0)
+                                    }
+                                },
+                                onSendMouseDelta = { dx, dy, buttonsMask ->
+                                    if (nativeHandle != 0L) {
+                                        NativeCore.nativeSendMouseEvent(nativeHandle, dx, dy, 0, 0, false, buttonsMask, 0)
+                                    }
+                                },
+                                onQuickSave = { saveStateSlot(1) },
+                                onQuickLoad = { loadStateSlot(1) },
+                                onSendSpecialKey = { code -> sendSpecialKey(code) },
+                            )
+                        } else {
+                            VirtualGamepadOverlay(
+                                system = activeSystem,
+                                profile = overlayProfile,
+                                isLandscape = isLandscape,
+                                showVirtualKeyboard = showKbd,
+                                touchMouseEnabled = touchMouse,
+                                onToggleKeyboard = { showVirtualKeyboardState.value = !showVirtualKeyboardState.value },
+                                onToggleMouse = {
+                                    val next = !touchMouseEnabledState.value
+                                    touchMouseEnabledState.value = next
+                                    val stateLabel = getString(if (next) R.string.enabled else R.string.disabled)
+                                    showToast("${getString(R.string.ctrl_direct_touch_mouse)}: $stateLabel")
+                                },
+                                onGamepadMaskChanged = { mask ->
+                                    touchKeyMask.set(mask)
+                                    pushCombinedKeys()
+                                },
+                                onSendRetroKey = { retroKey, pressed, unicodeChar ->
+                                    if (nativeHandle != 0L) {
+                                        NativeCore.nativeSendKeyEvent(nativeHandle, retroKey, pressed, unicodeChar, 0)
+                                    }
+                                },
+                                onSendMouseDelta = { dx, dy, buttonsMask ->
+                                    if (nativeHandle != 0L) {
+                                        NativeCore.nativeSendMouseEvent(nativeHandle, dx, dy, 0, 0, false, buttonsMask, 0)
+                                    }
+                                },
+                                onOpenMenu = { togglePauseMenu() },
+                                onQuickSave = { saveStateSlot(1) },
+                                onQuickLoad = { loadStateSlot(1) },
+                                onSendSpecialKey = { code -> sendSpecialKey(code) },
+                                onResetVrHead = { resetVfx1HeadTracking() },
+                                onToggleVrMode = { cycleVrMode() },
+                                onSwapDisk = { swapNextDisk() },
+                            )
+                        }
+
+                        if (overlayProfile.showVirtualControls) {
+                            OverlayTopIconBar(
+                                buttonStyleKey = overlayProfile.buttonStyle,
+                                alpha = overlayProfile.overlayAlpha,
+                                touchMouseEnabled = touchMouse,
+                                showVirtualKeyboard = showKbd,
+                                useCustomOverlay = useCustomOverlay,
+                                hasCustomProfile = activeGameProfile != null,
+                                onOpenMenu = { togglePauseMenu() },
+                                onQuickSave = { saveStateSlot(1) },
+                                onQuickLoad = { loadStateSlot(1) },
+                                onToggleMouse = {
+                                    val next = !touchMouseEnabledState.value
+                                    touchMouseEnabledState.value = next
+                                    val stateLabel = getString(if (next) R.string.enabled else R.string.disabled)
+                                    showToast("${getString(R.string.ctrl_direct_touch_mouse)}: $stateLabel")
+                                },
+                                onToggleKeyboard = { showVirtualKeyboardState.value = !showVirtualKeyboardState.value },
+                                onToggleOverlayMode = onToggleOverlayModeAction,
+                                onOpenProfileManager = {
+                                    setPaused(true)
+                                    showControlProfileManagerState.value = true
+                                },
+                                onEditCustomProfile = {
+                                    val prof = activeGameProfileState.value
+                                        ?: GameControlProfileStore.getOrCreateDefaultProfileForGame(this@EmulatorActivity, rom)
+                                    activeGameProfileState.value = prof
+                                    showCustomProfileEditorState.value = true
+                                },
+                                modifier = Modifier.align(Alignment.TopCenter),
+                            )
+                        }
+                    }
+
+                    if (showProfileEditor && activeGameProfile != null) {
+                        CustomProfileEditorOverlay(
+                            profile = activeGameProfile,
+                            isLandscape = isLandscape,
+                            onSaveProfile = { updated ->
+                                val saved = GameControlProfileStore.saveProfile(this@EmulatorActivity, updated)
+                                GameControlProfileStore.bindProfileToGame(this@EmulatorActivity, gameKey, saved.id)
+                                activeGameProfileState.value = saved
+                                useCustomOverlayState.value = true
+                                GameControlProfileStore.setCustomOverlayEnabledForGame(this@EmulatorActivity, gameKey, true)
+                            },
+                            onOpenProfileManager = {
+                                showCustomProfileEditorState.value = false
+                                showControlProfileManagerState.value = true
+                            },
+                            onExitEditor = {
+                                showCustomProfileEditorState.value = false
+                            },
+                        )
+                    }
+
+                    // Optional Compiler Telemetry + FPS HUD (Clean, without Vulkan version clutter)
                     if (WindosPrefs.showFpsCounterState.value || WindosPrefs.showCompilerTelemetryState.value) {
                         val stats = compilerStatsState.value
                         Column(
@@ -409,14 +542,14 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                                 .align(Alignment.TopStart)
                                 .stormTopSystemBarPadding()
                                 .stormHorizontalSafePadding()
-                                .padding(start = 10.dp, top = 8.dp)
+                                .padding(start = 10.dp, top = 52.dp)
                                 .clip(RoundedCornerShape(8.dp))
                                 .background(Color(0x990A0D16))
                                 .padding(horizontal = 8.dp, vertical = 4.dp),
                         ) {
                             if (WindosPrefs.showFpsCounterState.value) {
                                 Text(
-                                    text = "${fpsCounterState.intValue} FPS | ${activeBackendLabelState.value}",
+                                    text = "${fpsCounterState.intValue} FPS",
                                     color = Color(0xFF00E5FF),
                                     fontFamily = WatermelonMono,
                                     fontSize = 10.sp,
@@ -478,6 +611,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                             diskCount = diskCountState.intValue,
                             vfx1VrMode = vfx1VrMode,
                             raSummaryBadge = raBadge,
+                            customProfileBadge = if (useCustomOverlay) "ON" else null,
                             onResume = { setPaused(false) },
                             onQuickSave = { slot -> saveStateSlot(slot) },
                             onQuickLoad = { slot -> loadStateSlot(slot) },
@@ -490,6 +624,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                                 val stateLabel = getString(if (next) R.string.enabled else R.string.disabled)
                                 showToast("${getString(R.string.ctrl_direct_touch_mouse)}: $stateLabel")
                             },
+                            onOpenControlProfiles = { showControlProfileManagerState.value = true },
                             onOpenSkinPicker = { showSkinPickerState.value = true },
                             onOpenOverlayPicker = { showOverlayPickerState.value = true },
                             onOpenLayoutEditor = {
@@ -611,6 +746,74 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                         RamCheatFinderDialog(
                             system = activeSystem,
                             onDismiss = { showRamFinderState.value = false },
+                        )
+                    }
+
+                    if (showControlProfileManagerState.value) {
+                        GameControlProfileManagerDialog(
+                            rom = rom,
+                            activeProfile = activeGameProfileState.value,
+                            useCustomOverlay = useCustomOverlayState.value,
+                            onSelectProfile = { selected ->
+                                val saved = GameControlProfileStore.saveProfile(this@EmulatorActivity, selected)
+                                GameControlProfileStore.bindProfileToGame(this@EmulatorActivity, gameKey, saved.id)
+                                GameControlProfileStore.setCustomOverlayEnabledForGame(this@EmulatorActivity, gameKey, true)
+                                activeGameProfileState.value = saved
+                                useCustomOverlayState.value = true
+                            },
+                            onCreateFromTemplate = { tpl, name ->
+                                val created = GameControlCatalog.createTemplateProfile(
+                                    template = tpl,
+                                    id = "prof_${java.util.UUID.randomUUID().toString().take(8)}",
+                                    name = name,
+                                    boundGameKey = gameKey,
+                                )
+                                val saved = GameControlProfileStore.saveProfile(this@EmulatorActivity, created)
+                                GameControlProfileStore.bindProfileToGame(this@EmulatorActivity, gameKey, saved.id)
+                                GameControlProfileStore.setCustomOverlayEnabledForGame(this@EmulatorActivity, gameKey, true)
+                                activeGameProfileState.value = saved
+                                useCustomOverlayState.value = true
+                            },
+                            onDuplicateProfile = { src ->
+                                val copy = GameControlProfileStore.duplicateProfile(
+                                    context = this@EmulatorActivity,
+                                    source = src,
+                                    newName = "${src.name} (2)",
+                                    bindGameKey = gameKey,
+                                )
+                                activeGameProfileState.value = copy
+                                useCustomOverlayState.value = true
+                                GameControlProfileStore.setCustomOverlayEnabledForGame(this@EmulatorActivity, gameKey, true)
+                            },
+                            onDeleteProfile = { target ->
+                                GameControlProfileStore.deleteProfile(this@EmulatorActivity, target.id)
+                                if (activeGameProfileState.value?.id == target.id) {
+                                    val fallback = GameControlProfileStore.getBoundProfileForGame(this@EmulatorActivity, gameKey)
+                                    activeGameProfileState.value = fallback
+                                    if (fallback == null) {
+                                        useCustomOverlayState.value = false
+                                        GameControlProfileStore.setCustomOverlayEnabledForGame(this@EmulatorActivity, gameKey, false)
+                                    }
+                                }
+                            },
+                            onUpdateProfileMeta = { updated ->
+                                val saved = GameControlProfileStore.saveProfile(this@EmulatorActivity, updated)
+                                activeGameProfileState.value = saved
+                            },
+                            onUseStandardOverlay = {
+                                useCustomOverlayState.value = false
+                                GameControlProfileStore.setCustomOverlayEnabledForGame(this@EmulatorActivity, gameKey, false)
+                            },
+                            onOpenVisualEditor = { target ->
+                                val saved = GameControlProfileStore.saveProfile(this@EmulatorActivity, target)
+                                GameControlProfileStore.bindProfileToGame(this@EmulatorActivity, gameKey, saved.id)
+                                GameControlProfileStore.setCustomOverlayEnabledForGame(this@EmulatorActivity, gameKey, true)
+                                activeGameProfileState.value = saved
+                                useCustomOverlayState.value = true
+                                showPauseMenuState.value = false
+                                showCustomProfileEditorState.value = true
+                            },
+                            onDismiss = { showControlProfileManagerState.value = false },
                         )
                     }
                 }

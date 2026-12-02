@@ -6,6 +6,7 @@ import android.os.SystemClock
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.stormwindos.emulator.R
+import com.stormwindos.emulator.data.BoxArtRepository
 import com.stormwindos.emulator.data.RomRepository
 import com.stormwindos.emulator.data.WindosPrefs
 import com.stormwindos.emulator.model.ConsoleSystem
@@ -41,31 +42,33 @@ import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicBoolean
 
 enum class SgwStoreTab(val shortLabel: String) {
-    MS_DOS("MS-DOS"),
-    MSX("MSX"),
-    MSX2("MSX2"),
-    MSX2_PLUS("MSX2+"),
-    MSX_TURBO_R("Turbo R"),
-    WINDOWS_3X("Win 3x"),
-    WINDOWS_9X("Win 9x"),
+    ALL("All"),
+    MS_DOS("Microsoft MS-DOS"),
+    MSX("Microsoft MSX"),
+    MSX2("Microsoft MSX2"),
+    MSX2_PLUS("Microsoft MSX2+"),
+    MSX_TURBO_R("Microsoft MSX Turbo R"),
+    WINDOWS_3X("Microsoft Windows 3x"),
+    WINDOWS_9X("Microsoft Windows 9x"),
     IBM_PC("IBM PC"),
-    IBM_PCJR("PCjr"),
+    IBM_PCJR("IBM PCjr"),
     TANDY_VIS("Tandy Memorex VIS"),
     FORTE_VFX1("Forte VFX1"),
     ISKRA_1030("Искра-1030"),
     POISK("Поиск"),
     ELEKTRONIKA_MS1502("Электроника МС 1502"),
-    WINDOWS_NT("Win NT"),
-    WINDOWS_2000("Win 2000"),
-    WINDOWS_XP("Win XP"),
+    WINDOWS_NT("Microsoft Windows NT"),
+    WINDOWS_2000("Microsoft Windows 2000"),
+    WINDOWS_XP("Microsoft Windows XP"),
     IBM_OS2("IBM OS-2"),
-    DAEWOO_ZEMMIX("Zemmix"),
+    DAEWOO_ZEMMIX("Daewoo Zemmix"),
     SPECTRAVIDEO_SV318("SpectraVideo SV-318"),
     SPECTRAVIDEO_SV328("SpectraVideo SV-328"),
     TRANSLATIONS("Translations"),
     UPDATES("Updates");
 
     fun toSgwPlatform(): SgwPlatform? = when (this) {
+        ALL -> null
         MS_DOS -> SgwPlatform.MS_DOS
         MSX -> SgwPlatform.MSX
         MSX2 -> SgwPlatform.MSX2
@@ -404,7 +407,9 @@ class StormGamesWorldViewModel(application: Application) : AndroidViewModel(appl
 
     fun resolveCoverForEntry(entry: SgwGameEntry) {
         val key = entry.entryKey
-        if (_coverFilesByKey.value.containsKey(key) || !inflightCoverKeys.add(key)) {
+        if (_coverFilesByKey.value[key]?.let { it.isFile && it.length() > 128L } == true ||
+            !inflightCoverKeys.add(key)
+        ) {
             return
         }
         val app = getApplication<Application>()
@@ -430,7 +435,21 @@ class StormGamesWorldViewModel(application: Application) : AndroidViewModel(appl
                         ?.let(::File)
                         ?.takeIf { it.isFile && it.length() > 128L }
 
-                _coverFilesByKey.update { current -> current + (key to localCached) }
+                if (localCached != null) {
+                    _coverFilesByKey.update { current -> current + (key to localCached) }
+                    return@launch
+                }
+
+                val fetched = BoxArtRepository.resolveCoverFileForSgw(
+                    context = app,
+                    title = entry.title,
+                    platform = entry.platform.toConsoleSystem(),
+                    regions = entry.regions,
+                    explicitCoverUrl = entry.coverUrl,
+                )
+                if (fetched != null && fetched.isFile && fetched.length() > 128L) {
+                    _coverFilesByKey.update { current -> current + (key to fetched) }
+                }
             } finally {
                 inflightCoverKeys.remove(key)
             }
@@ -473,6 +492,15 @@ class StormGamesWorldViewModel(application: Application) : AndroidViewModel(appl
                         _installedRoms.value = rescanned
                         _installedMetaByPath.value = WindosPrefs.getSgwInstalledMeta()
                         recomputeSharedUpdates(rescanned)
+                        val installedRom = result.newRomPath?.let { p -> rescanned.firstOrNull { it.path == p } }
+                        if (installedRom != null) {
+                            BoxArtRepository.cacheSgwCoverForRom(
+                                context = app,
+                                rom = installedRom,
+                                coverUrl = entry.coverUrl,
+                                preCachedFile = _coverFilesByKey.value[entry.entryKey],
+                            )
+                        }
                     }
                 } finally {
                     _downloadProgress.value = null
@@ -503,6 +531,15 @@ class StormGamesWorldViewModel(application: Application) : AndroidViewModel(appl
                         _installedRoms.value = rescanned
                         _installedMetaByPath.value = WindosPrefs.getSgwInstalledMeta()
                         recomputeSharedUpdates(rescanned)
+                        val installedRom = result.newRomPath?.let { p -> rescanned.firstOrNull { it.path == p } }
+                        if (installedRom != null) {
+                            BoxArtRepository.cacheSgwCoverForRom(
+                                context = app,
+                                rom = installedRom,
+                                coverUrl = candidate.remoteEntry.coverUrl,
+                                preCachedFile = _coverFilesByKey.value[candidate.remoteEntry.entryKey],
+                            )
+                        }
                     }
                 } finally {
                     _downloadProgress.value = null

@@ -174,7 +174,7 @@ public static class WindosConsoleSkinRenderer
     };
 
     public static bool IsSkinNone(WindosPlatform platform, GbcaAppSettings settings) =>
-        settings.GetSkinForPlatform(platform) == WindosHardwareSkin.None;
+        !settings.Enable3dChassis || settings.GetSkinForPlatform(platform) == WindosHardwareSkin.None;
 
     public static bool ShouldHideSkinForScreen(WindosPlatform platform, GbcaAppSettings settings)
     {

@@ -1,85 +1,106 @@
 <!-- lang:ru -->
-# STORM WINDOS 1.1.1
+# STORM WINDOS 1.3.0
 
-Сервисно-функциональное обновление **STORM WINDOS** для **Android** (`arm64-v8a`, `armeabi-v7a`, `x86_64`) и **Windows x64**, устраняющее ошибку сохранения игр `EPERM (Operation not permitted)` на Android 11-16 без специальных разрешений и внедряющее сквозную поддержку всех популярных форматов архивов и дисковых образов на базе **STORM CORE** и **STORM COMPILER**.
+Функциональное обновление **STORM WINDOS** для **Android** (`arm64-v8a`, `armeabi-v7a`, `x86_64`) и **Windows x64** на базе единого ядра **STORM CORE** и **STORM COMPILER** (с сохранением всех улучшений ветки `ALL FORKS`: Vulkan по умолчанию с безопасным переключением на OpenGL, синхронизация STORM CORE и STORM COMPILER).
 
-## Что нового в 1.1.1
+## Что нового в 1.3.0
 
-- **Полное исправление загрузки игр и работы с хранилищем на Android**:
-  - Устранена ошибка `open failed: EPERM (Operation not permitted)` при скачивании игр из каталога **STORM GAMES WORLD** и открытии файлов в Scoped Storage: добавлена реальная проверка прав записи (`write probe`), автоматическое разрешение выданных SAF `content://` деревьев для путей `/storage/emulated/0/...`, гарантированный резервный каталог приложения (`getGuaranteedWritableRomsDir`) и сквозное сканирование SAF-папок в `RomRepository`.
-  - Удалена дублирующая логика скачивания из `StormGamesWorldViewModel`: все загрузки и обновления версий и переводов проходят строго через единый безопасный конвейер `RomFileReplacementManager`.
-- **Полная поддержка архивов и образов дисков (Android, Windows x64 и STORM CORE)**:
-  - Поддержка контейнеров и сжатых файлов **`.zip`**, **`.dosz`**, **`.7z`**, **`.rar`** (через `junrar` на Android и `7z` / `tar` на Windows), **`.exo`**, **`.tar`**, **`.tgz` / `.tar.gz`**, **`.tbz2` / `.tar.bz2`**, **`.txz` / `.tar.xz`**, **`.gz`**, **`.bz2`**, **`.xz`**, а также образов **`.ima`**, **`.flp`**, **`.hdd`**, **`.ri`**, **`.tsx`**, **`.conf`** (в дополнение к `.img`, `.vhd`, `.vhdx`, `.vmdk`, `.vdi`, `.iso`, `.cue`, `.bin`, `.chd`, `.rom`, `.mx1`, `.mx2`, `.dsk`, `.cas`, `.m3u`, `.jrc`).
-  - Многофайловые архивы игр DOS / Windows / OS-2 (`.7z`, `.rar`, `.tar.*`, `.exo`) автоматически и без потери подкаталогов перепаковываются в чистый `.zip`, а при запуске из библиотеки или открытии через SAF кешируются в готовый к эмуляции образ.
+- **Полные официальные названия всех 21 поддерживаемых платформ**:
+  - В фильтрах и карточках **STORM GAMES WORLD**, библиотеки игр, настроек, 3D-скинов и меню паузы выводятся полные названия платформ без сокращений: `Microsoft MS-DOS`, `Microsoft MSX`, `Microsoft MSX2`, `Microsoft MSX2+`, `Microsoft MSX Turbo R`, `Microsoft Windows 3x`, `Microsoft Windows 9x`, `Microsoft Windows NT`, `Microsoft Windows 2000`, `Microsoft Windows XP`, `IBM PC`, `IBM PCjr`, `IBM OS-2`, `Tandy Memorex VIS`, `Forte VFX1`, `Искра-1030`, `Поиск`, `Электроника МС 1502`, `Daewoo Zemmix`, `SpectraVideo SV-318`, `SpectraVideo SV-328`.
+- **Исправление загрузки обложек и бейджей (Android и Windows)**:
+  - Включена фоновая загрузка обложек для библиотеки с приоритетной связкой источников: **STORM GAMES WORLD**, встроенные и онлайн-индексы **Libretro Thumbnails** (`DOS`, `Microsoft_-_MSX`, `Microsoft_-_MSX2`), а также обложки и значки достижений **RetroAchievements**.
+  - Исправлено URL-кодирование путей обложек и настроена общая HTTP/Coil-подсистема для корректной загрузки обложек и бейджей.
+- **Экран паузы в точном стиле STORM DS**:
+  - Меню паузы переработано 1-в-1 по дизайну **STORM DS**: информационная карточка игры с меткой `PAUSED` и системной телеметрией (время, батарея, длительность сессии), компактная строка быстрого слота сохранений, плоская сетка 3xN без лишних разделителей, кнопка настроек плиток, переключатель расширенного меню и модальное окно подтверждения сброса/выхода.
+- **Чистый оверлей и игровые профили управления (в стиле Magic DOSBox, ещё удобнее)**:
+  - Верхняя панель управления переведена на аккуратные полупрозрачные иконки (без текстовых подписей) с безопасными отступами, убрана лишняя плашка `FPS | Vulkan` с экрана, исправлена обрезка правых кнопок, добавлена векторная иконка клавиатуры.
+  - Внедрена система **профилей управления под разные игры** с автозагрузкой при запуске игры: готовые шаблоны (классические RPG, FPS/экшен, Point & Click квесты, аркады/MSX, чистый лист), визуальный редактор перетаскивания по экрану, выбор из 30 тематических иконок, глобальное и покнопочное включение/отключение подписей, настройка размера/формы/цвета/залипания, а также кнопка мгновенного переключения между стандартным оверлеем и профилем игры прямо на экране.
+- **Переключатель 3D-корпуса консоли (выключен по умолчанию) и переработанные настройки экрана без наложений**:
+  - В настройках Android и Windows добавлен главный переключатель **3D-корпус консоли** (`выключен по умолчанию`); корпус отображается только при явном включении пользователем.
+  - Редактор и настройки экрана (`Настройки экрана`) перестроены с жёстким разделением панелей, модальным окном точной геометрии и 2-колоночными сетками пресетов и платформ: кнопки, ползунки, рамка экрана и кнопка возврата больше не перекрывают друг друга.
 
 ## Контрольные суммы и файлы релиза
 
 | Файл | Назначение | Размер (байт) | SHA-256 |
 | --- | --- | --- | --- |
-| `STORM_WINDOS_1.1.1.apk` | Android (`arm64-v8a`, `armeabi-v7a`, `x86_64`) | `31489164` | `f067b2beb107de76b4fa807c748b34fa1936f156f7fb25d003dff75f12e9ecec` |
-| `STORM_WINDOS_1.1.1_Setup.exe` | Установщик Windows x64 (`STORM INSTALLER`) | `131484880` | `874794455543cba6eed6e6df77c0a5eb93e7fa95bf13d2ce5683627bac665aa3` |
-| `STORM_WINDOS_1.1.1_Windows.zip` | Портативная сборка Windows x64 | `79363958` | `28548a8f7d6e0de22f037d8e9cd09b2e8a968a8e8732e5b95606fc236ba43223` |
+| `STORM_WINDOS_1.3.0.apk` | Android (`arm64-v8a`, `armeabi-v7a`, `x86_64`) | `31651452` | `b8a2bb155669561c74a4eceec57dc399b3e9a9e05da80d254309faaaee2ff92e` |
+| `STORM_WINDOS_1.3.0_Setup.exe` | Установщик Windows x64 (`STORM INSTALLER`) | `131536080` | `70a0452c2c1acc49010fa12cf08e1d7c02ed815d39f0b4daa42ccbaaad63436c` |
+| `STORM_WINDOS_1.3.0_Windows.zip` | Портативная сборка Windows x64 | `79415180` | `61be82b3db05a344b9aa35a83cf6bfd3155d509f80b1aed72698f6672eaeabe2` |
 
 <!-- lang:en -->
-# STORM WINDOS 1.1.1
+# STORM WINDOS 1.3.0
 
-Maintenance and capability release for **STORM WINDOS** on **Android** (`arm64-v8a`, `armeabi-v7a`, `x86_64`) and **Windows x64**, resolving the Android 11-16 Scoped Storage `EPERM (Operation not permitted)` download failure and adding comprehensive archive & compressed disk image support on top of **STORM CORE** and **STORM COMPILER**.
+Feature and polish update for **STORM WINDOS** on **Android** (`arm64-v8a`, `armeabi-v7a`, `x86_64`) and **Windows x64** powered by **STORM CORE** and **STORM COMPILER** (preserving all `ALL FORKS` improvements including Vulkan default with OpenGL fallback and core synchronization).
 
-## Highlights in 1.1.1
+## Highlights in 1.3.0
 
-- **Android Download & Scoped Storage (SAF) Fix**:
-  - Fixed `open failed: EPERM` when downloading from **STORM GAMES WORLD** without broad storage privileges via real write-probe validation, persisted SAF `content://` tree matching for `/storage/emulated/0/...` folders, guaranteed writable app fallback, and full SAF + POSIX folder scanning in `RomRepository`.
-  - Unified all SGW downloads and translation updates through `RomFileReplacementManager` with staged verification and zero save loss.
-- **Full Archive & Disk Format Support (Android, Windows x64 & STORM CORE)**:
-  - Added full handling for `.zip`, `.dosz`, `.7z`, `.rar` (`junrar` on Android; `7z`/`tar` on Windows), `.exo`, `.tar`, `.tgz`/`.tar.gz`, `.tbz2`/`.tar.bz2`, `.txz`/`.tar.xz`, `.gz`, `.bz2`, `.xz`, plus `.ima`, `.flp`, `.hdd`, `.ri`, `.tsx`, `.conf` alongside all existing PC/Windows/MSX formats.
-  - Multi-file DOS/Windows archives are losslessly repacked into clean `.zip` preserving directory hierarchies, while compressed single images and MSX cartridges/tapes are transparently staged for launch.
+- **Full Official Names for All 21 Supported Platforms**:
+  - **STORM GAMES WORLD** filters, Library chips, ROM cards/details, settings, skin studio, and Pause Menu now display full platform names without abbreviations: `Microsoft MS-DOS`, `Microsoft MSX`, `Microsoft MSX2`, `Microsoft MSX2+`, `Microsoft MSX Turbo R`, `Microsoft Windows 3x`, `Microsoft Windows 9x`, `Microsoft Windows NT`, `Microsoft Windows 2000`, `Microsoft Windows XP`, `IBM PC`, `IBM PCjr`, `IBM OS-2`, `Tandy Memorex VIS`, `Forte VFX1`, `Искра-1030`, `Поиск`, `Электроника МС 1502`, `Daewoo Zemmix`, `SpectraVideo SV-318`, `SpectraVideo SV-328`.
+- **Fixed Box Art & Badge Loading (Android & Windows)**:
+  - Added progressive background cover art fetching combining **STORM GAMES WORLD**, bundled + live **Libretro Thumbnails** (`DOS`, `Microsoft_-_MSX`, `Microsoft_-_MSX2`), and **RetroAchievements** artwork/badges.
+  - Fixed URL path encoding for covers with spaces and configured an OkHttp-backed Coil `ImageLoader` for reliable cover & achievement badge rendering.
+- **STORM DS-Identical In-Game Pause Menu**:
+  - Rebuilt Pause Menu layout to match **STORM DS**: compact game banner with `PAUSED` badge and clock/battery/session strip, single-row Quick Save Slot bar, flat 3-column tile grid with zero clutter, Extended Menu switch, Customize dialog, and matching confirmation modals.
+- **Clean Icon-Only Touch Overlay & Per-Game Control Profiles**:
+  - Replaced verbose top text pills with compact translucent icons inside safe status-bar insets, hid the `FPS | Vulkan` HUD overlay by default, clamped all virtual controls cleanly inside screen bounds (zero edge clipping), added a sculpted vector keyboard icon, and introduced **Per-Game Custom Control Profiles** with automatic loading per game, visual drag-and-drop layout editor, 30-icon picker, global and per-button label toggles, templates, and a 1-tap toggle button on the overlay to switch between Standard and Game Profile overlays.
+- **3D Console Chassis Toggle (Off by Default) & Zero-Overlap Screen Settings**:
+  - Added a dedicated **3D Console Chassis** master toggle on both Android and Windows (**off by default** so hardware bezels appear only when explicitly enabled).
+  - Rebuilt the Screen & Layout Editor with strict non-overlapping zones, dedicated Screen/Buttons edit modes, scrollable modal settings dialog, and 2-column preset grids so fields, sliders, controls, and buttons never overlap.
+
+## Files & SHA-256 Checksums
+
+| File | Platform | Size (bytes) | SHA-256 |
+| --- | --- | --- | --- |
+| `STORM_WINDOS_1.3.0.apk` | Android (`arm64-v8a`, `armeabi-v7a`, `x86_64`) | `31651452` | `b8a2bb155669561c74a4eceec57dc399b3e9a9e05da80d254309faaaee2ff92e` |
+| `STORM_WINDOS_1.3.0_Setup.exe` | Windows x64 Installer (`STORM INSTALLER`) | `131536080` | `70a0452c2c1acc49010fa12cf08e1d7c02ed815d39f0b4daa42ccbaaad63436c` |
+| `STORM_WINDOS_1.3.0_Windows.zip` | Windows x64 Portable Archive | `79415180` | `61be82b3db05a344b9aa35a83cf6bfd3155d509f80b1aed72698f6672eaeabe2` |
 
 <!-- lang:de -->
-# STORM WINDOS 1.1.1
+# STORM WINDOS 1.3.0
 
-Wartungs- und Funktionsupdate für **Android** und **Windows x64**: behebt den Speicherfehler `EPERM (Operation not permitted)` beim Herunterladen aus **STORM GAMES WORLD** unter Android 11-16 durch echte Schreibprüfungen, SAF-Unterstützung und einen garantierten beschreibbaren Zielordner. Zudem wird vollständige Unterstützung für Archive und komprimierte Abbilder (`.zip`, `.dosz`, `.7z`, `.rar`, `.exo`, `.tar`, `.tar.gz`/`.tgz`, `.tar.bz2`/`.tbz2`, `.tar.xz`/`.txz`, `.gz`, `.bz2`, `.xz`, `.ima`, `.flp`, `.hdd`, `.ri`, `.tsx`, `.conf`) unter **STORM CORE** und **STORM COMPILER** bereitgestellt.
+Funktions- und UI-Update für **Android** und **Windows x64** auf Basis von **STORM CORE** und **STORM COMPILER**. Alle 21 unterstützten Plattformen werden jetzt in **STORM GAMES WORLD** und Bibliothek mit vollständigen Namen angezeigt, Cover- und RetroAchievements-Badges laden zuverlässig, das Pausenmenü entspricht **STORM DS**, das Overlay nutzt kompakte Icons ohne `FPS | Vulkan` oder abgeschnittene Tasten, benutzerdefinierte Spiel-Steuerungsprofile sind integriert, der **3D-Konsolengehäuse**-Schalter ist standardmäßig deaktiviert und die Bildschirmeinstellungen überlappen keine Elemente mehr.
 
 <!-- lang:fr -->
-# STORM WINDOS 1.1.1
+# STORM WINDOS 1.3.0
 
-Mise à jour corrective et fonctionnelle pour **Android** et **Windows x64** : corrige l'erreur `EPERM (Operation not permitted)` lors des téléchargements **STORM GAMES WORLD** sous Android 11-16 grâce à la vérification réelle d'écriture, au support SAF complet et à un dossier de secours inscriptible. Ajoute également la prise en charge complète des archives et images compressées (`.zip`, `.dosz`, `.7z`, `.rar`, `.exo`, `.tar`, `.tar.gz`/`.tgz`, `.tar.bz2`/`.tbz2`, `.tar.xz`/`.txz`, `.gz`, `.bz2`, `.xz`, `.ima`, `.flp`, `.hdd`, `.ri`, `.tsx`, `.conf`) sur **STORM CORE** et **STORM COMPILER**.
+Mise à jour fonctionnelle pour **Android** et **Windows x64** basée sur **STORM CORE** et **STORM COMPILER**. Affichage des noms complets des 21 plateformes partout (**STORM GAMES WORLD** et bibliothèque), chargement corrigé des jaquettes et badges RetroAchievements, menu Pause fidèle à **STORM DS**, overlay supérieur par icônes sans `FPS | Vulkan` ni boutons coupés, profils de contrôle par jeu avec chargement automatique et sélecteur d'icônes, option **Châssis 3D de console** désactivée par défaut et paramètres d'écran sans aucun chevauchement.
 
 <!-- lang:es -->
-# STORM WINDOS 1.1.1
+# STORM WINDOS 1.3.0
 
-Actualización de corrección y compatibilidad para **Android** y **Windows x64**: soluciona el error `EPERM (Operation not permitted)` al descargar desde **STORM GAMES WORLD** en Android 11-16 mediante comprobación real de escritura, soporte completo para árboles SAF y carpeta alternativa garantizada. Incorpora soporte completo de archivos e imágenes comprimidas (`.zip`, `.dosz`, `.7z`, `.rar`, `.exo`, `.tar`, `.tar.gz`/`.tgz`, `.tar.bz2`/`.tbz2`, `.tar.xz`/`.txz`, `.gz`, `.bz2`, `.xz`, `.ima`, `.flp`, `.hdd`, `.ri`, `.tsx`, `.conf`) en **STORM CORE** y **STORM COMPILER**.
+Actualización funcional para **Android** y **Windows x64** con **STORM CORE** y **STORM COMPILER**. Nombres completos de las 21 plataformas en **STORM GAMES WORLD** y biblioteca, carga corregida de carátulas y medallas de RetroAchievements, menú de pausa idéntico a **STORM DS**, overlay superior limpio con solo iconos sin `FPS | Vulkan` ni botones recortados, perfiles de control por juego, interruptor de **chasis 3D** desactivado por defecto y configuración de pantalla sin solapamientos.
 
 <!-- lang:it -->
-# STORM WINDOS 1.1.1
+# STORM WINDOS 1.3.0
 
-Aggiornamento correttivo e funzionale per **Android** e **Windows x64**: risolve l'errore `EPERM (Operation not permitted)` durante il download da **STORM GAMES WORLD** su Android 11-16 tramite verifica reale di scrittura, supporto SAF completo e cartella di fallback garantita. Aggiunge il supporto completo per archivi e immagini compresse (`.zip`, `.dosz`, `.7z`, `.rar`, `.exo`, `.tar`, `.tar.gz`/`.tgz`, `.tar.bz2`/`.tbz2`, `.tar.xz`/`.txz`, `.gz`, `.bz2`, `.xz`, `.ima`, `.flp`, `.hdd`, `.ri`, `.tsx`, `.conf`) su **STORM CORE** e **STORM COMPILER**.
+Aggiornamento per **Android** e **Windows x64** con **STORM CORE** e **STORM COMPILER**. Nomi completi di tutte le 21 piattaforme in **STORM GAMES WORLD** e libreria, caricamento corretto di copertine e badge RetroAchievements, menu di pausa identico a **STORM DS**, overlay compatto a sole icone senza `FPS | Vulkan` o tasti tagliati, profili di controllo per gioco, interruttore **Chassis 3D console** disattivato di default e impostazioni schermo senza sovrapposizioni.
 
 <!-- lang:pt -->
-# STORM WINDOS 1.1.1
+# STORM WINDOS 1.3.0
 
-Atualização de correção e compatibilidade para **Android** e **Windows x64**: corrige o erro `EPERM (Operation not permitted)` ao baixar jogos no **STORM GAMES WORLD** no Android 11-16 com verificação real de escrita, suporte SAF completo e pasta alternativa garantida. Adiciona suporte completo a arquivos e imagens compactadas (`.zip`, `.dosz`, `.7z`, `.rar`, `.exo`, `.tar`, `.tar.gz`/`.tgz`, `.tar.bz2`/`.tbz2`, `.tar.xz`/`.txz`, `.gz`, `.bz2`, `.xz`, `.ima`, `.flp`, `.hdd`, `.ri`, `.tsx`, `.conf`) com **STORM CORE** e **STORM COMPILER**.
+Atualização para **Android** e **Windows x64** com **STORM CORE** e **STORM COMPILER**. Nomes completos de todas as 21 plataformas no **STORM GAMES WORLD** e biblioteca, carregamento corrigido de capas e emblemas RetroAchievements, menu de pausa idêntico ao **STORM DS**, overlay superior limpo com ícones sem `FPS | Vulkan` ou botões cortados, perfis de controle por jogo, opção **Chassi 3D do console** desativada por padrão e configurações de tela sem sobreposições.
 
 <!-- lang:ja -->
-# STORM WINDOS 1.1.1
+# STORM WINDOS 1.3.0
 
-**Android** および **Windows x64** 向けの修正・機能強化アップデートです。Android 11-16 の Scoped Storage 環境で **STORM GAMES WORLD** からのダウンロード時に発生していた `EPERM (Operation not permitted)` エラーを修正し、書き込みプローブ・SAF (`content://`) フォルダ走査・安全なフォールバック先を実装しました。さらに **STORM CORE** / **STORM COMPILER** 向けに `.zip`, `.dosz`, `.7z`, `.rar`, `.exo`, `.tar.*`, `.gz`, `.bz2`, `.xz`, `.ima`, `.flp`, `.hdd`, `.ri`, `.tsx`, `.conf` を含む全アーカイブ・イメージ形式に完全対応しました。
+**STORM CORE** と **STORM COMPILER** を搭載した **Android** / **Windows x64** 向けアップデートです。全21プラットフォーム名のフル表記、カバー画像・RetroAchievements バッジ修正、**STORM DS** 準拠ポーズメニュー、文字なしアイコンバー・`FPS | Vulkan` 非表示・画面端クリッピング修正、ゲーム別カスタム操作プロファイルに加え、**3Dコンソール筐体**のオン/オフ設定（初期設定オフ）と重なりのない画面レイアウト設定を実装しました。
 
 <!-- lang:zh -->
-# STORM WINDOS 1.1.1
+# STORM WINDOS 1.3.0
 
-面向 **Android** 与 **Windows x64** 的修复与增强更新：彻底修复了 Android 11-16 分区存储环境下从 **STORM GAMES WORLD** 下载游戏时出现的 `EPERM (Operation not permitted)` 写入失败问题，引入真实可写性探测、SAF `content://` 目录读写扫描与可靠回退存储路径；并在 **STORM CORE** 与 **STORM COMPILER** 上全面支持 `.zip`、`.dosz`、`.7z`、`.rar`、`.exo`、`.tar`、`.tar.gz`/`.tgz`、`.tar.bz2`/`.tbz2`、`.tar.xz`/`.txz`、`.gz`、`.bz2`、`.xz` 及 `.ima`、`.flp`、`.hdd`、`.ri`、`.tsx`、`.conf` 等全部压缩包与磁盘镜像格式。
+面向 **Android** 与 **Windows x64** 的 **STORM CORE** / **STORM COMPILER** 更新：全面显示 21 个平台完整官方名称，修复封面与 RetroAchievements 徽章加载，暂停菜单完全对齐 **STORM DS**，纯图标顶部栏并默认隐藏 `FPS | Vulkan`、修复按钮裁剪，新增按游戏自动加载的自定义操作配置；同时新增默认关闭的 **3D 主机外壳**开关，并彻底重构屏幕设置布局以消除任何元素重叠。
 
 <!-- lang:ko -->
-# STORM WINDOS 1.1.1
+# STORM WINDOS 1.3.0
 
-**Android** 및 **Windows x64**용 수정 및 기능 확장 업데이트입니다. Android 11-16 Scoped Storage 환경에서 **STORM GAMES WORLD** 게임 다운로드 시 발생하던 `EPERM (Operation not permitted)` 오류를 실제 쓰기 검증, SAF(`content://`) 트리 탐색 및 안전한 저장 경로 폴백으로 해결했습니다. 또한 **STORM CORE**와 **STORM COMPILER**에서 `.zip`, `.dosz`, `.7z`, `.rar`, `.exo`, `.tar.*`, `.gz`, `.bz2`, `.xz`, `.ima`, `.flp`, `.hdd`, `.ri`, `.tsx`, `.conf` 등 모든 압축 파일과 디스크 이미지를 완벽 지원합니다.
+**STORM CORE** 및 **STORM COMPILER** 기반 **Android** / **Windows x64** 업데이트입니다. 21개 플랫폼 전체 공식 이름 표시, 커버 및 RetroAchievements 배지 로딩 수정, **STORM DS** 스타일 일시정지 메뉴, 상단 아이콘 전용 바 및 `FPS | Vulkan` 기본 숨김, 버튼 잘림 방지, 게임별 맞춤 컨트롤 프로필과 함께 **3D 콘솔 섀시** 토글(기본값 꺼짐) 및 요소 겹침 없는 화면 설정 UI를 적용했습니다.
 
 <!-- lang:hi -->
-# STORM WINDOS 1.1.1
+# STORM WINDOS 1.3.0
 
-**Android** और **Windows x64** के लिए सुधार और पूर्ण आर्काइव सपोर्ट अपडेट: Android 11-16 Scoped Storage पर **STORM GAMES WORLD** से गेम डाउनलोड करते समय आने वाली `EPERM (Operation not permitted)` त्रुटि को वास्तविक राइट-प्रोब, पूर्ण SAF (`content://`) सपोर्ट और सुरक्षित फ़ॉलबैक फ़ोल्डर के साथ ठीक कर दिया गया है। साथ ही **STORM CORE** और **STORM COMPILER** में `.zip`, `.dosz`, `.7z`, `.rar`, `.exo`, `.tar.*`, `.gz`, `.bz2`, `.xz`, `.ima`, `.flp`, `.hdd`, `.ri`, `.tsx`, `.conf` सहित सभी आर्काइव व डिस्क फॉर्मेट के लिए पूर्ण सपोर्ट जोड़ा गया है।
+**STORM CORE** और **STORM COMPILER** आधारित **Android** और **Windows x64** अपडेट: सभी 21 प्लेटफॉर्म के पूरे नाम, कवर व RetroAchievements बैज लोडिंग सुधार, **STORM DS** जैसा पॉज़ मेन्यू, साफ़ आइकन-ओनली ओवरले (`FPS | Vulkan` छिपा हुआ) और प्रति-गेम कस्टम कंट्रोल प्रोफ़ाइल, साथ ही डिफ़ॉल्ट रूप से बंद **3D कंसोल चेसिस** टॉगल और बिना ओवरलैप वाली स्क्रीन सेटिंग्स।
 
 <!-- lang:id -->
-# STORM WINDOS 1.1.1
+# STORM WINDOS 1.3.0
 
-Pembaruan perbaikan dan dukungan arsip lengkap untuk **Android** dan **Windows x64**: memperbaiki galat `EPERM (Operation not permitted)` saat mengunduh game dari **STORM GAMES WORLD** di Android 11-16 melalui pemeriksaan tulis langsung, dukungan penuh direktori SAF (`content://`), dan folder cadangan yang dijamin dapat ditulis. Kini mendukung penuh `.zip`, `.dosz`, `.7z`, `.rar`, `.exo`, `.tar.*`, `.gz`, `.bz2`, `.xz`, `.ima`, `.flp`, `.hdd`, `.ri`, `.tsx`, dan `.conf` di atas **STORM CORE** dan **STORM COMPILER**.
+Pembaruan untuk **Android** dan **Windows x64** berbasis **STORM CORE** dan **STORM COMPILER**: nama lengkap seluruh 21 platform di **STORM GAMES WORLD** dan pustaka, perbaikan sampul & lencana RetroAchievements, menu jeda identik **STORM DS**, bilah ikon bersih tanpa label `FPS | Vulkan` atau tombol terpotong, profil kontrol kustom per game, serta sakelar **Sasis Konsol 3D** (nonaktif secara default) dan pengaturan layar bebas tumpang tindih.
