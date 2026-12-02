@@ -517,7 +517,7 @@ class StormGamesWorldViewModel(application: Application) : AndroidViewModel(appl
         entry: SgwGameEntry,
         existingRom: RomEntry?,
         isReplacing: Boolean,
-    ): SgwReplaceResult = withContext(Dispatchers.IO) {
+    ): SgwReplaceResult {
         val displayTitle = entry.fileName?.takeIf { it.isNotBlank() } ?: entry.title
         _downloadProgress.value = SgwDownloadProgress(
             entryKey = entry.entryKey,
@@ -528,133 +528,45 @@ class StormGamesWorldViewModel(application: Application) : AndroidViewModel(appl
             isReplacing = isReplacing,
         )
 
-        val targetDir = resolveWritableRomDir(app, existingRom)
-        if (targetDir == null) {
-            return@withContext SgwReplaceResult(
-                success = false,
-                errorMessage = app.getString(R.string.err_no_writable_rom_dir),
-            )
-        }
-
-        val partFile = File(app.cacheDir, "sgw_dl/${entry.entryKey}.part").apply {
-            parentFile?.mkdirs()
-        }
-
         var lastProgressMs = 0L
         var lastBytes = 0L
         var lastSpeed = 0L
-        val outcome = SgwApiClient.downloadWithResume(
-            entry = entry,
-            partFile = partFile,
-            onProgress = { dl, total ->
-                val now = SystemClock.elapsedRealtime()
-                val elapsed = now - lastProgressMs
-                if ((total > 0L && dl >= total) || elapsed >= 150L) {
-                    if (elapsed > 0L && dl >= lastBytes) {
-                        lastSpeed = ((dl - lastBytes) * 1000L) / elapsed.coerceAtLeast(1L)
-                    }
-                    lastBytes = dl
-                    lastProgressMs = now
-                    _downloadProgress.value = SgwDownloadProgress(
-                        entryKey = entry.entryKey,
-                        fileName = displayTitle,
-                        bytesDownloaded = dl,
-                        totalBytes = total,
-                        speedBytesPerSec = lastSpeed,
-                        isReplacing = isReplacing,
-                    )
+        val onProgress: (Long, Long) -> Unit = { dl, total ->
+            val now = SystemClock.elapsedRealtime()
+            val elapsed = now - lastProgressMs
+            if ((total > 0L && dl >= total) || elapsed >= 150L) {
+                if (elapsed > 0L && dl >= lastBytes) {
+                    lastSpeed = ((dl - lastBytes) * 1000L) / elapsed.coerceAtLeast(1L)
                 }
-            },
-            isCancelled = { cancelRequested.get() },
-        )
-
-        if (!outcome.success || outcome.file == null) {
-            return@withContext SgwReplaceResult(
-                success = false,
-                errorMessage = outcome.errorMessage ?: app.getString(R.string.err_download_failed),
-                httpStatusCode = outcome.httpStatusCode,
-            )
-        }
-
-        val rawName = (outcome.suggestedFileName ?: entry.fileName ?: "${entry.title}.zip")
-            .replace(Regex("[\\\\/:*?\"<>|]"), "_")
-            .trim()
-            .ifBlank { "${entry.id}.zip" }
-
-        val destFile = File(targetDir, rawName)
-        val tmpDest = File(targetDir, "$rawName.tmp")
-        return@withContext runCatching {
-            outcome.file.copyTo(tmpDest, overwrite = true)
-            outcome.file.delete()
-
-            if (existingRom != null) {
-                val oldFile = File(existingRom.path)
-                val oldState = RomRepository.getStateFile(app, existingRom.path, 0)
-                if (destFile.exists()) destFile.delete()
-                if (!tmpDest.renameTo(destFile)) {
-                    tmpDest.copyTo(destFile, overwrite = true)
-                    tmpDest.delete()
-                }
-                if (oldFile.exists() && oldFile.absolutePath != destFile.absolutePath) {
-                    oldFile.delete()
-                }
-                val newState = RomRepository.getStateFile(app, destFile.absolutePath, 0)
-                if (oldState.exists() && oldState.absolutePath != newState.absolutePath) {
-                    oldState.copyTo(newState, overwrite = true)
-                }
-            } else {
-                if (destFile.exists()) destFile.delete()
-                if (!tmpDest.renameTo(destFile)) {
-                    tmpDest.copyTo(destFile, overwrite = true)
-                    tmpDest.delete()
-                }
-            }
-
-            val metaMap = WindosPrefs.getSgwInstalledMeta().toMutableMap()
-            if (existingRom != null && existingRom.path != destFile.absolutePath) {
-                metaMap.remove(existingRom.path)
-            }
-            metaMap[destFile.absolutePath] = SgwInstalledMeta(
-                gameId = entry.id,
-                platformId = entry.platform.defaultPlatformId,
-                version = SgwVersionMatcher.effectiveVersion(entry).ifBlank { "1.0" },
-                isStormTeam = entry.isStormTeam,
-                translatorTeam = entry.translatorTeam,
-                translationReleaseId = entry.translationReleaseId,
-                sourceKind = entry.sourceKind.name,
-                title = entry.title,
-                normalizedTitle = entry.normalizedTitle,
-                installedAtEpochMs = System.currentTimeMillis(),
-                fileSizeBytes = destFile.length(),
-            )
-            WindosPrefs.saveSgwInstalledMeta(metaMap)
-
-            SgwReplaceResult(
-                success = true,
-                newRomPath = destFile.absolutePath,
-                newFileName = destFile.name,
-            )
-        }.getOrElse { err ->
-            tmpDest.delete()
-            SgwReplaceResult(
-                success = false,
-                errorMessage = err.message ?: app.getString(R.string.err_write_rom_failed),
-            )
-        }
-    }
-
-    private fun resolveWritableRomDir(context: Context, existingRom: RomEntry?): File? {
-        if (existingRom != null) {
-            val parent = File(existingRom.path).parentFile
-            if (parent != null && parent.isDirectory && parent.canWrite()) {
-                return parent
+                lastBytes = dl
+                lastProgressMs = now
+                _downloadProgress.value = SgwDownloadProgress(
+                    entryKey = entry.entryKey,
+                    fileName = displayTitle,
+                    bytesDownloaded = dl,
+                    totalBytes = total,
+                    speedBytesPerSec = lastSpeed,
+                    isReplacing = isReplacing,
+                )
             }
         }
-        val configured = WindosPrefs.romFoldersState.value
-            .map(::File)
-            .firstOrNull { it.isDirectory && it.canWrite() }
-        if (configured != null) return configured
-        return RomRepository.getDefaultRomsDir(context).takeIf { it.isDirectory && it.canWrite() }
+
+        return if (existingRom != null && isReplacing) {
+            com.stormwindos.emulator.sgw.RomFileReplacementManager.downloadAndReplaceRom(
+                context = app,
+                oldRom = existingRom,
+                entry = entry,
+                onProgress = onProgress,
+                isCancelled = { cancelRequested.get() },
+            )
+        } else {
+            com.stormwindos.emulator.sgw.RomFileReplacementManager.downloadNewRom(
+                context = app,
+                entry = entry,
+                onProgress = onProgress,
+                isCancelled = { cancelRequested.get() },
+            )
+        }
     }
 
     fun cancelDownload() {

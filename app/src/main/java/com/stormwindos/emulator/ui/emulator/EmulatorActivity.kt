@@ -109,7 +109,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
         const val EXTRA_ROM_JSON = "extra_rom_json"
         const val EXTRA_ROM_PATH = "extra_rom_path"
         const val EXTRA_PLATFORM = "extra_platform"
-        private const val APP_VERSION_STAMP = "1.1.0"
+        private const val APP_VERSION_STAMP = "1.1.1"
         private const val FRAME_DURATION_NS = 16_666_667L
     }
 
@@ -874,7 +874,15 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
             val systemDir = resolveSystemDirectory(rom.system, effectiveBackend)
             val saveDir = RomRepository.getSaveDir(this@EmulatorActivity).absolutePath
 
-            val loadedOk = coreLock.withLock {
+            val playablePath = withContext(Dispatchers.IO) {
+            com.stormwindos.emulator.data.ArchivePayloadHelper.preparePlayableLocalPath(
+                context = this@EmulatorActivity,
+                romPath = rom.path,
+                system = rom.system,
+            )
+        }
+
+        val loadedOk = coreLock.withLock {
                 nativeHandle = h
                 lastFrameSeq = -1L
                 NativeCore.nativeSetDirectories(h, systemDir, saveDir)
@@ -888,7 +896,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                 NativeCore.nativeSetCompilerMode(h, WindosPrefs.getEffectiveCompilerMode())
                 applyCoreOptionsLocked(h)
 
-                val rc = NativeCore.nativeLoadGame(h, rom.path, rom.system.platformId)
+                val rc = NativeCore.nativeLoadGame(h, playablePath, rom.system.platformId)
                 if (rc != 0) {
                     NativeCore.nativeDestroy(h)
                     nativeHandle = 0L

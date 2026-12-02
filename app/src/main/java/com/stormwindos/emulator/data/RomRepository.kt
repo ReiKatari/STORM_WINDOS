@@ -1,7 +1,9 @@
 package com.stormwindos.emulator.data
 
 import android.content.Context
+import android.net.Uri
 import android.os.Environment
+import androidx.documentfile.provider.DocumentFile
 import com.stormwindos.emulator.model.ConsoleSystem
 import com.stormwindos.emulator.model.RomEntry
 import com.stormwindos.emulator.model.RomModTagExtractor
@@ -14,13 +16,9 @@ import java.security.MessageDigest
 import java.util.Locale
 
 object RomRepository {
-    private const val ASSETS_VERSION = "1.1.0"
+    private const val ASSETS_VERSION = "1.1.1"
 
-    val SUPPORTED_EXTENSIONS = setOf(
-        "zip", "dosz", "7z", "exo", "exe", "com", "bat",
-        "img", "vhd", "vhdx", "vmdk", "vdi", "iso", "cue", "chd",
-        "rom", "mx1", "mx2", "dsk", "cas", "m3u", "jrc",
-    )
+    val SUPPORTED_EXTENSIONS: Set<String> = ArchivePayloadHelper.SUPPORTED_ROM_EXTENSIONS
 
     private val REJECTED_EXTENSIONS = setOf(
         "col", "sg", "sc", "sf", "sf7", "mv", "omv",
@@ -41,12 +39,34 @@ object RomRepository {
         "!dos", "!win3x", "!win9x",
     )
 
+    fun isDirectoryActuallyWritable(dir: File): Boolean {
+        if (!dir.isDirectory) return false
+        return runCatching {
+            val probe = File(dir, ".storm_probe_${System.nanoTime()}")
+            FileOutputStream(probe).use { it.write(0) }
+            probe.delete()
+            true
+        }.getOrDefault(false)
+    }
+
+    fun getGuaranteedWritableRomsDir(context: Context): File {
+        val candidates = listOfNotNull(
+            context.getExternalFilesDir(null)?.let { File(it, "roms") },
+            File(context.filesDir, "roms"),
+        )
+        for (c in candidates) {
+            runCatching { c.mkdirs() }
+            if (isDirectoryActuallyWritable(c)) return c
+        }
+        return File(context.filesDir, "roms").apply { mkdirs() }
+    }
+
     fun getDefaultRomsDir(context: Context): File {
         val ext = File(Environment.getExternalStorageDirectory(), "STORM WINDOS/roms")
-        if (runCatching { ext.mkdirs(); ext.canWrite() }.getOrDefault(false)) {
+        if (runCatching { ext.mkdirs(); isDirectoryActuallyWritable(ext) }.getOrDefault(false)) {
             return ext
         }
-        return File(context.getExternalFilesDir(null) ?: context.filesDir, "roms").apply { mkdirs() }
+        return getGuaranteedWritableRomsDir(context)
     }
 
     fun getSystemDir(context: Context): File {
@@ -110,6 +130,13 @@ object RomRepository {
         return EXO_MARKERS.any { it in low }
     }
 
+    private fun isSupportedFilename(fileName: String): Boolean {
+        val low = fileName.lowercase(Locale.ROOT)
+        if (low.endsWith(".tar.gz") || low.endsWith(".tar.bz2") || low.endsWith(".tar.xz")) return true
+        val ext = low.substringAfterLast('.', "")
+        return ext in SUPPORTED_EXTENSIONS
+    }
+
     suspend fun scanFolders(context: Context): List<RomEntry> = withContext(Dispatchers.IO) {
         ensureRuntimeAssetsExtracted(context)
         val existingByPath = WindosPrefs.getCachedRoms()
@@ -118,11 +145,23 @@ object RomRepository {
         val result = mutableListOf<RomEntry>()
         val seen = HashSet<String>()
 
-        val roots = (WindosPrefs.romFoldersState.value + getDefaultRomsDir(context).absolutePath).distinct()
+        val roots = (
+            WindosPrefs.romFoldersState.value +
+                getDefaultRomsDir(context).absolutePath +
+                getGuaranteedWritableRomsDir(context).absolutePath
+            ).distinct()
         for (folder in roots) {
-            val dir = File(folder)
-            if (dir.isDirectory) {
-                scanDir(context, dir, existingByPath, seen, result, 0)
+            if (folder.startsWith("content://")) {
+                val treeUri = runCatching { Uri.parse(folder) }.getOrNull() ?: continue
+                val docRoot = runCatching { DocumentFile.fromTreeUri(context, treeUri) }.getOrNull()
+                if (docRoot != null && docRoot.isDirectory) {
+                    scanSafDir(context, docRoot, folder, existingByPath, seen, result, 0)
+                }
+            } else {
+                val dir = File(folder)
+                if (dir.isDirectory) {
+                    scanDir(context, dir, existingByPath, seen, result, 0)
+                }
             }
         }
         val sorted = result.sortedBy { it.title.lowercase(Locale.ROOT) }
@@ -147,8 +186,7 @@ object RomRepository {
                 }
                 continue
             }
-            val ext = f.extension.lowercase(Locale.ROOT)
-            if (ext !in SUPPORTED_EXTENSIONS) continue
+            if (!isSupportedFilename(f.name)) continue
             val abs = f.absolutePath
             if (isRejectedPath(abs)) continue
             if (!seen.add(abs)) continue
@@ -173,6 +211,65 @@ object RomRepository {
                     title = cleanTitle(f.nameWithoutExtension),
                     fileName = f.name,
                     path = abs,
+                    system = sys,
+                    fileSizeBytes = sz,
+                    modTag = modTag,
+                    isFavorite = prev?.isFavorite ?: false,
+                    lastPlayedMs = prev?.lastPlayedMs ?: 0L,
+                    playTimeSeconds = prev?.playTimeSeconds ?: 0L,
+                    hasSaveState = saveFile.exists(),
+                    coverPath = prev?.coverPath,
+                    isExoCollection = exo,
+                )
+            )
+        }
+    }
+
+    private fun scanSafDir(
+        context: Context,
+        dir: DocumentFile,
+        relLabel: String,
+        existing: Map<String, RomEntry>,
+        seen: MutableSet<String>,
+        out: MutableList<RomEntry>,
+        depth: Int,
+    ) {
+        if (depth > 6) return
+        val children = runCatching { dir.listFiles() }.getOrNull() ?: return
+        for (child in children) {
+            val childName = child.name ?: continue
+            if (child.isDirectory) {
+                if (!childName.startsWith(".")) {
+                    scanSafDir(context, child, "$relLabel/$childName", existing, seen, out, depth + 1)
+                }
+                continue
+            }
+            if (!isSupportedFilename(childName)) continue
+            val uriStr = child.uri.toString()
+            if (isRejectedPath(childName) || isRejectedPath(relLabel)) continue
+            if (!seen.add(uriStr)) continue
+
+            val exo = isExoCollectionPath(childName) || isExoCollectionPath(relLabel)
+            val prev = existing[uriStr]
+            val sz = child.length().coerceAtLeast(0L)
+            if (prev != null && prev.fileSizeBytes == sz && prev.isExoCollection == exo) {
+                out.add(prev)
+                continue
+            }
+
+            val detected = NativeCore.nativeDetectPlatform("$relLabel/$childName")
+            if (detected == NativeCore.PLATFORM_NONE) continue
+            val sys = ConsoleSystem.fromPlatform(detected)
+            val baseName = childName.substringBeforeLast('.')
+            val modTag = RomModTagExtractor.extract(childName, baseName)
+            val saveFile = getStateFile(context, uriStr, 0)
+
+            out.add(
+                RomEntry(
+                    id = sha1Hex(uriStr),
+                    title = cleanTitle(baseName),
+                    fileName = childName,
+                    path = uriStr,
                     system = sys,
                     fileSizeBytes = sz,
                     modTag = modTag,

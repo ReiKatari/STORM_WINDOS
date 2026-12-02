@@ -2,11 +2,15 @@ package com.stormwindos.emulator.sgw
 
 import android.content.Context
 import android.net.Uri
+import android.os.Environment
+import android.os.ParcelFileDescriptor
 import android.provider.DocumentsContract
+import android.system.Os
 import android.util.Log
 import androidx.documentfile.provider.DocumentFile
 import com.stormwindos.emulator.R
 import com.stormwindos.emulator.StormWindosApplication
+import com.stormwindos.emulator.data.ArchivePayloadHelper
 import com.stormwindos.emulator.data.BoxArtRepository
 import com.stormwindos.emulator.data.RomRepository
 import com.stormwindos.emulator.data.RomSaveFileManager
@@ -17,24 +21,19 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.withContext
-import org.apache.commons.compress.archivers.sevenz.SevenZFile
 import ru.stormgames.windos.NativeCore
+import java.io.BufferedInputStream
+import java.io.BufferedOutputStream
 import java.io.File
 import java.io.FileInputStream
 import java.io.FileOutputStream
 import java.security.MessageDigest
 import java.util.Locale
-import java.util.zip.ZipInputStream
 
 object RomFileReplacementManager {
     private const val TAG = "RomFileReplacement"
     private const val MIN_VALID_ROM_BYTES = 512L
-    private val msxExtensions = setOf("rom", "mx1", "mx2", "dsk", "cas", "m3u")
-    private val dosArchiveExtensions = setOf("zip", "dosz")
-    private val dosPayloadExtensions = setOf("zip", "dosz", "exe", "com", "bat", "img", "vhd", "iso", "cue", "chd")
-
-    private fun keepsArchiveIntact(platform: SgwPlatform): Boolean =
-        !platform.toConsoleSystem().isMsx
+    private const val IO_BUFFER_BYTES = 64 * 1024
 
     suspend fun downloadNewRom(
         context: Context,
@@ -73,7 +72,15 @@ object RomFileReplacementManager {
                 )
             }
 
-            val (romPayload, cleanTargetName) = prepareRomPayload(partFile, outcome.suggestedFileName, entry)
+            val isMsx = entry.platform.toConsoleSystem().isMsx
+            val (romPayload, cleanTargetName) = ArchivePayloadHelper.prepareSgwPayload(
+                partFile = partFile,
+                suggestedName = outcome.suggestedFileName ?: entry.fileName,
+                fallbackTitle = entry.title,
+                fallbackExt = defaultExtFor(entry.platform),
+                isMsx = isMsx,
+                stageKey = "new_${entry.id}_${entry.translationReleaseId ?: 0}",
+            )
             extractedTempFile = if (romPayload.absolutePath != partFile.absolutePath) romPayload else null
             verifyRomPayload(romPayload, entry.platform)
 
@@ -84,16 +91,19 @@ object RomFileReplacementManager {
                 )
             }
 
-            deleteMatchingFilesIgnoreCase(context, targetDirDoc, cleanTargetName)
-
-            val writtenDoc = writeVerifiedFileDirectly(context, targetDirDoc, romPayload, cleanTargetName)
-                ?: return@withContext SgwReplaceResult(
-                    success = false,
-                    errorMessage = StormWindosApplication.appString(R.string.err_write_rom_failed),
-                )
+            val (activeDirDoc, writtenDoc) = writeVerifiedWithFallback(
+                context = context,
+                preferredDir = targetDirDoc,
+                source = romPayload,
+                fileName = cleanTargetName,
+                deletePreExisting = true,
+            ) ?: return@withContext SgwReplaceResult(
+                success = false,
+                errorMessage = StormWindosApplication.appString(R.string.err_write_rom_failed),
+            )
 
             val resolvedName = writtenDoc.name ?: cleanTargetName
-            val resolvedPath = resolveOutputPath(writtenDoc, targetDirDoc, resolvedName)
+            val resolvedPath = resolveOutputPath(writtenDoc, activeDirDoc, resolvedName)
             val newRom = buildRomEntry(resolvedPath, resolvedName, writtenDoc.length().coerceAtLeast(romPayload.length()), entry)
 
             val updatedCached = WindosPrefs.getCachedRoms().toMutableList()
@@ -157,7 +167,15 @@ object RomFileReplacementManager {
                 )
             }
 
-            val (romPayload, cleanTargetName) = prepareRomPayload(partFile, outcome.suggestedFileName, entry)
+            val isMsx = entry.platform.toConsoleSystem().isMsx
+            val (romPayload, cleanTargetName) = ArchivePayloadHelper.prepareSgwPayload(
+                partFile = partFile,
+                suggestedName = outcome.suggestedFileName ?: entry.fileName,
+                fallbackTitle = entry.title,
+                fallbackExt = defaultExtFor(entry.platform),
+                isMsx = isMsx,
+                stageKey = "rep_${entry.id}_${entry.translationReleaseId ?: 0}",
+            )
             extractedTempFile = if (romPayload.absolutePath != partFile.absolutePath) romPayload else null
             verifyRomPayload(romPayload, entry.platform)
 
@@ -179,16 +197,20 @@ object RomFileReplacementManager {
             migrateRomData(context, oldRom, stagedRom)
 
             deleteOldRomFile(context, oldRom.path, oldRom.fileName, parentDirDoc, cleanTargetName)
-            deleteMatchingFilesIgnoreCase(context, parentDirDoc, cleanTargetName)
 
-            val finalDoc = writeVerifiedFileDirectly(context, parentDirDoc, romPayload, cleanTargetName)
-                ?: return@withContext SgwReplaceResult(
-                    success = false,
-                    errorMessage = StormWindosApplication.appString(R.string.err_write_replacement_failed),
-                )
+            val (activeDirDoc, finalDoc) = writeVerifiedWithFallback(
+                context = context,
+                preferredDir = parentDirDoc,
+                source = romPayload,
+                fileName = cleanTargetName,
+                deletePreExisting = true,
+            ) ?: return@withContext SgwReplaceResult(
+                success = false,
+                errorMessage = StormWindosApplication.appString(R.string.err_write_replacement_failed),
+            )
 
             val resolvedNewName = finalDoc.name ?: cleanTargetName
-            val finalPath = resolveOutputPath(finalDoc, parentDirDoc, resolvedNewName)
+            val finalPath = resolveOutputPath(finalDoc, activeDirDoc, resolvedNewName)
             val finalRom = buildRomEntry(finalPath, resolvedNewName, finalDoc.length().coerceAtLeast(romPayload.length()), entry).copy(
                 isFavorite = oldRom.isFavorite,
                 lastPlayedMs = oldRom.lastPlayedMs,
@@ -229,6 +251,40 @@ object RomFileReplacementManager {
         } finally {
             extractedTempFile?.takeIf { it.exists() }?.delete()
         }
+    }
+
+    private fun writeVerifiedWithFallback(
+        context: Context,
+        preferredDir: DocumentFile,
+        source: File,
+        fileName: String,
+        deletePreExisting: Boolean,
+    ): Pair<DocumentFile, DocumentFile>? {
+        if (deletePreExisting) {
+            deleteMatchingFilesIgnoreCase(context, preferredDir, fileName)
+        }
+        writeVerifiedFileDirectly(context, preferredDir, source, fileName)?.let {
+            return preferredDir to it
+        }
+
+        // If preferred POSIX path rejected write with EPERM, try persisted SAF permission covering it
+        if (preferredDir.uri.scheme == "file" && !preferredDir.uri.path.isNullOrBlank()) {
+            findPersistedSafDirectoryForPath(context, preferredDir.uri.path!!, createMissingSubdirs = true)?.let { safDoc ->
+                if (deletePreExisting) deleteMatchingFilesIgnoreCase(context, safDoc, fileName)
+                writeVerifiedFileDirectly(context, safDoc, source, fileName)?.let {
+                    return safDoc to it
+                }
+            }
+        }
+
+        // Ultimate guaranteed writable fallback (app external files/roms or internal files/roms) - never hits EPERM
+        val guaranteedDir = RomRepository.getGuaranteedWritableRomsDir(context)
+        val guaranteedDoc = DocumentFile.fromFile(guaranteedDir)
+        if (deletePreExisting) {
+            deleteMatchingFilesIgnoreCase(context, guaranteedDoc, fileName)
+        }
+        val written = writeVerifiedFileDirectly(context, guaranteedDoc, source, fileName) ?: return null
+        return guaranteedDoc to written
     }
 
     private fun buildRomEntry(
@@ -279,126 +335,6 @@ object RomFileReplacementManager {
         WindosPrefs.saveSgwInstalledMeta(metaMap)
     }
 
-    private fun prepareRomPayload(partFile: File, suggestedName: String?, entry: SgwGameEntry): Pair<File, String> {
-        val keepArchive = keepsArchiveIntact(entry.platform)
-        val isZip = isZipFile(partFile) || (suggestedName?.endsWith(".zip", ignoreCase = true) == true) ||
-            (suggestedName?.endsWith(".dosz", ignoreCase = true) == true)
-
-        if (isZip && keepArchive) {
-            val rawCandidate = suggestedName?.trim()?.takeIf { it.isNotBlank() }
-                ?: entry.fileName?.trim()?.takeIf { it.isNotBlank() }
-                ?: "${entry.title}.zip"
-            val ext = rawCandidate.substringAfterLast('.', "").lowercase(Locale.ROOT)
-            val finalExt = if (ext in dosArchiveExtensions) ext else "zip"
-            val cleanName = normalizeRomFilename(rawCandidate, finalExt, dosPayloadExtensions)
-            return partFile to cleanName
-        }
-
-        if (isZip) {
-            ZipInputStream(FileInputStream(partFile).buffered()).use { zis ->
-                var zipEntry = zis.nextEntry
-                while (zipEntry != null) {
-                    if (!zipEntry.isDirectory) {
-                        val cleanName = sanitizeArchiveEntryName(zipEntry.name.orEmpty(), msxExtensions)
-                        if (cleanName != null) {
-                            val ext = cleanName.substringAfterLast('.').lowercase(Locale.ROOT)
-                            val outTemp = File(partFile.parentFile, "extracted_${entry.id}_${entry.translationReleaseId ?: 0}.$ext")
-                            FileOutputStream(outTemp, false).use { out ->
-                                zis.copyTo(out)
-                                out.flush()
-                            }
-                            if (outTemp.length() > 0L) {
-                                return outTemp to cleanName
-                            }
-                        }
-                    }
-                    zipEntry = zis.nextEntry
-                }
-            }
-            throw IllegalStateException(StormWindosApplication.appString(R.string.err_zip_no_rom))
-        }
-
-        val allowedInCompressed = if (keepArchive) dosPayloadExtensions else msxExtensions
-        val is7z = isSevenZFile(partFile) || (suggestedName?.endsWith(".7z", ignoreCase = true) == true)
-        if (is7z) {
-            SevenZFile.builder().setFile(partFile).get().use { sevenZ ->
-                var sevenZEntry = sevenZ.nextEntry
-                while (sevenZEntry != null) {
-                    if (!sevenZEntry.isDirectory) {
-                        val cleanName = sanitizeArchiveEntryName(sevenZEntry.name.orEmpty(), allowedInCompressed)
-                        if (cleanName != null) {
-                            val ext = cleanName.substringAfterLast('.').lowercase(Locale.ROOT)
-                            val outTemp = File(partFile.parentFile, "extracted_${entry.id}_${entry.translationReleaseId ?: 0}.$ext")
-                            sevenZ.getInputStream(sevenZEntry).use { input ->
-                                FileOutputStream(outTemp, false).use { out ->
-                                    input.copyTo(out)
-                                    out.flush()
-                                }
-                            }
-                            if (outTemp.length() > 0L) {
-                                return outTemp to cleanName
-                            }
-                        }
-                    }
-                    sevenZEntry = sevenZ.nextEntry
-                }
-            }
-            throw IllegalStateException(StormWindosApplication.appString(R.string.err_7z_no_rom))
-        }
-
-        val isRar = isRarFile(partFile) || (suggestedName?.endsWith(".rar", ignoreCase = true) == true)
-        if (isRar) {
-            extractRarPayloadIfSupported(partFile, entry, allowedInCompressed)?.let { return it }
-            throw IllegalStateException(StormWindosApplication.appString(R.string.err_rar_unsupported))
-        }
-
-        val defaultExt = defaultExtFor(entry.platform)
-        val allowed = if (keepArchive) dosPayloadExtensions else msxExtensions
-        val rawCandidate = suggestedName?.trim()?.takeIf { it.isNotBlank() }
-            ?: entry.fileName?.trim()?.takeIf { it.isNotBlank() }
-            ?: "${entry.title}.$defaultExt"
-        val cleanTargetName = normalizeRomFilename(rawCandidate, defaultExt, allowed)
-        return partFile to cleanTargetName
-    }
-
-    private fun extractRarPayloadIfSupported(
-        partFile: File,
-        entry: SgwGameEntry,
-        allowedExtensions: Set<String>,
-    ): Pair<File, String>? {
-        return runCatching {
-            val archiveClass = Class.forName("com.github.junrar.Archive")
-            val archive = archiveClass.getConstructor(File::class.java).newInstance(partFile)
-            try {
-                val nextMethod = archiveClass.getMethod("nextFileHeader")
-                val extractMethod = archiveClass.getMethod(
-                    "extractFile",
-                    Class.forName("com.github.junrar.rarfile.FileHeader"),
-                    java.io.OutputStream::class.java,
-                )
-                while (true) {
-                    val header = nextMethod.invoke(archive) ?: break
-                    val isDir = header.javaClass.getMethod("isDirectory").invoke(header) as? Boolean ?: false
-                    if (isDir) continue
-                    val rawName = (header.javaClass.getMethod("getFileName").invoke(header) as? String).orEmpty()
-                    val cleanName = sanitizeArchiveEntryName(rawName, allowedExtensions) ?: continue
-                    val ext = cleanName.substringAfterLast('.').lowercase(Locale.ROOT)
-                    val outTemp = File(partFile.parentFile, "extracted_${entry.id}_${entry.translationReleaseId ?: 0}.$ext")
-                    FileOutputStream(outTemp, false).use { out ->
-                        extractMethod.invoke(archive, header, out)
-                        out.flush()
-                    }
-                    if (outTemp.length() > 0L) {
-                        return@runCatching outTemp to cleanName
-                    }
-                }
-                null
-            } finally {
-                runCatching { archiveClass.getMethod("close").invoke(archive) }
-            }
-        }.getOrNull()
-    }
-
     private fun defaultExtFor(platform: SgwPlatform): String = when (platform) {
         SgwPlatform.MS_DOS,
         SgwPlatform.IBM_PC,
@@ -426,24 +362,15 @@ object RomFileReplacementManager {
         -> "mx2"
     }
 
-    private fun sanitizeArchiveEntryName(rawEntryName: String, allowedExtensions: Set<String>): String? {
-        val normalized = rawEntryName.replace('\\', '/')
-        val segments = normalized.split('/').filter { it.isNotBlank() }
-        if (segments.isEmpty() || segments.any { it == ".." || it == "." }) {
-            return null
-        }
-        val base = segments.last().replace(Regex("""[\\/:*?"<>|]"""), "_").trim()
-        if (base.isBlank()) return null
-        val ext = base.substringAfterLast('.', "").lowercase(Locale.ROOT)
-        return if (ext in allowedExtensions) base else null
-    }
-
     private fun verifyRomPayload(payload: File, platform: SgwPlatform) {
         if (!payload.isFile || payload.length() < MIN_VALID_ROM_BYTES) {
             throw IllegalStateException(StormWindosApplication.appString(R.string.err_rom_too_small_fmt, MIN_VALID_ROM_BYTES))
         }
-        val allowZipArchive = keepsArchiveIntact(platform)
-        if ((!allowZipArchive && isZipFile(payload)) || isSevenZFile(payload) || isRarFile(payload)) {
+        val allowZipArchive = !platform.toConsoleSystem().isMsx
+        if ((!allowZipArchive && ArchivePayloadHelper.isZipFile(payload)) ||
+            ArchivePayloadHelper.isSevenZFile(payload) ||
+            ArchivePayloadHelper.isRarFile(payload)
+        ) {
             throw IllegalStateException(StormWindosApplication.appString(R.string.err_rom_still_archive))
         }
         val head = ByteArray(128)
@@ -463,64 +390,6 @@ object RomFileReplacementManager {
                 throw IllegalStateException(StormWindosApplication.appString(R.string.err_html_instead_of_rom))
             }
         }
-    }
-
-    private fun isZipFile(file: File): Boolean {
-        if (!file.isFile || file.length() < 4L) return false
-        return runCatching {
-            FileInputStream(file).use { fis ->
-                val sig = ByteArray(4)
-                fis.read(sig) == 4 && sig[0] == 0x50.toByte() && sig[1] == 0x4B.toByte()
-            }
-        }.getOrDefault(false)
-    }
-
-    private fun isSevenZFile(file: File): Boolean {
-        if (!file.isFile || file.length() < 6L) return false
-        return runCatching {
-            FileInputStream(file).use { fis ->
-                val sig = ByteArray(6)
-                fis.read(sig) == 6 &&
-                    sig[0] == 0x37.toByte() &&
-                    sig[1] == 0x7A.toByte() &&
-                    sig[2] == 0xBC.toByte() &&
-                    sig[3] == 0xAF.toByte() &&
-                    sig[4] == 0x27.toByte() &&
-                    sig[5] == 0x1C.toByte()
-            }
-        }.getOrDefault(false)
-    }
-
-    private fun isRarFile(file: File): Boolean {
-        if (!file.isFile || file.length() < 6L) return false
-        return runCatching {
-            FileInputStream(file).use { fis ->
-                val sig = ByteArray(6)
-                fis.read(sig) == 6 &&
-                    sig[0] == 0x52.toByte() &&
-                    sig[1] == 0x61.toByte() &&
-                    sig[2] == 0x72.toByte() &&
-                    sig[3] == 0x21.toByte() &&
-                    sig[4] == 0x1A.toByte() &&
-                    sig[5] == 0x07.toByte()
-            }
-        }.getOrDefault(false)
-    }
-
-    private fun normalizeRomFilename(
-        rawName: String,
-        fallbackExt: String,
-        allowedExtensions: Set<String>,
-    ): String {
-        val clean = rawName
-            .substringAfterLast('/')
-            .substringAfterLast('\\')
-            .replace("..", "_")
-            .replace(Regex("""[\\/:*?"<>|]"""), "_")
-            .trim()
-        val ext = clean.substringAfterLast('.', "").lowercase(Locale.ROOT)
-        val base = clean.substringBeforeLast('.').trim()
-        return if (ext in allowedExtensions && base.isNotBlank()) clean else "${base.ifBlank { "game" }}.$fallbackExt"
     }
 
     private fun resolveOutputPath(writtenDoc: DocumentFile?, dirDoc: DocumentFile, fileName: String): String {
@@ -548,7 +417,8 @@ object RomFileReplacementManager {
             }
         } else {
             val f = File(oldPath)
-            if (f.exists() && !f.delete()) {
+            if (f.exists() && !runCatching { f.delete() }.getOrDefault(false)) {
+                deleteMatchingFilesIgnoreCase(context, parentDirDoc, oldFileName)
                 Log.w(TAG, "Failed to delete old ROM before replacement: $oldPath")
             }
         }
@@ -560,9 +430,7 @@ object RomFileReplacementManager {
             dir.listFiles()
                 ?.filter { !it.isDirectory && it.name.equals(fileName, ignoreCase = true) }
                 ?.forEach { file ->
-                    if (!file.delete()) {
-                        Log.w(TAG, "Failed to delete pre-existing local file: ${file.absolutePath}")
-                    }
+                    runCatching { file.delete() }
                 }
             return
         }
@@ -587,41 +455,71 @@ object RomFileReplacementManager {
         if (expectedLength < MIN_VALID_ROM_BYTES) return null
 
         if (dirDoc.uri.scheme == "file" && !dirDoc.uri.path.isNullOrBlank()) {
-            val dest = File(dirDoc.uri.path!!, fileName)
-            source.inputStream().use { input ->
-                FileOutputStream(dest, false).use { output ->
-                    val copied = input.copyTo(output)
-                    output.flush()
-                    if (copied != expectedLength) {
-                        runCatching { dest.delete() }
-                        return null
+            return runCatching {
+                val dest = File(dirDoc.uri.path!!, fileName)
+                val tmp = File(dirDoc.uri.path!!, ".storm_stage_${System.nanoTime()}.tmp")
+                BufferedInputStream(source.inputStream(), IO_BUFFER_BYTES).use { input ->
+                    BufferedOutputStream(FileOutputStream(tmp, false), IO_BUFFER_BYTES).use { output ->
+                        val copied = input.copyTo(output, IO_BUFFER_BYTES)
+                        output.flush()
+                        if (copied != expectedLength) {
+                            runCatching { tmp.delete() }
+                            return@runCatching null
+                        }
                     }
                 }
+                if (dest.exists()) dest.delete()
+                if (!tmp.renameTo(dest)) {
+                    BufferedInputStream(tmp.inputStream(), IO_BUFFER_BYTES).use { input ->
+                        BufferedOutputStream(FileOutputStream(dest, false), IO_BUFFER_BYTES).use { output ->
+                            input.copyTo(output, IO_BUFFER_BYTES)
+                            output.flush()
+                        }
+                    }
+                    tmp.delete()
+                }
+                if (!dest.isFile || dest.length() != expectedLength) {
+                    runCatching { dest.delete() }
+                    null
+                } else {
+                    DocumentFile.fromFile(dest)
+                }
+            }.getOrElse { err ->
+                Log.w(TAG, "Direct POSIX write failed for ${dirDoc.uri.path}/$fileName: ${err.message}")
+                null
             }
-            if (!dest.isFile || dest.length() != expectedLength) {
-                runCatching { dest.delete() }
-                return null
-            }
-            return DocumentFile.fromFile(dest)
         }
 
-        val created = dirDoc.createFile("application/octet-stream", fileName) ?: return null
+        val created = runCatching { dirDoc.createFile("application/octet-stream", fileName) }.getOrNull() ?: return null
         val outStream = runCatching { context.contentResolver.openOutputStream(created.uri, "wt") }.getOrNull()
             ?: runCatching { context.contentResolver.openOutputStream(created.uri, "w") }.getOrNull()
             ?: runCatching { context.contentResolver.openOutputStream(created.uri, "rwt") }.getOrNull()
+            ?: runCatching {
+                val pfd = context.contentResolver.openFileDescriptor(created.uri, "rw") ?: return@runCatching null
+                try {
+                    Os.ftruncate(pfd.fileDescriptor, 0L)
+                    ParcelFileDescriptor.AutoCloseOutputStream(pfd)
+                } catch (t: Throwable) {
+                    runCatching { pfd.close() }
+                    throw t
+                }
+            }.getOrNull()
 
         if (outStream == null) {
             runCatching { created.delete() }
             return null
         }
 
-        val writtenBytes = outStream.use { out ->
-            source.inputStream().use { input ->
-                val copied = input.copyTo(out)
-                out.flush()
-                copied
+        val writtenBytes = runCatching {
+            BufferedOutputStream(outStream, IO_BUFFER_BYTES).use { out ->
+                BufferedInputStream(source.inputStream(), IO_BUFFER_BYTES).use { input ->
+                    val copied = input.copyTo(out, IO_BUFFER_BYTES)
+                    out.flush()
+                    copied
+                }
             }
-        }
+        }.getOrDefault(-1L)
+
         if (writtenBytes != expectedLength) {
             runCatching { created.delete() }
             return null
@@ -637,19 +535,20 @@ object RomFileReplacementManager {
                 if (doc != null && doc.exists() && doc.canWrite()) return doc
             } else {
                 val dir = File(folderStr)
-                if (dir.isDirectory && dir.canWrite()) return DocumentFile.fromFile(dir)
+                if (RomRepository.isDirectoryActuallyWritable(dir)) {
+                    return DocumentFile.fromFile(dir)
+                }
+                findPersistedSafDirectoryForPath(context, folderStr, createMissingSubdirs = true)?.let {
+                    return it
+                }
             }
         }
         val fallbackDir = RomRepository.getDefaultRomsDir(context)
-        if (fallbackDir.isDirectory && fallbackDir.canWrite()) {
+        if (RomRepository.isDirectoryActuallyWritable(fallbackDir)) {
             return DocumentFile.fromFile(fallbackDir)
         }
-        val internalFallback = File(context.filesDir, "roms").apply { mkdirs() }
-        return if (internalFallback.isDirectory && internalFallback.canWrite()) {
-            DocumentFile.fromFile(internalFallback)
-        } else {
-            null
-        }
+        val guaranteed = RomRepository.getGuaranteedWritableRomsDir(context)
+        return DocumentFile.fromFile(guaranteed)
     }
 
     private fun resolveParentDirectoryForRom(context: Context, oldPath: String): DocumentFile? {
@@ -663,17 +562,74 @@ object RomFileReplacementManager {
             }
         } else if (oldPath.isNotBlank()) {
             val parent = File(oldPath).parentFile
-            if (parent != null && parent.isDirectory && parent.canWrite()) {
-                return DocumentFile.fromFile(parent)
+            if (parent != null) {
+                if (RomRepository.isDirectoryActuallyWritable(parent)) {
+                    return DocumentFile.fromFile(parent)
+                }
+                findPersistedSafDirectoryForPath(context, parent.absolutePath, createMissingSubdirs = false)?.let {
+                    return it
+                }
             }
         }
         return resolveInstallDirectoryDoc(context)
     }
 
+    private fun findPersistedSafDirectoryForPath(
+        context: Context,
+        rawFilePath: String,
+        createMissingSubdirs: Boolean,
+    ): DocumentFile? {
+        val normTarget = rawFilePath.replace('\\', '/').trimEnd('/')
+        if (normTarget.isBlank()) return null
+        val primaryRoot = runCatching {
+            Environment.getExternalStorageDirectory().absolutePath.replace('\\', '/').trimEnd('/')
+        }.getOrNull() ?: "/storage/emulated/0"
+
+        for (perm in context.contentResolver.persistedUriPermissions) {
+            if (!perm.isWritePermission) continue
+            val uri = perm.uri
+            if (uri.authority != "com.android.externalstorage.documents") continue
+            val treeDocId = runCatching { DocumentsContract.getTreeDocumentId(uri) }.getOrNull() ?: continue
+            val split = treeDocId.split(':', limit = 2)
+            val volType = split.firstOrNull().orEmpty()
+            val volRel = split.getOrNull(1).orEmpty().trim('/')
+            val treePosix = if (volType.equals("primary", ignoreCase = true)) {
+                if (volRel.isEmpty()) primaryRoot else "$primaryRoot/$volRel"
+            } else if (volType.isNotBlank()) {
+                if (volRel.isEmpty()) "/storage/$volType" else "/storage/$volType/$volRel"
+            } else {
+                continue
+            }
+
+            val isExact = normTarget.equals(treePosix, ignoreCase = true)
+            val isChild = normTarget.startsWith("$treePosix/", ignoreCase = true)
+            if (!isExact && !isChild) continue
+
+            var cur: DocumentFile? = runCatching { DocumentFile.fromTreeUri(context, uri) }.getOrNull() ?: continue
+            if (isChild) {
+                val remainder = normTarget.substring(treePosix.length).trim('/')
+                for (seg in remainder.split('/').filter { it.isNotEmpty() }) {
+                    val activeCur = cur ?: break
+                    val next = activeCur.listFiles().firstOrNull { it.isDirectory && it.name.equals(seg, ignoreCase = true) }
+                        ?: if (createMissingSubdirs) activeCur.createDirectory(seg) else null
+                    if (next == null) {
+                        cur = null
+                        break
+                    }
+                    cur = next
+                }
+            }
+            if (cur != null && cur.exists() && cur.canWrite()) {
+                return cur
+            }
+        }
+        return null
+    }
+
     private fun resolveDirectoryDocumentAccurately(context: Context, uri: Uri): DocumentFile? {
         if (uri.scheme == "file" || uri.scheme == null) {
             val dir = uri.path?.let(::File)
-            return if (dir != null && dir.isDirectory) DocumentFile.fromFile(dir) else null
+            return if (dir != null && RomRepository.isDirectoryActuallyWritable(dir)) DocumentFile.fromFile(dir) else null
         }
         val treeRoot = runCatching { DocumentFile.fromTreeUri(context, uri) }.getOrNull()
         val treeDocId = runCatching { DocumentsContract.getTreeDocumentId(uri) }.getOrNull()
@@ -698,8 +654,11 @@ object RomFileReplacementManager {
 
     private fun findSafParentDirectory(context: Context, childUri: Uri): DocumentFile? {
         val childId = runCatching { DocumentsContract.getDocumentId(childUri) }.getOrNull()
-        for (folderStr in WindosPrefs.romFoldersState.value) {
-            if (!folderStr.startsWith("content://")) continue
+        val candidates = (
+            WindosPrefs.romFoldersState.value.filter { it.startsWith("content://") } +
+                context.contentResolver.persistedUriPermissions.filter { it.isWritePermission }.map { it.uri.toString() }
+            ).distinct()
+        for (folderStr in candidates) {
             val treeUri = runCatching { Uri.parse(folderStr) }.getOrNull() ?: continue
             val rootDoc = runCatching { DocumentFile.fromTreeUri(context, treeUri) }.getOrNull() ?: continue
             if (!rootDoc.exists() || !rootDoc.isDirectory) continue

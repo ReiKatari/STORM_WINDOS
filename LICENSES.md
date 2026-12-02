@@ -31,6 +31,7 @@ Below is the inventory of open-source cores, native engines, shader pipelines, d
 | :--- | :--- | :--- | :--- |
 | **AndroidX, Jetpack Compose & Material 3** | Android UI framework (Watermelon Design System) | Apache-2.0 | `https://github.com/androidx/androidx` |
 | **OkHttp, Coil & Markwon** | HTTP client, image loading & release notes Markdown rendering | Apache-2.0 | `https://github.com/square/okhttp` |
-| **Apache Commons Compress & XZ for Java** | Archive extraction (`.zip`, `.7z`, `.tar.xz`, driver bundles) | Apache-2.0 / 0BSD | `https://github.com/apache/commons-compress` |
+| **Apache Commons Compress & XZ for Java** | Archive extraction & repackaging (`.zip`, `.7z`, `.tar`, `.tar.gz`, `.tar.bz2`, `.tar.xz`, `.gz`, `.bz2`, `.xz`, driver bundles) | Apache-2.0 / 0BSD | `https://github.com/apache/commons-compress` |
+| **junrar** | Native `.rar` archive extraction (`STORM WINDOS` Android archive engine) | Apache-2.0 / UnRAR License | `https://github.com/junrar/junrar` |
 | **Avalonia UI & SkiaSharp** | Cross-platform desktop UI & 2D/3D hardware skin rendering (`Windows x64`) | MIT | `https://github.com/AvaloniaUI/Avalonia` |
 | **STORM AuroraFluid Kit** | Glassmorphism desktop UI components for STORM Windows apps | MPL-2.0 | `https://github.com/ReiKatari/STORM_WINDOS` |

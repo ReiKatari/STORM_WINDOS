@@ -1023,6 +1023,15 @@ STORM_WINDOS_API int32_t storm_windos_detect_platform_file(const char* path) {
         return STORM_PLATFORM_NONE;
     }
 
+    /* Unwrap outer compression/archive suffix so e.g. Game.mx2.7z or Disk.vhd.xz keeps inner extension detection */
+    std::string inner_low = low;
+    for (const char* csuf : {".tar.gz", ".tar.bz2", ".tar.xz", ".tgz", ".tbz2", ".txz", ".7z", ".rar", ".tar", ".gz", ".bz2", ".xz"}) {
+        if (ends_with(inner_low, csuf)) {
+            inner_low.resize(inner_low.size() - std::strlen(csuf));
+            break;
+        }
+    }
+
     /* eXo collections */
     if (contains_any(low, {"exowin9x", "exo_win9x", "!win9x"})) return STORM_PLATFORM_WINDOWS_9X;
     if (contains_any(low, {"exowin3x", "exo_win3x", "!win3x"})) return STORM_PLATFORM_WINDOWS_3X;
@@ -1049,15 +1058,18 @@ STORM_WINDOS_API int32_t storm_windos_detect_platform_file(const char* path) {
     if (contains_any(low, {"svi-328", "svi 328", "sv-328", "sv328"})) return STORM_PLATFORM_SPECTRAVIDEO_SV328;
     if (low.find("turbo r") != std::string::npos || low.find("turbor") != std::string::npos) return STORM_PLATFORM_MSX_TURBO_R;
     if (low.find("msx2+") != std::string::npos || low.find("msx 2+") != std::string::npos) return STORM_PLATFORM_MSX2_PLUS;
-    if (low.find("msx2") != std::string::npos || low.find("msx 2") != std::string::npos || ends_with(low, ".mx2")) return STORM_PLATFORM_MSX2;
+    if (low.find("msx2") != std::string::npos || low.find("msx 2") != std::string::npos || ends_with(inner_low, ".mx2")) return STORM_PLATFORM_MSX2;
     if (low.find("windows 9") != std::string::npos || low.find("win95") != std::string::npos || low.find("win98") != std::string::npos || low.find("win9x") != std::string::npos) return STORM_PLATFORM_WINDOWS_9X;
     if (low.find("windows 3") != std::string::npos || low.find("win31") != std::string::npos || low.find("win3x") != std::string::npos) return STORM_PLATFORM_WINDOWS_3X;
 
-    if (ends_with(low, ".mx1") || ends_with(low, ".cas") || ends_with(low, ".rom") || ends_with(low, ".dsk")) {
+    if (ends_with(inner_low, ".mx1") || ends_with(inner_low, ".cas") || ends_with(inner_low, ".rom") ||
+        ends_with(inner_low, ".dsk") || ends_with(inner_low, ".ri") || ends_with(inner_low, ".tsx") ||
+        ends_with(inner_low, ".m3u")) {
         return STORM_PLATFORM_MSX;
     }
 
-    if (ends_with(low, ".dosz") || ends_with(low, ".exe") || ends_with(low, ".com") || ends_with(low, ".bat") || ends_with(low, ".exo")) {
+    if (ends_with(inner_low, ".dosz") || ends_with(inner_low, ".exe") || ends_with(inner_low, ".com") ||
+        ends_with(inner_low, ".bat") || ends_with(inner_low, ".conf") || ends_with(inner_low, ".exo")) {
         return STORM_PLATFORM_MS_DOS;
     }
 
@@ -1070,9 +1082,10 @@ STORM_WINDOS_API int32_t storm_windos_detect_platform_file(const char* path) {
         return STORM_PLATFORM_MS_DOS;
     }
 
-    if (ends_with(low, ".img") || ends_with(low, ".vhd") || ends_with(low, ".vhdx") ||
-        ends_with(low, ".vmdk") || ends_with(low, ".vdi") ||
-        ends_with(low, ".iso") || ends_with(low, ".cue") || ends_with(low, ".chd")) {
+    if (ends_with(inner_low, ".img") || ends_with(inner_low, ".ima") || ends_with(inner_low, ".flp") ||
+        ends_with(inner_low, ".hdd") || ends_with(inner_low, ".vhd") || ends_with(inner_low, ".vhdx") ||
+        ends_with(inner_low, ".vmdk") || ends_with(inner_low, ".vdi") ||
+        ends_with(inner_low, ".iso") || ends_with(inner_low, ".cue") || ends_with(inner_low, ".chd")) {
         std::ifstream f(fs::u8path(path), std::ios::binary);
         if (f) {
             std::vector<char> buf(512 * 1024);

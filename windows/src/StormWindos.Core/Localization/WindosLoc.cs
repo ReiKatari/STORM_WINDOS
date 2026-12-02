@@ -8,12 +8,12 @@ namespace StormWindos.Core.Localization;
 public sealed record GbcaLanguageInfo(string Code, string NativeName, string EnglishName);
 
 /// <summary>
-/// Complete 12-language localization dictionary for STORM WINDOS 1.1.0.
+/// Complete 12-language localization dictionary for STORM WINDOS 1.1.1.
 /// Enforces 100% key parity across all 12 languages, full words, and zero em-dashes.
 /// </summary>
 public static class WindosLoc
 {
-    public const string AppVersion = "1.1.0";
+    public const string AppVersion = "1.1.1";
 
     public static event Action<string>? LanguageChanged;
 

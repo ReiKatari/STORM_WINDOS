@@ -100,7 +100,7 @@ public sealed partial class WindosRomLibrary
 
     public WindosRomLibrary()
     {
-        _httpClient.DefaultRequestHeaders.UserAgent.ParseAdd("STORM-WINDOS/1.1.0 (Windows)");
+        _httpClient.DefaultRequestHeaders.UserAgent.ParseAdd("STORM-WINDOS/1.1.1 (Windows)");
         try
         {
             var initial = WindosSettingsStore.Load();
@@ -206,8 +206,20 @@ public sealed partial class WindosRomLibrary
     public static bool IsSupportedRomExtension(string filePath)
     {
         if (IsRejectedSystemPath(filePath)) return false;
-        string ext = Path.GetExtension(filePath).ToLowerInvariant();
-        return ext is ".zip" or ".dosz" or ".exe" or ".com" or ".bat" or ".img" or ".ima" or ".vhd" or ".vhdx" or ".vmdk" or ".vdi" or ".hdd" or ".iso" or ".cue" or ".bin" or ".chd" or ".rom" or ".mx1" or ".mx2" or ".dsk" or ".cas" or ".ri" or ".m3u" or ".7z" or ".exo" or ".jrc";
+        string low = filePath.ToLowerInvariant();
+        if (low.EndsWith(".tar.gz", StringComparison.Ordinal) ||
+            low.EndsWith(".tar.bz2", StringComparison.Ordinal) ||
+            low.EndsWith(".tar.xz", StringComparison.Ordinal))
+        {
+            return true;
+        }
+        string ext = Path.GetExtension(low);
+        return ext is ".zip" or ".dosz" or ".7z" or ".rar" or ".exo"
+            or ".tar" or ".tgz" or ".tbz2" or ".txz" or ".gz" or ".bz2" or ".xz"
+            or ".exe" or ".com" or ".bat" or ".conf"
+            or ".img" or ".ima" or ".flp" or ".vhd" or ".vhdx" or ".vmdk" or ".vdi" or ".hdd"
+            or ".iso" or ".cue" or ".bin" or ".chd"
+            or ".rom" or ".mx1" or ".mx2" or ".dsk" or ".cas" or ".ri" or ".tsx" or ".m3u" or ".jrc";
     }
 
     public async Task ScanDirectoriesAsync(IEnumerable<string>? userFolders, CancellationToken ct = default)

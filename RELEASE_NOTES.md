@@ -1,90 +1,85 @@
 <!-- lang:ru -->
-# STORM WINDOS 1.1.0
+# STORM WINDOS 1.1.1
 
-Крупное обновление унифицированного эмулятора **STORM WINDOS** для **Android** (`arm64-v8a`, `armeabi-v7a`, `x86_64`) и **Windows x64** на едином оптимизированном движке **STORM CORE** с прокачанным компилятором **STORM COMPILER**, поддержкой **21 системы**, **50 авторскими 3D-скинами**, **18 стилями кнопок**, **12 стилями рамок** и полным визуальным паритетом с **STORM DS**.
+Сервисно-функциональное обновление **STORM WINDOS** для **Android** (`arm64-v8a`, `armeabi-v7a`, `x86_64`) и **Windows x64**, устраняющее ошибку сохранения игр `EPERM (Operation not permitted)` на Android 11-16 без специальных разрешений и внедряющее сквозную поддержку всех популярных форматов архивов и дисковых образов на базе **STORM CORE** и **STORM COMPILER**.
 
-## Что нового в 1.1.0
+## Что нового в 1.1.1
 
-- **Единое ядро STORM CORE и прокачанный STORM COMPILER**:
-  - Все бэкенды (x86 / x87, Z80 / R800 и аппаратный уровень PC86) объединены под единым ядром **STORM CORE** с lock-free тройной буферизацией видео (`frame_seq`), SPSC пакетным аудио-буфером и синхронизацией через `condition_variable` + `timeBeginPeriod(1)`.
-  - **STORM COMPILER** получил 2-канальный ассоциативный Fast-Dispatch JIT-кеш на `16384` записей с O(1) epoch-таблицей страниц (`4096`), 2-канальный суперблочный кеш MSX (`8192` записей) и **SSE2 / ARM NEON SIMD** преобразование пикселей.
-- **Расширение до 21 классической системы**:
-  - x86-ветка: **IBM PC**, **IBM PCjr**, **Tandy Memorex VIS** (Modular Windows), **Forte VFX1** (стерео SBS / Anaglyph и 3DOF), советские PC/XT-клоны (**Искра-1030**, **Поиск**, **Электроника МС 1502**), коллекции **eXoDOS / eXoWin3X / eXoWin9X**, а также **Windows NT**, **Windows 2000**, **Windows XP** и **IBM OS-2** (с 6 слотами дисков ОС и `Ctrl+Alt+Del`).
-  - MSX-ветка: **Daewoo Zemmix**, **SpectraVideo SV-318** и **SpectraVideo SV-328** (в дополнение к MSX / MSX2 / MSX2+ / Turbo R). Исключены непрофильные системы (`ColecoVision`, `Sega SG-1000`, `Windows 7-11`).
-- **UI-паритет с STORM DS, 50 3D-скинов и чистые настройки**:
-  - Убрана дублирующая кнопка смены вида из верхней шапки Android (переключатель сетка/список оставлен только над списком игр), плотная сетка `104.dp`, бейджи платформ и регионов включены по умолчанию, компактные Bento-фильтры на Windows.
-  - Дедуплицированы и сгруппированы настройки: убраны 25 однотипных выпадающих списков ядер и дублирующие тумблеры, 6 слотов образов ОС объединены в сворачиваемую секцию, добавлен **12-й язык - индонезийский (Bahasa Indonesia)**.
+- **Полное исправление загрузки игр и работы с хранилищем на Android**:
+  - Устранена ошибка `open failed: EPERM (Operation not permitted)` при скачивании игр из каталога **STORM GAMES WORLD** и открытии файлов в Scoped Storage: добавлена реальная проверка прав записи (`write probe`), автоматическое разрешение выданных SAF `content://` деревьев для путей `/storage/emulated/0/...`, гарантированный резервный каталог приложения (`getGuaranteedWritableRomsDir`) и сквозное сканирование SAF-папок в `RomRepository`.
+  - Удалена дублирующая логика скачивания из `StormGamesWorldViewModel`: все загрузки и обновления версий и переводов проходят строго через единый безопасный конвейер `RomFileReplacementManager`.
+- **Полная поддержка архивов и образов дисков (Android, Windows x64 и STORM CORE)**:
+  - Поддержка контейнеров и сжатых файлов **`.zip`**, **`.dosz`**, **`.7z`**, **`.rar`** (через `junrar` на Android и `7z` / `tar` на Windows), **`.exo`**, **`.tar`**, **`.tgz` / `.tar.gz`**, **`.tbz2` / `.tar.bz2`**, **`.txz` / `.tar.xz`**, **`.gz`**, **`.bz2`**, **`.xz`**, а также образов **`.ima`**, **`.flp`**, **`.hdd`**, **`.ri`**, **`.tsx`**, **`.conf`** (в дополнение к `.img`, `.vhd`, `.vhdx`, `.vmdk`, `.vdi`, `.iso`, `.cue`, `.bin`, `.chd`, `.rom`, `.mx1`, `.mx2`, `.dsk`, `.cas`, `.m3u`, `.jrc`).
+  - Многофайловые архивы игр DOS / Windows / OS-2 (`.7z`, `.rar`, `.tar.*`, `.exo`) автоматически и без потери подкаталогов перепаковываются в чистый `.zip`, а при запуске из библиотеки или открытии через SAF кешируются в готовый к эмуляции образ.
 
 ## Контрольные суммы и файлы релиза
 
 | Файл | Назначение | Размер (байт) | SHA-256 |
 | --- | --- | --- | --- |
-| `STORM_WINDOS_1.1.0.apk` | Android (`arm64-v8a`, `armeabi-v7a`, `x86_64`) | `30887548` | `12ae2830df07fe2f3e8b5735ec0094cee49a846aef68328ef56ce85536f23d71` |
-| `STORM_WINDOS_1.1.0_Setup.exe` | Установщик Windows x64 (`STORM INSTALLER`) | `131479760` | `d43cd70ae39dcbaa8d124d458f6aef8aa41c4086d4cb9aef8823b212c3564148` |
-| `STORM_WINDOS_1.1.0_Windows.zip` | Портативная сборка Windows x64 | `79358837` | `7ec7f68f0dd832b519255c375ef72e2541535bffbcffe5260a8cf513e01ec6b5` |
+| `STORM_WINDOS_1.1.1.apk` | Android (`arm64-v8a`, `armeabi-v7a`, `x86_64`) | `31489164` | `f067b2beb107de76b4fa807c748b34fa1936f156f7fb25d003dff75f12e9ecec` |
+| `STORM_WINDOS_1.1.1_Setup.exe` | Установщик Windows x64 (`STORM INSTALLER`) | `131484880` | `874794455543cba6eed6e6df77c0a5eb93e7fa95bf13d2ce5683627bac665aa3` |
+| `STORM_WINDOS_1.1.1_Windows.zip` | Портативная сборка Windows x64 | `79363958` | `28548a8f7d6e0de22f037d8e9cd09b2e8a968a8e8732e5b95606fc236ba43223` |
 
 <!-- lang:en -->
-# STORM WINDOS 1.1.0
+# STORM WINDOS 1.1.1
 
-Major release unifying **STORM WINDOS** on **Android** (`arm64-v8a`, `armeabi-v7a`, `x86_64`) and **Windows x64** under the deeply optimized **STORM CORE** engine and upgraded **STORM COMPILER**, expanding to **21 classic systems**, **50 3D hardware skins**, **18 button styles**, **12 bezel styles**, and full **STORM DS** UI parity.
+Maintenance and capability release for **STORM WINDOS** on **Android** (`arm64-v8a`, `armeabi-v7a`, `x86_64`) and **Windows x64**, resolving the Android 11-16 Scoped Storage `EPERM (Operation not permitted)` download failure and adding comprehensive archive & compressed disk image support on top of **STORM CORE** and **STORM COMPILER**.
 
-## Highlights in 1.1.0
+## Highlights in 1.1.1
 
-- **Unified STORM CORE & Upgraded STORM COMPILER**:
-  - Unifies x86 / x87, Z80 / R800, and hardware-level PC86 execution under a single **STORM CORE** engine with lock-free triple-buffered video (`frame_seq`), lock-free SPSC batch audio rings, and `condition_variable` + `timeBeginPeriod(1)` frame pacing.
-  - **STORM COMPILER** introduces a 2-way `16384`-entry Fast-Dispatch JIT cache with O(1) page-epoch tracking, a 2-way `8192`-entry MSX superblock cache, and **SSE2 / ARM NEON SIMD** pixel blitters.
-- **21 Supported Systems**:
-  - x86 branch: **IBM PC**, **IBM PCjr**, **Tandy Memorex VIS**, **Forte VFX1** (SBS / Anaglyph VR + 3DOF), Soviet PC/XT clones (**Iskra-1030**, **Poisk**, **Elektronika MS 1502**), **eXoDOS / eXoWin3X / eXoWin9X**, plus **Windows NT**, **Windows 2000**, **Windows XP**, and **IBM OS-2** (6 OS disk slots & `Ctrl+Alt+Del`).
-  - MSX branch: **Daewoo Zemmix**, **SpectraVideo SV-318**, and **SpectraVideo SV-328**.
-- **STORM DS UI Parity & Deduplicated Settings**:
-  - Removed the duplicate top-bar view toggle on Android (kept strictly above the game list), `104.dp` dense 3-column grid, default badges ON, compact Bento group filters on Windows, grouped OS disk images accordion, **12 languages** (newly added **Bahasa Indonesia**), and streamlined **STORM CORE** settings.
+- **Android Download & Scoped Storage (SAF) Fix**:
+  - Fixed `open failed: EPERM` when downloading from **STORM GAMES WORLD** without broad storage privileges via real write-probe validation, persisted SAF `content://` tree matching for `/storage/emulated/0/...` folders, guaranteed writable app fallback, and full SAF + POSIX folder scanning in `RomRepository`.
+  - Unified all SGW downloads and translation updates through `RomFileReplacementManager` with staged verification and zero save loss.
+- **Full Archive & Disk Format Support (Android, Windows x64 & STORM CORE)**:
+  - Added full handling for `.zip`, `.dosz`, `.7z`, `.rar` (`junrar` on Android; `7z`/`tar` on Windows), `.exo`, `.tar`, `.tgz`/`.tar.gz`, `.tbz2`/`.tar.bz2`, `.txz`/`.tar.xz`, `.gz`, `.bz2`, `.xz`, plus `.ima`, `.flp`, `.hdd`, `.ri`, `.tsx`, `.conf` alongside all existing PC/Windows/MSX formats.
+  - Multi-file DOS/Windows archives are losslessly repacked into clean `.zip` preserving directory hierarchies, while compressed single images and MSX cartridges/tapes are transparently staged for launch.
 
 <!-- lang:de -->
-# STORM WINDOS 1.1.0
+# STORM WINDOS 1.1.1
 
-Großes Update für **Android** und **Windows x64** mit dem vereinheitlichten Hochleistungs-Kern **STORM CORE**, dem verbesserten **STORM COMPILER** (2-Wege Fast-Dispatch JIT, SIMD-Blitter, Lock-Free Triple-Buffering), **21 klassischen Systemen** (**IBM PC/PCjr**, **Tandy Memorex VIS**, **Forte VFX1 VR**, **Iskra-1030 / Poisk / Elektronika MS 1502**, **eXoDOS / eXoWin3X / eXoWin9X**, **Windows NT / 2000 / XP**, **IBM OS-2**, **Daewoo Zemmix**, **SpectraVideo SV-318 / SV-328**), **50 3D-Gehäusen**, **18 Tastenstilen**, bereinigten **STORM DS** UI-Einstellungen ohne doppelte Ansichts-Schaltfläche und **12 Sprachen** (neu: Indonesisch).
+Wartungs- und Funktionsupdate für **Android** und **Windows x64**: behebt den Speicherfehler `EPERM (Operation not permitted)` beim Herunterladen aus **STORM GAMES WORLD** unter Android 11-16 durch echte Schreibprüfungen, SAF-Unterstützung und einen garantierten beschreibbaren Zielordner. Zudem wird vollständige Unterstützung für Archive und komprimierte Abbilder (`.zip`, `.dosz`, `.7z`, `.rar`, `.exo`, `.tar`, `.tar.gz`/`.tgz`, `.tar.bz2`/`.tbz2`, `.tar.xz`/`.txz`, `.gz`, `.bz2`, `.xz`, `.ima`, `.flp`, `.hdd`, `.ri`, `.tsx`, `.conf`) unter **STORM CORE** und **STORM COMPILER** bereitgestellt.
 
 <!-- lang:fr -->
-# STORM WINDOS 1.1.0
+# STORM WINDOS 1.1.1
 
-Mise à jour majeure unifiant tous les cœurs sous **STORM CORE** avec **STORM COMPILER** amélioré (cache Fast-Dispatch 2 voies, blitters SIMD, triple buffering sans verrou) pour **21 systèmes** sur **Android** et **Windows x64** : **IBM PC / PCjr**, **Tandy Memorex VIS**, **Forte VFX1 VR**, **Iskra-1030 / Poisk / Elektronika MS 1502**, **eXoDOS / eXoWin3X / eXoWin9X**, **Windows NT / 2000 / XP**, **IBM OS-2**, **Daewoo Zemmix**, **SpectraVideo SV-318 / SV-328**, **50 skins 3D**, **18 styles de boutons**, interface alignée sur **STORM DS** avec paramètres regroupés et **12 langues** (indonésien ajouté).
+Mise à jour corrective et fonctionnelle pour **Android** et **Windows x64** : corrige l'erreur `EPERM (Operation not permitted)` lors des téléchargements **STORM GAMES WORLD** sous Android 11-16 grâce à la vérification réelle d'écriture, au support SAF complet et à un dossier de secours inscriptible. Ajoute également la prise en charge complète des archives et images compressées (`.zip`, `.dosz`, `.7z`, `.rar`, `.exo`, `.tar`, `.tar.gz`/`.tgz`, `.tar.bz2`/`.tbz2`, `.tar.xz`/`.txz`, `.gz`, `.bz2`, `.xz`, `.ima`, `.flp`, `.hdd`, `.ri`, `.tsx`, `.conf`) sur **STORM CORE** et **STORM COMPILER**.
 
 <!-- lang:es -->
-# STORM WINDOS 1.1.0
+# STORM WINDOS 1.1.1
 
-Gran actualización que unifica todos los motores bajo **STORM CORE** con el renovado **STORM COMPILER** (caché Fast-Dispatch de 2 vías, blit SIMD y vídeo triple-búfer sin bloqueos) para **21 sistemas** en **Android** y **Windows x64**: **IBM PC / PCjr**, **Tandy Memorex VIS**, **Forte VFX1 VR**, **Iskra-1030 / Poisk / Elektronika MS 1502**, **eXoDOS / eXoWin3X / eXoWin9X**, **Windows NT / 2000 / XP**, **IBM OS-2**, **Daewoo Zemmix**, **SpectraVideo SV-318 / SV-328**, **50 carcasas 3D**, **18 estilos de botones**, interfaz idéntica a **STORM DS**, ajustes depurados y **12 idiomas** (indonesio incluido).
+Actualización de corrección y compatibilidad para **Android** y **Windows x64**: soluciona el error `EPERM (Operation not permitted)` al descargar desde **STORM GAMES WORLD** en Android 11-16 mediante comprobación real de escritura, soporte completo para árboles SAF y carpeta alternativa garantizada. Incorpora soporte completo de archivos e imágenes comprimidas (`.zip`, `.dosz`, `.7z`, `.rar`, `.exo`, `.tar`, `.tar.gz`/`.tgz`, `.tar.bz2`/`.tbz2`, `.tar.xz`/`.txz`, `.gz`, `.bz2`, `.xz`, `.ima`, `.flp`, `.hdd`, `.ri`, `.tsx`, `.conf`) en **STORM CORE** y **STORM COMPILER**.
 
 <!-- lang:it -->
-# STORM WINDOS 1.1.0
+# STORM WINDOS 1.1.1
 
-Aggiornamento principale che unifica tutto sotto **STORM CORE** con il potenziato **STORM COMPILER** (cache Fast-Dispatch a 2 vie, blitter SIMD, triple-buffering lock-free) su **Android** e **Windows x64** per **21 sistemi**: **IBM PC / PCjr**, **Tandy Memorex VIS**, **Forte VFX1 VR**, **Iskra-1030 / Poisk / Elektronika MS 1502**, **eXoDOS / eXoWin3X / eXoWin9X**, **Windows NT / 2000 / XP**, **IBM OS-2**, **Daewoo Zemmix**, **SpectraVideo SV-318 / SV-328**, **50 skin 3D**, **18 stili di pulsanti**, piena parità UI con **STORM DS**, impostazioni raggruppate e **12 lingue** (aggiunto l'indonesiano).
+Aggiornamento correttivo e funzionale per **Android** e **Windows x64**: risolve l'errore `EPERM (Operation not permitted)` durante il download da **STORM GAMES WORLD** su Android 11-16 tramite verifica reale di scrittura, supporto SAF completo e cartella di fallback garantita. Aggiunge il supporto completo per archivi e immagini compresse (`.zip`, `.dosz`, `.7z`, `.rar`, `.exo`, `.tar`, `.tar.gz`/`.tgz`, `.tar.bz2`/`.tbz2`, `.tar.xz`/`.txz`, `.gz`, `.bz2`, `.xz`, `.ima`, `.flp`, `.hdd`, `.ri`, `.tsx`, `.conf`) su **STORM CORE** e **STORM COMPILER**.
 
 <!-- lang:pt -->
-# STORM WINDOS 1.1.0
+# STORM WINDOS 1.1.1
 
-Grande atualização unificando os núcleos no **STORM CORE** com o novo **STORM COMPILER** (cache Fast-Dispatch 2 vias, blitters SIMD e vídeo lock-free) para **21 sistemas** no **Android** e **Windows x64**: **IBM PC / PCjr**, **Tandy Memorex VIS**, **Forte VFX1 VR**, **Iskra-1030 / Poisk / Elektronika MS 1502**, **eXoDOS / eXoWin3X / eXoWin9X**, **Windows NT / 2000 / XP**, **IBM OS-2**, **Daewoo Zemmix**, **SpectraVideo SV-318 / SV-328**, **50 skins 3D**, **18 estilos de botões**, paridade UI com **STORM DS**, configurações agrupadas e **12 idiomas** (incluindo indonésio).
+Atualização de correção e compatibilidade para **Android** e **Windows x64**: corrige o erro `EPERM (Operation not permitted)` ao baixar jogos no **STORM GAMES WORLD** no Android 11-16 com verificação real de escrita, suporte SAF completo e pasta alternativa garantida. Adiciona suporte completo a arquivos e imagens compactadas (`.zip`, `.dosz`, `.7z`, `.rar`, `.exo`, `.tar`, `.tar.gz`/`.tgz`, `.tar.bz2`/`.tbz2`, `.tar.xz`/`.txz`, `.gz`, `.bz2`, `.xz`, `.ima`, `.flp`, `.hdd`, `.ri`, `.tsx`, `.conf`) com **STORM CORE** e **STORM COMPILER**.
 
 <!-- lang:ja -->
-# STORM WINDOS 1.1.0
+# STORM WINDOS 1.1.1
 
-**Android** および **Windows x64** 向けに、統合コア **STORM CORE** と強化された **STORM COMPILER**（2ウェイ Fast-Dispatch キャッシュ、SIMD ブリット、ロックフリー3重バッファ映像）へ刷新し、**21システム**（**IBM PC / PCjr**、**Tandy Memorex VIS**、**Forte VFX1 VR**、**Iskra-1030 / Poisk / Elektronika MS 1502**、**eXoDOS / eXoWin3X / eXoWin9X**、**Windows NT / 2000 / XP**、**IBM OS-2**、**Daewoo Zemmix**、**SpectraVideo SV-318 / SV-328**）、**50種の3Dスキン**、**18種のボタンスタイル**、**STORM DS** 準拠のUIと整理された設定画面、**12言語**（インドネシア語追加）に対応しました。
+**Android** および **Windows x64** 向けの修正・機能強化アップデートです。Android 11-16 の Scoped Storage 環境で **STORM GAMES WORLD** からのダウンロード時に発生していた `EPERM (Operation not permitted)` エラーを修正し、書き込みプローブ・SAF (`content://`) フォルダ走査・安全なフォールバック先を実装しました。さらに **STORM CORE** / **STORM COMPILER** 向けに `.zip`, `.dosz`, `.7z`, `.rar`, `.exo`, `.tar.*`, `.gz`, `.bz2`, `.xz`, `.ima`, `.flp`, `.hdd`, `.ri`, `.tsx`, `.conf` を含む全アーカイブ・イメージ形式に完全対応しました。
 
 <!-- lang:zh -->
-# STORM WINDOS 1.1.0
+# STORM WINDOS 1.1.1
 
-面向 **Android** 与 **Windows x64** 的重大更新：将底层引擎全面整合为 **STORM CORE** 并升级 **STORM COMPILER**（2路 Fast-Dispatch 缓存、SIMD 像素传输与无锁三缓冲视频），扩展支持 **21 个经典系统**（**IBM PC / PCjr**、**Tandy Memorex VIS**、**Forte VFX1 VR**、**Iskra-1030 / Poisk / Elektronika MS 1502**、**eXoDOS / eXoWin3X / eXoWin9X**、**Windows NT / 2000 / XP**、**IBM OS-2**、**Daewoo Zemmix**、**SpectraVideo SV-318 / SV-328**），提供 **50 款 3D 外观**、**18 种按键风格**、与 **STORM DS** 一致的界面体验（精简顶部重复视图按钮与设置分组）及 **12 种语言**（新增印度尼西亚语）。
+面向 **Android** 与 **Windows x64** 的修复与增强更新：彻底修复了 Android 11-16 分区存储环境下从 **STORM GAMES WORLD** 下载游戏时出现的 `EPERM (Operation not permitted)` 写入失败问题，引入真实可写性探测、SAF `content://` 目录读写扫描与可靠回退存储路径；并在 **STORM CORE** 与 **STORM COMPILER** 上全面支持 `.zip`、`.dosz`、`.7z`、`.rar`、`.exo`、`.tar`、`.tar.gz`/`.tgz`、`.tar.bz2`/`.tbz2`、`.tar.xz`/`.txz`、`.gz`、`.bz2`、`.xz` 及 `.ima`、`.flp`、`.hdd`、`.ri`、`.tsx`、`.conf` 等全部压缩包与磁盘镜像格式。
 
 <!-- lang:ko -->
-# STORM WINDOS 1.1.0
+# STORM WINDOS 1.1.1
 
-**Android** 및 **Windows x64**용 대규모 업데이트로, 모든 엔진을 통합 **STORM CORE**와 업그레이드된 **STORM COMPILER**(2-way Fast-Dispatch 캐시, SIMD 블리터, 락프리 삼중 버퍼링)로 통합했습니다. **21개 시스템**(**IBM PC / PCjr**, **Tandy Memorex VIS**, **Forte VFX1 VR**, **Iskra-1030 / Poisk / Elektronika MS 1502**, **eXoDOS / eXoWin3X / eXoWin9X**, **Windows NT / 2000 / XP**, **IBM OS-2**, **Daewoo Zemmix**, **SpectraVideo SV-318 / SV-328**), **50종 3D 스킨**, **18종 버튼 스타일**, **STORM DS** UI 통일 및 정리된 설정, **12개 언어**(인도네시아어 추가)를 제공합니다.
+**Android** 및 **Windows x64**용 수정 및 기능 확장 업데이트입니다. Android 11-16 Scoped Storage 환경에서 **STORM GAMES WORLD** 게임 다운로드 시 발생하던 `EPERM (Operation not permitted)` 오류를 실제 쓰기 검증, SAF(`content://`) 트리 탐색 및 안전한 저장 경로 폴백으로 해결했습니다. 또한 **STORM CORE**와 **STORM COMPILER**에서 `.zip`, `.dosz`, `.7z`, `.rar`, `.exo`, `.tar.*`, `.gz`, `.bz2`, `.xz`, `.ima`, `.flp`, `.hdd`, `.ri`, `.tsx`, `.conf` 등 모든 압축 파일과 디스크 이미지를 완벽 지원합니다.
 
 <!-- lang:hi -->
-# STORM WINDOS 1.1.0
+# STORM WINDOS 1.1.1
 
-**Android** और **Windows x64** के लिए बड़ा अपडेट: सभी इंजन को एकीकृत **STORM CORE** और उन्नत **STORM COMPILER** (2-वे Fast-Dispatch कैश, SIMD ब्लिटर, लॉक-फ्री वीडियो बफरिंग) में जोड़ा गया है। **21 सिस्टम** (**IBM PC / PCjr**, **Tandy Memorex VIS**, **Forte VFX1 VR**, **Iskra-1030 / Poisk / Elektronika MS 1502**, **eXoDOS / eXoWin3X / eXoWin9X**, **Windows NT / 2000 / XP**, **IBM OS-2**, **Daewoo Zemmix**, **SpectraVideo SV-318 / SV-328**), **50 3D स्किन**, **18 बटन स्टाइल**, **STORM DS** जैसा UI और **12 भाषाएं** (इंडोनेशियाई सहित) शामिल हैं।
+**Android** और **Windows x64** के लिए सुधार और पूर्ण आर्काइव सपोर्ट अपडेट: Android 11-16 Scoped Storage पर **STORM GAMES WORLD** से गेम डाउनलोड करते समय आने वाली `EPERM (Operation not permitted)` त्रुटि को वास्तविक राइट-प्रोब, पूर्ण SAF (`content://`) सपोर्ट और सुरक्षित फ़ॉलबैक फ़ोल्डर के साथ ठीक कर दिया गया है। साथ ही **STORM CORE** और **STORM COMPILER** में `.zip`, `.dosz`, `.7z`, `.rar`, `.exo`, `.tar.*`, `.gz`, `.bz2`, `.xz`, `.ima`, `.flp`, `.hdd`, `.ri`, `.tsx`, `.conf` सहित सभी आर्काइव व डिस्क फॉर्मेट के लिए पूर्ण सपोर्ट जोड़ा गया है।
 
 <!-- lang:id -->
-# STORM WINDOS 1.1.0
+# STORM WINDOS 1.1.1
 
-Pembaruan besar untuk **Android** dan **Windows x64** yang menyatukan seluruh mesin ke dalam **STORM CORE** dengan **STORM COMPILER** yang ditingkatkan (cache Fast-Dispatch 2-arah, blitter SIMD, triple-buffer video tanpa kunci). Mendukung **21 sistem klasik** (**IBM PC / PCjr**, **Tandy Memorex VIS**, **Forte VFX1 VR**, **Iskra-1030 / Poisk / Elektronika MS 1502**, **eXoDOS / eXoWin3X / eXoWin9X**, **Windows NT / 2000 / XP**, **IBM OS-2**, **Daewoo Zemmix**, **SpectraVideo SV-318 / SV-328**), **50 skin 3D**, **18 gaya tombol**, kesetaraan antarmuka **STORM DS** dengan pengaturan yang dirapikan, serta **12 bahasa** termasuk Bahasa Indonesia.
+Pembaruan perbaikan dan dukungan arsip lengkap untuk **Android** dan **Windows x64**: memperbaiki galat `EPERM (Operation not permitted)` saat mengunduh game dari **STORM GAMES WORLD** di Android 11-16 melalui pemeriksaan tulis langsung, dukungan penuh direktori SAF (`content://`), dan folder cadangan yang dijamin dapat ditulis. Kini mendukung penuh `.zip`, `.dosz`, `.7z`, `.rar`, `.exo`, `.tar.*`, `.gz`, `.bz2`, `.xz`, `.ima`, `.flp`, `.hdd`, `.ri`, `.tsx`, dan `.conf` di atas **STORM CORE** dan **STORM COMPILER**.

@@ -189,7 +189,7 @@ public sealed class SgwCatalogService
     public const string PrimaryHost = "https://stormgamesworld.ru";
     public const string SgwHostname = "stormgamesworld.ru";
     public const string SgwFallbackIp = "87.255.6.63";
-    public const string UserAgentHeader = "STORM-WINDOS/1.1.0 (Windows)";
+    public const string UserAgentHeader = "STORM-WINDOS/1.1.1 (Windows)";
     public const int FallbackMsDosPlatformId = 136;
     public const int FallbackMsxPlatformId = 712;
     public const int FallbackMsx2PlatformId = 713;
@@ -1743,36 +1743,27 @@ public sealed class SgwCatalogService
             string finalRomFileName;
             stagedRomPath = Path.Combine(targetDir, $".sgw_stage_{Guid.NewGuid():N}.tmp");
 
-            bool keepArchiveIntact = game.Platform is not (WindosPlatform.Msx or WindosPlatform.Msx2 or WindosPlatform.Msx2Plus or WindosPlatform.MsxTurboR or WindosPlatform.DaewooZemmix or WindosPlatform.SpectraVideoSv318 or WindosPlatform.SpectraVideoSv328);
-            if (IsZipArchiveMagic(tempRawPath) && keepArchiveIntact)
+            bool isContainerOrCompressed = WindosArchiveHelper.IsZipMagic(tempRawPath) ||
+                WindosArchiveHelper.IsExternalContainerOrCompressed(tempRawPath) ||
+                WindosArchiveHelper.IsExternalContainerOrCompressed(baseFileName);
+
+            if (isContainerOrCompressed)
             {
-                finalRomFileName = SanitizeFileName(baseFileName);
-                string ext = Path.GetExtension(finalRomFileName).ToLowerInvariant();
-                if (ext is not (".zip" or ".dosz"))
+                if (!WindosArchiveHelper.IsZipMagic(tempRawPath) || WindosArchiveHelper.IsMsxPlatform(game.Platform))
                 {
-                    finalRomFileName = Path.GetFileNameWithoutExtension(finalRomFileName) + ".zip";
+                    progress?.Report(new SgwDownloadProgress(1, 1, 0, WindosLoc.T("SgwExtractingArchive")));
                 }
-                File.Move(tempRawPath, stagedRomPath, overwrite: true);
-            }
-            else if (IsZipArchiveMagic(tempRawPath))
-            {
-                progress?.Report(new SgwDownloadProgress(1, 1, 0, WindosLoc.T("SgwExtractingArchive")));
-                if (!ExtractFirstRomEntrySafe(tempRawPath, stagedRomPath, targetDir, out string extractedEntryName))
-                {
-                    return new SgwDownloadResult(false, null, string.Empty, WindosLoc.T("SgwArchiveNoValidRom"));
-                }
-                finalRomFileName = SanitizeFileName(extractedEntryName);
-            }
-            else if (IsSevenZMagic(tempRawPath) || IsRarMagic(tempRawPath) ||
-                     baseFileName.EndsWith(".7z", StringComparison.OrdinalIgnoreCase) ||
-                     baseFileName.EndsWith(".rar", StringComparison.OrdinalIgnoreCase))
-            {
-                progress?.Report(new SgwDownloadProgress(1, 1, 0, WindosLoc.T("SgwExtractingArchive")));
-                if (!ExtractFirstRomFromExternalArchive(tempRawPath, stagedRomPath, targetDir, downloadsCacheDir, out string extractedEntryName))
+                if (!WindosArchiveHelper.PrepareSgwArchivePayload(
+                        archivePath: tempRawPath,
+                        baseFileName: baseFileName,
+                        platform: game.Platform,
+                        targetDir: targetDir,
+                        workCacheDir: downloadsCacheDir,
+                        stagedOutputPath: stagedRomPath,
+                        out finalRomFileName))
                 {
                     return new SgwDownloadResult(false, null, string.Empty, WindosLoc.T("SgwArchiveNoValidRom"));
                 }
-                finalRomFileName = SanitizeFileName(extractedEntryName);
             }
             else
             {

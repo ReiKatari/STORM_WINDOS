@@ -477,7 +477,7 @@ private fun SettingsScreen(
     val sessionDownloadState by StormUpdateSession.state.collectAsState()
     val sessionBackgrounded by StormUpdateSession.isBackgrounded.collectAsState()
     val cleanAppVer = remember {
-        BuildConfig.VERSION_NAME.trim().removePrefix("v").removePrefix("V").ifBlank { "1.1.0" }
+        BuildConfig.VERSION_NAME.trim().removePrefix("v").removePrefix("V").ifBlank { "1.1.1" }
     }
 
     val runManualUpdateCheck: () -> Unit = {

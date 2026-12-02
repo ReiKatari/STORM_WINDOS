@@ -333,7 +333,8 @@ public sealed unsafe partial class WindosEmulatorSession : IDisposable
 
             ApplySettings(settings);
             _currentDiskIndex = 0;
-            int rc = NativeCoreBindings.storm_windos_load_game(_ctx, romPath, (int)platformOverride);
+            string playablePath = StormWindos.Core.Library.WindosArchiveHelper.PreparePlayablePath(romPath, ActivePlatform);
+            int rc = NativeCoreBindings.storm_windos_load_game(_ctx, playablePath, (int)platformOverride);
             if (rc != 0)
             {
                 StatusMessage?.Invoke($"Load failed ({rc}): {Path.GetFileName(romPath)}");

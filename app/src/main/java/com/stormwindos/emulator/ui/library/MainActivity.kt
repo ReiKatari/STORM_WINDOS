@@ -109,10 +109,8 @@ import java.util.Locale
 
 class MainActivity : AppCompatActivity() {
     companion object {
-        val ACCEPTED_ROM_EXTENSIONS = setOf(
-            "zip", "dosz", "exo", "exe", "com", "bat", "img", "vhd", "iso", "cue", "chd",
-            "rom", "mx1", "mx2", "dsk", "cas", "m3u", "7z",
-        )
+        val ACCEPTED_ROM_EXTENSIONS: Set<String> =
+            com.stormwindos.emulator.data.ArchivePayloadHelper.SUPPORTED_ROM_EXTENSIONS
     }
 
     private val json = Json { encodeDefaults = true; ignoreUnknownKeys = true }
@@ -154,12 +152,13 @@ class MainActivity : AppCompatActivity() {
                 )
             }
             val resolvedPath = resolveTreeUriToFilePath(uri)
-            if (resolvedPath != null) {
-                WindosPrefs.setRomFolders(WindosPrefs.romFoldersState.value + resolvedPath)
-                rescanLibrary()
+            val entry = if (resolvedPath != null && RomRepository.isDirectoryActuallyWritable(File(resolvedPath))) {
+                resolvedPath
             } else {
-                Toast.makeText(this, getString(R.string.err_rom_dir_readonly), Toast.LENGTH_SHORT).show()
+                uri.toString()
             }
+            WindosPrefs.setRomFolders((WindosPrefs.romFoldersState.value + entry).distinct())
+            rescanLibrary()
         }
     }
 
@@ -796,16 +795,20 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun materializeOrLocateRom(uri: Uri): RomEntry? {
+        fun isAcceptedName(name: String): Boolean {
+            val low = name.lowercase(Locale.ROOT)
+            if (low.endsWith(".tar.gz") || low.endsWith(".tar.bz2") || low.endsWith(".tar.xz")) return true
+            return low.substringAfterLast('.', "") in ACCEPTED_ROM_EXTENSIONS
+        }
         if (uri.scheme == "file") {
             val f = uri.path?.let(::File)?.takeIf { it.isFile } ?: return null
-            if (f.extension.lowercase(Locale.ROOT) !in ACCEPTED_ROM_EXTENSIONS) return null
+            if (!isAcceptedName(f.name)) return null
             return buildRomEntryForFile(f)
         }
         val displayName = resolveDisplayName(uri) ?: return null
-        val ext = File(displayName).extension.lowercase(Locale.ROOT)
-        if (ext !in ACCEPTED_ROM_EXTENSIONS) return null
+        if (!isAcceptedName(displayName)) return null
 
-        val destDir = RomRepository.getDefaultRomsDir(this)
+        val destDir = RomRepository.getGuaranteedWritableRomsDir(this)
         val safeName = displayName.replace(Regex("[\\\\/:*?\"<>|]"), "_")
         val destFile = File(destDir, safeName)
         val ok = runCatching {
@@ -923,7 +926,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun copyDeviceDiagnostics() {
-        val cleanVer = BuildConfig.VERSION_NAME.trim().removePrefix("v").removePrefix("V").ifBlank { "1.1.0" }
+        val cleanVer = BuildConfig.VERSION_NAME.trim().removePrefix("v").removePrefix("V").ifBlank { "1.1.1" }
         val vkSupported = packageManager.hasSystemFeature(PackageManager.FEATURE_VULKAN_HARDWARE_VERSION)
         val vkStatus = getString(if (vkSupported) R.string.v780_diagnostics_vulkan_supported else R.string.v780_diagnostics_vulkan_unsupported)
         val diag = buildString {
