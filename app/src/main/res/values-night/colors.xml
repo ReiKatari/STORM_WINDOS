@@ -10,10 +10,10 @@
     <color name="colorBackground">#05060A</color>
     <color name="textColorPrimary">#F8FAFC</color>
     <color name="textColorSecondary">#A8B3C7</color>
-    <color name="launcherBackground">#05060A</color>
+    <color name="launcherBackground">#070819</color>
     <color name="navigationBarBackground">#05060A</color>
     <color name="divider">#22293A</color>
-    <color name="splashBackground">#05060A</color>
+    <color name="splashBackground">#070819</color>
     <color name="splashToolbar">#05060A</color>
     <color name="statusOk">#00E676</color>
     <color name="statusWarn">#FF9100</color>
