@@ -26,6 +26,8 @@ data class RetroArchShaderPreset(
     val isBuiltIn: Boolean = true,
     @StringRes val displayNameRes: Int = 0,
     @StringRes val descriptionRes: Int = 0,
+    val category: String = "custom",
+    val featured: Boolean = false,
 ) {
     val displayName: String
         get() = if (displayNameRes != 0) StormWindosApplication.appString(displayNameRes) else name
@@ -122,7 +124,7 @@ object ShaderRepository {
     fun ensureExtracted(context: Context) {
         val dir = shadersDir(context)
         runCatching {
-            val verFile = File(dir, ".extracted_ver_140")
+            val verFile = File(dir, ".extracted_ver_150")
             val curVer = com.stormwindos.emulator.BuildConfig.VERSION_CODE.toString()
             val forceRefresh = !verFile.isFile || verFile.readText().trim() != curVer
             extractAssetFolderRecursive(context, "shaders", dir, forceRefresh)
@@ -166,20 +168,57 @@ object ShaderRepository {
                 descriptionRes = R.string.shader_off_desc,
             )
         )
-        for (def in BUILT_INS) {
-            val f = File(dir, def.file)
-            if (f.exists()) {
-                result.add(
-                    RetroArchShaderPreset(
-                        id = def.file,
-                        name = if (def.displayNameRes != 0) StormWindosApplication.appString(def.displayNameRes) else def.fallbackTitle,
-                        description = if (def.descRes != 0) StormWindosApplication.appString(def.descRes) else def.fallbackDesc,
-                        path = f.absolutePath,
-                        isBuiltIn = true,
-                        displayNameRes = def.displayNameRes,
-                        descriptionRes = def.descRes,
+        val builtInMap = BUILT_INS.associateBy { it.file }
+        val catalogFile = File(dir, "shaders_catalog.json")
+        var loadedFromCatalog = false
+        if (catalogFile.isFile) {
+            runCatching {
+                val arr = org.json.JSONArray(catalogFile.readText())
+                for (i in 0 until arr.length()) {
+                    val obj = arr.optJSONObject(i) ?: continue
+                    val id = obj.optString("id").ifBlank { continue }
+                    val relPath = obj.optString("path").ifBlank { continue }
+                    val group = obj.optString("group", "handheld")
+                    val featured = obj.optBoolean("featured", false)
+                    val title = obj.optString("title", id)
+                    val fileObj = File(dir, relPath)
+                    if (!fileObj.exists()) continue
+                    val def = builtInMap[fileObj.name]
+                    result.add(
+                        RetroArchShaderPreset(
+                            id = id,
+                            name = if (def != null && def.displayNameRes != 0) StormWindosApplication.appString(def.displayNameRes) else title,
+                            description = if (def != null && def.descRes != 0) StormWindosApplication.appString(def.descRes) else title,
+                            path = fileObj.absolutePath,
+                            isBuiltIn = true,
+                            displayNameRes = def?.displayNameRes ?: 0,
+                            descriptionRes = def?.descRes ?: 0,
+                            category = group,
+                            featured = featured,
+                        )
                     )
-                )
+                    loadedFromCatalog = true
+                }
+            }
+        }
+        if (!loadedFromCatalog) {
+            for (def in BUILT_INS) {
+                val f = File(dir, def.file)
+                if (f.exists()) {
+                    result.add(
+                        RetroArchShaderPreset(
+                            id = def.file,
+                            name = if (def.displayNameRes != 0) StormWindosApplication.appString(def.displayNameRes) else def.fallbackTitle,
+                            description = if (def.descRes != 0) StormWindosApplication.appString(def.descRes) else def.fallbackDesc,
+                            path = f.absolutePath,
+                            isBuiltIn = true,
+                            displayNameRes = def.displayNameRes,
+                            descriptionRes = def.descRes,
+                            category = "handheld",
+                            featured = true,
+                        )
+                    )
+                }
             }
         }
         listPresetFilesInTree(onlineShadersDir(context)).forEach { f ->

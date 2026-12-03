@@ -430,6 +430,12 @@ public sealed class GbcaAppSettings
     public bool RumbleToXInput { get; set; } = true;
     public float GyroSensitivity { get; set; } = 1.0f;
 
+    // N1 / N2 / N3 & Screen Lock
+    public bool ShowTouchControls { get; set; } = true;
+    public bool HideTouchOnGamepad { get; set; } = true;
+    public string FastForwardMode { get; set; } = "hold";
+    public bool ScreenViewLocked { get; set; } = false;
+
     // Keyboard Mappings (Avalonia Key enum string names)
     public Dictionary<string, string> KeyBindings { get; set; } = new()
     {
@@ -444,6 +450,8 @@ public sealed class GbcaAppSettings
         ["Start"] = "Return",
         ["Select"] = "Space",
         ["FastForward"] = "Tab",
+        ["HoldFastForward"] = "F6",
+        ["OpenMenu"] = "F1",
         ["Rewind"] = "Back",
         ["QuickSave"] = "F5",
         ["QuickLoad"] = "F8",
@@ -800,6 +808,9 @@ public static class WindosSettingsStore
         s.CpuOverclockPct = Math.Clamp(s.CpuOverclockPct, 50, 400);
         s.FrameSkip = Math.Clamp(s.FrameSkip, 0, 4);
         s.KeyBindings ??= new Dictionary<string, string>();
+        s.KeyBindings.TryAdd("HoldFastForward", "F6");
+        s.KeyBindings.TryAdd("OpenMenu", "F1");
+        s.FastForwardMode = string.Equals(s.FastForwardMode, "toggle", StringComparison.OrdinalIgnoreCase) ? "toggle" : "hold";
         s.RomDirectories ??= [];
         s.FavoriteRoms ??= [];
         s.RecentRoms ??= [];

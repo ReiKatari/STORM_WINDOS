@@ -7,6 +7,7 @@ import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
 import android.hardware.SensorManager
+import android.hardware.input.InputManager
 import android.opengl.GLSurfaceView
 import android.os.Build
 import android.os.Bundle
@@ -180,6 +181,28 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
 
     private val showBootSplashState = mutableStateOf(true)
     private val showPauseMenuState = mutableStateOf(false)
+    private val fastForwardState = mutableStateOf(false)
+    private val isGamepadConnectedState = mutableStateOf(false)
+    private var inputManager: InputManager? = null
+    private val inputDeviceListener = object : InputManager.InputDeviceListener {
+        override fun onInputDeviceAdded(deviceId: Int) = refreshConnectedGamepads()
+        override fun onInputDeviceRemoved(deviceId: Int) = refreshConnectedGamepads()
+        override fun onInputDeviceChanged(deviceId: Int) = refreshConnectedGamepads()
+    }
+
+    private fun refreshConnectedGamepads() {
+        val connected = runCatching {
+            InputDevice.getDeviceIds().any { id ->
+                val d = InputDevice.getDevice(id) ?: return@any false
+                if (d.isVirtual) return@any false
+                val src = d.sources
+                val isPad = ((src and InputDevice.SOURCE_GAMEPAD) == InputDevice.SOURCE_GAMEPAD) ||
+                    ((src and InputDevice.SOURCE_JOYSTICK) == InputDevice.SOURCE_JOYSTICK)
+                isPad && d.hasKeys(KeyEvent.KEYCODE_BUTTON_A, KeyEvent.KEYCODE_BUTTON_B).any { it }
+            }
+        }.getOrDefault(false)
+        isGamepadConnectedState.value = connected
+    }
     private val showSkinPickerState = mutableStateOf(false)
     private val showBezelPickerState = mutableStateOf(false)
     private val showShaderEditorState = mutableStateOf(false)
@@ -270,6 +293,9 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
         activeBackendLabelState.value = if (wantVulkan) "Vulkan" else "GLES3"
         refreshTelemetryAsync(wantVulkan)
 
+        inputManager = getSystemService(Context.INPUT_SERVICE) as? InputManager
+        refreshConnectedGamepads()
+        inputManager?.registerInputDeviceListener(inputDeviceListener, null)
         sensorManager = getSystemService(Context.SENSOR_SERVICE) as? SensorManager
         powerManager = getSystemService(Context.POWER_SERVICE) as? PowerManager
 
@@ -467,7 +493,9 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                         }
                     }
 
-                    if (!showProfileEditor) {
+                    val touchVisible = WindosPrefs.showTouchControlsState.value &&
+                        !(WindosPrefs.hideTouchOnGamepadState.value && isGamepadConnectedState.value)
+                    if (!showProfileEditor && touchVisible) {
                         if (useCustomOverlay && activeGameProfile != null) {
                             CustomGameControlOverlay(
                                 system = activeSystem,
@@ -539,7 +567,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                             )
                         }
 
-                        if (overlayProfile.showVirtualControls) {
+                        if (overlayProfile.showVirtualControls && touchVisible) {
                             OverlayTopIconBar(
                                 buttonStyleKey = overlayProfile.buttonStyle,
                                 alpha = overlayProfile.overlayAlpha,
@@ -990,6 +1018,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
         preserveEGLContextOnPause = true
         setRenderer(object : GLSurfaceView.Renderer {
             override fun onSurfaceCreated(gl: GL10?, config: EGLConfig?) {
+                runCatching { NativeCore.nativeGlesSetCacheDir(cacheDir.absolutePath) }
                 NativeCore.nativeGlesInit("")
                 runCatching { NativeCore.nativeSetRetroArchShader(WindosPrefs.getOverlayProfile(activeSystem).retroArchShaderPath) }
                 syncPostProcessConfig()
@@ -1020,6 +1049,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                 val hookDir = applicationInfo.nativeLibraryDir
                 val tmpDir = cacheDir.absolutePath
                 val ok = vkLock.withLock {
+                    runCatching { NativeCore.nativeVkSetCacheDir(tmpDir) }
                     NativeCore.nativeVkInit(holder.surface, driverPath, hookDir, tmpDir)
                 }
                 if (ok) {
@@ -1389,9 +1419,13 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                 }
 
                 var shouldRender = false
+                val ff = fastForwardState.value
+                val ffSteps = if (ff) WindosPrefs.fastForwardSpeedState.intValue.coerceIn(2, 8) else 1
                 coreLock.withLock {
                     if (nativeHandle != 0L) {
-                        NativeCore.nativeRunFrame(nativeHandle)
+                        repeat(ffSteps) {
+                            NativeCore.nativeRunFrame(nativeHandle)
+                        }
                         val fps = NativeCore.nativeGetVideoInfo(nativeHandle, wh)
                         if (fps in 24f..120f) {
                             frameDurationNs = (1_000_000_000.0 / fps).toLong()
@@ -1425,8 +1459,10 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                 val rem = nextTickNs - System.nanoTime()
                 if (rem < -frameDurationNs * 4) {
                     nextTickNs = System.nanoTime()
-                } else if (rem > 0L) {
+                } else if (rem > 0L && !ff) {
                     sleepUntilNs(nextTickNs)
+                } else if (ff) {
+                    nextTickNs = System.nanoTime()
                 }
             }
         }, "StormWindosEmuThread").apply { start() }
@@ -1723,6 +1759,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
         vkLock.withLock { NativeCore.nativeVkDestroy() }
         glView?.queueEvent { NativeCore.nativeGlesDestroy() }
         activityScope.cancel()
+        runCatching { inputManager?.unregisterInputDeviceListener(inputDeviceListener) }
         super.onDestroy()
     }
 
@@ -1821,6 +1858,16 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
             togglePauseMenu()
             return true
         }
+        val matched = WindosPhysicalAction.entries.firstOrNull {
+            val mapped = WindosInputPrefs.getKeyCode(this, it)
+            mapped != 0 && mapped == keyCode
+        }
+        if (matched != null && matched.isHotkey) {
+            if (event?.repeatCount == 0) {
+                handleHotkey(matched, pressed = true)
+            }
+            return true
+        }
         // Check physical hardware keyboard first when source is keyboard
         val isHardwareKeyboard = event != null && (event.source and InputDevice.SOURCE_KEYBOARD) == InputDevice.SOURCE_KEYBOARD &&
             (event.source and InputDevice.SOURCE_GAMEPAD) != InputDevice.SOURCE_GAMEPAD
@@ -1831,10 +1878,6 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                 NativeCore.nativeSendKeyEvent(nativeHandle, retroKey, true, uni, 0)
                 return true
             }
-        }
-        val matched = WindosPhysicalAction.entries.firstOrNull {
-            val mapped = WindosInputPrefs.getKeyCode(this, it)
-            mapped != 0 && mapped == keyCode
         }
         if (matched != null) {
             if (matched.coreKeyMask != 0) {
@@ -1855,6 +1898,14 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
 
     override fun onKeyUp(keyCode: Int, event: KeyEvent?): Boolean {
         if (keyCode == KeyEvent.KEYCODE_UNKNOWN) return super.onKeyUp(keyCode, event)
+        val matched = WindosPhysicalAction.entries.firstOrNull {
+            val mapped = WindosInputPrefs.getKeyCode(this, it)
+            mapped != 0 && mapped == keyCode
+        }
+        if (matched != null && matched.isHotkey) {
+            handleHotkey(matched, pressed = false)
+            return true
+        }
         val isHardwareKeyboard = event != null && (event.source and InputDevice.SOURCE_KEYBOARD) == InputDevice.SOURCE_KEYBOARD &&
             (event.source and InputDevice.SOURCE_GAMEPAD) != InputDevice.SOURCE_GAMEPAD
         if (isHardwareKeyboard) {
@@ -1863,10 +1914,6 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                 NativeCore.nativeSendKeyEvent(nativeHandle, retroKey, false, event?.unicodeChar ?: 0, 0)
                 return true
             }
-        }
-        val matched = WindosPhysicalAction.entries.firstOrNull {
-            val mapped = WindosInputPrefs.getKeyCode(this, it)
-            mapped != 0 && mapped == keyCode
         }
         if (matched != null) {
             if (matched.coreKeyMask != 0) {
@@ -1936,6 +1983,13 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
             WindosPhysicalAction.TOGGLE_MOUSE -> if (pressed) touchMouseEnabledState.value = !touchMouseEnabledState.value
             WindosPhysicalAction.QUICK_SAVE -> if (pressed) saveStateSlot(1)
             WindosPhysicalAction.QUICK_LOAD -> if (pressed) loadStateSlot(1)
+            WindosPhysicalAction.FAST_FORWARD -> {
+                val hold = WindosPrefs.fastForwardModeState.value.equals("hold", ignoreCase = true)
+                if (hold) fastForwardState.value = pressed
+                else if (pressed) fastForwardState.value = !fastForwardState.value
+            }
+            WindosPhysicalAction.HOLD_FAST_FORWARD -> fastForwardState.value = pressed
+            WindosPhysicalAction.OPEN_MENU,
             WindosPhysicalAction.PAUSE_MENU -> if (pressed) togglePauseMenu()
             else -> Unit
         }

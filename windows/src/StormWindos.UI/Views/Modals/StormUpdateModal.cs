@@ -45,6 +45,7 @@ public sealed class StormUpdateModal : AuroraGlassCard
 
     private CancellationTokenSource? _downloadCts;
     private bool _isDownloading;
+    private bool _hideToBackground;
     private ProgressBar? _progressBar;
     private TextBlock? _progressLeftText;
     private TextBlock? _progressSpeedText;
@@ -122,7 +123,7 @@ public sealed class StormUpdateModal : AuroraGlassCard
         _rootStack.Children.Add(_bodyHost);
         Content = _rootStack;
 
-        DetachedFromVisualTree += (_, _) => CancelInFlightDownload();
+        DetachedFromVisualTree += (_, _) => { if (!_hideToBackground) CancelInFlightDownload(); };
         RenderState(mode, result);
     }
 
@@ -158,7 +159,7 @@ public sealed class StormUpdateModal : AuroraGlassCard
             return $"{Math.Max(0, ver.Major)}.{Math.Max(0, ver.Minor)}.{Math.Max(0, ver.Build)}";
         }
         string clean = WindosLoc.AppVersion.Trim().TrimStart('v', 'V');
-        return clean == "1.0.0" ? "1.4.0" : clean;
+        return clean == "1.0.0" ? "1.5.0" : clean;
     }
 
     private static string NormalizeLocaleCode(string raw)
@@ -507,7 +508,18 @@ public sealed class StormUpdateModal : AuroraGlassCard
             progStats.Children.Add(_progressPercentText);
             Grid.SetColumn(_progressPercentText, 2);
             progStack.Children.Add(progStats);
-            progStack.Children.Add(CreateSecondaryButton(WindosLoc.T("ActionCancel"), theme, () => _downloadCts?.Cancel()));
+            var progBtns = new Grid { ColumnDefinitions = new ColumnDefinitions("*,*"), ColumnSpacing = 8 };
+            var bgBtn = CreateSecondaryButton(WindosLoc.T("UpdateHideBackground"), theme, () =>
+            {
+                _hideToBackground = true;
+                StormWindosUiState.Instance.NotifyStatus(WindosLoc.T("UpdateHideBackground"));
+                CloseRequested?.Invoke();
+            });
+            var cancelBtn = CreateSecondaryButton(WindosLoc.T("ActionCancel"), theme, () => _downloadCts?.Cancel());
+            progBtns.Children.Add(bgBtn);
+            progBtns.Children.Add(cancelBtn);
+            Grid.SetColumn(cancelBtn, 1);
+            progStack.Children.Add(progBtns);
             _progressCard.Child = progStack;
             _bodyHost.Children.Add(_progressCard);
 

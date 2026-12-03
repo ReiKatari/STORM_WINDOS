@@ -100,7 +100,7 @@ public sealed partial class WindosRomLibrary
 
     public WindosRomLibrary()
     {
-        _httpClient.DefaultRequestHeaders.UserAgent.ParseAdd("STORM-WINDOS/1.4.0 (Windows)");
+        _httpClient.DefaultRequestHeaders.UserAgent.ParseAdd("STORM-WINDOS/1.5.0 (Windows)");
         try
         {
             var initial = WindosSettingsStore.Load();

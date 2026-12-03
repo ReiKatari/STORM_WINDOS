@@ -36,6 +36,7 @@ import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.Mouse
 import androidx.compose.material.icons.filled.Save
+import androidx.compose.material.icons.filled.FastForward
 import androidx.compose.material.icons.filled.SportsEsports
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -95,6 +96,9 @@ enum class WindosPhysicalAction(
     TOGGLE_MOUSE("key_bind_mouse", 0, KeyEvent.KEYCODE_BUTTON_THUMBR, isHotkey = true),
     QUICK_SAVE("key_bind_qsave", 0, KeyEvent.KEYCODE_F5, isHotkey = true),
     QUICK_LOAD("key_bind_qload", 0, KeyEvent.KEYCODE_F9, isHotkey = true),
+    FAST_FORWARD("key_bind_ff", 0, KeyEvent.KEYCODE_TAB, isHotkey = true),
+    HOLD_FAST_FORWARD("key_bind_ff_hold", 0, KeyEvent.KEYCODE_F6, isHotkey = true),
+    OPEN_MENU("key_bind_open_menu", 0, KeyEvent.KEYCODE_F12, isHotkey = true),
     PAUSE_MENU("key_bind_menu", 0, KeyEvent.KEYCODE_BUTTON_MODE, isHotkey = true),
 }
 
@@ -512,6 +516,9 @@ private fun ConsoleButtonCap3D(
         WindosPhysicalAction.TOGGLE_MOUSE -> CapSpec(colors.surface3 to colors.surface2, RoundedCornerShape(11.dp), null, Icons.Filled.Mouse)
         WindosPhysicalAction.QUICK_SAVE -> CapSpec(colors.surface3 to colors.surface2, RoundedCornerShape(11.dp), null, Icons.Filled.Save)
         WindosPhysicalAction.QUICK_LOAD -> CapSpec(colors.surface3 to colors.surface2, RoundedCornerShape(11.dp), null, Icons.Filled.FolderOpen)
+        WindosPhysicalAction.FAST_FORWARD -> CapSpec(colors.surface3 to colors.surface2, RoundedCornerShape(11.dp), null, Icons.Filled.FastForward)
+        WindosPhysicalAction.HOLD_FAST_FORWARD -> CapSpec(colors.surface3 to colors.surface2, RoundedCornerShape(11.dp), "FF+", null)
+        WindosPhysicalAction.OPEN_MENU,
         WindosPhysicalAction.PAUSE_MENU -> CapSpec(colors.surface3 to colors.surface2, RoundedCornerShape(11.dp), null, Icons.Filled.Menu)
     }
 
@@ -762,17 +769,20 @@ fun actionLabel(action: WindosPhysicalAction): String = when (action) {
     WindosPhysicalAction.RIGHT -> stringResource(R.string.key_right)
     WindosPhysicalAction.A -> stringResource(R.string.key_a)
     WindosPhysicalAction.B -> stringResource(R.string.key_b)
-    WindosPhysicalAction.X -> "Button X"
-    WindosPhysicalAction.Y -> "Button Y"
+    WindosPhysicalAction.X -> stringResource(R.string.key_x_label)
+    WindosPhysicalAction.Y -> stringResource(R.string.key_y_label)
     WindosPhysicalAction.L -> stringResource(R.string.key_l)
     WindosPhysicalAction.R -> stringResource(R.string.key_r)
     WindosPhysicalAction.START -> stringResource(R.string.key_start)
     WindosPhysicalAction.SELECT -> stringResource(R.string.key_select)
-    WindosPhysicalAction.MOUSE_LEFT -> "Mouse Left Click (LMB)"
-    WindosPhysicalAction.MOUSE_RIGHT -> "Mouse Right Click (RMB)"
-    WindosPhysicalAction.TOGGLE_KEYBOARD -> "Toggle Virtual Keyboard"
-    WindosPhysicalAction.TOGGLE_MOUSE -> "Toggle Touch Mouse"
+    WindosPhysicalAction.MOUSE_LEFT -> stringResource(R.string.key_mouse_left)
+    WindosPhysicalAction.MOUSE_RIGHT -> stringResource(R.string.key_mouse_right)
+    WindosPhysicalAction.TOGGLE_KEYBOARD -> stringResource(R.string.key_toggle_keyboard)
+    WindosPhysicalAction.TOGGLE_MOUSE -> stringResource(R.string.key_toggle_mouse)
     WindosPhysicalAction.QUICK_SAVE -> stringResource(R.string.key_qsave)
     WindosPhysicalAction.QUICK_LOAD -> stringResource(R.string.key_qload)
-    WindosPhysicalAction.PAUSE_MENU -> "Pause Menu"
+    WindosPhysicalAction.FAST_FORWARD -> stringResource(R.string.pause_fast_forward)
+    WindosPhysicalAction.HOLD_FAST_FORWARD -> stringResource(R.string.key_hold_fast_forward)
+    WindosPhysicalAction.OPEN_MENU -> stringResource(R.string.key_open_menu)
+    WindosPhysicalAction.PAUSE_MENU -> stringResource(R.string.key_pause_menu)
 }

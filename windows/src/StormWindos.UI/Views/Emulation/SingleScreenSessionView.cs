@@ -895,6 +895,8 @@ public class SingleScreenSessionView : Grid
         var vp = _lastViewportRect.Width > 0
             ? _lastViewportRect
             : new Rect(_lcdViewport.Margin.Left, _lcdViewport.Margin.Top, _lcdViewport.Width, _lcdViewport.Height);
+        bool showTouch = settings.ShowTouchControls && !(settings.HideTouchOnGamepad && StormWindosUiState.Instance.Emulator.Gamepad.IsConnected);
+        _overlayImage.IsVisible = showTouch && prof.ShowControlsDeck;
         _overlayImage.Source = WindosOverlayRenderer.RenderOverlayBitmap(w, h, vp, plat, prof, pressedMask);
     }
 
@@ -1034,7 +1036,8 @@ public class SingleScreenSessionView : Grid
 
     private void OnViewKeyDown(object? sender, KeyEventArgs e)
     {
-        if (e.Key == Key.Escape)
+        var curSettings = StormWindosUiState.Instance.Settings;
+        if (e.Key == Key.Escape || MatchesBinding(e.Key, curSettings.KeyBindings, "OpenMenu"))
         {
             TogglePauseMenu();
             e.Handled = true;
@@ -1147,11 +1150,23 @@ public class SingleScreenSessionView : Grid
             return;
         }
 
-        if (MatchesBinding(e.Key, settings.KeyBindings, "FastForward"))
+        if (MatchesBinding(e.Key, settings.KeyBindings, "HoldFastForward"))
         {
             if (!emu.IsFastForward)
             {
                 emu.SetFastForward(true, settings.FastForwardMultiplier);
+                UpdateFastForwardLabel();
+            }
+            e.Handled = true;
+            return;
+        }
+        if (MatchesBinding(e.Key, settings.KeyBindings, "FastForward"))
+        {
+            bool toggleMode = string.Equals(settings.FastForwardMode, "toggle", StringComparison.OrdinalIgnoreCase);
+            bool next = toggleMode ? !emu.IsFastForward : true;
+            if (emu.IsFastForward != next)
+            {
+                emu.SetFastForward(next, next ? settings.FastForwardMultiplier : 1.0f);
                 UpdateFastForwardLabel();
             }
             e.Handled = true;
@@ -1190,7 +1205,8 @@ public class SingleScreenSessionView : Grid
             return;
         }
         var settings = StormWindosUiState.Instance.Settings;
-        if (MatchesBinding(e.Key, settings.KeyBindings, "FastForward"))
+        if (MatchesBinding(e.Key, settings.KeyBindings, "HoldFastForward") ||
+            (MatchesBinding(e.Key, settings.KeyBindings, "FastForward") && !string.Equals(settings.FastForwardMode, "toggle", StringComparison.OrdinalIgnoreCase)))
         {
             StormWindosUiState.Instance.Emulator.SetFastForward(false, 1.0f);
             UpdateFastForwardLabel();

@@ -1157,6 +1157,7 @@ public class SettingsView : Grid
             s.Enable3dChassis = v;
             StormWindosUiState.Instance.NotifySkinOrOverlayChanged();
         }));
+        p.Children.Add(CreateCheck(WindosLoc.T("SetScreenViewLocked"), s.ScreenViewLocked, v => s.ScreenViewLocked = v));
 
         var shaderPlat = StormWindosUiState.Instance.IsEmulationActive
             ? StormWindosUiState.Instance.Emulator.ActivePlatform
@@ -1605,9 +1606,11 @@ public class SettingsView : Grid
             ("Start", WindosLoc.T("KeyStartLabel")),
             ("Select", WindosLoc.T("KeySelectLabel")),
             ("FastForward", WindosLoc.T("KeyFfLabel")),
+            ("HoldFastForward", WindosLoc.T("BindHoldFastForward")),
             ("Rewind", WindosLoc.T("KeyRewindLabel")),
             ("QuickSave", WindosLoc.T("MenuQuickSave")),
-            ("QuickLoad", WindosLoc.T("MenuQuickLoad"))
+            ("QuickLoad", WindosLoc.T("MenuQuickLoad")),
+            ("OpenMenu", WindosLoc.T("BindOpenMenu"))
         ];
 
         foreach (var b in bindings)
@@ -1673,6 +1676,11 @@ public class SettingsView : Grid
             Foreground = StormThemeBrushes.SecondaryText,
             TextWrapping = TextWrapping.Wrap
         });
+        p.Children.Add(CreateCheck(WindosLoc.T("SetShowTouchControls"), s.ShowTouchControls, v => { s.ShowTouchControls = v; StormWindosUiState.Instance.NotifySkinOrOverlayChanged(); }));
+        p.Children.Add(CreateCheck(WindosLoc.T("SetHideTouchOnGamepad"), s.HideTouchOnGamepad, v => { s.HideTouchOnGamepad = v; StormWindosUiState.Instance.NotifySkinOrOverlayChanged(); }));
+        p.Children.Add(CreateCombo(WindosLoc.T("SetFastForwardMode"), [WindosLoc.T("FastForwardHold"), WindosLoc.T("FastForwardToggle")],
+            string.Equals(s.FastForwardMode, "toggle", StringComparison.OrdinalIgnoreCase) ? 1 : 0,
+            i => s.FastForwardMode = i == 1 ? "toggle" : "hold"));
         p.Children.Add(CreateCheck(WindosLoc.T("SetXinputRumble"), s.RumbleToXInput, v => s.RumbleToXInput = v));
         p.Children.Add(CreateCheck(WindosLoc.T("SetRtcSync"), s.UseHostRtc, v => s.UseHostRtc = v));
     }

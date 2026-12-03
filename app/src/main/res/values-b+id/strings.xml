@@ -1197,8 +1197,6 @@
     <string name="cpu_timing_max_desc">Kecepatan CPU maksimum tanpa batas buatan</string>
     <string name="cpu_timing_8086_desc">Kecepatan tetap 8086 / XT (3000 siklus) untuk game DOS awal</string>
     <string name="cpu_timing_486_desc">Kecepatan tetap 486DX (25000 siklus) untuk game DOS era 90-an</string>
-
-    <!-- 1.3.0 Per-Game Control Profiles & Pause Parity -->
     <string name="auto_label">Otomatis</string>
     <string name="pause_control_profiles">Profil Kontrol</string>
     <string name="overlay_mode_standard">Overlay Standar</string>
@@ -1264,8 +1262,6 @@
     <string name="layout_mode_screen">Layar</string>
     <string name="layout_mode_controls">Tombol</string>
     <string name="layout_pick_platform">Pilih Platform</string>
-
-    <!-- 1.4.0 Graphic System Bezels & RetroArch Multi-Pass Shaders -->
     <string name="pause_bezels">Bezel</string>
     <string name="pause_shaders">Shader</string>
     <string name="ctrl_bezel_fmt">Bezel Grafis (%1$s)</string>
@@ -1310,4 +1306,32 @@
     <string name="shader_online_fail">Gagal mengunduh preset shader</string>
     <string name="shader_applied_toast_fmt">%1$s: shader diterapkan (%2$d pass)</string>
     <string name="reset_defaults">Reset</string>
+    <string name="key_x_label">Tombol X</string>
+    <string name="key_y_label">Tombol Y</string>
+    <string name="key_mouse_left">Klik Kiri Mouse</string>
+    <string name="key_mouse_right">Klik Kanan Mouse</string>
+    <string name="key_toggle_keyboard">Aktif/Nonaktifkan Keyboard Virtual</string>
+    <string name="key_toggle_mouse">Aktif/Nonaktifkan Mouse Sentuh</string>
+    <string name="key_hold_fast_forward">Percepat (Tahan)</string>
+    <string name="key_open_menu">Buka Menu Jeda</string>
+    <string name="key_pause_menu">Menu Jeda</string>
+    <string name="ctrl_touch_controls">Kontrol sentuh layar</string>
+    <string name="ctrl_touch_controls_sub">Tampilkan atau sembunyikan tombol sentuh</string>
+    <string name="ctrl_hide_touch_gamepad">Sembunyikan kontrol sentuh saat gamepad terhubung</string>
+    <string name="ctrl_hide_touch_gamepad_sub">Sembunyikan tombol virtual otomatis saat kontroler terhubung</string>
+    <string name="ctrl_screen_view_lock">Kunci tata letak layar</string>
+    <string name="ctrl_screen_view_lock_sub">Cegah perubahan tata letak layar secara tidak sengaja</string>
+    <string name="ctrl_fast_forward_section">Mode &amp; Kecepatan Percepat</string>
+    <string name="ctrl_ff_mode_hold">Tahan tombol</string>
+    <string name="ctrl_ff_mode_toggle">Alihkan (Aktif / Mati)</string>
+    <string name="video_shader_catalog_title">Katalog Shader (51 Preset)</string>
+    <string name="video_shader_catalog_summary">Shader RetroArch berkelompok</string>
+    <string name="shader_cat_featured">Unggulan</string>
+    <string name="shader_cat_handheld">Layar LCD</string>
+    <string name="shader_cat_crt">Monitor CRT</string>
+    <string name="shader_cat_pixel">Ketajaman Piksel</string>
+    <string name="shader_cat_upscale_aa">Penskalaan &amp; Anti-Aliasing</string>
+    <string name="shader_cat_analog_fx">Efek Analog &amp; Retro</string>
+    <string name="shader_cat_custom">Shader Kustom</string>
+    <string name="storage_volumes_title">Akses cepat: Internal / MicroSD / USB</string>
 </resources>

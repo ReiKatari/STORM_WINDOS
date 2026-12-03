@@ -42,6 +42,8 @@ import androidx.compose.material.Surface
 import androidx.compose.material.Text
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AspectRatio
+import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.FastForward
 import androidx.compose.material.icons.filled.AutoFixHigh
 import androidx.compose.material.icons.filled.Cable
 import androidx.compose.material.icons.filled.ChevronRight
@@ -452,6 +454,7 @@ private fun SettingsScreen(
     var overlayDialogSystem by remember { mutableStateOf<ConsoleSystem?>(null) }
     var showVulkanDriverSheet by remember { mutableStateOf(false) }
     var showRendererChoice by remember { mutableStateOf(false) }
+    var showShaderPresetChoice by remember { mutableStateOf(false) }
     var showFsrQualityChoice by remember { mutableStateOf(false) }
     var showDepth3dModeChoice by remember { mutableStateOf(false) }
     var showDepth3dStrengthChoice by remember { mutableStateOf(false) }
@@ -484,7 +487,7 @@ private fun SettingsScreen(
     val sessionDownloadState by StormUpdateSession.state.collectAsState()
     val sessionBackgrounded by StormUpdateSession.isBackgrounded.collectAsState()
     val cleanAppVer = remember {
-        BuildConfig.VERSION_NAME.trim().removePrefix("v").removePrefix("V").ifBlank { "1.4.0" }
+        BuildConfig.VERSION_NAME.trim().removePrefix("v").removePrefix("V").ifBlank { "1.5.0" }
     }
 
     val runManualUpdateCheck: () -> Unit = {
@@ -1757,18 +1760,12 @@ private fun SettingsScreen(
                             ) { shaderEditorSystem = shaderTabSystem }
 
                             val activeShaderPath = WindosPrefs.getOverlayProfile(shaderTabSystem).retroArchShaderPath
-                            shaderPresets.chunked(2).forEach { pair ->
-                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                                    pair.forEach { preset ->
-                                        GridSelectChip(preset.localizedName(), activeShaderPath == preset.path, Modifier.weight(1f)) {
-                                            val prof = WindosPrefs.getOverlayProfile(shaderTabSystem)
-                                            WindosPrefs.saveOverlayProfile(shaderTabSystem, prof.copy(retroArchShaderPath = preset.path))
-                                            runCatching { NativeCore.nativeSetRetroArchShader(preset.path) }
-                                        }
-                                    }
-                                    if (pair.size == 1) Spacer(Modifier.weight(1f))
-                                }
-                            }
+                            val activePreset = shaderPresets.firstOrNull { it.path == activeShaderPath }
+                            SettingsNavRow(
+                                icon = Icons.Filled.AutoAwesome,
+                                title = stringResource(R.string.video_shader_catalog_title),
+                                subtitle = "${activePreset?.localizedName() ?: stringResource(R.string.off_label)} (${shaderPresets.size})",
+                            ) { showShaderPresetChoice = true }
                         }
                     }
                 }
@@ -1867,6 +1864,52 @@ private fun SettingsScreen(
                             checked = ov.directTouchMouse,
                         ) { c ->
                             WindosPrefs.saveOverlayProfile(controlsSystemTab, ov.copy(directTouchMouse = c))
+                        }
+                        WatermelonRowSeparator()
+                        SettingsSwitchSubRow(
+                            title = stringResource(R.string.ctrl_touch_controls),
+                            subtitle = stringResource(R.string.ctrl_touch_controls_sub),
+                            checked = WindosPrefs.showTouchControlsState.value,
+                        ) { c ->
+                            WindosPrefs.setShowTouchControls(c)
+                        }
+                        WatermelonRowSeparator()
+                        SettingsSwitchSubRow(
+                            title = stringResource(R.string.ctrl_hide_touch_gamepad),
+                            subtitle = stringResource(R.string.ctrl_hide_touch_gamepad_sub),
+                            checked = WindosPrefs.hideTouchOnGamepadState.value,
+                        ) { c ->
+                            WindosPrefs.setHideTouchOnGamepad(c)
+                        }
+                        WatermelonRowSeparator()
+                        SettingsSwitchSubRow(
+                            title = stringResource(R.string.ctrl_screen_view_lock),
+                            subtitle = stringResource(R.string.ctrl_screen_view_lock_sub),
+                            checked = WindosPrefs.screenViewLockedState.value,
+                        ) { c ->
+                            WindosPrefs.setScreenViewLocked(c)
+                        }
+                    }
+
+                    WatermelonSectionLabel(stringResource(R.string.ctrl_fast_forward_section))
+                    WatermelonCard {
+                        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            val ffHold = WindosPrefs.fastForwardModeState.value.equals("hold", ignoreCase = true)
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                                GridSelectChip(stringResource(R.string.ctrl_ff_mode_hold), ffHold, Modifier.weight(1f)) {
+                                    WindosPrefs.setFastForwardMode("hold")
+                                }
+                                GridSelectChip(stringResource(R.string.ctrl_ff_mode_toggle), !ffHold, Modifier.weight(1f)) {
+                                    WindosPrefs.setFastForwardMode("toggle")
+                                }
+                            }
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                                listOf(2, 3, 4, 6, 8).forEach { spd ->
+                                    GridSelectChip("${spd}x", WindosPrefs.fastForwardSpeedState.intValue == spd, Modifier.weight(1f)) {
+                                        WindosPrefs.setFastForwardSpeed(spd)
+                                    }
+                                }
+                            }
                         }
                     }
 
@@ -2398,6 +2441,64 @@ private fun SettingsScreen(
 
     if (showVulkanDriverSheet) {
         VulkanDriverManagerSheet(onDismiss = { showVulkanDriverSheet = false })
+    }
+
+    if (showShaderPresetChoice) {
+        val activeShaderPath = WindosPrefs.getOverlayProfile(shaderTabSystem).retroArchShaderPath
+        var selectedCat by remember { mutableStateOf<String?>(null) }
+        val customPresets = remember(shaderPresets) { shaderPresets.filter { !it.isBuiltIn || it.category == "custom" } }
+        if (selectedCat == null) {
+            val cats = buildList {
+                add("off" to stringResource(R.string.off_label))
+                add("featured" to "${stringResource(R.string.shader_cat_featured)} (${shaderPresets.count { it.featured }})")
+                add("handheld" to "${stringResource(R.string.shader_cat_handheld)} (${shaderPresets.count { it.category == "handheld" }})")
+                add("crt" to "${stringResource(R.string.shader_cat_crt)} (${shaderPresets.count { it.category == "crt" }})")
+                add("pixel" to "${stringResource(R.string.shader_cat_pixel)} (${shaderPresets.count { it.category == "pixel" }})")
+                add("upscale_aa" to "${stringResource(R.string.shader_cat_upscale_aa)} (${shaderPresets.count { it.category == "upscale_aa" }})")
+                add("analog_fx" to "${stringResource(R.string.shader_cat_analog_fx)} (${shaderPresets.count { it.category == "analog_fx" }})")
+                if (customPresets.isNotEmpty()) add("custom" to "${stringResource(R.string.shader_cat_custom)} (${customPresets.size})")
+            }
+            StormSettingsChoiceDialog(
+                title = stringResource(R.string.video_shader_catalog_title),
+                subtitle = shaderPresets.firstOrNull { it.path == activeShaderPath }?.localizedName() ?: stringResource(R.string.off_label),
+                icon = Icons.Filled.AutoAwesome,
+                options = cats.map { StormChoiceOption(title = it.second) },
+                selectedIndex = if (activeShaderPath.isBlank()) 0 else -1,
+                onSelect = { idx ->
+                    val chosen = cats.getOrNull(idx)?.first ?: return@StormSettingsChoiceDialog
+                    if (chosen == "off") {
+                        val prof = WindosPrefs.getOverlayProfile(shaderTabSystem)
+                        WindosPrefs.saveOverlayProfile(shaderTabSystem, prof.copy(retroArchShaderPath = ""))
+                        runCatching { NativeCore.nativeSetRetroArchShader("") }
+                        showShaderPresetChoice = false
+                    } else {
+                        selectedCat = chosen
+                    }
+                },
+                onDismiss = { showShaderPresetChoice = false },
+            )
+        } else {
+            val filtered = when (selectedCat) {
+                "featured" -> shaderPresets.filter { it.featured }
+                "custom" -> customPresets
+                else -> shaderPresets.filter { it.category == selectedCat }
+            }
+            StormSettingsChoiceDialog(
+                title = stringResource(R.string.vid_shaders),
+                subtitle = stringResource(R.string.video_shader_catalog_summary),
+                icon = Icons.Filled.AutoAwesome,
+                options = filtered.map { StormChoiceOption(title = it.localizedName()) },
+                selectedIndex = filtered.indexOfFirst { it.path == activeShaderPath }.coerceAtLeast(-1),
+                onSelect = { idx ->
+                    val chosen = filtered.getOrNull(idx) ?: return@StormSettingsChoiceDialog
+                    val prof = WindosPrefs.getOverlayProfile(shaderTabSystem)
+                    WindosPrefs.saveOverlayProfile(shaderTabSystem, prof.copy(retroArchShaderPath = chosen.path))
+                    runCatching { NativeCore.nativeSetRetroArchShader(chosen.path) }
+                    showShaderPresetChoice = false
+                },
+                onDismiss = { selectedCat = null },
+            )
+        }
     }
 
     if (showRendererChoice) {

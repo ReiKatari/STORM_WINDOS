@@ -15,6 +15,7 @@ layout(push_constant) uniform Push {
 layout(location = 0) in vec4 Position;
 layout(location = 1) in vec2 TexCoord;
 layout(location = 0) out vec2 vTexCoord;
+
 void main() {
     gl_Position = global.MVP * Position;
     vTexCoord = TexCoord;
@@ -26,11 +27,11 @@ layout(location = 0) out vec4 FragColor;
 layout(set = 0, binding = 2) uniform sampler2D Source;
 
 void main() {
-    vec2 texelSize = params.SourceSize.zw;
-    vec2 range = params.SourceSize.xy * params.OutputSize.zw;
-    vec2 tc = vTexCoord;
-    vec2 p = floor(tc * params.SourceSize.xy) + 0.5;
-    vec2 blend = clamp((fract(tc * params.SourceSize.xy) - 0.5) / max(range, vec2(0.001)) + 0.5, 0.0, 1.0);
-    vec3 c = texture(Source, (p - 0.5 + blend) * texelSize).rgb;
-    FragColor = vec4(c, 1.0);
+    vec2 texel = vTexCoord * params.SourceSize.xy;
+    vec2 nearest = floor(texel) + 0.5;
+    vec2 fracPart = texel - nearest;
+    vec2 scale = max(params.OutputSize.xy * params.SourceSize.zw, vec2(1.0));
+    vec2 clamped = clamp(fracPart * scale, -0.5, 0.5);
+    vec2 uv = (nearest + clamped * 0.25) * params.SourceSize.zw;
+    FragColor = vec4(texture(Source, uv).rgb, 1.0);
 }

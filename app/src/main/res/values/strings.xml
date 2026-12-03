@@ -1197,8 +1197,6 @@
     <string name="cpu_timing_max_desc">Maximum available CPU speed without artificial cap</string>
     <string name="cpu_timing_8086_desc">Fixed 8086 / XT timing (3000 cycles) for early DOS games</string>
     <string name="cpu_timing_486_desc">Fixed 486DX timing (25000 cycles) for 1990s DOS titles</string>
-
-    <!-- 1.3.0 Per-Game Control Profiles & Pause Parity -->
     <string name="auto_label">Auto</string>
     <string name="pause_control_profiles">Control Profiles</string>
     <string name="overlay_mode_standard">Standard Overlay</string>
@@ -1264,8 +1262,6 @@
     <string name="layout_mode_screen">Screen</string>
     <string name="layout_mode_controls">Buttons</string>
     <string name="layout_pick_platform">Select Platform</string>
-
-    <!-- 1.4.0 Graphic System Bezels & RetroArch Multi-Pass Shaders -->
     <string name="pause_bezels">Bezels</string>
     <string name="pause_shaders">Shaders</string>
     <string name="ctrl_bezel_fmt">Graphic Bezel (%1$s)</string>
@@ -1310,4 +1306,32 @@
     <string name="shader_online_fail">Failed to download shader preset from repository</string>
     <string name="shader_applied_toast_fmt">%1$s: shader pipeline applied (%2$d passes)</string>
     <string name="reset_defaults">Reset</string>
+    <string name="key_x_label">Button X</string>
+    <string name="key_y_label">Button Y</string>
+    <string name="key_mouse_left">Mouse Left Click (LMB)</string>
+    <string name="key_mouse_right">Mouse Right Click (RMB)</string>
+    <string name="key_toggle_keyboard">Toggle Virtual Keyboard</string>
+    <string name="key_toggle_mouse">Toggle Touch Mouse</string>
+    <string name="key_hold_fast_forward">Hold Fast-Forward</string>
+    <string name="key_open_menu">Open Pause Menu</string>
+    <string name="key_pause_menu">Pause Menu</string>
+    <string name="ctrl_touch_controls">On-screen touch controls</string>
+    <string name="ctrl_touch_controls_sub">Show or hide on-screen buttons, D-pad, and mouse overlay</string>
+    <string name="ctrl_hide_touch_gamepad">Hide touch controls when gamepad connected</string>
+    <string name="ctrl_hide_touch_gamepad_sub">Automatically hides virtual buttons when an external controller is active</string>
+    <string name="ctrl_screen_view_lock">Lock screen layout</string>
+    <string name="ctrl_screen_view_lock_sub">Prevent accidental changes to aspect, zoom, or viewport placement</string>
+    <string name="ctrl_fast_forward_section">Fast-Forward Mode &amp; Speed</string>
+    <string name="ctrl_ff_mode_hold">Hold to accelerate</string>
+    <string name="ctrl_ff_mode_toggle">Toggle (On / Off)</string>
+    <string name="video_shader_catalog_title">Shader Catalog (51 Presets)</string>
+    <string name="video_shader_catalog_summary">Grouped RetroArch &amp; libretro shaders</string>
+    <string name="shader_cat_featured">Featured</string>
+    <string name="shader_cat_handheld">Handheld LCD</string>
+    <string name="shader_cat_crt">CRT Monitors</string>
+    <string name="shader_cat_pixel">Pixel Sharpness</string>
+    <string name="shader_cat_upscale_aa">Upscaling &amp; Anti-Aliasing</string>
+    <string name="shader_cat_analog_fx">Analog &amp; Retro FX</string>
+    <string name="shader_cat_custom">Custom Shaders</string>
+    <string name="storage_volumes_title">Quick access: Internal / MicroSD / USB</string>
 </resources>

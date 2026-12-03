@@ -27,6 +27,7 @@ namespace storm {
     void gles_resize(int width, int height);
     void gles_render(const uint32_t* rgba, int w, int h, int vp_x, int vp_y, int vp_w, int vp_h,
                      int display_mode, float ghosting, float cc_strength, bool grayscale, bool integer_scaling);
+    void gles_set_cache_dir(const std::string& cache_dir);
     void gles_set_rotation(int rot_deg);
     void gles_destroy();
     std::string gles_get_version_string();
@@ -36,6 +37,7 @@ namespace storm {
     void librashader_set_preset(const std::string& path);
 
     bool vk_probe_info(std::string& out_device_name, std::string& out_device_api_ver, std::string& out_instance_api_ver);
+    void vk_set_cache_dir(const std::string& cache_dir);
     bool vk_probe_support(std::string& device_name);
     bool vk_init(ANativeWindow* window, const std::string& custom_driver_path,
                  const std::string& hook_lib_dir = "", const std::string& tmp_lib_dir = "");
@@ -329,6 +331,11 @@ Java_ru_stormgames_windos_NativeCore_nativeAudioStop(JNIEnv*, jclass) {
 }
 
 /* GLES3 */
+JNIEXPORT void JNICALL
+Java_ru_stormgames_windos_NativeCore_nativeGlesSetCacheDir(JNIEnv* env, jclass, jstring cacheDir) {
+    storm::gles_set_cache_dir(jstring_to_std(env, cacheDir));
+}
+
 JNIEXPORT jboolean JNICALL
 Java_ru_stormgames_windos_NativeCore_nativeGlesInit(JNIEnv* env, jclass, jstring shaderSource) {
     return storm::gles_init(jstring_to_std(env, shaderSource)) ? JNI_TRUE : JNI_FALSE;
@@ -414,6 +421,11 @@ Java_ru_stormgames_windos_NativeCore_nativeGetVulkanInfo(JNIEnv* env, jclass) {
         return safe_new_string_utf(env, "||");
     }
     return safe_new_string_utf(env, (dev + "|" + dev_ver + "|" + inst_ver).c_str());
+}
+
+JNIEXPORT void JNICALL
+Java_ru_stormgames_windos_NativeCore_nativeVkSetCacheDir(JNIEnv* env, jclass, jstring cacheDir) {
+    storm::vk_set_cache_dir(jstring_to_std(env, cacheDir));
 }
 
 JNIEXPORT jboolean JNICALL

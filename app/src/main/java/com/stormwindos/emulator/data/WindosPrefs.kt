@@ -34,6 +34,11 @@ object WindosPrefs {
     val showCompilerTelemetryState = mutableStateOf(false)
     val showFpsCounterState = mutableStateOf(false)
     val enable3dChassisState = mutableStateOf(false)
+    val showTouchControlsState = mutableStateOf(true)
+    val hideTouchOnGamepadState = mutableStateOf(true)
+    val fastForwardModeState = mutableStateOf("hold") // "hold" or "toggle"
+    val fastForwardSpeedState = mutableIntStateOf(3)
+    val screenViewLockedState = mutableStateOf(false)
 
     // Graphics & Renderer (1=Vulkan default with safe OpenGL fallback, 2=OpenGL)
     val rendererBackendState = mutableIntStateOf(1)
@@ -233,6 +238,11 @@ object WindosPrefs {
                 .apply()
         }
         enable3dChassisState.value = prefs.getBoolean("enable_3d_chassis", false)
+        showTouchControlsState.value = prefs.getBoolean("show_touch_controls", true)
+        hideTouchOnGamepadState.value = prefs.getBoolean("hide_touch_on_gamepad", true)
+        fastForwardModeState.value = prefs.getString("fast_forward_mode", "hold") ?: "hold"
+        fastForwardSpeedState.intValue = prefs.getInt("fast_forward_speed", 3).coerceIn(2, 8)
+        screenViewLockedState.value = prefs.getBoolean("screen_view_locked", false)
 
         val rawBackend = prefs.getInt("renderer_backend", 1)
         rendererBackendState.intValue = if (rawBackend == 2) 2 else 1
@@ -315,6 +325,33 @@ object WindosPrefs {
         if (::prefs.isInitialized) {
             prefs.edit().putBoolean("enable_3d_chassis", enabled).apply()
         }
+    }
+
+    fun setShowTouchControls(show: Boolean) {
+        showTouchControlsState.value = show
+        if (::prefs.isInitialized) prefs.edit().putBoolean("show_touch_controls", show).apply()
+    }
+
+    fun setHideTouchOnGamepad(hide: Boolean) {
+        hideTouchOnGamepadState.value = hide
+        if (::prefs.isInitialized) prefs.edit().putBoolean("hide_touch_on_gamepad", hide).apply()
+    }
+
+    fun setFastForwardMode(mode: String) {
+        val norm = if (mode.equals("toggle", ignoreCase = true)) "toggle" else "hold"
+        fastForwardModeState.value = norm
+        if (::prefs.isInitialized) prefs.edit().putString("fast_forward_mode", norm).apply()
+    }
+
+    fun setFastForwardSpeed(speed: Int) {
+        val clamped = speed.coerceIn(2, 8)
+        fastForwardSpeedState.intValue = clamped
+        if (::prefs.isInitialized) prefs.edit().putInt("fast_forward_speed", clamped).apply()
+    }
+
+    fun setScreenViewLocked(locked: Boolean) {
+        screenViewLockedState.value = locked
+        if (::prefs.isInitialized) prefs.edit().putBoolean("screen_view_locked", locked).apply()
     }
 
     fun getSkinDimming(system: ConsoleSystem): Int = systemSkinDimmingStates[system]?.intValue ?: 100

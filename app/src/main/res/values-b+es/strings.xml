@@ -1197,8 +1197,6 @@
     <string name="cpu_timing_max_desc">Velocidad máxima de CPU sin límite artificial</string>
     <string name="cpu_timing_8086_desc">Frecuencia fija 8086 / XT (3000 ciclos) para juegos DOS clásicos</string>
     <string name="cpu_timing_486_desc">Frecuencia fija 486DX (25000 ciclos) para juegos DOS de los 90</string>
-
-    <!-- 1.3.0 Per-Game Control Profiles & Pause Parity -->
     <string name="auto_label">Auto</string>
     <string name="pause_control_profiles">Perfiles de control</string>
     <string name="overlay_mode_standard">Overlay estandar</string>
@@ -1264,8 +1262,6 @@
     <string name="layout_mode_screen">Pantalla</string>
     <string name="layout_mode_controls">Botones</string>
     <string name="layout_pick_platform">Seleccionar plataforma</string>
-
-    <!-- 1.4.0 Graphic System Bezels & RetroArch Multi-Pass Shaders -->
     <string name="pause_bezels">Marcos</string>
     <string name="pause_shaders">Shaders</string>
     <string name="ctrl_bezel_fmt">Marco grafico (%1$s)</string>
@@ -1310,4 +1306,32 @@
     <string name="shader_online_fail">Error al descargar shader RetroArch</string>
     <string name="shader_applied_toast_fmt">%1$s: shader aplicado (%2$d pasadas)</string>
     <string name="reset_defaults">Restaurar</string>
+    <string name="key_x_label">Botón X</string>
+    <string name="key_y_label">Botón Y</string>
+    <string name="key_mouse_left">Clic izquierdo</string>
+    <string name="key_mouse_right">Clic derecho</string>
+    <string name="key_toggle_keyboard">Alternar teclado virtual</string>
+    <string name="key_toggle_mouse">Alternar ratón táctil</string>
+    <string name="key_hold_fast_forward">Avance rápido (Mantener)</string>
+    <string name="key_open_menu">Abrir menú de pausa</string>
+    <string name="key_pause_menu">Menú de pausa</string>
+    <string name="ctrl_touch_controls">Controles táctiles en pantalla</string>
+    <string name="ctrl_touch_controls_sub">Mostrar u ocultar los botones táctiles en pantalla</string>
+    <string name="ctrl_hide_touch_gamepad">Ocultar táctil con mando conectado</string>
+    <string name="ctrl_hide_touch_gamepad_sub">Oculta automáticamente los botones virtuales con mando</string>
+    <string name="ctrl_screen_view_lock">Bloquear vista de pantalla</string>
+    <string name="ctrl_screen_view_lock_sub">Evita cambios accidentales en el tamaño o posición</string>
+    <string name="ctrl_fast_forward_section">Modo y velocidad de avance</string>
+    <string name="ctrl_ff_mode_hold">Mantener pulsado</string>
+    <string name="ctrl_ff_mode_toggle">Alternar (Sí / No)</string>
+    <string name="video_shader_catalog_title">Catálogo de shaders (51 preajustes)</string>
+    <string name="video_shader_catalog_summary">Shaders agrupados de RetroArch y libretro</string>
+    <string name="shader_cat_featured">Destacados</string>
+    <string name="shader_cat_handheld">Pantallas LCD</string>
+    <string name="shader_cat_crt">Monitores CRT</string>
+    <string name="shader_cat_pixel">Nitidez de píxel</string>
+    <string name="shader_cat_upscale_aa">Reescalado y suavizado</string>
+    <string name="shader_cat_analog_fx">Efectos analógicos y retro</string>
+    <string name="shader_cat_custom">Shaders personalizados</string>
+    <string name="storage_volumes_title">Acceso rápido: Interno / MicroSD / USB</string>
 </resources>

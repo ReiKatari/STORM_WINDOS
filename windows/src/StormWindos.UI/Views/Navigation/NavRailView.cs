@@ -37,6 +37,8 @@ public class NavRailView : Border
         AddItem(topStack, NavSectionKind.Catalog, AuroraIconKind.WifiGlobe, WindosLoc.T("NavCatalog"));
         AddItem(topStack, NavSectionKind.SkinsAndOverlays, AuroraIconKind.ShaderPrism, WindosLoc.T("NavSkins"));
         AddItem(topStack, NavSectionKind.Achievements, AuroraIconKind.TrophyCrown, WindosLoc.T("NavAchievements"));
+        AddItem(topStack, NavSectionKind.Netplay, AuroraIconKind.WifiGlobe, WindosLoc.T("NavNetplay"));
+        AddItem(topStack, NavSectionKind.PlayerStats, AuroraIconKind.RecentClock, WindosLoc.T("NavStats"));
 
         rootGrid.Children.Add(topStack);
 
@@ -193,6 +195,8 @@ public class NavRailView : Border
                 NavSectionKind.Favorites => WindosLoc.T("NavFavorites"),
                 NavSectionKind.Recent => WindosLoc.T("NavRecent"),
                 NavSectionKind.Catalog => WindosLoc.T("NavCatalog"),
+                NavSectionKind.Netplay => WindosLoc.T("NavNetplay"),
+                NavSectionKind.PlayerStats => WindosLoc.T("NavStats"),
                 NavSectionKind.SkinsAndOverlays => WindosLoc.T("NavSkins"),
                 NavSectionKind.Achievements => WindosLoc.T("NavAchievements"),
                 NavSectionKind.Settings => WindosLoc.T("NavSettings"),

@@ -210,6 +210,7 @@ fun RomBrowserScreen(
     onOpenCatalog: (openUpdates: Boolean) -> Unit = {},
     onUpdateRomFromSgw: (SgwUpdateCandidate) -> Unit = {},
     onAddFolder: () -> Unit,
+    onAddVolumePath: (String) -> Unit = {},
     onOpenSingleFile: () -> Unit,
     onRandomRom: () -> Unit = {},
     onRefresh: () -> Unit,
@@ -484,6 +485,7 @@ fun RomBrowserScreen(
                             onOpenDetailsRom = onOpenRomDetails,
                             onUpdateRomFromSgw = onUpdateRomFromSgw,
                             onAddFolder = onAddFolder,
+                            onAddVolumePath = onAddVolumePath,
                             onOpenSingleFile = onOpenSingleFile,
                             onOpenCatalog = onOpenCatalog,
                             onJumpToIndex = { targetIdx ->
@@ -648,6 +650,7 @@ private fun LibraryItemsArea(
     onOpenDetailsRom: (RomEntry) -> Unit,
     onUpdateRomFromSgw: (SgwUpdateCandidate) -> Unit,
     onAddFolder: () -> Unit,
+    onAddVolumePath: (String) -> Unit = {},
     onOpenSingleFile: () -> Unit,
     onOpenCatalog: (Boolean) -> Unit,
     onJumpToIndex: (Int) -> Unit,
@@ -680,6 +683,7 @@ private fun LibraryItemsArea(
             } else if (!hasRomSearchDirectories && !isScanning) {
                 NoRomSearchDirectoriesOnboarding(
                     onAddFolder = onAddFolder,
+                    onAddVolumePath = onAddVolumePath,
                     onOpenSingleFile = onOpenSingleFile,
                     onOpenCatalog = { onOpenCatalog(false) },
                 )
@@ -1957,6 +1961,7 @@ private fun emptyStateMessageForFilter(filter: RomFilter): String = when (filter
 @Composable
 private fun NoRomSearchDirectoriesOnboarding(
     onAddFolder: () -> Unit,
+    onAddVolumePath: (String) -> Unit = {},
     onOpenSingleFile: () -> Unit,
     onOpenCatalog: () -> Unit,
 ) {
@@ -2070,6 +2075,35 @@ private fun NoRomSearchDirectoriesOnboarding(
                     fontSize = 13.5.sp,
                     color = colors.green,
                 )
+            }
+            val ctx = androidx.compose.ui.platform.LocalContext.current
+            val volumes = remember { com.stormwindos.emulator.data.RemovableStorageHelper.listStorageVolumes(ctx) }
+            if (volumes.isNotEmpty()) {
+                Spacer(Modifier.height(10.dp))
+                Text(
+                    text = stringResource(R.string.storage_volumes_title),
+                    color = colors.text2,
+                    fontFamily = SpaceGrotesk,
+                    fontSize = 11.5.sp,
+                    fontWeight = FontWeight.Bold,
+                )
+                Spacer(Modifier.height(6.dp))
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
+                    volumes.forEach { vol ->
+                        val p = vol.path
+                        if (!p.isNullOrBlank()) {
+                            OutlinedButton(
+                                onClick = { onAddVolumePath(p) },
+                                shape = RoundedCornerShape(10.dp),
+                                colors = ButtonDefaults.outlinedButtonColors(backgroundColor = Color.Transparent, contentColor = colors.text),
+                                border = BorderStroke(1.dp, colors.line),
+                                modifier = Modifier.fillMaxWidth().height(40.dp),
+                            ) {
+                                Text(vol.label, color = colors.text, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                            }
+                        }
+                    }
+                }
             }
         }
     }
