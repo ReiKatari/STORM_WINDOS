@@ -949,7 +949,25 @@ public static class WindosLoc
             ["UpdateSourceGithub"] = "GitHub Releases",
             ["MinimizeToTrayOnCloseChk"] = "Сворачивать в системный трей при закрытии окна",
             ["AboutCreditsTitle"] = "Благодарности и используемые компоненты",
-            ["AboutCreditsBody"] = "- DOSBox-Pure (schellingb) и DOSBox Team - эмуляция x86, MS-DOS, Windows 3x/9x и 3dfx Voodoo\n- blueMSX Team (Daniel Vik и контрибьюторы) - ядро MSX / MSX2 / MSX2+ / Turbo R / Daewoo Zemmix / SpectraVideo\n- Bochs Project (Kevin Lawton и команда Bochs) - эмуляция Pentium / PC86 для Windows NT, 2000, XP и IBM OS-2\n- STORM COMPILER, RetroAchievements (rcheevos), Libretro Slang Shaders and Thumbnails, Zenju (xBRZ)\n- Avalonia UI, SkiaSharp, .NET 10, WinMM, XInput, libslirp"
+            ["AboutCreditsBody"] = "- DOSBox-Pure (schellingb) и DOSBox Team - эмуляция x86, MS-DOS, Windows 3x/9x и 3dfx Voodoo\n- blueMSX Team (Daniel Vik и контрибьюторы) - ядро MSX / MSX2 / MSX2+ / Turbo R / Daewoo Zemmix / SpectraVideo\n- Bochs Project (Kevin Lawton и команда Bochs) - эмуляция Pentium / PC86 для Windows NT, 2000, XP и IBM OS-2\n- RetroAchievements (rcheevos), Libretro Slang Shaders and Thumbnails, Zenju (xBRZ)\n- Avalonia UI, SkiaSharp, .NET 10, WinMM, XInput, libslirp",
+            ["StatsExportJson"] = "Экспорт JSON",
+            ["StatsExportCsv"] = "Экспорт CSV",
+            ["StatsExportDoneFmt"] = "Статистика сохранена: {0}",
+            ["StatsTotalGames"] = "Всего игр",
+            ["StatsTotalTime"] = "Последний запуск",
+            ["StatsTotalLaunches"] = "Запусков",
+            ["StatsFavorites"] = "Избранные",
+            ["StatsMostPlayed"] = "Самая запускаемая игра",
+            ["ShaderPreviewBefore"] = "ДО (Оригинал)",
+            ["ShaderPreviewAfter"] = "ПОСЛЕ (Превью)",
+            ["ShaderCatAll"] = "Все",
+            ["ShaderCatHandheld"] = "Портативные",
+            ["ShaderCatCrt"] = "CRT",
+            ["ShaderCatPixel"] = "Пиксель",
+            ["ShaderCatUpscale"] = "Апскейл / FSR",
+            ["ShaderCatCustom"] = "Пользовательские",
+            ["ShaderApplyBtn"] = "Применить шейдер",
+            ["ShaderSearchHint"] = "Поиск шейдера или пресета..."
         },
         ["en"] = new(StringComparer.OrdinalIgnoreCase)
         {
@@ -1778,7 +1796,25 @@ public static class WindosLoc
             ["UpdateSourceGithub"] = "GitHub Releases",
             ["MinimizeToTrayOnCloseChk"] = "Minimize to system tray when closing window",
             ["AboutCreditsTitle"] = "Credits and acknowledgements",
-            ["AboutCreditsBody"] = "- DOSBox-Pure (schellingb) and DOSBox Team - x86, MS-DOS, Windows 3x/9x and 3dfx Voodoo emulation\n- blueMSX Team (Daniel Vik and contributors) - MSX / MSX2 / MSX2+ / Turbo R / Daewoo Zemmix / SpectraVideo core\n- Bochs Project (Kevin Lawton and Bochs team) - Pentium / PC86 emulation for Windows NT, 2000, XP and IBM OS-2\n- STORM COMPILER, RetroAchievements (rcheevos), Libretro Slang Shaders and Thumbnails, Zenju (xBRZ)\n- Avalonia UI, SkiaSharp, .NET 10, WinMM, XInput, libslirp"
+            ["AboutCreditsBody"] = "- DOSBox-Pure (schellingb) and DOSBox Team - x86, MS-DOS, Windows 3x/9x and 3dfx Voodoo emulation\n- blueMSX Team (Daniel Vik and contributors) - MSX / MSX2 / MSX2+ / Turbo R / Daewoo Zemmix / SpectraVideo core\n- Bochs Project (Kevin Lawton and Bochs team) - Pentium / PC86 emulation for Windows NT, 2000, XP and IBM OS-2\n- RetroAchievements (rcheevos), Libretro Slang Shaders and Thumbnails, Zenju (xBRZ)\n- Avalonia UI, SkiaSharp, .NET 10, WinMM, XInput, libslirp",
+            ["StatsExportJson"] = "Export JSON",
+            ["StatsExportCsv"] = "Export CSV",
+            ["StatsExportDoneFmt"] = "Stats exported: {0}",
+            ["StatsTotalGames"] = "Total Games",
+            ["StatsTotalTime"] = "Last Played",
+            ["StatsTotalLaunches"] = "Launches",
+            ["StatsFavorites"] = "Favorites",
+            ["StatsMostPlayed"] = "Most Played Game",
+            ["ShaderPreviewBefore"] = "BEFORE (Raw)",
+            ["ShaderPreviewAfter"] = "AFTER (Preview)",
+            ["ShaderCatAll"] = "All",
+            ["ShaderCatHandheld"] = "Handheld LCD",
+            ["ShaderCatCrt"] = "CRT",
+            ["ShaderCatPixel"] = "Pixel",
+            ["ShaderCatUpscale"] = "Upscale / FSR",
+            ["ShaderCatCustom"] = "Custom",
+            ["ShaderApplyBtn"] = "Apply Shader",
+            ["ShaderSearchHint"] = "Search shader or preset..."
         },
         ["de"] = new(StringComparer.OrdinalIgnoreCase)
         {
@@ -2607,7 +2643,25 @@ public static class WindosLoc
             ["UpdateSourceGithub"] = "GitHub Releases",
             ["MinimizeToTrayOnCloseChk"] = "Beim Schließen des Fensters in den Infobereich minimieren",
             ["AboutCreditsTitle"] = "Danksagungen und Komponenten",
-            ["AboutCreditsBody"] = "- DOSBox-Pure (schellingb) und DOSBox Team - x86-, MS-DOS-, Windows 3x/9x- und 3dfx Voodoo-Emulation\n- blueMSX Team (Daniel Vik und Mitwirkende) - MSX / MSX2 / MSX2+ / Turbo R / Daewoo Zemmix / SpectraVideo-Kern\n- Bochs Project (Kevin Lawton und Bochs Team) - Pentium / PC86-Emulation für Windows NT, 2000, XP und IBM OS-2\n- STORM COMPILER, RetroAchievements (rcheevos), Libretro Slang Shaders and Thumbnails, Zenju (xBRZ)\n- Avalonia UI, SkiaSharp, .NET 10, WinMM, XInput, libslirp"
+            ["AboutCreditsBody"] = "- DOSBox-Pure (schellingb) und DOSBox Team - x86-, MS-DOS-, Windows 3x/9x- und 3dfx Voodoo-Emulation\n- blueMSX Team (Daniel Vik und Mitwirkende) - MSX / MSX2 / MSX2+ / Turbo R / Daewoo Zemmix / SpectraVideo-Kern\n- Bochs Project (Kevin Lawton und Bochs Team) - Pentium / PC86-Emulation für Windows NT, 2000, XP und IBM OS-2\n- RetroAchievements (rcheevos), Libretro Slang Shaders and Thumbnails, Zenju (xBRZ)\n- Avalonia UI, SkiaSharp, .NET 10, WinMM, XInput, libslirp",
+            ["StatsExportJson"] = "JSON exportieren",
+            ["StatsExportCsv"] = "CSV exportieren",
+            ["StatsExportDoneFmt"] = "Statistik exportiert: {0}",
+            ["StatsTotalGames"] = "Spiele gesamt",
+            ["StatsTotalTime"] = "Zuletzt gespielt",
+            ["StatsTotalLaunches"] = "Starts",
+            ["StatsFavorites"] = "Favoriten",
+            ["StatsMostPlayed"] = "Meistgespielt",
+            ["ShaderPreviewBefore"] = "VORHER",
+            ["ShaderPreviewAfter"] = "NACHHER",
+            ["ShaderCatAll"] = "Alle",
+            ["ShaderCatHandheld"] = "Handheld LCD",
+            ["ShaderCatCrt"] = "CRT",
+            ["ShaderCatPixel"] = "Pixel",
+            ["ShaderCatUpscale"] = "Upscale / FSR",
+            ["ShaderCatCustom"] = "Benutzerdefiniert",
+            ["ShaderApplyBtn"] = "Shader anwenden",
+            ["ShaderSearchHint"] = "Shader oder Preset suchen..."
         },
         ["fr"] = new(StringComparer.OrdinalIgnoreCase)
         {
@@ -3436,7 +3490,25 @@ public static class WindosLoc
             ["UpdateSourceGithub"] = "GitHub Releases",
             ["MinimizeToTrayOnCloseChk"] = "Réduire dans la zone de notification à la fermeture",
             ["AboutCreditsTitle"] = "Crédits et remerciements",
-            ["AboutCreditsBody"] = "- DOSBox-Pure (schellingb) et équipe DOSBox - émulation x86, MS-DOS, Windows 3x/9x et 3dfx Voodoo\n- Équipe blueMSX (Daniel Vik et contributeurs) - noyau MSX / MSX2 / MSX2+ / Turbo R / Daewoo Zemmix / SpectraVideo\n- Projet Bochs (Kevin Lawton et équipe Bochs) - émulation Pentium / PC86 pour Windows NT, 2000, XP et IBM OS-2\n- STORM COMPILER, RetroAchievements (rcheevos), Libretro Slang Shaders and Thumbnails, Zenju (xBRZ)\n- Avalonia UI, SkiaSharp, .NET 10, WinMM, XInput, libslirp"
+            ["AboutCreditsBody"] = "- DOSBox-Pure (schellingb) et équipe DOSBox - émulation x86, MS-DOS, Windows 3x/9x et 3dfx Voodoo\n- Équipe blueMSX (Daniel Vik et contributeurs) - noyau MSX / MSX2 / MSX2+ / Turbo R / Daewoo Zemmix / SpectraVideo\n- Projet Bochs (Kevin Lawton et équipe Bochs) - émulation Pentium / PC86 pour Windows NT, 2000, XP et IBM OS-2\n- RetroAchievements (rcheevos), Libretro Slang Shaders and Thumbnails, Zenju (xBRZ)\n- Avalonia UI, SkiaSharp, .NET 10, WinMM, XInput, libslirp",
+            ["StatsExportJson"] = "Exporter JSON",
+            ["StatsExportCsv"] = "Exporter CSV",
+            ["StatsExportDoneFmt"] = "Statistiques exportées: {0}",
+            ["StatsTotalGames"] = "Total de jeux",
+            ["StatsTotalTime"] = "Dernière session",
+            ["StatsTotalLaunches"] = "Lancements",
+            ["StatsFavorites"] = "Favoris",
+            ["StatsMostPlayed"] = "Jeu le plus lancé",
+            ["ShaderPreviewBefore"] = "AVANT",
+            ["ShaderPreviewAfter"] = "APRÈS",
+            ["ShaderCatAll"] = "Tous",
+            ["ShaderCatHandheld"] = "LCD Portable",
+            ["ShaderCatCrt"] = "CRT",
+            ["ShaderCatPixel"] = "Pixel",
+            ["ShaderCatUpscale"] = "Upscale / FSR",
+            ["ShaderCatCustom"] = "Personnalisés",
+            ["ShaderApplyBtn"] = "Appliquer le shader",
+            ["ShaderSearchHint"] = "Rechercher un shader..."
         },
         ["es"] = new(StringComparer.OrdinalIgnoreCase)
         {
@@ -4265,7 +4337,25 @@ public static class WindosLoc
             ["UpdateSourceGithub"] = "GitHub Releases",
             ["MinimizeToTrayOnCloseChk"] = "Minimizar a la bandeja del sistema al cerrar la ventana",
             ["AboutCreditsTitle"] = "Créditos y agradecimientos",
-            ["AboutCreditsBody"] = "- DOSBox-Pure (schellingb) y equipo DOSBox - emulación x86, MS-DOS, Windows 3x/9x y 3dfx Voodoo\n- Equipo blueMSX (Daniel Vik y colaboradores) - núcleo MSX / MSX2 / MSX2+ / Turbo R / Daewoo Zemmix / SpectraVideo\n- Proyecto Bochs (Kevin Lawton y equipo Bochs) - emulación Pentium / PC86 para Windows NT, 2000, XP e IBM OS-2\n- STORM COMPILER, RetroAchievements (rcheevos), Libretro Slang Shaders and Thumbnails, Zenju (xBRZ)\n- Avalonia UI, SkiaSharp, .NET 10, WinMM, XInput, libslirp"
+            ["AboutCreditsBody"] = "- DOSBox-Pure (schellingb) y equipo DOSBox - emulación x86, MS-DOS, Windows 3x/9x y 3dfx Voodoo\n- Equipo blueMSX (Daniel Vik y colaboradores) - núcleo MSX / MSX2 / MSX2+ / Turbo R / Daewoo Zemmix / SpectraVideo\n- Proyecto Bochs (Kevin Lawton y equipo Bochs) - emulación Pentium / PC86 para Windows NT, 2000, XP e IBM OS-2\n- RetroAchievements (rcheevos), Libretro Slang Shaders and Thumbnails, Zenju (xBRZ)\n- Avalonia UI, SkiaSharp, .NET 10, WinMM, XInput, libslirp",
+            ["StatsExportJson"] = "Exportar JSON",
+            ["StatsExportCsv"] = "Exportar CSV",
+            ["StatsExportDoneFmt"] = "Estadísticas exportadas: {0}",
+            ["StatsTotalGames"] = "Total de juegos",
+            ["StatsTotalTime"] = "Última sesión",
+            ["StatsTotalLaunches"] = "Inicios",
+            ["StatsFavorites"] = "Favoritos",
+            ["StatsMostPlayed"] = "Juego más jugado",
+            ["ShaderPreviewBefore"] = "ANTES",
+            ["ShaderPreviewAfter"] = "DESPUÉS",
+            ["ShaderCatAll"] = "Todos",
+            ["ShaderCatHandheld"] = "LCD Portátil",
+            ["ShaderCatCrt"] = "CRT",
+            ["ShaderCatPixel"] = "Píxel",
+            ["ShaderCatUpscale"] = "Reescalado / FSR",
+            ["ShaderCatCustom"] = "Personalizados",
+            ["ShaderApplyBtn"] = "Aplicar shader",
+            ["ShaderSearchHint"] = "Buscar shader o preajuste..."
         },
         ["it"] = new(StringComparer.OrdinalIgnoreCase)
         {
@@ -5094,7 +5184,25 @@ public static class WindosLoc
             ["UpdateSourceGithub"] = "GitHub Releases",
             ["MinimizeToTrayOnCloseChk"] = "Riduci nella barra di sistema alla chiusura della finestra",
             ["AboutCreditsTitle"] = "Crediti e ringraziamenti",
-            ["AboutCreditsBody"] = "- DOSBox-Pure (schellingb) e team DOSBox - emulazione x86, MS-DOS, Windows 3x/9x e 3dfx Voodoo\n- Team blueMSX (Daniel Vik e collaboratori) - core MSX / MSX2 / MSX2+ / Turbo R / Daewoo Zemmix / SpectraVideo\n- Progetto Bochs (Kevin Lawton e team Bochs) - emulazione Pentium / PC86 per Windows NT, 2000, XP e IBM OS-2\n- STORM COMPILER, RetroAchievements (rcheevos), Libretro Slang Shaders and Thumbnails, Zenju (xBRZ)\n- Avalonia UI, SkiaSharp, .NET 10, WinMM, XInput, libslirp"
+            ["AboutCreditsBody"] = "- DOSBox-Pure (schellingb) e team DOSBox - emulazione x86, MS-DOS, Windows 3x/9x e 3dfx Voodoo\n- Team blueMSX (Daniel Vik e collaboratori) - core MSX / MSX2 / MSX2+ / Turbo R / Daewoo Zemmix / SpectraVideo\n- Progetto Bochs (Kevin Lawton e team Bochs) - emulazione Pentium / PC86 per Windows NT, 2000, XP e IBM OS-2\n- RetroAchievements (rcheevos), Libretro Slang Shaders and Thumbnails, Zenju (xBRZ)\n- Avalonia UI, SkiaSharp, .NET 10, WinMM, XInput, libslirp",
+            ["StatsExportJson"] = "Esporta JSON",
+            ["StatsExportCsv"] = "Esporta CSV",
+            ["StatsExportDoneFmt"] = "Statistiche esportate: {0}",
+            ["StatsTotalGames"] = "Giochi totali",
+            ["StatsTotalTime"] = "Ultima partita",
+            ["StatsTotalLaunches"] = "Avvii",
+            ["StatsFavorites"] = "Preferiti",
+            ["StatsMostPlayed"] = "Più giocato",
+            ["ShaderPreviewBefore"] = "PRIMA",
+            ["ShaderPreviewAfter"] = "DOPO",
+            ["ShaderCatAll"] = "Tutti",
+            ["ShaderCatHandheld"] = "LCD Portatile",
+            ["ShaderCatCrt"] = "CRT",
+            ["ShaderCatPixel"] = "Pixel",
+            ["ShaderCatUpscale"] = "Upscale / FSR",
+            ["ShaderCatCustom"] = "Personalizzati",
+            ["ShaderApplyBtn"] = "Applica shader",
+            ["ShaderSearchHint"] = "Cerca shader o preset..."
         },
         ["pt"] = new(StringComparer.OrdinalIgnoreCase)
         {
@@ -5923,7 +6031,25 @@ public static class WindosLoc
             ["UpdateSourceGithub"] = "GitHub Releases",
             ["MinimizeToTrayOnCloseChk"] = "Minimizar para a bandeja do sistema ao fechar a janela",
             ["AboutCreditsTitle"] = "Créditos e agradecimentos",
-            ["AboutCreditsBody"] = "- DOSBox-Pure (schellingb) e equipe DOSBox - emulação x86, MS-DOS, Windows 3x/9x e 3dfx Voodoo\n- Equipe blueMSX (Daniel Vik e colaboradores) - núcleo MSX / MSX2 / MSX2+ / Turbo R / Daewoo Zemmix / SpectraVideo\n- Projeto Bochs (Kevin Lawton e equipe Bochs) - emulação Pentium / PC86 para Windows NT, 2000, XP e IBM OS-2\n- STORM COMPILER, RetroAchievements (rcheevos), Libretro Slang Shaders and Thumbnails, Zenju (xBRZ)\n- Avalonia UI, SkiaSharp, .NET 10, WinMM, XInput, libslirp"
+            ["AboutCreditsBody"] = "- DOSBox-Pure (schellingb) e equipe DOSBox - emulação x86, MS-DOS, Windows 3x/9x e 3dfx Voodoo\n- Equipe blueMSX (Daniel Vik e colaboradores) - núcleo MSX / MSX2 / MSX2+ / Turbo R / Daewoo Zemmix / SpectraVideo\n- Projeto Bochs (Kevin Lawton e equipe Bochs) - emulação Pentium / PC86 para Windows NT, 2000, XP e IBM OS-2\n- RetroAchievements (rcheevos), Libretro Slang Shaders and Thumbnails, Zenju (xBRZ)\n- Avalonia UI, SkiaSharp, .NET 10, WinMM, XInput, libslirp",
+            ["StatsExportJson"] = "Exportar JSON",
+            ["StatsExportCsv"] = "Exportar CSV",
+            ["StatsExportDoneFmt"] = "Estatísticas exportadas: {0}",
+            ["StatsTotalGames"] = "Total de jogos",
+            ["StatsTotalTime"] = "Última sessão",
+            ["StatsTotalLaunches"] = "Execuções",
+            ["StatsFavorites"] = "Favoritos",
+            ["StatsMostPlayed"] = "Mais jogado",
+            ["ShaderPreviewBefore"] = "ANTES",
+            ["ShaderPreviewAfter"] = "DEPOIS",
+            ["ShaderCatAll"] = "Todos",
+            ["ShaderCatHandheld"] = "LCD Portátil",
+            ["ShaderCatCrt"] = "CRT",
+            ["ShaderCatPixel"] = "Pixel",
+            ["ShaderCatUpscale"] = "Upscale / FSR",
+            ["ShaderCatCustom"] = "Personalizados",
+            ["ShaderApplyBtn"] = "Aplicar shader",
+            ["ShaderSearchHint"] = "Buscar shader ou preset..."
         },
         ["ja"] = new(StringComparer.OrdinalIgnoreCase)
         {
@@ -6752,7 +6878,25 @@ public static class WindosLoc
             ["UpdateSourceGithub"] = "GitHub Releases",
             ["MinimizeToTrayOnCloseChk"] = "ウィンドウを閉じるときにシステムトレイへ最小化",
             ["AboutCreditsTitle"] = "クレジットと謝辞",
-            ["AboutCreditsBody"] = "- DOSBox-Pure (schellingb) および DOSBox チーム - x86、MS-DOS、Windows 3x/9x、3dfx Voodoo エミュレーション\n- blueMSX チーム (Daniel Vik ほか) - MSX / MSX2 / MSX2+ / Turbo R / Daewoo Zemmix / SpectraVideo コア\n- Bochs プロジェクト (Kevin Lawton ほか) - Windows NT、2000、XP、IBM OS-2 向け Pentium / PC86 エミュレーション\n- STORM COMPILER、RetroAchievements (rcheevos)、Libretro Slang Shaders、Zenju (xBRZ)\n- Avalonia UI、SkiaSharp、.NET 10、WinMM、XInput、libslirp"
+            ["AboutCreditsBody"] = "- DOSBox-Pure (schellingb) および DOSBox チーム - x86、MS-DOS、Windows 3x/9x、3dfx Voodoo エミュレーション\n- blueMSX チーム (Daniel Vik ほか) - MSX / MSX2 / MSX2+ / Turbo R / Daewoo Zemmix / SpectraVideo コア\n- Bochs プロジェクト (Kevin Lawton ほか) - Windows NT、2000、XP、IBM OS-2 向け Pentium / PC86 エミュレーション\n- RetroAchievements (rcheevos)、Libretro Slang Shaders、Zenju (xBRZ)\n- Avalonia UI、SkiaSharp、.NET 10、WinMM、XInput、libslirp",
+            ["StatsExportJson"] = "JSONエクスポート",
+            ["StatsExportCsv"] = "CSVエクスポート",
+            ["StatsExportDoneFmt"] = "統計を保存しました: {0}",
+            ["StatsTotalGames"] = "ゲーム総数",
+            ["StatsTotalTime"] = "最終プレイ",
+            ["StatsTotalLaunches"] = "起動回数",
+            ["StatsFavorites"] = "お気に入り",
+            ["StatsMostPlayed"] = "最多プレイ",
+            ["ShaderPreviewBefore"] = "適用前",
+            ["ShaderPreviewAfter"] = "プレビュー",
+            ["ShaderCatAll"] = "すべて",
+            ["ShaderCatHandheld"] = "携帯LCD",
+            ["ShaderCatCrt"] = "CRT",
+            ["ShaderCatPixel"] = "ピクセル",
+            ["ShaderCatUpscale"] = "アップスケール",
+            ["ShaderCatCustom"] = "カスタム",
+            ["ShaderApplyBtn"] = "シェーダーを適用",
+            ["ShaderSearchHint"] = "シェーダーを検索..."
         },
         ["zh"] = new(StringComparer.OrdinalIgnoreCase)
         {
@@ -7581,7 +7725,25 @@ public static class WindosLoc
             ["UpdateSourceGithub"] = "GitHub Releases",
             ["MinimizeToTrayOnCloseChk"] = "关闭窗口时最小化到系统托盘",
             ["AboutCreditsTitle"] = "致谢与开源组件",
-            ["AboutCreditsBody"] = "- DOSBox-Pure (schellingb) 与 DOSBox 团队 - x86、MS-DOS、Windows 3x/9x 与 3dfx Voodoo 模拟\n- blueMSX 团队 (Daniel Vik 及贡献者) - MSX / MSX2 / MSX2+ / Turbo R / Daewoo Zemmix / SpectraVideo 核心\n- Bochs 项目 (Kevin Lawton 及 Bochs 团队) - 面向 Windows NT、2000、XP 与 IBM OS-2 的 Pentium / PC86 模拟\n- STORM COMPILER、RetroAchievements (rcheevos)、Libretro Slang 着色器与缩略图、Zenju (xBRZ)\n- Avalonia UI、SkiaSharp、.NET 10、WinMM、XInput、libslirp"
+            ["AboutCreditsBody"] = "- DOSBox-Pure (schellingb) 与 DOSBox 团队 - x86、MS-DOS、Windows 3x/9x 与 3dfx Voodoo 模拟\n- blueMSX 团队 (Daniel Vik 及贡献者) - MSX / MSX2 / MSX2+ / Turbo R / Daewoo Zemmix / SpectraVideo 核心\n- Bochs 项目 (Kevin Lawton 及 Bochs 团队) - 面向 Windows NT、2000、XP 与 IBM OS-2 的 Pentium / PC86 模拟\n- RetroAchievements (rcheevos)、Libretro Slang 着色器与缩略图、Zenju (xBRZ)\n- Avalonia UI、SkiaSharp、.NET 10、WinMM、XInput、libslirp",
+            ["StatsExportJson"] = "导出 JSON",
+            ["StatsExportCsv"] = "导出 CSV",
+            ["StatsExportDoneFmt"] = "已导出统计: {0}",
+            ["StatsTotalGames"] = "游戏总数",
+            ["StatsTotalTime"] = "最近游玩",
+            ["StatsTotalLaunches"] = "启动次数",
+            ["StatsFavorites"] = "收藏",
+            ["StatsMostPlayed"] = "最常游玩",
+            ["ShaderPreviewBefore"] = "应用前",
+            ["ShaderPreviewAfter"] = "预览后",
+            ["ShaderCatAll"] = "全部",
+            ["ShaderCatHandheld"] = "掌机LCD",
+            ["ShaderCatCrt"] = "CRT",
+            ["ShaderCatPixel"] = "像素",
+            ["ShaderCatUpscale"] = "超分 / FSR",
+            ["ShaderCatCustom"] = "自定义",
+            ["ShaderApplyBtn"] = "应用着色器",
+            ["ShaderSearchHint"] = "搜索着色器或预设..."
         },
         ["ko"] = new(StringComparer.OrdinalIgnoreCase)
         {
@@ -8410,7 +8572,25 @@ public static class WindosLoc
             ["UpdateSourceGithub"] = "GitHub Releases",
             ["MinimizeToTrayOnCloseChk"] = "창을 닫을 때 시스템 트레이로 최소화",
             ["AboutCreditsTitle"] = "크레딧 및 오픈소스 구성 요소",
-            ["AboutCreditsBody"] = "- DOSBox-Pure (schellingb) 및 DOSBox 팀 - x86, MS-DOS, Windows 3x/9x 및 3dfx Voodoo 에뮬레이션\n- blueMSX 팀 (Daniel Vik 및 기여자) - MSX / MSX2 / MSX2+ / Turbo R / Daewoo Zemmix / SpectraVideo 코어\n- Bochs 프로젝트 (Kevin Lawton 및 Bochs 팀) - Windows NT, 2000, XP 및 IBM OS-2용 Pentium / PC86 에뮬레이션\n- STORM COMPILER, RetroAchievements (rcheevos), Libretro Slang Shaders, Zenju (xBRZ)\n- Avalonia UI, SkiaSharp, .NET 10, WinMM, XInput, libslirp"
+            ["AboutCreditsBody"] = "- DOSBox-Pure (schellingb) 및 DOSBox 팀 - x86, MS-DOS, Windows 3x/9x 및 3dfx Voodoo 에뮬레이션\n- blueMSX 팀 (Daniel Vik 및 기여자) - MSX / MSX2 / MSX2+ / Turbo R / Daewoo Zemmix / SpectraVideo 코어\n- Bochs 프로젝트 (Kevin Lawton 및 Bochs 팀) - Windows NT, 2000, XP 및 IBM OS-2용 Pentium / PC86 에뮬레이션\n- RetroAchievements (rcheevos), Libretro Slang Shaders, Zenju (xBRZ)\n- Avalonia UI, SkiaSharp, .NET 10, WinMM, XInput, libslirp",
+            ["StatsExportJson"] = "JSON 내보내기",
+            ["StatsExportCsv"] = "CSV 내보내기",
+            ["StatsExportDoneFmt"] = "통계 저장됨: {0}",
+            ["StatsTotalGames"] = "전체 게임",
+            ["StatsTotalTime"] = "최근 플레이",
+            ["StatsTotalLaunches"] = "실행 횟수",
+            ["StatsFavorites"] = "즐겨찾기",
+            ["StatsMostPlayed"] = "최다 플레이",
+            ["ShaderPreviewBefore"] = "적용 전",
+            ["ShaderPreviewAfter"] = "미리보기",
+            ["ShaderCatAll"] = "전체",
+            ["ShaderCatHandheld"] = "휴대용 LCD",
+            ["ShaderCatCrt"] = "CRT",
+            ["ShaderCatPixel"] = "픽셀",
+            ["ShaderCatUpscale"] = "업스케일 / FSR",
+            ["ShaderCatCustom"] = "사용자 지정",
+            ["ShaderApplyBtn"] = "셰이더 적용",
+            ["ShaderSearchHint"] = "셰이더 또는 프리셋 검색..."
         },
         ["hi"] = new(StringComparer.OrdinalIgnoreCase)
         {
@@ -9239,7 +9419,25 @@ public static class WindosLoc
             ["UpdateSourceGithub"] = "GitHub Releases",
             ["MinimizeToTrayOnCloseChk"] = "विंडो बंद करने पर सिस्टम ट्रे में छोटा करें",
             ["AboutCreditsTitle"] = "श्रेय और आभार",
-            ["AboutCreditsBody"] = "- DOSBox-Pure (schellingb) और DOSBox टीम - x86, MS-DOS, Windows 3x/9x और 3dfx Voodoo एमुलेशन\n- blueMSX टीम (Daniel Vik और योगदानकर्ता) - MSX / MSX2 / MSX2+ / Turbo R / Daewoo Zemmix / SpectraVideo कोर\n- Bochs प्रोजेक्ट (Kevin Lawton और Bochs टीम) - Windows NT, 2000, XP और IBM OS-2 के लिए Pentium / PC86 एमुलेशन\n- STORM COMPILER, RetroAchievements (rcheevos), Libretro Slang Shaders, Zenju (xBRZ)\n- Avalonia UI, SkiaSharp, .NET 10, WinMM, XInput, libslirp"
+            ["AboutCreditsBody"] = "- DOSBox-Pure (schellingb) और DOSBox टीम - x86, MS-DOS, Windows 3x/9x और 3dfx Voodoo एमुलेशन\n- blueMSX टीम (Daniel Vik और योगदानकर्ता) - MSX / MSX2 / MSX2+ / Turbo R / Daewoo Zemmix / SpectraVideo कोर\n- Bochs प्रोजेक्ट (Kevin Lawton और Bochs टीम) - Windows NT, 2000, XP और IBM OS-2 के लिए Pentium / PC86 एमुलेशन\n- RetroAchievements (rcheevos), Libretro Slang Shaders, Zenju (xBRZ)\n- Avalonia UI, SkiaSharp, .NET 10, WinMM, XInput, libslirp",
+            ["StatsExportJson"] = "JSON निर्यात",
+            ["StatsExportCsv"] = "CSV निर्यात",
+            ["StatsExportDoneFmt"] = "आंकड़े सहेजे गए: {0}",
+            ["StatsTotalGames"] = "कुल गेम",
+            ["StatsTotalTime"] = "अंतिम बार खेला गया",
+            ["StatsTotalLaunches"] = "लॉन्च",
+            ["StatsFavorites"] = "पसंदीदा",
+            ["StatsMostPlayed"] = "सबसे अधिक खेला गया",
+            ["ShaderPreviewBefore"] = "पहले",
+            ["ShaderPreviewAfter"] = "बाद में",
+            ["ShaderCatAll"] = "सभी",
+            ["ShaderCatHandheld"] = "हैंडहेल्ड LCD",
+            ["ShaderCatCrt"] = "CRT",
+            ["ShaderCatPixel"] = "पिक्सेल",
+            ["ShaderCatUpscale"] = "अपस्केल / FSR",
+            ["ShaderCatCustom"] = "कस्टम",
+            ["ShaderApplyBtn"] = "शेडर लागू करें",
+            ["ShaderSearchHint"] = "शेडर या प्रीसेट खोजें..."
         },
         ["id"] = new(StringComparer.OrdinalIgnoreCase)
         {
@@ -10068,7 +10266,7 @@ public static class WindosLoc
             ["UpdateSourceGithub"] = "GitHub Releases",
             ["MinimizeToTrayOnCloseChk"] = "Perkecil ke baki sistem saat menutup jendela",
             ["AboutCreditsTitle"] = "Kredit dan ucapan terima kasih",
-            ["AboutCreditsBody"] = "- DOSBox-Pure (schellingb) dan tim DOSBox - emulasi x86, MS-DOS, Windows 3x/9x, dan 3dfx Voodoo\n- Tim blueMSX (Daniel Vik dan kontributor) - inti MSX / MSX2 / MSX2+ / Turbo R / Daewoo Zemmix / SpectraVideo\n- Proyek Bochs (Kevin Lawton dan tim Bochs) - emulasi Pentium / PC86 untuk Windows NT, 2000, XP, dan IBM OS-2\n- STORM COMPILER, RetroAchievements (rcheevos), Libretro Slang Shaders, Zenju (xBRZ)\n- Avalonia UI, SkiaSharp, .NET 10, WinMM, XInput, libslirp"
+            ["AboutCreditsBody"] = "- DOSBox-Pure (schellingb) dan tim DOSBox - emulasi x86, MS-DOS, Windows 3x/9x, dan 3dfx Voodoo\n- Tim blueMSX (Daniel Vik dan kontributor) - inti MSX / MSX2 / MSX2+ / Turbo R / Daewoo Zemmix / SpectraVideo\n- Proyek Bochs (Kevin Lawton dan tim Bochs) - emulasi Pentium / PC86 untuk Windows NT, 2000, XP, dan IBM OS-2\n- RetroAchievements (rcheevos), Libretro Slang Shaders, Zenju (xBRZ)\n- Avalonia UI, SkiaSharp, .NET 10, WinMM, XInput, libslirp"
         }
     };
 }

@@ -37,13 +37,15 @@ namespace storm {
     void librashader_set_preset(const std::string& path);
 
     bool vk_probe_info(std::string& out_device_name, std::string& out_device_api_ver, std::string& out_instance_api_ver);
+    bool vk_probe_info(std::string& out_device_name, std::string& out_device_api_ver, std::string& out_instance_api_ver,
+                       const std::string& custom_driver_path, const std::string& native_lib_dir, const std::string& tmp_dir);
     void vk_set_cache_dir(const std::string& cache_dir);
     bool vk_probe_support(std::string& device_name);
     bool vk_init(ANativeWindow* window, const std::string& custom_driver_path,
                  const std::string& hook_lib_dir = "", const std::string& tmp_lib_dir = "");
     void vk_resize(int w, int h);
-    void vk_render(const uint32_t* rgba, int w, int h, int vp_x, int vp_y, int vp_w, int vp_h,
-                   bool linear_filter, int rotation_deg);
+    bool vk_render(const uint32_t* rgba, int w, int h, int vp_x, int vp_y, int vp_w, int vp_h,
+                   int display_mode, int rotation_deg);
     void vk_destroy();
 }
 
@@ -423,6 +425,21 @@ Java_ru_stormgames_windos_NativeCore_nativeGetVulkanInfo(JNIEnv* env, jclass) {
     return safe_new_string_utf(env, (dev + "|" + dev_ver + "|" + inst_ver).c_str());
 }
 
+JNIEXPORT jstring JNICALL
+Java_ru_stormgames_windos_NativeCore_nativeGetVulkanInfoWithDriver(
+    JNIEnv* env, jclass, jstring customDriverPath, jstring nativeLibDir, jstring tmpDir
+) {
+    std::string dev, dev_ver, inst_ver;
+    if (!storm::vk_probe_info(
+            dev, dev_ver, inst_ver,
+            jstring_to_std(env, customDriverPath),
+            jstring_to_std(env, nativeLibDir),
+            jstring_to_std(env, tmpDir))) {
+        return safe_new_string_utf(env, "||");
+    }
+    return safe_new_string_utf(env, (dev + "|" + dev_ver + "|" + inst_ver).c_str());
+}
+
 JNIEXPORT void JNICALL
 Java_ru_stormgames_windos_NativeCore_nativeVkSetCacheDir(JNIEnv* env, jclass, jstring cacheDir) {
     storm::vk_set_cache_dir(jstring_to_std(env, cacheDir));
@@ -448,16 +465,17 @@ Java_ru_stormgames_windos_NativeCore_nativeVkResize(JNIEnv*, jclass, jint width,
     storm::vk_resize(width, height);
 }
 
-JNIEXPORT void JNICALL
-Java_ru_stormgames_windos_NativeCore_nativeVkRender(JNIEnv*, jclass, jlong handle, jint vpX, jint vpY, jint vpW, jint vpH, jboolean linearFilter, jint rotDeg) {
+JNIEXPORT jboolean JNICALL
+Java_ru_stormgames_windos_NativeCore_nativeVkRender(JNIEnv*, jclass, jlong handle, jint vpX, jint vpY, jint vpW, jint vpH, jint displayMode, jint rotDeg) {
     auto* ctx = reinterpret_cast<StormWindosContext*>(handle);
-    if (!ctx) return;
+    if (!ctx) return JNI_FALSE;
     std::lock_guard<std::mutex> lock(g_render_mu);
     int32_t w = 0, h = 0;
     int32_t n = storm_windos_copy_frame(ctx, g_render_scratch.data(), static_cast<int32_t>(g_render_scratch.size()), STORM_PIXEL_FORMAT_RGBA8888, &w, &h);
     if (n > 0 && w > 0 && h > 0) {
-        storm::vk_render(g_render_scratch.data(), w, h, vpX, vpY, vpW, vpH, linearFilter == JNI_TRUE, rotDeg);
+        return storm::vk_render(g_render_scratch.data(), w, h, vpX, vpY, vpW, vpH, displayMode, rotDeg) ? JNI_TRUE : JNI_FALSE;
     }
+    return JNI_TRUE;
 }
 
 JNIEXPORT void JNICALL

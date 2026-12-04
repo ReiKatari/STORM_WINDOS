@@ -19,6 +19,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -26,6 +27,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -116,6 +118,8 @@ import com.stormwindos.emulator.model.AppOrientation
 import com.stormwindos.emulator.model.ConsoleSystem
 import com.stormwindos.emulator.model.RomViewMode
 import com.stormwindos.emulator.ui.common.StormBottomBackBar
+import com.stormwindos.emulator.ui.common.StormHomeCategoryCard
+import com.stormwindos.emulator.ui.emulator.shader.StormShaderGalleryDialog
 import com.stormwindos.emulator.ui.common.StormChoiceOption
 import com.stormwindos.emulator.ui.common.StormModalDialog
 import com.stormwindos.emulator.ui.common.StormPreferenceCardRow
@@ -242,14 +246,13 @@ class SettingsActivity : AppCompatActivity() {
         }
     }
 
-    private val biosFolderPicker = registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+    private val biosFolderPicker = registerForActivityResult(
+        com.stormwindos.emulator.common.DirectoryPickerContract(
+            com.stormwindos.emulator.common.DirectoryPermission.READ
+        )
+    ) { uri ->
         if (uri != null) {
-            runCatching {
-                contentResolver.takePersistableUriPermission(
-                    uri,
-                    Intent.FLAG_GRANT_READ_URI_PERMISSION,
-                )
-            }
+            com.stormwindos.emulator.common.persistSafTreePermission(contentResolver, uri)
             val resolved = uri.path?.substringAfter("primary:", "")?.let { rel ->
                 if (rel.isNotBlank()) "/storage/emulated/0/$rel" else uri.toString()
             } ?: uri.toString()
@@ -287,14 +290,13 @@ class SettingsActivity : AppCompatActivity() {
         }
     }
 
-    private val romFolderPicker = registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+    private val romFolderPicker = registerForActivityResult(
+        com.stormwindos.emulator.common.DirectoryPickerContract(
+            com.stormwindos.emulator.common.DirectoryPermission.READ_WRITE
+        )
+    ) { uri ->
         if (uri != null) {
-            runCatching {
-                contentResolver.takePersistableUriPermission(
-                    uri,
-                    Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
-                )
-            }
+            com.stormwindos.emulator.common.persistSafTreePermission(contentResolver, uri)
             val next = (WindosPrefs.romFoldersState.value + uri.toString()).distinct()
             WindosPrefs.setRomFolders(next)
             lifecycleScope.launch {
@@ -865,6 +867,7 @@ private fun SettingsScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .stormHorizontalSafePadding()
+                    .heightIn(min = 64.dp)
                     .padding(horizontal = 16.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -1065,69 +1068,78 @@ private fun SettingsScreen(
                         )
                     }
 
-                    WatermelonSectionLabel(stringResource(R.string.cat_emulation_hardware))
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        WatermelonCard {
-                            SettingsNavRow(Icons.Filled.Memory, stringResource(R.string.set_system_title), systemLiveSummary) {
-                                currentPageName = SettingsPage.SYSTEM.name
+                    BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+                        val isTabletTwoCol = maxWidth >= 600.dp
+                        val renderHomeCategory: @Composable (
+                            catTitle: String,
+                            entries: List<Triple<ImageVector, String, Pair<String, () -> Unit>>>,
+                        ) -> Unit = { catTitle, entries ->
+                            WatermelonSectionLabel(catTitle)
+                            if (isTabletTwoCol) {
+                                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    entries.chunked(2).forEach { pair ->
+                                        Row(
+                                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                            modifier = Modifier.fillMaxWidth(),
+                                        ) {
+                                            pair.forEach { (ic, ttl, subClick) ->
+                                                Box(modifier = Modifier.weight(1f)) {
+                                                    StormHomeCategoryCard(
+                                                        title = ttl,
+                                                        summary = subClick.first,
+                                                        icon = ic,
+                                                        onClick = subClick.second,
+                                                    )
+                                                }
+                                            }
+                                            if (pair.size == 1) Spacer(Modifier.weight(1f))
+                                        }
+                                    }
+                                }
+                            } else {
+                                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    entries.forEach { (ic, ttl, subClick) ->
+                                        StormHomeCategoryCard(
+                                            title = ttl,
+                                            summary = subClick.first,
+                                            icon = ic,
+                                            onClick = subClick.second,
+                                        )
+                                    }
+                                }
                             }
                         }
-                        WatermelonCard {
-                            SettingsNavRow(Icons.Filled.Videocam, stringResource(R.string.set_video_title), videoLiveSummary) {
-                                currentPageName = SettingsPage.VIDEO.name
-                            }
-                        }
-                        WatermelonCard {
-                            SettingsNavRow(Icons.Filled.GraphicEq, stringResource(R.string.set_audio_title), audioLiveSummary) {
-                                currentPageName = SettingsPage.AUDIO.name
-                            }
-                        }
-                        WatermelonCard {
-                            SettingsNavRow(Icons.Filled.Gamepad, stringResource(R.string.set_controls_title), controlsLiveSummary) {
-                                currentPageName = SettingsPage.CONTROLS.name
-                            }
-                        }
-                    }
-
-                    WatermelonSectionLabel(stringResource(R.string.cat_features_tools))
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        WatermelonCard {
-                            SettingsNavRow(Icons.Filled.EmojiEvents, stringResource(R.string.set_ra_title), raLiveSummary) {
-                                currentPageName = SettingsPage.RETRO_ACHIEVEMENTS.name
-                            }
-                        }
-                        WatermelonCard {
-                            SettingsNavRow(Icons.Filled.Cable, stringResource(R.string.set_multiplayer_title), mpLiveSummary) {
-                                currentPageName = SettingsPage.MULTIPLAYER.name
-                            }
-                        }
-                    }
-
-                    WatermelonSectionLabel(stringResource(R.string.cat_library_data))
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        WatermelonCard {
-                            SettingsNavRow(Icons.Filled.Folder, stringResource(R.string.set_library_title), libraryLiveSummary) {
-                                currentPageName = SettingsPage.LIBRARY.name
-                            }
-                        }
-                        WatermelonCard {
-                            SettingsNavRow(Icons.Filled.Save, stringResource(R.string.set_saves_title), savesLiveSummary) {
-                                currentPageName = SettingsPage.SAVES.name
-                            }
-                        }
-                    }
-
-                    WatermelonSectionLabel(stringResource(R.string.cat_app_system))
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        WatermelonCard {
-                            SettingsNavRow(Icons.Filled.Palette, stringResource(R.string.set_general_title), generalLiveSummary) {
-                                currentPageName = SettingsPage.GENERAL.name
-                            }
-                        }
-                        WatermelonCard {
-                            SettingsNavRow(Icons.Filled.Info, stringResource(R.string.set_about_title), aboutLiveSummary) {
-                                currentPageName = SettingsPage.ABOUT.name
-                            }
+                        Column(modifier = Modifier.fillMaxWidth()) {
+                            renderHomeCategory(
+                                stringResource(R.string.cat_emulation_hardware),
+                                listOf(
+                                    Triple(Icons.Filled.Memory, stringResource(R.string.set_system_title), systemLiveSummary to { currentPageName = SettingsPage.SYSTEM.name }),
+                                    Triple(Icons.Filled.Videocam, stringResource(R.string.set_video_title), videoLiveSummary to { currentPageName = SettingsPage.VIDEO.name }),
+                                    Triple(Icons.Filled.GraphicEq, stringResource(R.string.set_audio_title), audioLiveSummary to { currentPageName = SettingsPage.AUDIO.name }),
+                                    Triple(Icons.Filled.Gamepad, stringResource(R.string.set_controls_title), controlsLiveSummary to { currentPageName = SettingsPage.CONTROLS.name }),
+                                ),
+                            )
+                            renderHomeCategory(
+                                stringResource(R.string.cat_features_tools),
+                                listOf(
+                                    Triple(Icons.Filled.EmojiEvents, stringResource(R.string.set_ra_title), raLiveSummary to { currentPageName = SettingsPage.RETRO_ACHIEVEMENTS.name }),
+                                    Triple(Icons.Filled.Cable, stringResource(R.string.set_multiplayer_title), mpLiveSummary to { currentPageName = SettingsPage.MULTIPLAYER.name }),
+                                ),
+                            )
+                            renderHomeCategory(
+                                stringResource(R.string.cat_library_data),
+                                listOf(
+                                    Triple(Icons.Filled.Folder, stringResource(R.string.set_library_title), libraryLiveSummary to { currentPageName = SettingsPage.LIBRARY.name }),
+                                    Triple(Icons.Filled.Save, stringResource(R.string.set_saves_title), savesLiveSummary to { currentPageName = SettingsPage.SAVES.name }),
+                                ),
+                            )
+                            renderHomeCategory(
+                                stringResource(R.string.cat_app_system),
+                                listOf(
+                                    Triple(Icons.Filled.Palette, stringResource(R.string.set_general_title), generalLiveSummary to { currentPageName = SettingsPage.GENERAL.name }),
+                                    Triple(Icons.Filled.Info, stringResource(R.string.set_about_title), aboutLiveSummary to { currentPageName = SettingsPage.ABOUT.name }),
+                                ),
+                            )
                         }
                     }
                 }
@@ -2444,61 +2456,26 @@ private fun SettingsScreen(
     }
 
     if (showShaderPresetChoice) {
-        val activeShaderPath = WindosPrefs.getOverlayProfile(shaderTabSystem).retroArchShaderPath
-        var selectedCat by remember { mutableStateOf<String?>(null) }
-        val customPresets = remember(shaderPresets) { shaderPresets.filter { !it.isBuiltIn || it.category == "custom" } }
-        if (selectedCat == null) {
-            val cats = buildList {
-                add("off" to stringResource(R.string.off_label))
-                add("featured" to "${stringResource(R.string.shader_cat_featured)} (${shaderPresets.count { it.featured }})")
-                add("handheld" to "${stringResource(R.string.shader_cat_handheld)} (${shaderPresets.count { it.category == "handheld" }})")
-                add("crt" to "${stringResource(R.string.shader_cat_crt)} (${shaderPresets.count { it.category == "crt" }})")
-                add("pixel" to "${stringResource(R.string.shader_cat_pixel)} (${shaderPresets.count { it.category == "pixel" }})")
-                add("upscale_aa" to "${stringResource(R.string.shader_cat_upscale_aa)} (${shaderPresets.count { it.category == "upscale_aa" }})")
-                add("analog_fx" to "${stringResource(R.string.shader_cat_analog_fx)} (${shaderPresets.count { it.category == "analog_fx" }})")
-                if (customPresets.isNotEmpty()) add("custom" to "${stringResource(R.string.shader_cat_custom)} (${customPresets.size})")
-            }
-            StormSettingsChoiceDialog(
-                title = stringResource(R.string.video_shader_catalog_title),
-                subtitle = shaderPresets.firstOrNull { it.path == activeShaderPath }?.localizedName() ?: stringResource(R.string.off_label),
-                icon = Icons.Filled.AutoAwesome,
-                options = cats.map { StormChoiceOption(title = it.second) },
-                selectedIndex = if (activeShaderPath.isBlank()) 0 else -1,
-                onSelect = { idx ->
-                    val chosen = cats.getOrNull(idx)?.first ?: return@StormSettingsChoiceDialog
-                    if (chosen == "off") {
-                        val prof = WindosPrefs.getOverlayProfile(shaderTabSystem)
-                        WindosPrefs.saveOverlayProfile(shaderTabSystem, prof.copy(retroArchShaderPath = ""))
-                        runCatching { NativeCore.nativeSetRetroArchShader("") }
-                        showShaderPresetChoice = false
-                    } else {
-                        selectedCat = chosen
-                    }
-                },
-                onDismiss = { showShaderPresetChoice = false },
-            )
-        } else {
-            val filtered = when (selectedCat) {
-                "featured" -> shaderPresets.filter { it.featured }
-                "custom" -> customPresets
-                else -> shaderPresets.filter { it.category == selectedCat }
-            }
-            StormSettingsChoiceDialog(
-                title = stringResource(R.string.vid_shaders),
-                subtitle = stringResource(R.string.video_shader_catalog_summary),
-                icon = Icons.Filled.AutoAwesome,
-                options = filtered.map { StormChoiceOption(title = it.localizedName()) },
-                selectedIndex = filtered.indexOfFirst { it.path == activeShaderPath }.coerceAtLeast(-1),
-                onSelect = { idx ->
-                    val chosen = filtered.getOrNull(idx) ?: return@StormSettingsChoiceDialog
+        val activeProf = WindosPrefs.getOverlayProfile(shaderTabSystem)
+        StormShaderGalleryDialog(
+            initialBuiltInFilter = activeProf.shaderOverlay,
+            initialPresetPath = activeProf.retroArchShaderPath,
+            includeBuiltinFilters = true,
+            onImportShaderFile = { onImportShader(shaderTabSystem) },
+            onApply = { builtInMode, presetPath, _ ->
+                if (builtInMode != null) {
                     val prof = WindosPrefs.getOverlayProfile(shaderTabSystem)
-                    WindosPrefs.saveOverlayProfile(shaderTabSystem, prof.copy(retroArchShaderPath = chosen.path))
-                    runCatching { NativeCore.nativeSetRetroArchShader(chosen.path) }
-                    showShaderPresetChoice = false
-                },
-                onDismiss = { selectedCat = null },
-            )
-        }
+                    WindosPrefs.saveOverlayProfile(shaderTabSystem, prof.copy(shaderOverlay = builtInMode, retroArchShaderPath = ""))
+                    runCatching { NativeCore.nativeSetRetroArchShader("") }
+                } else {
+                    val prof = WindosPrefs.getOverlayProfile(shaderTabSystem)
+                    WindosPrefs.saveOverlayProfile(shaderTabSystem, prof.copy(retroArchShaderPath = presetPath))
+                    runCatching { NativeCore.nativeSetRetroArchShader(presetPath) }
+                }
+                showShaderPresetChoice = false
+            },
+            onDismiss = { showShaderPresetChoice = false },
+        )
     }
 
     if (showRendererChoice) {

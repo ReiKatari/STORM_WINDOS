@@ -49,12 +49,17 @@ import androidx.compose.ui.window.DialogWindowProvider
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.Icon
+import androidx.compose.material.Slider
+import androidx.compose.material.SliderDefaults
 import androidx.compose.material.Surface
 import androidx.compose.material.Text
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.SportsEsports
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.runtime.Composable
@@ -62,7 +67,10 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
@@ -99,19 +107,25 @@ fun WatermelonSwitch(
 ) {
     val colors = watermelon
     val trackColor by animateColorAsState(
-        targetValue = if (checked) colors.green else colors.switchOff,
+        targetValue = if (checked) colors.green.copy(alpha = 0.45f) else colors.switchOff,
         animationSpec = tween(180),
         label = "switch_track",
     )
+    val thumbColor by animateColorAsState(
+        targetValue = if (checked) colors.green else colors.text3,
+        animationSpec = tween(180),
+        label = "switch_thumb",
+    )
     val knobOffset by animateDpAsState(
-        targetValue = if (checked) 19.dp else 0.dp,
+        targetValue = if (checked) 22.dp else 0.dp,
         animationSpec = tween(180),
         label = "switch_knob",
     )
     Box(
         modifier = modifier
-            .size(width = 44.dp, height = 25.dp)
-            .clip(RoundedCornerShape(13.dp))
+            .size(width = 44.dp, height = 22.dp)
+            .alpha(if (enabled) 1f else 0.48f)
+            .clip(RoundedCornerShape(11.dp))
             .background(trackColor)
             .let {
                 if (onCheckedChange != null && enabled) {
@@ -120,16 +134,16 @@ fun WatermelonSwitch(
                     it
                 }
             }
-            .padding(3.dp),
+            .padding(2.dp),
         contentAlignment = Alignment.CenterStart,
     ) {
         Box(
             modifier = Modifier
                 .offset(x = knobOffset)
-                .size(19.dp)
-                .shadow(2.dp, CircleShape)
+                .size(18.dp)
+                .shadow(1.5.dp, CircleShape)
                 .clip(CircleShape)
-                .background(Color.White),
+                .background(thumbColor),
         )
     }
 }
@@ -142,12 +156,12 @@ fun WatermelonSectionLabel(
     val colors = watermelon
     Text(
         text = text.uppercase(),
-        color = colors.text3,
-        fontFamily = WatermelonMono,
-        fontSize = 10.sp,
-        fontWeight = FontWeight.SemiBold,
-        letterSpacing = 0.8.sp,
-        modifier = modifier.padding(start = 2.dp, top = 18.dp, bottom = 8.dp),
+        color = colors.green,
+        fontFamily = SpaceGrotesk,
+        fontSize = 12.5.sp,
+        fontWeight = FontWeight.Bold,
+        letterSpacing = 0.9.sp,
+        modifier = modifier.padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 8.dp),
     )
 }
 
@@ -602,6 +616,360 @@ fun StormPreferenceCardRow(
 }
 
 @Composable
+fun SettingsDialogScaffold(
+    title: String,
+    subtitle: String? = null,
+    icon: ImageVector = Icons.Filled.Tune,
+    maxWidth: Dp = 760.dp,
+    onDismiss: () -> Unit,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val colors = watermelon
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(
+            usePlatformDefaultWidth = false,
+            decorFitsSystemWindows = false,
+        ),
+    ) {
+        StormDialogImmersiveEffect()
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(Color.Black.copy(alpha = if (colors.isDark) 0.82f else 0.65f))
+                .clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null,
+                    onClick = onDismiss,
+                ),
+            contentAlignment = Alignment.BottomCenter,
+        ) {
+            Column(
+                modifier = Modifier
+                    .widthIn(max = maxWidth)
+                    .fillMaxWidth()
+                    .stormTopSystemBarPadding()
+                    .stormHorizontalSafePadding()
+                    .navigationBarsPadding()
+                    .padding(bottom = 16.dp)
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                        onClick = {},
+                    ),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f, fill = false)
+                        .fillMaxHeight(0.85f)
+                        .padding(start = 14.dp, end = 14.dp, top = 20.dp, bottom = 12.dp)
+                        .clip(RoundedCornerShape(20.dp))
+                        .background(colors.surface)
+                        .border(1.2.dp, colors.line, RoundedCornerShape(20.dp)),
+                ) {
+                    Column(modifier = Modifier.fillMaxWidth()) {
+                        Row(
+                            verticalAlignment = Alignment.Top,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 12.dp),
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(36.dp)
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .background(colors.surface2)
+                                    .border(1.dp, colors.line, RoundedCornerShape(10.dp)),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Icon(
+                                    imageVector = icon,
+                                    contentDescription = null,
+                                    tint = colors.green,
+                                    modifier = Modifier.size(20.dp),
+                                )
+                            }
+                            Spacer(Modifier.width(12.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = title,
+                                    color = colors.text,
+                                    fontFamily = SpaceGrotesk,
+                                    fontSize = 16.sp,
+                                    lineHeight = 20.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    softWrap = true,
+                                )
+                                if (!subtitle.isNullOrBlank()) {
+                                    Spacer(Modifier.height(4.dp))
+                                    Text(
+                                        text = subtitle,
+                                        color = colors.text2,
+                                        fontFamily = SpaceGrotesk,
+                                        fontSize = 12.sp,
+                                        lineHeight = 16.sp,
+                                        softWrap = true,
+                                    )
+                                }
+                            }
+                        }
+
+                        Box(Modifier.fillMaxWidth().height(1.dp).background(colors.line))
+
+                        content()
+                    }
+                }
+
+                UnifiedBackButton(onClick = onDismiss)
+            }
+        }
+    }
+}
+
+@Composable
+fun StormHomeCategoryCard(
+    title: String,
+    summary: String,
+    icon: ImageVector,
+    accent: Color = watermelon.green,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+) {
+    val colors = watermelon
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = modifier
+            .fillMaxWidth()
+            .heightIn(min = 84.dp)
+            .clip(RoundedCornerShape(15.dp))
+            .background(colors.surface2)
+            .border(1.dp, colors.line, RoundedCornerShape(15.dp))
+            .bouncingClickable(onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+    ) {
+        Box(
+            modifier = Modifier
+                .size(44.dp)
+                .clip(RoundedCornerShape(12.dp))
+                .background(accent.copy(alpha = 0.14f))
+                .border(1.dp, accent.copy(alpha = 0.42f), RoundedCornerShape(12.dp)),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = accent,
+                modifier = Modifier.size(23.dp),
+            )
+        }
+        Spacer(Modifier.width(14.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = title,
+                color = colors.text,
+                fontFamily = SpaceGrotesk,
+                fontSize = 15.sp,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Spacer(Modifier.height(2.dp))
+            Text(
+                text = summary,
+                color = colors.text2,
+                fontSize = 12.sp,
+                lineHeight = 16.sp,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        Spacer(Modifier.width(8.dp))
+        Icon(
+            imageVector = Icons.Filled.ChevronRight,
+            contentDescription = null,
+            tint = colors.text2,
+            modifier = Modifier.size(18.dp),
+        )
+    }
+}
+
+@Composable
+fun StormSettingsSeekBarDialog(
+    title: String,
+    subtitle: String? = null,
+    icon: ImageVector = Icons.Filled.Tune,
+    currentValue: Int,
+    minValue: Int,
+    maxValue: Int,
+    step: Int = 1,
+    defaultValue: Int? = null,
+    valueFormatter: (Int) -> String = { it.toString() },
+    onConfirm: (Int) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val colors = watermelon
+    var sliderValue by remember(currentValue) { mutableFloatStateOf(currentValue.coerceIn(minValue, maxValue).toFloat()) }
+    val intVal = sliderValue.toInt().coerceIn(minValue, maxValue)
+
+    SettingsDialogScaffold(
+        title = title,
+        subtitle = subtitle,
+        icon = icon,
+        onDismiss = onDismiss,
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 18.dp, vertical = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(38.dp)
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(colors.surface2)
+                        .border(1.dp, colors.line, RoundedCornerShape(10.dp))
+                        .clickable {
+                            sliderValue = (intVal - step).coerceIn(minValue, maxValue).toFloat()
+                        },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.Remove,
+                        contentDescription = null,
+                        tint = colors.text,
+                        modifier = Modifier.size(18.dp),
+                    )
+                }
+
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(colors.greenDim)
+                        .border(1.dp, colors.green.copy(alpha = 0.5f), RoundedCornerShape(12.dp))
+                        .padding(horizontal = 18.dp, vertical = 8.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = valueFormatter(intVal),
+                        color = colors.green,
+                        fontFamily = WatermelonMono,
+                        fontSize = 22.sp,
+                        fontWeight = FontWeight.Bold,
+                        textAlign = TextAlign.Center,
+                    )
+                }
+
+                Box(
+                    modifier = Modifier
+                        .size(38.dp)
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(colors.surface2)
+                        .border(1.dp, colors.line, RoundedCornerShape(10.dp))
+                        .clickable {
+                            sliderValue = (intVal + step).coerceIn(minValue, maxValue).toFloat()
+                        },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.Add,
+                        contentDescription = null,
+                        tint = colors.text,
+                        modifier = Modifier.size(18.dp),
+                    )
+                }
+            }
+
+            Slider(
+                value = sliderValue,
+                onValueChange = { sliderValue = it },
+                valueRange = minValue.toFloat()..maxValue.toFloat(),
+                colors = SliderDefaults.colors(
+                    thumbColor = colors.green,
+                    activeTrackColor = colors.green,
+                    inactiveTrackColor = colors.line,
+                ),
+                modifier = Modifier.fillMaxWidth(),
+            )
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                if (defaultValue != null) {
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(colors.surface2)
+                            .border(1.dp, colors.line, RoundedCornerShape(12.dp))
+                            .clickable {
+                                sliderValue = defaultValue.coerceIn(minValue, maxValue).toFloat()
+                            }
+                            .padding(horizontal = 12.dp, vertical = 12.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Refresh,
+                            contentDescription = stringResource(R.string.reset),
+                            tint = colors.text2,
+                            modifier = Modifier.size(18.dp),
+                        )
+                    }
+                }
+
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(colors.surface2)
+                        .border(1.dp, colors.line, RoundedCornerShape(12.dp))
+                        .clickable(onClick = onDismiss)
+                        .padding(vertical = 12.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = stringResource(R.string.cancel),
+                        color = colors.text,
+                        fontFamily = SpaceGrotesk,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                }
+
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(colors.green)
+                        .clickable {
+                            onConfirm(intVal)
+                            onDismiss()
+                        }
+                        .padding(vertical = 12.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = stringResource(R.string.apply),
+                        color = colors.bg,
+                        fontFamily = SpaceGrotesk,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Bold,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
 fun StormSettingsChoiceDialog(
     title: String,
     subtitle: String? = null,
@@ -610,128 +978,69 @@ fun StormSettingsChoiceDialog(
     selectedIndex: Int,
     onSelect: (Int) -> Unit,
     onDismiss: () -> Unit,
+    dismissOnSelect: Boolean = true,
 ) {
     val colors = watermelon
-    StormModalDialog(
-        onDismissRequest = onDismiss,
-        showBottomBackButton = true,
-        maxWidth = 760.dp,
-        fillMaxHeightFraction = 0.85f,
+    SettingsDialogScaffold(
+        title = title,
+        subtitle = subtitle,
+        icon = icon,
+        onDismiss = onDismiss,
     ) {
-        Surface(
-            shape = RoundedCornerShape(20.dp),
-            color = colors.surface,
-            elevation = 20.dp,
+        Column(
             modifier = Modifier
-                .fillMaxSize()
-                .border(1.2.dp, colors.line, RoundedCornerShape(20.dp)),
+                .weight(1f, fill = false)
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Column(modifier = Modifier.fillMaxSize()) {
-                // Header Bar matching STORM DS SettingsDialogScaffold
+            options.forEachIndexed { idx, opt ->
+                val selected = idx == selectedIndex
                 Row(
-                    verticalAlignment = Alignment.Top,
+                    verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 12.dp),
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(36.dp)
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(colors.surface2)
-                            .border(1.dp, colors.line, RoundedCornerShape(10.dp)),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(
-                            imageVector = icon,
-                            contentDescription = null,
-                            tint = colors.green,
-                            modifier = Modifier.size(20.dp),
+                        .heightIn(min = 46.dp)
+                        .alpha(if (opt.enabled) 1f else 0.45f)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(if (selected) colors.greenDim else colors.surface2)
+                        .border(
+                            width = if (selected) 1.5.dp else 1.dp,
+                            color = if (selected) colors.green.copy(alpha = 0.75f) else colors.line,
+                            shape = RoundedCornerShape(12.dp),
                         )
-                    }
-                    Spacer(Modifier.width(12.dp))
+                        .clickable(enabled = opt.enabled) {
+                            onSelect(idx)
+                            if (dismissOnSelect) onDismiss()
+                        }
+                        .padding(horizontal = 14.dp, vertical = 10.dp),
+                ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = title,
-                            color = colors.text,
+                            text = opt.title,
+                            color = if (selected) colors.green else colors.text,
                             fontFamily = SpaceGrotesk,
-                            fontSize = 16.sp,
-                            lineHeight = 20.sp,
-                            fontWeight = FontWeight.Bold,
-                            softWrap = true,
+                            fontSize = 13.5.sp,
+                            fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold,
                         )
-                        if (!subtitle.isNullOrBlank()) {
-                            Spacer(Modifier.height(4.dp))
+                        if (!opt.subtitle.isNullOrBlank()) {
+                            Spacer(Modifier.height(2.dp))
                             Text(
-                                text = subtitle,
+                                text = opt.subtitle,
                                 color = colors.text2,
-                                fontFamily = SpaceGrotesk,
-                                fontSize = 12.sp,
-                                lineHeight = 16.sp,
-                                softWrap = true,
+                                fontSize = 11.5.sp,
                             )
                         }
                     }
-                }
-
-                Box(Modifier.fillMaxWidth().height(1.dp).background(colors.line))
-
-                Column(
-                    modifier = Modifier
-                        .weight(1f, fill = false)
-                        .fillMaxWidth()
-                        .verticalScroll(rememberScrollState())
-                        .padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    options.forEachIndexed { idx, opt ->
-                        val selected = idx == selectedIndex
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .heightIn(min = 46.dp)
-                                .alpha(if (opt.enabled) 1f else 0.45f)
-                                .clip(RoundedCornerShape(12.dp))
-                                .background(if (selected) colors.greenDim else colors.surface2)
-                                .border(
-                                    width = if (selected) 1.5.dp else 1.dp,
-                                    color = if (selected) colors.green.copy(alpha = 0.75f) else colors.line,
-                                    shape = RoundedCornerShape(12.dp),
-                                )
-                                .clickable(enabled = opt.enabled) {
-                                    onSelect(idx)
-                                    onDismiss()
-                                }
-                                .padding(horizontal = 14.dp, vertical = 10.dp),
-                        ) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = opt.title,
-                                    color = if (selected) colors.green else colors.text,
-                                    fontFamily = SpaceGrotesk,
-                                    fontSize = 13.5.sp,
-                                    fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold,
-                                )
-                                if (!opt.subtitle.isNullOrBlank()) {
-                                    Spacer(Modifier.height(2.dp))
-                                    Text(
-                                        text = opt.subtitle,
-                                        color = colors.text2,
-                                        fontSize = 11.5.sp,
-                                    )
-                                }
-                            }
-                            if (selected) {
-                                Spacer(Modifier.width(10.dp))
-                                Icon(
-                                    imageVector = Icons.Filled.Check,
-                                    contentDescription = null,
-                                    tint = colors.green,
-                                    modifier = Modifier.size(18.dp),
-                                )
-                            }
-                        }
+                    if (selected) {
+                        Spacer(Modifier.width(10.dp))
+                        Icon(
+                            imageVector = Icons.Filled.Check,
+                            contentDescription = null,
+                            tint = colors.green,
+                            modifier = Modifier.size(18.dp),
+                        )
                     }
                 }
             }

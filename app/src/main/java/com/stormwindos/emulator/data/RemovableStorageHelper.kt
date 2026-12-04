@@ -28,10 +28,19 @@ object RemovableStorageHelper {
         val storageManager = context.getSystemService(Context.STORAGE_SERVICE) as? StorageManager
         val result = mutableListOf<StorageVolumeDescriptor>()
         val internalDir = Environment.getExternalStorageDirectory()
-        val primaryUri = DocumentsContract.buildTreeDocumentUri(
-            "com.android.externalstorage.documents",
-            "primary:",
-        )
+        val primaryUri: Uri? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            runCatching {
+                @Suppress("DEPRECATION")
+                val intent = storageManager?.primaryStorageVolume?.createOpenDocumentTreeIntent()
+                @Suppress("DEPRECATION")
+                intent?.getParcelableExtra<Uri>(DocumentsContract.EXTRA_INITIAL_URI)
+            }.getOrNull()
+        } else {
+            DocumentsContract.buildTreeDocumentUri(
+                "com.android.externalstorage.documents",
+                "primary:",
+            )
+        }
         result += StorageVolumeDescriptor(
             kind = StorageVolumeKind.INTERNAL,
             label = "Internal Storage",
@@ -67,13 +76,22 @@ object RemovableStorageHelper {
                 } else {
                     StorageVolumeKind.MICRO_SD
                 }
-                val treeUri = DocumentsContract.buildTreeDocumentUri(
-                    "com.android.externalstorage.documents",
-                    "$uuid:",
-                )
+                // Android 11+ (Q/R+) requires StorageVolume.createOpenDocumentTreeIntent() or null
+                val treeUri: Uri? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    runCatching {
+                        val intent = volume.createOpenDocumentTreeIntent()
+                        @Suppress("DEPRECATION")
+                        intent.getParcelableExtra<Uri>(DocumentsContract.EXTRA_INITIAL_URI)
+                    }.getOrNull()
+                } else {
+                    DocumentsContract.buildTreeDocumentUri(
+                        "com.android.externalstorage.documents",
+                        "$uuid:",
+                    )
+                }
                 result += StorageVolumeDescriptor(
                     kind = kind,
-                    label = desc.ifBlank { if (kind == StorageVolumeKind.USB_OTG) "USB Storage" else "MicroSD ($uuid)" },
+                    label = desc.ifBlank { if (kind == StorageVolumeKind.USB_OTG) "USB OTG" else "MicroSD ($uuid)" },
                     path = dir?.absolutePath,
                     uuid = uuid,
                     rootTreeUri = treeUri,
@@ -88,10 +106,14 @@ object RemovableStorageHelper {
                 val abs = f.absolutePath
                 if (seenPaths.add(abs) && f.canRead()) {
                     val isUsb = f.name.lowercase().contains("usb")
-                    val treeUri = DocumentsContract.buildTreeDocumentUri(
-                        "com.android.externalstorage.documents",
-                        "${f.name}:",
-                    )
+                    val treeUri: Uri? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                        null
+                    } else {
+                        DocumentsContract.buildTreeDocumentUri(
+                            "com.android.externalstorage.documents",
+                            "${f.name}:",
+                        )
+                    }
                     result += StorageVolumeDescriptor(
                         kind = if (isUsb) StorageVolumeKind.USB_OTG else StorageVolumeKind.MICRO_SD,
                         label = f.name,

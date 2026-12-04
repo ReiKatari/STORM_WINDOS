@@ -7,17 +7,22 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -55,11 +60,16 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import com.stormwindos.emulator.BuildConfig
 import com.stormwindos.emulator.R
-import com.stormwindos.emulator.ui.common.StormModalDialog
+import com.stormwindos.emulator.ui.common.StormDialogImmersiveEffect
+import com.stormwindos.emulator.ui.common.stormHorizontalSafePadding
+import com.stormwindos.emulator.ui.common.stormTopSystemBarPadding
 import com.stormwindos.emulator.ui.theme.SpaceGrotesk
 import com.stormwindos.emulator.ui.theme.WatermelonColors
 import com.stormwindos.emulator.ui.theme.WatermelonMono
@@ -338,6 +348,56 @@ private fun formatPublishedDate(rawIso: String): String {
 }
 
 @Composable
+private fun UpdateDialogCardShell(
+    colors: WatermelonColors,
+    maxWidth: Dp = 540.dp,
+    onDismissBackdrop: () -> Unit,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Dialog(
+        onDismissRequest = onDismissBackdrop,
+        properties = DialogProperties(
+            usePlatformDefaultWidth = false,
+            decorFitsSystemWindows = false,
+        ),
+    ) {
+        StormDialogImmersiveEffect()
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(Color.Black.copy(alpha = if (colors.isDark) 0.82f else 0.65f))
+                .clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null,
+                    onClick = onDismissBackdrop,
+                )
+                .stormTopSystemBarPadding()
+                .stormHorizontalSafePadding()
+                .navigationBarsPadding()
+                .padding(16.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Surface(
+                shape = RoundedCornerShape(20.dp),
+                color = colors.surface,
+                elevation = 20.dp,
+                modifier = Modifier
+                    .widthIn(max = maxWidth)
+                    .fillMaxWidth()
+                    .border(1.2.dp, colors.line, RoundedCornerShape(20.dp))
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                        onClick = {},
+                    ),
+            ) {
+                Column(modifier = Modifier.fillMaxWidth(), content = content)
+            }
+        }
+    }
+}
+
+@Composable
 fun StormUpdateDialog(
     release: UpdateReleaseInfo,
     stormRelease: UpdateReleaseInfo? = null,
@@ -391,19 +451,11 @@ fun StormUpdateDialog(
         parseReleaseNotes(localized)
     }
 
-    StormModalDialog(
-        onDismissRequest = onDismiss,
-        showBottomBackButton = true,
+    UpdateDialogCardShell(
+        colors = colors,
         maxWidth = 560.dp,
+        onDismissBackdrop = onDismiss,
     ) {
-        Surface(
-            shape = RoundedCornerShape(20.dp),
-            color = colors.surface,
-            elevation = 20.dp,
-            modifier = Modifier
-                .fillMaxWidth()
-                .border(1.2.dp, colors.line, RoundedCornerShape(20.dp)),
-        ) {
             Column(modifier = Modifier.fillMaxWidth()) {
                 // Header
                 Row(
@@ -789,7 +841,6 @@ fun StormUpdateDialog(
                     }
                 }
             }
-        }
     }
 }
 
@@ -798,7 +849,7 @@ fun StormUpdateProgressDialog(
     version: String,
     downloadState: UpdateDownloadState,
     onMoveToBackground: () -> Unit,
-    onCancelDownload: () -> Unit,
+    @Suppress("UNUSED_PARAMETER") onCancelDownload: () -> Unit,
     onInstallApk: (File) -> Unit,
 ) {
     val colors = watermelon
@@ -815,19 +866,11 @@ fun StormUpdateProgressDialog(
         }
     }
 
-    StormModalDialog(
-        onDismissRequest = onMoveToBackground,
-        showBottomBackButton = true,
-        maxWidth = 520.dp,
+    UpdateDialogCardShell(
+        colors = colors,
+        maxWidth = 500.dp,
+        onDismissBackdrop = onMoveToBackground,
     ) {
-        Surface(
-            shape = RoundedCornerShape(20.dp),
-            color = colors.surface,
-            elevation = 20.dp,
-            modifier = Modifier
-                .fillMaxWidth()
-                .border(1.2.dp, colors.line, RoundedCornerShape(20.dp)),
-        ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -864,6 +907,22 @@ fun StormUpdateProgressDialog(
                             color = colors.text2,
                             fontFamily = WatermelonMono,
                             fontSize = 11.sp,
+                        )
+                    }
+                    Box(
+                        modifier = Modifier
+                            .size(32.dp)
+                            .clip(RoundedCornerShape(9.dp))
+                            .background(colors.surface2)
+                            .border(1.dp, colors.line, RoundedCornerShape(9.dp))
+                            .clickable(onClick = onMoveToBackground),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Close,
+                            contentDescription = stringResource(R.string.close),
+                            tint = colors.text2,
+                            modifier = Modifier.size(16.dp),
                         )
                     }
                 }
@@ -941,23 +1000,12 @@ fun StormUpdateProgressDialog(
                             }
                         }
 
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        SecondaryActionButton(
+                            text = stringResource(R.string.update_move_to_background),
+                            colors = colors,
                             modifier = Modifier.fillMaxWidth(),
-                        ) {
-                            SecondaryActionButton(
-                                text = stringResource(R.string.update_move_to_background),
-                                colors = colors,
-                                modifier = Modifier.weight(1.3f),
-                                onClick = onMoveToBackground,
-                            )
-                            SecondaryActionButton(
-                                text = stringResource(R.string.cancel),
-                                colors = colors,
-                                modifier = Modifier.weight(0.7f),
-                                onClick = onCancelDownload,
-                            )
-                        }
+                            onClick = onMoveToBackground,
+                        )
                     }
 
                     is UpdateDownloadState.Ready -> {
@@ -991,14 +1039,13 @@ fun StormUpdateProgressDialog(
                             text = stringResource(R.string.ok),
                             colors = colors,
                             modifier = Modifier.fillMaxWidth(),
-                            onClick = onCancelDownload,
+                            onClick = onMoveToBackground,
                         )
                     }
 
                     UpdateDownloadState.Idle -> {}
                 }
             }
-        }
     }
 }
 
@@ -1014,19 +1061,11 @@ fun StormUpdateInfoDialog(
     val isError = mode == StormUpdateInfoMode.ERROR
     val accent = if (isError) colors.red else colors.green
 
-    StormModalDialog(
-        onDismissRequest = onDismiss,
-        showBottomBackButton = true,
+    UpdateDialogCardShell(
+        colors = colors,
         maxWidth = 460.dp,
+        onDismissBackdrop = onDismiss,
     ) {
-        Surface(
-            shape = RoundedCornerShape(20.dp),
-            color = colors.surface,
-            elevation = 20.dp,
-            modifier = Modifier
-                .fillMaxWidth()
-                .border(1.2.dp, colors.line, RoundedCornerShape(20.dp)),
-        ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -1056,7 +1095,24 @@ fun StormUpdateInfoDialog(
                         fontFamily = SpaceGrotesk,
                         fontSize = 16.5.sp,
                         fontWeight = FontWeight.Bold,
+                        modifier = Modifier.weight(1f),
                     )
+                    Box(
+                        modifier = Modifier
+                            .size(32.dp)
+                            .clip(RoundedCornerShape(9.dp))
+                            .background(colors.surface2)
+                            .border(1.dp, colors.line, RoundedCornerShape(9.dp))
+                            .clickable(onClick = onDismiss),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Close,
+                            contentDescription = stringResource(R.string.close),
+                            tint = colors.text2,
+                            modifier = Modifier.size(16.dp),
+                        )
+                    }
                 }
 
                 if (!isError) {
@@ -1124,7 +1180,6 @@ fun StormUpdateInfoDialog(
                     }
                 }
             }
-        }
     }
 }
 

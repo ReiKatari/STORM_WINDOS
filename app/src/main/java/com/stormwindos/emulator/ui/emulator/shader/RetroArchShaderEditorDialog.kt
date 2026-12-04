@@ -1,11 +1,13 @@
 package com.stormwindos.emulator.ui.emulator.shader
 
+import com.stormwindos.emulator.ui.theme.WatermelonColors
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,17 +15,18 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.CircularProgressIndicator
 import androidx.compose.material.Icon
 import androidx.compose.material.Slider
 import androidx.compose.material.SliderDefaults
-import androidx.compose.material.Surface
 import androidx.compose.material.Text
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
@@ -32,7 +35,10 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CloudDownload
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.DoneAll
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Tune
+import androidx.compose.material.icons.outlined.StarOutline
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -45,8 +51,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -63,8 +71,8 @@ import com.stormwindos.emulator.data.ShaderPassConfig
 import com.stormwindos.emulator.data.ShaderRepository
 import com.stormwindos.emulator.data.ShaderScaleMode
 import com.stormwindos.emulator.model.ConsoleSystem
+import com.stormwindos.emulator.ui.common.SettingsDialogScaffold
 import com.stormwindos.emulator.ui.common.StormChoiceOption
-import com.stormwindos.emulator.ui.common.StormModalDialog
 import com.stormwindos.emulator.ui.common.StormSettingsChoiceDialog
 import com.stormwindos.emulator.ui.theme.SpaceGrotesk
 import com.stormwindos.emulator.ui.theme.WatermelonMono
@@ -128,6 +136,12 @@ fun RetroArchShaderEditorDialog(
     var editingPassIndex by remember { mutableIntStateOf(0) }
     var filterChoicePassIndex by remember { mutableIntStateOf(-1) }
     var scaleChoicePassIndex by remember { mutableIntStateOf(-1) }
+    var subQuery by remember { mutableStateOf("") }
+    var subCategory by remember { mutableStateOf("all") }
+    var previewPreset by remember { mutableStateOf<RetroArchShaderPreset?>(null) }
+    var previewPassChoice by remember { mutableStateOf<ShaderPassChoice?>(null) }
+    var previewOnlineEntry by remember { mutableStateOf<OnlineShaderEntry?>(null) }
+    var favoriteIds by remember { mutableStateOf(ShaderRepository.favoriteShaderIds(context)) }
 
     LaunchedEffect(activeSystem) {
         chain = withContext(Dispatchers.IO) { ShaderRepository.loadChainForSystem(context, activeSystem) }
@@ -209,85 +223,79 @@ fun RetroArchShaderEditorDialog(
         chain = chain.copy(passes = list)
     }
 
-    StormModalDialog(onDismissRequest = {
-        if (subSheet != EditorSubSheet.NONE) subSheet = EditorSubSheet.NONE else onDismiss()
-    }, showBottomBackButton = true, maxWidth = 560.dp) {
-        Surface(
-            shape = RoundedCornerShape(18.dp),
-            color = colors.surface,
-            elevation = 20.dp,
-            modifier = Modifier
-                .fillMaxWidth()
-                .border(1.dp, colors.line, RoundedCornerShape(18.dp)),
-        ) {
-            Column(modifier = Modifier.fillMaxWidth()) {
-                // Header
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
+    SettingsDialogScaffold(
+        title = stringResource(R.string.shader_editor_title),
+        subtitle = activeSystem.fullName,
+        icon = Icons.Filled.AutoFixHigh,
+        onDismiss = {
+            if (subSheet != EditorSubSheet.NONE) {
+                subSheet = EditorSubSheet.NONE
+                subQuery = ""
+                previewPreset = null
+                previewPassChoice = null
+                previewOnlineEntry = null
+            } else {
+                onDismiss()
+            }
+        },
+    ) {
+        when (subSheet) {
+            EditorSubSheet.NONE -> {
+                Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 14.dp),
+                        .weight(1f, fill = false)
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = 14.dp, vertical = 10.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .size(36.dp)
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(colors.greenDim)
-                            .border(1.dp, colors.green.copy(alpha = 0.5f), RoundedCornerShape(10.dp)),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(Icons.Filled.AutoFixHigh, contentDescription = null, tint = colors.green, modifier = Modifier.size(19.dp))
-                    }
-                    Spacer(Modifier.width(12.dp))
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(stringResource(R.string.shader_editor_title), color = colors.text, fontFamily = SpaceGrotesk, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                        Text(activeSystem.fullName, color = colors.green, fontFamily = WatermelonMono, fontSize = 11.sp)
-                    }
-                }
+                    val activePreviewName = chain.passes.firstOrNull()?.displayName ?: stringResource(R.string.shader_off_name)
+                    val activePreviewPath = chain.passes.joinToString(" ") { it.shaderPath }
+                    StormShaderBeforeAfterPreview(
+                        selectedKey = "editor_${activeSystem.name}_${activePreviewName}",
+                        selectedName = activePreviewName,
+                        builtInFilterMode = if (chain.passes.isEmpty()) NativeCore.FILTER_NEAREST else null,
+                        presetPath = activePreviewPath,
+                    )
 
-                when (subSheet) {
-                    EditorSubSheet.NONE -> {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .weight(1f, fill = false)
-                                .verticalScroll(rememberScrollState())
-                                .padding(horizontal = 14.dp, vertical = 6.dp),
-                            verticalArrangement = Arrangement.spacedBy(10.dp),
-                        ) {
-                            // 1. Apply Changes Banner Row (Screenshot 2 top row)
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clip(RoundedCornerShape(12.dp))
-                                    .background(colors.greenDim)
-                                    .border(1.2.dp, colors.green, RoundedCornerShape(12.dp))
-                                    .clickable { applyNow() }
-                                    .padding(horizontal = 14.dp, vertical = 12.dp),
-                            ) {
-                                Icon(Icons.Filled.DoneAll, contentDescription = null, tint = colors.green, modifier = Modifier.size(22.dp))
-                                Spacer(Modifier.width(12.dp))
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(stringResource(R.string.shader_apply_changes), color = colors.green, fontFamily = SpaceGrotesk, fontSize = 14.sp, fontWeight = FontWeight.Bold)
-                                    Text(stringResource(R.string.shader_apply_changes_sub), color = colors.text2, fontSize = 10.5.sp)
+                    // 1. Apply Changes Banner Row
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(colors.greenDim)
+                            .border(1.2.dp, colors.green, RoundedCornerShape(12.dp))
+                            .clickable { applyNow() }
+                            .padding(horizontal = 14.dp, vertical = 12.dp),
+                    ) {
+                        Icon(Icons.Filled.DoneAll, contentDescription = null, tint = colors.green, modifier = Modifier.size(22.dp))
+                        Spacer(Modifier.width(12.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(stringResource(R.string.shader_apply_changes), color = colors.green, fontFamily = SpaceGrotesk, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                            Text(stringResource(R.string.shader_apply_changes_sub), color = colors.text2, fontSize = 10.5.sp)
+                        }
+                    }
+
+                    // 2. Quick Toolbar: Presets | Online RetroArch Catalog | Import | Clear
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
+                        ShaderActionChip(stringResource(R.string.shader_btn_presets), Modifier.weight(1f)) {
+                            subQuery = ""
+                            subCategory = "all"
+                            previewPreset = availablePresets.firstOrNull()
+                            subSheet = EditorSubSheet.PICK_PRESET
+                        }
+                        ShaderActionChip(stringResource(R.string.shader_btn_online), Modifier.weight(1f)) {
+                            subQuery = ""
+                            subCategory = "all"
+                            subSheet = EditorSubSheet.ONLINE_CATALOG
+                            if (onlineCatalog.isEmpty()) {
+                                loadingOnline = true
+                                scope.launch {
+                                    onlineCatalog = ShaderRepository.fetchOnlineShaderCatalog()
+                                    loadingOnline = false
                                 }
                             }
-
-                            // 2. Quick Toolbar: Presets | Online RetroArch Catalog | Import | Clear
-                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
-                                ShaderActionChip(stringResource(R.string.shader_btn_presets), Modifier.weight(1f)) {
-                                    subSheet = EditorSubSheet.PICK_PRESET
-                                }
-                                ShaderActionChip(stringResource(R.string.shader_btn_online), Modifier.weight(1f)) {
-                                    subSheet = EditorSubSheet.ONLINE_CATALOG
-                                    if (onlineCatalog.isEmpty()) {
-                                        loadingOnline = true
-                                        scope.launch {
-                                            onlineCatalog = ShaderRepository.fetchOnlineShaderCatalog()
-                                            loadingOnline = false
-                                        }
-                                    }
                                 }
                                 ShaderActionChip(stringResource(R.string.vid_import_shader), Modifier.weight(1f)) {
                                     importLauncher.launch(arrayOf("*/*"))
@@ -420,13 +428,27 @@ fun RetroArchShaderEditorDialog(
                     }
 
                     EditorSubSheet.PICK_PASS_SHADER -> {
+                        val passCategories = remember(availablePasses) {
+                            listOf("all") + availablePasses.map { it.category }.filter { it.isNotBlank() }.distinct().sorted()
+                        }
+                        val filteredPasses = remember(availablePasses, subCategory, subQuery) {
+                            val q = subQuery.trim().lowercase(Locale.ROOT)
+                            availablePasses.filter { ch ->
+                                val catOk = subCategory == "all" || ch.category.equals(subCategory, ignoreCase = true)
+                                val qOk = q.isEmpty() || ch.fileName.lowercase(Locale.ROOT).contains(q) || ch.relativePath.lowercase(Locale.ROOT).contains(q)
+                                catOk && qOk
+                            }
+                        }
+                        val activePass = previewPassChoice
+                            ?: availablePasses.firstOrNull { it.absolutePath == chain.passes.getOrNull(editingPassIndex)?.shaderPath }
+                            ?: filteredPasses.firstOrNull()
+
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .weight(1f, fill = false)
-                                .verticalScroll(rememberScrollState())
-                                .padding(14.dp),
-                            verticalArrangement = Arrangement.spacedBy(6.dp),
+                                .padding(horizontal = 14.dp, vertical = 10.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
                             Text(
                                 text = stringResource(R.string.shader_pick_file_fmt, editingPassIndex),
@@ -435,104 +457,365 @@ fun RetroArchShaderEditorDialog(
                                 fontSize = 13.sp,
                                 fontWeight = FontWeight.Bold,
                             )
-                            availablePasses.forEach { ch ->
-                                val currentPath = chain.passes.getOrNull(editingPassIndex)?.shaderPath
-                                val selected = currentPath == ch.absolutePath
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
+                            StormShaderBeforeAfterPreview(
+                                selectedKey = activePass?.absolutePath ?: "pass",
+                                selectedName = activePass?.fileName ?: stringResource(R.string.shader_off_name),
+                                builtInFilterMode = null,
+                                presetPath = activePass?.relativePath,
+                            )
+                            ShaderSearchInputRow(query = subQuery, onQueryChange = { subQuery = it })
+                            Row(
+                                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            ) {
+                                passCategories.forEach { cat ->
+                                    val sel = subCategory == cat
+                                    Box(
+                                        modifier = Modifier
+                                            .clip(RoundedCornerShape(9.dp))
+                                            .background(if (sel) colors.greenDim else colors.surface2)
+                                            .border(1.dp, if (sel) colors.green else colors.line, RoundedCornerShape(9.dp))
+                                            .clickable { subCategory = cat }
+                                            .padding(horizontal = 10.dp, vertical = 6.dp),
+                                    ) {
+                                        Text(
+                                            text = if (cat == "all") stringResource(R.string.shader_gallery_cat_all) else cat,
+                                            color = if (sel) colors.green else colors.text,
+                                            fontFamily = SpaceGrotesk,
+                                            fontSize = 11.5.sp,
+                                            fontWeight = if (sel) FontWeight.Bold else FontWeight.Medium,
+                                        )
+                                    }
+                                }
+                            }
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .weight(1f, fill = false)
+                                    .heightIn(max = 200.dp)
+                                    .verticalScroll(rememberScrollState()),
+                                verticalArrangement = Arrangement.spacedBy(6.dp),
+                            ) {
+                                filteredPasses.forEach { ch ->
+                                    val selected = activePass?.absolutePath == ch.absolutePath
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .clip(RoundedCornerShape(9.dp))
+                                            .background(if (selected) colors.greenDim else colors.surface2)
+                                            .border(1.dp, if (selected) colors.green else colors.line, RoundedCornerShape(9.dp))
+                                            .clickable { previewPassChoice = ch }
+                                            .padding(horizontal = 12.dp, vertical = 9.dp),
+                                    ) {
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            Text(ch.fileName, color = if (selected) colors.green else colors.text, fontFamily = WatermelonMono, fontSize = 12.5.sp, fontWeight = FontWeight.Bold)
+                                            Text("${ch.category} (${ch.format}) - ${ch.relativePath}", color = colors.text2, fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                        }
+                                        if (selected) Icon(Icons.Filled.Check, contentDescription = null, tint = colors.green, modifier = Modifier.size(16.dp))
+                                    }
+                                }
+                            }
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                                Box(
                                     modifier = Modifier
-                                        .fillMaxWidth()
-                                        .clip(RoundedCornerShape(9.dp))
-                                        .background(if (selected) colors.greenDim else colors.surface2)
-                                        .border(1.dp, if (selected) colors.green else colors.line, RoundedCornerShape(9.dp))
+                                        .weight(1f)
+                                        .clip(RoundedCornerShape(10.dp))
+                                        .background(colors.surface2)
+                                        .border(1.dp, colors.line, RoundedCornerShape(10.dp))
                                         .clickable {
+                                            previewPassChoice = null
+                                            subSheet = EditorSubSheet.NONE
+                                        }
+                                        .padding(vertical = 10.dp),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Text(stringResource(R.string.cancel), color = colors.text, fontFamily = SpaceGrotesk, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                                }
+                                Box(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .clip(RoundedCornerShape(10.dp))
+                                        .background(colors.green)
+                                        .clickable(enabled = activePass != null) {
+                                            val picked = activePass ?: return@clickable
                                             val list = chain.passes.toMutableList()
                                             if (editingPassIndex in list.indices) {
                                                 list[editingPassIndex] = list[editingPassIndex].copy(
-                                                    shaderPath = ch.absolutePath,
-                                                    displayName = ch.fileName,
+                                                    shaderPath = picked.absolutePath,
+                                                    displayName = picked.fileName,
                                                 )
                                                 chain = chain.copy(passes = list)
                                             }
+                                            previewPassChoice = null
                                             subSheet = EditorSubSheet.NONE
                                         }
-                                        .padding(horizontal = 12.dp, vertical = 9.dp),
+                                        .padding(vertical = 10.dp),
+                                    contentAlignment = Alignment.Center,
                                 ) {
-                                    Column(modifier = Modifier.weight(1f)) {
-                                        Text(ch.fileName, color = if (selected) colors.green else colors.text, fontFamily = WatermelonMono, fontSize = 12.5.sp, fontWeight = FontWeight.Bold)
-                                        Text("${ch.category} (${ch.format}) - ${ch.relativePath}", color = colors.text2, fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                    }
-                                    if (selected) Icon(Icons.Filled.Check, contentDescription = null, tint = colors.green, modifier = Modifier.size(16.dp))
+                                    Text(stringResource(R.string.shader_gallery_apply), color = colors.bg, fontFamily = SpaceGrotesk, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                                 }
                             }
                         }
                     }
 
                     EditorSubSheet.PICK_PRESET -> {
+                        val presetCats = listOf(
+                            "all" to stringResource(R.string.shader_gallery_cat_all),
+                            "favorites" to stringResource(R.string.shader_gallery_cat_favorites),
+                            "handheld" to stringResource(R.string.shader_gallery_cat_handheld),
+                            "crt" to stringResource(R.string.shader_gallery_cat_crt),
+                            "pixel" to stringResource(R.string.shader_gallery_cat_pixel),
+                            "upscale_aa" to stringResource(R.string.shader_gallery_cat_upscale),
+                            "analog_fx" to stringResource(R.string.shader_gallery_cat_analog),
+                            "custom" to stringResource(R.string.shader_gallery_cat_custom),
+                        )
+                        val filteredPresets = remember(availablePresets, subCategory, subQuery, favoriteIds) {
+                            val q = subQuery.trim().lowercase(Locale.ROOT)
+                            availablePresets.filter { preset ->
+                                val catOk = when (subCategory) {
+                                    "all" -> true
+                                    "favorites" -> favoriteIds.contains(preset.id)
+                                    else -> preset.category.equals(subCategory, ignoreCase = true)
+                                }
+                                val qOk = q.isEmpty() || preset.name.lowercase(Locale.ROOT).contains(q) || preset.path.lowercase(Locale.ROOT).contains(q)
+                                catOk && qOk
+                            }
+                        }
+                        val activePreset = previewPreset ?: filteredPresets.firstOrNull()
+
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .weight(1f, fill = false)
-                                .verticalScroll(rememberScrollState())
-                                .padding(14.dp),
-                            verticalArrangement = Arrangement.spacedBy(6.dp),
+                                .padding(horizontal = 14.dp, vertical = 10.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
-                            Text(stringResource(R.string.shader_btn_presets), color = colors.green, fontFamily = SpaceGrotesk, fontSize = 13.sp, fontWeight = FontWeight.Bold)
-                            availablePresets.forEach { preset ->
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
+                            StormShaderBeforeAfterPreview(
+                                selectedKey = activePreset?.id ?: "preset",
+                                selectedName = activePreset?.localizedName() ?: stringResource(R.string.shader_off_name),
+                                builtInFilterMode = if (activePreset?.path.isNullOrBlank()) NativeCore.FILTER_NEAREST else null,
+                                presetPath = activePreset?.path,
+                            )
+                            ShaderSearchInputRow(query = subQuery, onQueryChange = { subQuery = it })
+                            Row(
+                                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            ) {
+                                presetCats.forEach { (catId, catLabel) ->
+                                    val sel = subCategory == catId
+                                    Box(
+                                        modifier = Modifier
+                                            .clip(RoundedCornerShape(9.dp))
+                                            .background(if (sel) colors.greenDim else colors.surface2)
+                                            .border(1.dp, if (sel) colors.green else colors.line, RoundedCornerShape(9.dp))
+                                            .clickable { subCategory = catId }
+                                            .padding(horizontal = 10.dp, vertical = 6.dp),
+                                    ) {
+                                        Text(catLabel, color = if (sel) colors.green else colors.text, fontFamily = SpaceGrotesk, fontSize = 11.5.sp, fontWeight = if (sel) FontWeight.Bold else FontWeight.Medium)
+                                    }
+                                }
+                            }
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .weight(1f, fill = false)
+                                    .heightIn(max = 200.dp)
+                                    .verticalScroll(rememberScrollState()),
+                                verticalArrangement = Arrangement.spacedBy(6.dp),
+                            ) {
+                                filteredPresets.forEach { preset ->
+                                    val selected = activePreset?.id == preset.id
+                                    val isFav = favoriteIds.contains(preset.id)
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .clip(RoundedCornerShape(9.dp))
+                                            .background(if (selected) colors.greenDim else colors.surface2)
+                                            .border(1.dp, if (selected) colors.green else colors.line, RoundedCornerShape(9.dp))
+                                            .clickable { previewPreset = preset }
+                                            .padding(horizontal = 12.dp, vertical = 9.dp),
+                                    ) {
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            Text(preset.localizedName(), color = if (selected) colors.green else colors.text, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold)
+                                            Text(preset.localizedDescription(), color = colors.text2, fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                        }
+                                        Icon(
+                                            imageVector = if (isFav) Icons.Filled.Star else Icons.Outlined.StarOutline,
+                                            contentDescription = null,
+                                            tint = if (isFav) WatermelonColors.gold else colors.text3,
+                                            modifier = Modifier
+                                                .size(20.dp)
+                                                .clickable {
+                                                    favoriteIds = ShaderRepository.toggleFavoriteShader(context, preset.id)
+                                                },
+                                        )
+                                        if (selected) {
+                                            Spacer(Modifier.width(6.dp))
+                                            Icon(Icons.Filled.Check, contentDescription = null, tint = colors.green, modifier = Modifier.size(16.dp))
+                                        }
+                                    }
+                                }
+                            }
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                                Box(
                                     modifier = Modifier
-                                        .fillMaxWidth()
-                                        .clip(RoundedCornerShape(9.dp))
+                                        .weight(1f)
+                                        .clip(RoundedCornerShape(10.dp))
                                         .background(colors.surface2)
-                                        .border(1.dp, colors.line, RoundedCornerShape(9.dp))
+                                        .border(1.dp, colors.line, RoundedCornerShape(10.dp))
                                         .clickable {
+                                            previewPreset = null
+                                            subSheet = EditorSubSheet.NONE
+                                        }
+                                        .padding(vertical = 10.dp),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Text(stringResource(R.string.cancel), color = colors.text, fontFamily = SpaceGrotesk, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                                }
+                                Box(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .clip(RoundedCornerShape(10.dp))
+                                        .background(colors.green)
+                                        .clickable(enabled = activePreset != null) {
+                                            val chosen = activePreset ?: return@clickable
                                             scope.launch {
-                                                chain = if (preset.path.isBlank()) {
+                                                chain = if (chosen.path.isBlank()) {
                                                     ShaderChainConfig()
                                                 } else {
-                                                    withContext(Dispatchers.IO) { RetroArchGlslConverter.parseChainConfig(preset.path) }
+                                                    withContext(Dispatchers.IO) { RetroArchGlslConverter.parseChainConfig(chosen.path) }
                                                 }
                                                 applyNow()
+                                                previewPreset = null
                                                 subSheet = EditorSubSheet.NONE
                                             }
                                         }
-                                        .padding(horizontal = 12.dp, vertical = 9.dp),
+                                        .padding(vertical = 10.dp),
+                                    contentAlignment = Alignment.Center,
                                 ) {
-                                    Column(modifier = Modifier.weight(1f)) {
-                                        Text(preset.localizedName(), color = colors.text, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold)
-                                        Text(preset.localizedDescription(), color = colors.text2, fontSize = 10.sp)
-                                    }
+                                    Text(stringResource(R.string.shader_gallery_apply), color = colors.bg, fontFamily = SpaceGrotesk, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                                 }
                             }
                         }
                     }
 
                     EditorSubSheet.ONLINE_CATALOG -> {
+                        val onlineCats = remember(onlineCatalog) {
+                            listOf("all") + onlineCatalog.map { it.category }.filter { it.isNotBlank() }.distinct().sorted()
+                        }
+                        val filteredOnline = remember(onlineCatalog, subCategory, subQuery) {
+                            val q = subQuery.trim().lowercase(Locale.ROOT)
+                            onlineCatalog.filter { entry ->
+                                val catOk = subCategory == "all" || entry.category.equals(subCategory, ignoreCase = true)
+                                val qOk = q.isEmpty() || entry.name.lowercase(Locale.ROOT).contains(q) || entry.presetRepoPath.lowercase(Locale.ROOT).contains(q)
+                                catOk && qOk
+                            }
+                        }
+                        val activeOnline = previewOnlineEntry ?: filteredOnline.firstOrNull()
+
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .weight(1f, fill = false)
-                                .verticalScroll(rememberScrollState())
                                 .padding(14.dp),
-                            verticalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
                             Text(stringResource(R.string.shader_online_title), color = colors.green, fontFamily = SpaceGrotesk, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                            StormShaderBeforeAfterPreview(
+                                selectedKey = activeOnline?.id ?: "online",
+                                selectedName = activeOnline?.name ?: stringResource(R.string.shader_online_title),
+                                builtInFilterMode = null,
+                                presetPath = activeOnline?.presetRepoPath,
+                            )
+                            ShaderSearchInputRow(query = subQuery, onQueryChange = { subQuery = it })
+                            Row(
+                                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            ) {
+                                onlineCats.forEach { cat ->
+                                    val sel = subCategory == cat
+                                    Box(
+                                        modifier = Modifier
+                                            .clip(RoundedCornerShape(9.dp))
+                                            .background(if (sel) colors.greenDim else colors.surface2)
+                                            .border(1.dp, if (sel) colors.green else colors.line, RoundedCornerShape(9.dp))
+                                            .clickable { subCategory = cat }
+                                            .padding(horizontal = 10.dp, vertical = 6.dp),
+                                    ) {
+                                        Text(
+                                            text = if (cat == "all") stringResource(R.string.shader_gallery_cat_all) else cat,
+                                            color = if (sel) colors.green else colors.text,
+                                            fontFamily = SpaceGrotesk,
+                                            fontSize = 11.5.sp,
+                                            fontWeight = if (sel) FontWeight.Bold else FontWeight.Medium,
+                                        )
+                                    }
+                                }
+                            }
                             if (loadingOnline) {
                                 Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) {
                                     CircularProgressIndicator(color = colors.green, strokeWidth = 2.5.dp, modifier = Modifier.size(28.dp))
                                 }
                             } else {
-                                onlineCatalog.forEach { entry ->
-                                    val busy = downloadingId == entry.id
-                                    Row(
-                                        verticalAlignment = Alignment.CenterVertically,
+                                Column(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .weight(1f, fill = false)
+                                        .heightIn(max = 190.dp)
+                                        .verticalScroll(rememberScrollState()),
+                                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                                ) {
+                                    filteredOnline.forEach { entry ->
+                                        val busy = downloadingId == entry.id
+                                        val selected = activeOnline?.id == entry.id
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .clip(RoundedCornerShape(9.dp))
+                                                .background(if (selected) colors.greenDim else colors.surface2)
+                                                .border(1.dp, if (selected) colors.green else colors.line, RoundedCornerShape(9.dp))
+                                                .clickable(enabled = !busy) { previewOnlineEntry = entry }
+                                                .padding(horizontal = 12.dp, vertical = 9.dp),
+                                        ) {
+                                            Column(modifier = Modifier.weight(1f)) {
+                                                Text(entry.name, color = if (selected) colors.green else colors.text, fontFamily = WatermelonMono, fontSize = 11.5.sp, fontWeight = FontWeight.Bold)
+                                                Text("${entry.repo} (${entry.format})", color = colors.text2, fontSize = 10.sp)
+                                            }
+                                            if (busy) {
+                                                CircularProgressIndicator(color = colors.green, strokeWidth = 2.dp, modifier = Modifier.size(16.dp))
+                                            } else {
+                                                Icon(Icons.Filled.CloudDownload, contentDescription = null, tint = colors.green, modifier = Modifier.size(18.dp))
+                                            }
+                                        }
+                                    }
+                                }
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                                    Box(
                                         modifier = Modifier
-                                            .fillMaxWidth()
-                                            .clip(RoundedCornerShape(9.dp))
+                                            .weight(1f)
+                                            .clip(RoundedCornerShape(10.dp))
                                             .background(colors.surface2)
-                                            .border(1.dp, colors.line, RoundedCornerShape(9.dp))
-                                            .clickable(enabled = !busy) {
+                                            .border(1.dp, colors.line, RoundedCornerShape(10.dp))
+                                            .clickable {
+                                                previewOnlineEntry = null
+                                                subSheet = EditorSubSheet.NONE
+                                            }
+                                            .padding(vertical = 10.dp),
+                                        contentAlignment = Alignment.Center,
+                                    ) {
+                                        Text(stringResource(R.string.cancel), color = colors.text, fontFamily = SpaceGrotesk, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                                    }
+                                    val canDownload = activeOnline != null && downloadingId == null
+                                    Box(
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .clip(RoundedCornerShape(10.dp))
+                                            .background(if (canDownload) colors.green else colors.surface2)
+                                            .clickable(enabled = canDownload) {
+                                                val entry = activeOnline ?: return@clickable
                                                 downloadingId = entry.id
                                                 scope.launch {
                                                     val downloaded = ShaderRepository.downloadOnlineShader(context, entry)
@@ -543,31 +826,23 @@ fun RetroArchShaderEditorDialog(
                                                             RetroArchGlslConverter.parseChainConfig(downloaded.path)
                                                         }
                                                         applyNow()
+                                                        previewOnlineEntry = null
                                                         subSheet = EditorSubSheet.NONE
                                                     } else {
                                                         Toast.makeText(context, context.getString(R.string.shader_online_fail), Toast.LENGTH_SHORT).show()
                                                     }
                                                 }
                                             }
-                                            .padding(horizontal = 12.dp, vertical = 9.dp),
+                                            .padding(vertical = 10.dp),
+                                        contentAlignment = Alignment.Center,
                                     ) {
-                                        Column(modifier = Modifier.weight(1f)) {
-                                            Text(entry.name, color = colors.text, fontFamily = WatermelonMono, fontSize = 11.5.sp, fontWeight = FontWeight.Bold)
-                                            Text("${entry.repo} (${entry.format})", color = colors.text2, fontSize = 10.sp)
-                                        }
-                                        if (busy) {
-                                            CircularProgressIndicator(color = colors.green, strokeWidth = 2.dp, modifier = Modifier.size(16.dp))
-                                        } else {
-                                            Icon(Icons.Filled.CloudDownload, contentDescription = null, tint = colors.green, modifier = Modifier.size(18.dp))
-                                        }
+                                        Text(stringResource(R.string.shader_gallery_apply), color = if (canDownload) colors.bg else colors.text3, fontFamily = SpaceGrotesk, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                                     }
                                 }
                             }
                         }
                     }
                 }
-            }
-        }
     }
 
     if (filterChoicePassIndex in chain.passes.indices) {
@@ -628,6 +903,45 @@ fun RetroArchShaderEditorDialog(
             },
             onDismiss = { scaleChoicePassIndex = -1 },
         )
+    }
+}
+
+@Composable
+private fun ShaderSearchInputRow(
+    query: String,
+    onQueryChange: (String) -> Unit,
+) {
+    val colors = watermelon
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(38.dp)
+            .clip(RoundedCornerShape(10.dp))
+            .background(colors.bg)
+            .border(1.dp, colors.line, RoundedCornerShape(10.dp))
+            .padding(horizontal = 10.dp),
+    ) {
+        Icon(Icons.Filled.Search, contentDescription = null, tint = colors.text2, modifier = Modifier.size(16.dp))
+        Spacer(Modifier.width(8.dp))
+        Box(modifier = Modifier.weight(1f)) {
+            if (query.isEmpty()) {
+                Text(
+                    text = stringResource(R.string.shader_gallery_search_hint),
+                    color = colors.text3,
+                    fontFamily = SpaceGrotesk,
+                    fontSize = 12.5.sp,
+                )
+            }
+            BasicTextField(
+                value = query,
+                onValueChange = onQueryChange,
+                singleLine = true,
+                textStyle = TextStyle(color = colors.text, fontFamily = SpaceGrotesk, fontSize = 12.5.sp),
+                cursorBrush = SolidColor(colors.green),
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
     }
 }
 

@@ -296,6 +296,9 @@ public sealed class WindosRetroArchShaderPanel : StackPanel
     private WinShaderChainConfig _chain;
     private bool _showOnlineCatalog;
     private List<WinOnlineShaderEntry>? _onlineEntries;
+    private string _activeCategory = "all";
+    private string _searchQuery = string.Empty;
+    private string? _stagedPresetPath;
 
     public WindosRetroArchShaderPanel(WindosPlatform platform, Action? onApplied = null)
     {
@@ -304,6 +307,7 @@ public sealed class WindosRetroArchShaderPanel : StackPanel
         Spacing = 10;
         var prof = StormWindosUiState.Instance.Settings.GetOverlayProfileForPlatform(platform);
         _chain = RetroArchShaderEngine.ParseChain(prof.RetroArchShaderPath);
+        _stagedPresetPath = prof.RetroArchShaderPath;
         Rebuild();
     }
 
@@ -359,7 +363,73 @@ public sealed class WindosRetroArchShaderPanel : StackPanel
     {
         Children.Clear();
 
-        // Top Apply Changes Action Card (Screenshot 2)
+        // Live Before/After Split-Slider Preview BEFORE applying
+        var accentColor = StormThemeBrushes.AccentPrimaryColor;
+        var previewCtrl = new StormShaderPreviewControl { Height = 155, HorizontalAlignment = HorizontalAlignment.Stretch };
+        string previewPath = _stagedPresetPath ?? _chain.Passes.FirstOrDefault()?.ShaderPath ?? string.Empty;
+        previewCtrl.SetPreviewState(StormShaderPreviewControl.ResolveModeFromPath(previewPath), previewPath, accentColor);
+        var previewGrid = new Grid { Height = 155, HorizontalAlignment = HorizontalAlignment.Stretch };
+        previewGrid.Children.Add(previewCtrl);
+        static Border BuildPreviewBadge(string t, HorizontalAlignment align) => new()
+        {
+            HorizontalAlignment = align,
+            VerticalAlignment = VerticalAlignment.Top,
+            Margin = new Thickness(8),
+            Padding = new Thickness(7, 3),
+            CornerRadius = new CornerRadius(6),
+            IsHitTestVisible = false,
+            Background = new SolidColorBrush(Color.FromArgb(195, 7, 10, 18)),
+            BorderBrush = new SolidColorBrush(Color.FromArgb(90, 255, 255, 255)),
+            BorderThickness = new Thickness(1),
+            Child = new TextBlock { Text = t, FontSize = 10, FontWeight = FontWeight.Bold, Foreground = Brushes.White }
+        };
+        previewGrid.Children.Add(BuildPreviewBadge(WindosLoc.T("ShaderPreviewBefore"), HorizontalAlignment.Left));
+        previewGrid.Children.Add(BuildPreviewBadge(WindosLoc.T("ShaderPreviewAfter"), HorizontalAlignment.Right));
+        Children.Add(new Border
+        {
+            CornerRadius = new CornerRadius(12),
+            ClipToBounds = true,
+            BorderBrush = StormThemeBrushes.SubtleBorder,
+            BorderThickness = new Thickness(1),
+            Background = Brushes.Black,
+            Child = previewGrid,
+        });
+
+        // Category Filter Pills + Search
+        var catRow = new WrapPanel { Orientation = Orientation.Horizontal };
+        (string Key, string Label)[] cats =
+        [
+            ("all", WindosLoc.T("ShaderCatAll")),
+            ("crt", WindosLoc.T("ShaderCatCrt")),
+            ("handheld", WindosLoc.T("ShaderCatHandheld")),
+            ("pixel", WindosLoc.T("ShaderCatPixel")),
+            ("upscale", WindosLoc.T("ShaderCatUpscale")),
+            ("custom", WindosLoc.T("ShaderCatCustom")),
+        ];
+        foreach (var (ck, cl) in cats)
+        {
+            bool sel = string.Equals(_activeCategory, ck, StringComparison.Ordinal);
+            var pill = new Border
+            {
+                Margin = new Thickness(0, 0, 6, 4),
+                Padding = new Thickness(10, 4),
+                CornerRadius = new CornerRadius(14),
+                Cursor = new Cursor(StandardCursorType.Hand),
+                Background = sel ? new SolidColorBrush(Color.FromArgb(48, accentColor.R, accentColor.G, accentColor.B)) : StormThemeBrushes.RowSurface,
+                BorderBrush = sel ? new SolidColorBrush(accentColor) : StormThemeBrushes.SubtleBorder,
+                BorderThickness = new Thickness(1),
+                Child = new TextBlock { Text = cl, FontSize = 11, FontWeight = sel ? FontWeight.Bold : FontWeight.Medium, Foreground = sel ? StormThemeBrushes.PrimaryText : StormThemeBrushes.SecondaryText }
+            };
+            pill.PointerPressed += (_, _) => { _activeCategory = ck; Rebuild(); };
+            catRow.Children.Add(pill);
+        }
+        Children.Add(catRow);
+
+        var searchBox = new AuroraSearchBox { Text = _searchQuery, PlaceholderText = WindosLoc.T("ShaderSearchHint"), HorizontalAlignment = HorizontalAlignment.Stretch };
+        searchBox.TextChanged += (_, _) => { _searchQuery = searchBox.Text ?? string.Empty; Rebuild(); };
+        Children.Add(searchBox);
+
+        // Apply Changes Action Card
         var applyBtn = new AuroraVolumetricButton { IsHero = true, Height = 36, HorizontalAlignment = HorizontalAlignment.Stretch };
         applyBtn.Content = new TextBlock
         {
@@ -375,7 +445,20 @@ public sealed class WindosRetroArchShaderPanel : StackPanel
 
         // Quick Actions Bar: Preset loader | Online RetroArch Catalog | Import | Clear
         var toolbar = new WrapPanel { Orientation = Orientation.Horizontal };
-        var presets = RetroArchShaderEngine.ListAvailablePresets();
+        var allPresets = RetroArchShaderEngine.ListAvailablePresets();
+        string qLow = _searchQuery.Trim().ToLowerInvariant();
+        var presets = allPresets.Where(p =>
+        {
+            string mode = StormShaderPreviewControl.ResolveModeFromPath(p);
+            bool catOk = _activeCategory == "all" ||
+                (_activeCategory == "crt" && mode == "crt") ||
+                (_activeCategory == "handheld" && (mode == "lcd" || mode == "rgb")) ||
+                (_activeCategory == "pixel" && (mode == "nearest" || mode == "sharp")) ||
+                (_activeCategory == "upscale" && (mode == "xbrz" || mode == "sharp")) ||
+                (_activeCategory == "custom" && p.Contains("custom", StringComparison.OrdinalIgnoreCase));
+            bool qOk = string.IsNullOrEmpty(qLow) || Path.GetFileName(p).ToLowerInvariant().Contains(qLow);
+            return catOk && qOk;
+        }).ToList();
         var presetCombo = new ComboBox
         {
             MinWidth = 210,
@@ -383,14 +466,17 @@ public sealed class WindosRetroArchShaderPanel : StackPanel
             ItemsSource = new[] { Loc("ShaderPickPreset", "Load Preset...", "Загрузить пресет...") }
                 .Concat(presets.Select(Path.GetFileNameWithoutExtension))
                 .ToArray(),
-            SelectedIndex = 0,
+            SelectedIndex = !string.IsNullOrEmpty(_stagedPresetPath)
+                ? presets.FindIndex(p => string.Equals(p, _stagedPresetPath, StringComparison.OrdinalIgnoreCase)) + 1
+                : 0,
         };
         presetCombo.SelectionChanged += (_, _) =>
         {
             if (presetCombo.SelectedIndex > 0 && presetCombo.SelectedIndex - 1 < presets.Count)
             {
-                _chain = RetroArchShaderEngine.ParseChain(presets[presetCombo.SelectedIndex - 1]);
-                ApplyChainNow();
+                _stagedPresetPath = presets[presetCombo.SelectedIndex - 1];
+                _chain = RetroArchShaderEngine.ParseChain(_stagedPresetPath);
+                previewCtrl.SetPreviewState(StormShaderPreviewControl.ResolveModeFromPath(_stagedPresetPath), _stagedPresetPath, accentColor);
                 Rebuild();
             }
         };

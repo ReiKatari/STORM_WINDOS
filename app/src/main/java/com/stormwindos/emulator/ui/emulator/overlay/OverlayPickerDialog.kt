@@ -1,5 +1,6 @@
 package com.stormwindos.emulator.ui.emulator.overlay
 
+import com.stormwindos.emulator.ui.theme.WatermelonColors
 import android.content.Intent
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -9,12 +10,14 @@ import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -22,6 +25,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.Icon
 import androidx.compose.material.Slider
@@ -30,9 +34,13 @@ import androidx.compose.material.Surface
 import androidx.compose.material.Text
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Gamepad
 import androidx.compose.material.icons.filled.OpenWith
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.outlined.StarOutline
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -47,8 +55,10 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -65,6 +75,8 @@ import com.stormwindos.emulator.model.SystemOverlayProfile
 import com.stormwindos.emulator.ui.common.StormModalDialog
 import com.stormwindos.emulator.ui.common.WatermelonSwitch
 import com.stormwindos.emulator.ui.emulator.shader.RetroArchShaderEditorDialog
+import com.stormwindos.emulator.ui.emulator.shader.StormShaderBeforeAfterPreview
+import com.stormwindos.emulator.ui.emulator.shader.StormShaderGalleryDialog
 import com.stormwindos.emulator.ui.settings.InterlockInlineHint
 import com.stormwindos.emulator.ui.theme.SpaceGrotesk
 import com.stormwindos.emulator.ui.theme.Theme
@@ -259,6 +271,12 @@ fun OverlayPickerDialog(
     var raPresets by remember { mutableStateOf<List<RetroArchShaderPreset>>(emptyList()) }
     var librashaderReady by remember { mutableStateOf(false) }
     var showPassEditor by remember { mutableStateOf(false) }
+    var showShaderGallery by remember { mutableStateOf(false) }
+    var shaderSearchQuery by remember { mutableStateOf("") }
+    var shaderCategory by remember { mutableStateOf("all") }
+    var favoriteShaderIds by remember { mutableStateOf(ShaderRepository.favoriteShaderIds(context)) }
+    var stagedShaderPath by remember(activeTab, profile.retroArchShaderPath) { mutableStateOf(profile.retroArchShaderPath) }
+    var stagedBuiltinFilter by remember(activeTab, profile.shaderOverlay) { mutableIntStateOf(profile.shaderOverlay) }
 
     fun updateProfile(transform: (SystemOverlayProfile) -> SystemOverlayProfile) {
         val next = transform(profile)
@@ -542,6 +560,17 @@ fun OverlayPickerDialog(
                         Box(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(8.dp))
+                                .background(colors.greenDim)
+                                .border(1.dp, colors.green.copy(alpha = 0.5f), RoundedCornerShape(8.dp))
+                                .clickable { showShaderGallery = true }
+                                .padding(horizontal = 9.dp, vertical = 5.dp),
+                        ) {
+                            Icon(Icons.Filled.AutoAwesome, contentDescription = null, tint = colors.green, modifier = Modifier.size(14.dp))
+                        }
+                        Spacer(Modifier.width(6.dp))
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(8.dp))
                                 .background(colors.green)
                                 .clickable { showPassEditor = true }
                                 .padding(horizontal = 9.dp, vertical = 5.dp),
@@ -565,9 +594,89 @@ fun OverlayPickerDialog(
                         }
                     }
 
+                    val stagedPreset = raPresets.firstOrNull { it.path == stagedShaderPath }
+                    val stagedPreviewName = stagedPreset?.localizedName()
+                        ?: stringResource(BUILTIN_FILTER_OPTIONS.firstOrNull { it.first == stagedBuiltinFilter }?.second ?: R.string.filter_nearest)
+                    StormShaderBeforeAfterPreview(
+                        selectedKey = "overlay_${activeTab.name}_${stagedBuiltinFilter}_${stagedShaderPath}",
+                        selectedName = stagedPreviewName,
+                        builtInFilterMode = if (stagedShaderPath.isBlank()) stagedBuiltinFilter else null,
+                        presetPath = stagedShaderPath.ifBlank { null },
+                    )
+
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(38.dp)
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(colors.bg)
+                            .border(1.dp, colors.line, RoundedCornerShape(10.dp))
+                            .padding(horizontal = 10.dp),
+                    ) {
+                        Icon(Icons.Filled.Search, contentDescription = null, tint = colors.text2, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Box(modifier = Modifier.weight(1f)) {
+                            if (shaderSearchQuery.isEmpty()) {
+                                Text(stringResource(R.string.shader_gallery_search_hint), color = colors.text3, fontSize = 12.sp)
+                            }
+                            BasicTextField(
+                                value = shaderSearchQuery,
+                                onValueChange = { shaderSearchQuery = it },
+                                singleLine = true,
+                                textStyle = TextStyle(color = colors.text, fontFamily = SpaceGrotesk, fontSize = 12.sp),
+                                cursorBrush = SolidColor(colors.green),
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                        }
+                    }
+
+                    val overlayCats = listOf(
+                        "all" to stringResource(R.string.shader_gallery_cat_all),
+                        "favorites" to stringResource(R.string.shader_gallery_cat_favorites),
+                        "handheld" to stringResource(R.string.shader_gallery_cat_handheld),
+                        "crt" to stringResource(R.string.shader_gallery_cat_crt),
+                        "pixel" to stringResource(R.string.shader_gallery_cat_pixel),
+                        "upscale_aa" to stringResource(R.string.shader_gallery_cat_upscale),
+                        "analog_fx" to stringResource(R.string.shader_gallery_cat_analog),
+                        "custom" to stringResource(R.string.shader_gallery_cat_custom),
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        overlayCats.forEach { (catId, catLabel) ->
+                            val sel = shaderCategory == catId
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(9.dp))
+                                    .background(if (sel) colors.greenDim else colors.surface2)
+                                    .border(1.dp, if (sel) colors.green else colors.line, RoundedCornerShape(9.dp))
+                                    .clickable { shaderCategory = catId }
+                                    .padding(horizontal = 10.dp, vertical = 6.dp),
+                            ) {
+                                Text(catLabel, color = if (sel) colors.green else colors.text, fontSize = 11.sp, fontWeight = if (sel) FontWeight.Bold else FontWeight.Medium)
+                            }
+                        }
+                    }
+
+                    val filteredRaPresets = remember(raPresets, shaderCategory, shaderSearchQuery, favoriteShaderIds) {
+                        val q = shaderSearchQuery.trim().lowercase(Locale.ROOT)
+                        raPresets.filter { preset ->
+                            val catOk = when (shaderCategory) {
+                                "all" -> true
+                                "favorites" -> favoriteShaderIds.contains(preset.id)
+                                else -> preset.category.equals(shaderCategory, ignoreCase = true)
+                            }
+                            val qOk = q.isEmpty() || preset.name.lowercase(Locale.ROOT).contains(q) || preset.path.lowercase(Locale.ROOT).contains(q)
+                            catOk && qOk
+                        }
+                    }
+
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        raPresets.forEach { preset ->
-                            val selected = profile.retroArchShaderPath == preset.path
+                        filteredRaPresets.forEach { preset ->
+                            val selected = stagedShaderPath == preset.path
+                            val isFav = favoriteShaderIds.contains(preset.id)
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
                                 modifier = Modifier
@@ -575,18 +684,62 @@ fun OverlayPickerDialog(
                                     .clip(RoundedCornerShape(10.dp))
                                     .background(if (selected) colors.greenDim else colors.surface2)
                                     .border(1.dp, if (selected) colors.green else colors.line, RoundedCornerShape(10.dp))
-                                    .clickable {
-                                        updateProfile { it.copy(retroArchShaderPath = preset.path) }
-                                        runCatching { NativeCore.nativeSetRetroArchShader(preset.path) }
-                                        onShaderChanged?.invoke(activeTab, preset.path)
-                                    }
+                                    .clickable { stagedShaderPath = preset.path }
                                     .padding(horizontal = 12.dp, vertical = 8.dp),
                             ) {
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(preset.localizedName(), color = if (selected) colors.green else colors.text, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold)
                                     Text(preset.localizedDescription(), color = colors.text2, fontSize = 10.sp)
                                 }
-                                if (selected) Icon(Icons.Filled.Check, contentDescription = null, tint = colors.green, modifier = Modifier.size(16.dp))
+                                Icon(
+                                    imageVector = if (isFav) Icons.Filled.Star else Icons.Outlined.StarOutline,
+                                    contentDescription = null,
+                                    tint = if (isFav) WatermelonColors.gold else colors.text3,
+                                    modifier = Modifier
+                                        .size(20.dp)
+                                        .clickable {
+                                            favoriteShaderIds = ShaderRepository.toggleFavoriteShader(context, preset.id)
+                                        },
+                                )
+                                if (selected) {
+                                    Spacer(Modifier.width(6.dp))
+                                    Icon(Icons.Filled.Check, contentDescription = null, tint = colors.green, modifier = Modifier.size(16.dp))
+                                }
+                            }
+                        }
+                    }
+
+                    if (stagedShaderPath != profile.retroArchShaderPath || stagedBuiltinFilter != profile.shaderOverlay) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                            Box(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .background(colors.surface2)
+                                    .border(1.dp, colors.line, RoundedCornerShape(10.dp))
+                                    .clickable {
+                                        stagedShaderPath = profile.retroArchShaderPath
+                                        stagedBuiltinFilter = profile.shaderOverlay
+                                    }
+                                    .padding(vertical = 9.dp),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Text(stringResource(R.string.cancel), color = colors.text, fontFamily = SpaceGrotesk, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold)
+                            }
+                            Box(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .background(colors.green)
+                                    .clickable {
+                                        updateProfile { it.copy(retroArchShaderPath = stagedShaderPath, shaderOverlay = stagedBuiltinFilter) }
+                                        runCatching { NativeCore.nativeSetRetroArchShader(stagedShaderPath) }
+                                        onShaderChanged?.invoke(activeTab, stagedShaderPath)
+                                    }
+                                    .padding(vertical = 9.dp),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Text(stringResource(R.string.shader_gallery_apply), color = Color(0xFF05060A), fontFamily = SpaceGrotesk, fontSize = 12.5.sp, fontWeight = FontWeight.Bold)
                             }
                         }
                     }
@@ -678,7 +831,16 @@ fun OverlayPickerDialog(
                     }
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         BUILTIN_FILTER_OPTIONS.forEach { (mode, titleRes) ->
-                            val selected = profile.shaderOverlay == mode
+                            val selected = stagedBuiltinFilter == mode && stagedShaderPath.isBlank()
+                            val descRes = when (mode) {
+                                NativeCore.FILTER_NEAREST -> R.string.vid_filter_desc_nearest
+                                NativeCore.FILTER_BILINEAR -> R.string.vid_filter_desc_bilinear
+                                NativeCore.FILTER_LCD_GRID -> R.string.vid_filter_desc_lcd_grid
+                                NativeCore.FILTER_RGB_SUBPIXEL -> R.string.vid_filter_desc_rgb_subpixel
+                                NativeCore.FILTER_XBRZ_LITE -> R.string.vid_filter_desc_xbrz_lite
+                                NativeCore.FILTER_CRT_SCANLINES -> R.string.vid_filter_desc_crt_scanlines
+                                else -> R.string.vid_filter_desc_sharp_bilinear
+                            }
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -689,13 +851,15 @@ fun OverlayPickerDialog(
                                     .background(if (selected) colors.greenDim else colors.surface2)
                                     .border(1.dp, if (selected) colors.green else colors.line, RoundedCornerShape(10.dp))
                                     .clickable(enabled = !slangpActive) {
-                                        updateProfile { it.copy(shaderOverlay = mode, retroArchShaderPath = "") }
-                                        runCatching { NativeCore.nativeSetRetroArchShader("") }
-                                        onShaderChanged?.invoke(activeTab, "")
+                                        stagedBuiltinFilter = mode
+                                        stagedShaderPath = ""
                                     }
                                     .padding(horizontal = 12.dp, vertical = 8.dp),
                             ) {
-                                Text(stringResource(titleRes), color = if (selected) colors.green else colors.text, fontSize = 12.5.sp, modifier = Modifier.weight(1f))
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(stringResource(titleRes), color = if (selected) colors.green else colors.text, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold)
+                                    Text(stringResource(descRes), color = colors.text2, fontSize = 10.sp)
+                                }
                                 if (selected) {
                                     Icon(Icons.Filled.Check, contentDescription = null, tint = colors.green, modifier = Modifier.size(16.dp))
                                 }
@@ -798,6 +962,30 @@ fun OverlayPickerDialog(
                 }
             }
         }
+    }
+
+    if (showShaderGallery) {
+        StormShaderGalleryDialog(
+            initialBuiltInFilter = profile.shaderOverlay,
+            initialPresetPath = profile.retroArchShaderPath,
+            includeBuiltinFilters = true,
+            onImportShaderFile = { shaderImportLauncher.launch(arrayOf("*/*")) },
+            onApply = { builtInMode, presetPath, _ ->
+                if (builtInMode != null) {
+                    stagedBuiltinFilter = builtInMode
+                    stagedShaderPath = ""
+                    updateProfile { it.copy(shaderOverlay = builtInMode, retroArchShaderPath = "") }
+                    runCatching { NativeCore.nativeSetRetroArchShader("") }
+                    onShaderChanged?.invoke(activeTab, "")
+                } else {
+                    stagedShaderPath = presetPath
+                    updateProfile { it.copy(retroArchShaderPath = presetPath) }
+                    runCatching { NativeCore.nativeSetRetroArchShader(presetPath) }
+                    onShaderChanged?.invoke(activeTab, presetPath)
+                }
+            },
+            onDismiss = { showShaderGallery = false },
+        )
     }
 
     if (showPassEditor) {

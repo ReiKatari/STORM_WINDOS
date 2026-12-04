@@ -10,10 +10,9 @@ Below is the inventory of open-source cores, native engines, shader pipelines, d
 | :--- | :--- | :--- | :--- |
 | **DOSBox-Pure** | MS-DOS, IBM PC/PCjr, Tandy VIS, Forte VFX1, Soviet PC/XT & Windows 3x/9x emulation core | GPL-2.0+ | `https://codeberg.org/schelling/dosbox-pure` |
 | **blueMSX** | MSX, MSX2, MSX2+, MSX Turbo R, Daewoo Zemmix & SpectraVideo SV-318/328 core (`Z80` / `R800` / `V9958`) | GPL-2.0+ | `https://github.com/libretro/blueMSX-libretro` |
-| **Bochs** | Full PC/AT hardware emulator layer (`PC86`, integrated inside **STORM CORE**) for Windows NT, Windows 2000, Windows XP & IBM OS-2 | LGPL-2.1 | `https://github.com/bochs-emu/Bochs` |
-| **SeaBIOS / LGPL VGABIOS** | Clean open-source PC BIOS and Cirrus/VBE VGABIOS ROMs for **STORM CORE** hardware PC mode | LGPL-2.1 / LGPL-3.0 | `https://www.seabios.org/` |
+| **Bochs** | Full PC/AT hardware emulator layer (`PC86` hardware emulation layer) for Windows NT, Windows 2000, Windows XP & IBM OS-2 | LGPL-2.1 | `https://github.com/bochs-emu/Bochs` |
+| **SeaBIOS / LGPL VGABIOS** | Clean open-source PC BIOS and Cirrus/VBE VGABIOS ROMs for PC86 hardware PC mode | LGPL-2.1 / LGPL-3.0 | `https://www.seabios.org/` |
 | **C-BIOS** | Clean open-source MSX / MSX2 / MSX2+ / Turbo R BIOS ROMs | BSD-2-Clause | `https://cbios.sourceforge.net/` |
-| **STORM COMPILER** | Upgraded 4-tier `x86` / `Z80` / `R800` dynamic recompiler with 2-way `16384`-entry Fast-Dispatch JIT, O(1) page-epoch table & SIMD blitters | GPL-3.0 / STORM TEAM | `https://github.com/ReiKatari/STORM_WINDOS` |
 
 ## 2. RetroAchievements, Graphics, Shaders and Audio
 
@@ -34,4 +33,3 @@ Below is the inventory of open-source cores, native engines, shader pipelines, d
 | **Apache Commons Compress & XZ for Java** | Archive extraction & repackaging (`.zip`, `.7z`, `.tar`, `.tar.gz`, `.tar.bz2`, `.tar.xz`, `.gz`, `.bz2`, `.xz`, driver bundles) | Apache-2.0 / 0BSD | `https://github.com/apache/commons-compress` |
 | **junrar** | Native `.rar` archive extraction (`STORM WINDOS` Android archive engine) | Apache-2.0 / UnRAR License | `https://github.com/junrar/junrar` |
 | **Avalonia UI & SkiaSharp** | Cross-platform desktop UI & 2D/3D hardware skin rendering (`Windows x64`) | MIT | `https://github.com/AvaloniaUI/Avalonia` |
-| **STORM AuroraFluid Kit** | Glassmorphism desktop UI components for STORM Windows apps | MPL-2.0 | `https://github.com/ReiKatari/STORM_WINDOS` |

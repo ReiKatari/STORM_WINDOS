@@ -62,6 +62,7 @@ import androidx.compose.material.icons.filled.AspectRatio
 import androidx.compose.material.icons.filled.AutoFixHigh
 import androidx.compose.material.icons.filled.BatteryStd
 import androidx.compose.material.icons.filled.Bolt
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Cable
 import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.Close
@@ -127,6 +128,7 @@ import com.stormwindos.emulator.data.RomRepository
 import com.stormwindos.emulator.data.WindosPrefs
 import com.stormwindos.emulator.model.ConsoleSystem
 import com.stormwindos.emulator.model.RomEntry
+import com.stormwindos.emulator.ui.common.SettingsDialogScaffold
 import com.stormwindos.emulator.ui.common.StormBackButtonBottomPadding
 import com.stormwindos.emulator.ui.common.StormChoiceOption
 import com.stormwindos.emulator.ui.common.StormModalBackBarReservedHeight
@@ -138,6 +140,8 @@ import com.stormwindos.emulator.ui.common.WatermelonSwitch
 import com.stormwindos.emulator.ui.common.bouncingClickable
 import com.stormwindos.emulator.ui.common.stormHorizontalSafePadding
 import com.stormwindos.emulator.ui.common.stormTopSystemBarPadding
+import com.stormwindos.emulator.ui.emulator.shader.StormShaderBeforeAfterPreview
+import com.stormwindos.emulator.ui.emulator.shader.StormShaderGalleryDialog
 import com.stormwindos.emulator.ui.settings.InterlockInlineHint
 import com.stormwindos.emulator.ui.settings.VideoInterlockBanner
 import com.stormwindos.emulator.ui.settings.VideoInterlockCompactLine
@@ -1907,127 +1911,207 @@ private fun VideoSettingsDialog(
         onConfigApplied()
     }
     val filterModes = listOf(
-        NativeCore.FILTER_CRT_SCANLINES to R.string.filter_crt_scanlines,
-        NativeCore.FILTER_SHARP_BILINEAR to R.string.filter_sharp_bilinear,
-        NativeCore.FILTER_LCD_GRID to R.string.filter_lcd_grid,
-        NativeCore.FILTER_RGB_SUBPIXEL to R.string.filter_rgb_subpixel,
-        NativeCore.FILTER_XBRZ_LITE to R.string.filter_xbrz_lite,
-        NativeCore.FILTER_NEAREST to R.string.filter_nearest,
-        NativeCore.FILTER_BILINEAR to R.string.filter_bilinear,
+        Triple(NativeCore.FILTER_CRT_SCANLINES, R.string.filter_crt_scanlines, R.string.vid_filter_desc_crt_scanlines),
+        Triple(NativeCore.FILTER_SHARP_BILINEAR, R.string.filter_sharp_bilinear, R.string.vid_filter_desc_sharp_bilinear),
+        Triple(NativeCore.FILTER_LCD_GRID, R.string.filter_lcd_grid, R.string.vid_filter_desc_lcd_grid),
+        Triple(NativeCore.FILTER_RGB_SUBPIXEL, R.string.filter_rgb_subpixel, R.string.vid_filter_desc_rgb_subpixel),
+        Triple(NativeCore.FILTER_XBRZ_LITE, R.string.filter_xbrz_lite, R.string.vid_filter_desc_xbrz_lite),
+        Triple(NativeCore.FILTER_NEAREST, R.string.filter_nearest, R.string.vid_filter_desc_nearest),
+        Triple(NativeCore.FILTER_BILINEAR, R.string.filter_bilinear, R.string.vid_filter_desc_bilinear),
     )
     val fsrQualities = listOf(
-        0 to R.string.vid_fsr_q_ultra,
-        1 to R.string.vid_fsr_q_quality,
-        2 to R.string.vid_fsr_q_balanced,
-        3 to R.string.vid_fsr_q_performance,
+        Triple(0, R.string.vid_fsr_q_ultra, R.string.vid_fsr_q_ultra_desc),
+        Triple(1, R.string.vid_fsr_q_quality, R.string.vid_fsr_q_quality_desc),
+        Triple(2, R.string.vid_fsr_q_balanced, R.string.vid_fsr_q_balanced_desc),
+        Triple(3, R.string.vid_fsr_q_performance, R.string.vid_fsr_q_performance_desc),
     )
+    var stagedFilter by remember(system, activeFilter) { mutableIntStateOf(activeFilter) }
+    var stagedSlangp by remember(system, overlayProf.retroArchShaderPath) { mutableStateOf(overlayProf.retroArchShaderPath) }
+    var showShaderGallery by remember { mutableStateOf(false) }
     var showFsrQualityChoice by remember { mutableStateOf(false) }
     var showDepth3dModeChoice by remember { mutableStateOf(false) }
     var showDepth3dStrengthChoice by remember { mutableStateOf(false) }
 
-    StormModalDialog(onDismissRequest = onDismiss, showBottomBackButton = true, maxWidth = 520.dp) {
-        Surface(
-            shape = RoundedCornerShape(18.dp),
-            color = colors.surface,
-            modifier = Modifier.fillMaxWidth().border(1.dp, colors.line, RoundedCornerShape(18.dp)),
+    SettingsDialogScaffold(
+        title = stringResource(R.string.set_video_title),
+        subtitle = system.fullName,
+        icon = Icons.Filled.Tune,
+        onDismiss = onDismiss,
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .weight(1f, fill = false)
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Column(
-                modifier = Modifier.padding(16.dp).heightIn(max = 520.dp).verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                    Text(stringResource(R.string.set_video_title), color = colors.text, fontFamily = SpaceGrotesk, fontSize = 16.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                    Icon(Icons.Filled.Close, contentDescription = null, tint = colors.text, modifier = Modifier.size(20.dp).clickable(onClick = onDismiss))
-                }
+            VideoInterlockBanner(
+                state = interlock,
+                compact = true,
+                onClearSlangp = {
+                    stagedSlangp = ""
+                    clearSlangp()
+                },
+                onSwitchToBalanced = {
+                    applyBalancedCompilerProfile(context)
+                    onConfigApplied()
+                },
+            )
 
-                VideoInterlockBanner(
-                    state = interlock,
-                    compact = true,
-                    onClearSlangp = clearSlangp,
-                    onSwitchToBalanced = {
-                        applyBalancedCompilerProfile(context)
-                        onConfigApplied()
+            val stagedFilterName = if (stagedSlangp.isNotBlank()) {
+                File(stagedSlangp).nameWithoutExtension
+            } else {
+                stringResource(filterModes.firstOrNull { it.first == stagedFilter }?.second ?: R.string.filter_nearest)
+            }
+            StormShaderBeforeAfterPreview(
+                selectedKey = "pause_${system.name}_${stagedFilter}_${stagedSlangp}",
+                selectedName = stagedFilterName,
+                builtInFilterMode = if (stagedSlangp.isBlank()) stagedFilter else null,
+                presetPath = stagedSlangp.ifBlank { null },
+            )
+
+            StormPreferenceCardRow(
+                title = stringResource(R.string.shader_gallery_title),
+                summary = stringResource(R.string.shader_gallery_subtitle),
+                valuePill = stagedFilterName,
+                leadingIcon = Icons.Filled.AutoAwesome,
+                onClick = { showShaderGallery = true },
+            )
+
+            Text(stringResource(R.string.vid_builtin_filter), color = colors.text, fontFamily = WatermelonMono, fontSize = 11.5.sp)
+            if (interlock.builtinFiltersLocked) {
+                InterlockInlineHint(
+                    message = stringResource(R.string.video_interlock_locked_by_slangp),
+                    actionLabel = stringResource(R.string.video_interlock_clear_slangp),
+                    isWarning = true,
+                    onAction = {
+                        stagedSlangp = ""
+                        clearSlangp()
                     },
                 )
-
-                Text(stringResource(R.string.vid_builtin_filter), color = colors.text, fontFamily = WatermelonMono, fontSize = 11.5.sp)
-                if (interlock.builtinFiltersLocked) {
-                    InterlockInlineHint(
-                        message = stringResource(R.string.video_interlock_locked_by_slangp),
-                        actionLabel = stringResource(R.string.video_interlock_clear_slangp),
-                        isWarning = true,
-                        onAction = clearSlangp,
-                    )
-                }
-                filterModes.forEach { (id, titleRes) ->
-                    val sel = activeFilter == id
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .alpha(if (!interlock.builtinFiltersLocked) 1f else 0.48f)
-                            .clip(RoundedCornerShape(9.dp))
-                            .background(if (sel) colors.greenDim else colors.surface2)
-                            .border(1.dp, if (sel) colors.green else colors.line, RoundedCornerShape(9.dp))
-                            .clickable(enabled = !interlock.builtinFiltersLocked) {
-                                val next = overlayProf.copy(shaderOverlay = id, retroArchShaderPath = "")
-                                overlayProf = next
-                                WindosPrefs.saveOverlayProfile(system, next)
-                                runCatching { NativeCore.nativeSetRetroArchShader("") }
-                                onConfigApplied()
-                            }
-                            .padding(horizontal = 10.dp, vertical = 8.dp),
-                    ) {
+            }
+            filterModes.forEach { (id, titleRes, descRes) ->
+                val sel = stagedFilter == id && stagedSlangp.isBlank()
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .alpha(if (!interlock.builtinFiltersLocked) 1f else 0.48f)
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(if (sel) colors.greenDim else colors.surface2)
+                        .border(1.dp, if (sel) colors.green else colors.line, RoundedCornerShape(10.dp))
+                        .clickable(enabled = !interlock.builtinFiltersLocked) {
+                            stagedFilter = id
+                            stagedSlangp = ""
+                        }
+                        .padding(horizontal = 12.dp, vertical = 9.dp),
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = stringResource(titleRes),
                             color = if (sel) colors.green else colors.text,
-                            fontSize = 12.sp,
+                            fontSize = 12.5.sp,
                             fontWeight = FontWeight.Bold,
-                            modifier = Modifier.weight(1f),
+                        )
+                        Text(
+                            text = stringResource(descRes),
+                            color = colors.text2,
+                            fontSize = 11.sp,
                         )
                     }
                 }
+            }
 
-                // AMD FSR 1 / FSR 3 selector
-                Text(stringResource(R.string.vid_fsr_section), color = colors.text, fontFamily = WatermelonMono, fontSize = 11.5.sp)
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
-                    listOf(
-                        0 to stringResource(R.string.off_label),
-                        1 to stringResource(R.string.filter_fsr1),
-                        2 to stringResource(R.string.filter_fsr3),
-                    ).forEach { (modeVal, label) ->
-                        val sel = fsrMode == modeVal
-                        val locked = modeVal == 2 && interlock.isMaxCompiler
-                        Box(
-                            modifier = Modifier
-                                .weight(1f)
-                                .alpha(if (locked) 0.45f else 1f)
-                                .clip(RoundedCornerShape(9.dp))
-                                .background(if (sel) colors.green else colors.surface2)
-                                .border(1.dp, if (sel) colors.green else colors.line, RoundedCornerShape(9.dp))
-                                .clickable(enabled = !locked) {
-                                    WindosPrefs.fsrModeState.intValue = modeVal
-                                    prefs.edit().putInt("fsr_mode", modeVal).apply()
-                                    onConfigApplied()
-                                }
-                                .padding(vertical = 8.dp),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Text(label, color = if (sel) Color(0xFF05060A) else colors.text, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-                        }
+            if (stagedFilter != activeFilter || stagedSlangp != overlayProf.retroArchShaderPath) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(colors.surface2)
+                            .border(1.dp, colors.line, RoundedCornerShape(10.dp))
+                            .clickable {
+                                stagedFilter = activeFilter
+                                stagedSlangp = overlayProf.retroArchShaderPath
+                            }
+                            .padding(vertical = 10.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(stringResource(R.string.cancel), color = colors.text, fontFamily = SpaceGrotesk, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                    }
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(colors.green)
+                            .clickable {
+                                val next = overlayProf.copy(shaderOverlay = stagedFilter, retroArchShaderPath = stagedSlangp)
+                                overlayProf = next
+                                WindosPrefs.saveOverlayProfile(system, next)
+                                runCatching { NativeCore.nativeSetRetroArchShader(stagedSlangp) }
+                                onConfigApplied()
+                            }
+                            .padding(vertical = 10.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(stringResource(R.string.shader_gallery_apply), color = Color(0xFF05060A), fontFamily = SpaceGrotesk, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                     }
                 }
+            }
 
-                val activeFsrPill = stringResource(
-                    fsrQualities.getOrElse(fsrQuality.coerceIn(0, 3)) { fsrQualities[1] }.second,
-                )
-                StormPreferenceCardRow(
-                    title = stringResource(R.string.vid_fsr_quality),
-                    valuePill = activeFsrPill,
-                    leadingIcon = Icons.Filled.Tune,
-                    enabled = !interlock.fsrParamsLocked,
-                    onClick = { showFsrQualityChoice = true },
-                )
+            // AMD FSR 1 / FSR 3 selector with mode description
+            Text(stringResource(R.string.vid_fsr_section), color = colors.text, fontFamily = WatermelonMono, fontSize = 11.5.sp)
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
+                listOf(
+                    0 to stringResource(R.string.off_label),
+                    1 to stringResource(R.string.filter_fsr1),
+                    2 to stringResource(R.string.filter_fsr3),
+                ).forEach { (modeVal, label) ->
+                    val sel = fsrMode == modeVal
+                    val locked = modeVal == 2 && interlock.isMaxCompiler
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .alpha(if (locked) 0.45f else 1f)
+                            .clip(RoundedCornerShape(9.dp))
+                            .background(if (sel) colors.green else colors.surface2)
+                            .border(1.dp, if (sel) colors.green else colors.line, RoundedCornerShape(9.dp))
+                            .clickable(enabled = !locked) {
+                                WindosPrefs.fsrModeState.intValue = modeVal
+                                prefs.edit().putInt("fsr_mode", modeVal).apply()
+                                onConfigApplied()
+                            }
+                            .padding(vertical = 8.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(label, color = if (sel) Color(0xFF05060A) else colors.text, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                    }
+                }
+            }
+            Text(
+                text = stringResource(
+                    when (fsrMode) {
+                        1 -> R.string.vid_fsr_mode_1_desc
+                        2 -> R.string.vid_fsr_mode_3_desc
+                        else -> R.string.vid_fsr_mode_off_desc
+                    },
+                ),
+                color = colors.text2,
+                fontSize = 11.5.sp,
+            )
+
+            val activeFsrPill = stringResource(
+                fsrQualities.getOrElse(fsrQuality.coerceIn(0, 3)) { fsrQualities[1] }.second,
+            )
+            StormPreferenceCardRow(
+                title = stringResource(R.string.vid_fsr_quality),
+                summary = stringResource(fsrQualities.getOrElse(fsrQuality.coerceIn(0, 3)) { fsrQualities[1] }.third),
+                valuePill = activeFsrPill,
+                leadingIcon = Icons.Filled.Tune,
+                enabled = !interlock.fsrParamsLocked,
+                onClick = { showFsrQualityChoice = true },
+            )
 
                 var rcasSlider by remember(rcasSharp) { mutableFloatStateOf(rcasSharp) }
                 Column(modifier = Modifier.fillMaxWidth().alpha(if (interlock.fsrParamsLocked) 0.48f else 1f)) {
@@ -2086,16 +2170,43 @@ private fun VideoSettingsDialog(
                             prefs.edit().putBoolean("show_fps_counter", c).apply()
                         },
                     )
-                }
             }
         }
+    }
+
+    if (showShaderGallery) {
+        StormShaderGalleryDialog(
+            initialBuiltInFilter = stagedFilter,
+            initialPresetPath = stagedSlangp,
+            includeBuiltinFilters = true,
+            onApply = { builtInMode, presetPath, _ ->
+                if (builtInMode != null) {
+                    stagedFilter = builtInMode
+                    stagedSlangp = ""
+                    val next = overlayProf.copy(shaderOverlay = builtInMode, retroArchShaderPath = "")
+                    overlayProf = next
+                    WindosPrefs.saveOverlayProfile(system, next)
+                    runCatching { NativeCore.nativeSetRetroArchShader("") }
+                } else {
+                    stagedSlangp = presetPath
+                    val next = overlayProf.copy(retroArchShaderPath = presetPath)
+                    overlayProf = next
+                    WindosPrefs.saveOverlayProfile(system, next)
+                    runCatching { NativeCore.nativeSetRetroArchShader(presetPath) }
+                }
+                onConfigApplied()
+            },
+            onDismiss = { showShaderGallery = false },
+        )
     }
 
     if (showFsrQualityChoice) {
         StormSettingsChoiceDialog(
             title = stringResource(R.string.vid_fsr_quality),
             icon = Icons.Filled.GridView,
-            options = fsrQualities.map { (_, resId) -> StormChoiceOption(title = stringResource(resId)) },
+            options = fsrQualities.map { (_, resId, descId) ->
+                StormChoiceOption(title = stringResource(resId), subtitle = stringResource(descId))
+            },
             selectedIndex = fsrQuality.coerceIn(0, 3),
             onSelect = { idx ->
                 WindosPrefs.fsrQualityState.intValue = idx

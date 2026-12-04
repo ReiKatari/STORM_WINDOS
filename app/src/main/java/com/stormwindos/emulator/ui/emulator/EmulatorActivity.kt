@@ -141,6 +141,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
     private val useVulkanState = mutableStateOf(false)
     private val vulkanReady = AtomicBoolean(false)
     private val pendingVkRender = AtomicBoolean(false)
+    private val vkFailureStreak = AtomicInteger(0)
     @Volatile private var displayRefreshHz: Float = 60f
     @Volatile private var activeGraphicsBackend: Int = 0
     @Volatile private var activeCustomDriverPath: String = ""
@@ -325,6 +326,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
 
                 LaunchedEffect(overlayProfile.retroArchShaderPath) {
                     runCatching { NativeCore.nativeSetRetroArchShader(overlayProfile.retroArchShaderPath) }
+                    requestVideoRender()
                 }
 
                 LaunchedEffect(overlayProfile.bezelId) {
@@ -1053,6 +1055,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                     NativeCore.nativeVkInit(holder.surface, driverPath, hookDir, tmpDir)
                 }
                 if (ok) {
+                    vkFailureStreak.set(0)
                     vulkanReady.set(true)
                     activeBackendLabelState.value = "Vulkan"
                     runCatching { NativeCore.nativeSetRetroArchShader(WindosPrefs.getOverlayProfile(activeSystem).retroArchShaderPath) }
@@ -1098,7 +1101,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
         return hz
     }
 
-    private fun refreshTelemetryAsync(expectVulkan: Boolean) {
+    private fun refreshTelemetryAsync(@Suppress("UNUSED_PARAMETER") expectVulkan: Boolean) {
         activityScope.launch(Dispatchers.IO) {
             val tel = VulkanDriverRepository.readGraphicsTelemetry(this@EmulatorActivity)
             val vkLabel = tel.vulkanDeviceApi.ifBlank { tel.vulkanInstanceApi }.let { ver ->
@@ -1106,27 +1109,48 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
             }
             val glesLabel = if (tel.glesVersion.isNotBlank()) "GLES ${tel.glesVersion}" else "GLES3"
             withContext(Dispatchers.Main) {
-                if (expectVulkan && !tel.vulkanSupported) {
-                    useVulkanState.value = false
-                    activeBackendLabelState.value = glesLabel
-                } else {
-                    activeBackendLabelState.value = if (useVulkanState.value) vkLabel else glesLabel
-                }
+                activeBackendLabelState.value = if (useVulkanState.value) vkLabel else glesLabel
+            }
+        }
+    }
+
+    private fun fallbackToGles3FromVulkan() {
+        if (!useVulkanState.value) return
+        vulkanReady.set(false)
+        vkFailureStreak.set(0)
+        activityScope.launch(Dispatchers.Main) {
+            if (useVulkanState.value) {
+                vkLock.withLock { runCatching { NativeCore.nativeVkDestroy() } }
+                useVulkanState.value = false
+                activeBackendLabelState.value = "GLES3"
+                glView?.onResume()
+                glView?.requestRender()
+                showToast(getString(R.string.toast_vulkan_fallback))
+                refreshTelemetryAsync(false)
             }
         }
     }
 
     private fun renderVulkanFrame() {
         if (!vulkanReady.get() || nativeHandle == 0L) return
-        val linear = WindosPrefs.getOverlayProfile(activeSystem).shaderOverlay != NativeCore.FILTER_NEAREST
-        vkLock.withLock {
+        val displayMode = WindosPrefs.getOverlayProfile(activeSystem).shaderOverlay
+        val ok = vkLock.withLock {
             if (vulkanReady.get()) {
                 coreLock.withLock {
                     if (nativeHandle != 0L) {
-                        NativeCore.nativeVkRender(nativeHandle, glVpX, vkVpY, glVpW, glVpH, linear, activeRotationDeg)
+                        NativeCore.nativeVkRender(nativeHandle, glVpX, vkVpY, glVpW, glVpH, displayMode, activeRotationDeg)
+                    } else {
+                        true
                     }
                 }
+            } else {
+                true
             }
+        }
+        if (ok) {
+            vkFailureStreak.set(0)
+        } else if (vkFailureStreak.incrementAndGet() >= 3) {
+            fallbackToGles3FromVulkan()
         }
     }
 
@@ -1710,8 +1734,8 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             registerThermalListenerApi29()
         }
-        applyRuntimeConfig()
         runCatching { NativeCore.nativeSetRetroArchShader(WindosPrefs.getOverlayProfile(activeSystem).retroArchShaderPath) }
+        applyRuntimeConfig()
         if (!showPauseMenuState.value) {
             isPaused.set(false)
             val muted = PreferenceManager.getDefaultSharedPreferences(applicationContext).getBoolean("audio_muted", false)

@@ -190,10 +190,11 @@ object NativeCore {
 
     @JvmStatic external fun nativeIsVulkanSupported(): Boolean
     @JvmStatic external fun nativeGetVulkanInfo(): String
+    @JvmStatic external fun nativeGetVulkanInfoWithDriver(customDriverPath: String, nativeLibDir: String, tmpDir: String): String
     @JvmStatic external fun nativeVkSetCacheDir(cacheDir: String)
     @JvmStatic external fun nativeVkInit(surface: android.view.Surface, customDriverPath: String, hookLibDir: String, tmpLibDir: String): Boolean
     @JvmStatic external fun nativeVkResize(width: Int, height: Int)
-    @JvmStatic external fun nativeVkRender(handle: Long, vpX: Int, vpY: Int, vpW: Int, vpH: Int, linearFilter: Boolean, rotationDeg: Int)
+    @JvmStatic external fun nativeVkRender(handle: Long, vpX: Int, vpY: Int, vpW: Int, vpH: Int, displayMode: Int, rotationDeg: Int): Boolean
     @JvmStatic external fun nativeVkDestroy()
 
     fun getRomInfo(handle: Long): RomInfo = runCatching {

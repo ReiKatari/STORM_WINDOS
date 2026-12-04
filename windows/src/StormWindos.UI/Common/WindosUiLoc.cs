@@ -127,7 +127,7 @@ public static class WindosUiLoc
         {
             ["MenuTools"] = "Инструменты",
             ["AboutCreditsTitle"] = "Авторы и технологии",
-            ["AboutCreditsBody"] = "STORM TEAM - Архитектура и локализация\nDOSBox-Pure - Эмуляция MS-DOS / PC / Windows 3x-9x\nblueMSX - Эмуляция MSX / MSX2 / MSX2+ / Turbo R / Zemmix / SVI\nBochs PC86 - Эмуляция IBM PC, Советских x86, Windows NT / 2000 / XP и IBM OS-2\nAvalonia UI + SkiaSharp - Аппаратный рендеринг интерфейса",
+            ["AboutCreditsBody"] = "DOSBox-Pure - Эмуляция MS-DOS / PC / Windows 3x-9x\nblueMSX - Эмуляция MSX / MSX2 / MSX2+ / Turbo R / Zemmix / SVI\nBochs PC86 - Эмуляция IBM PC, Советских x86, Windows NT / 2000 / XP и IBM OS-2\nAvalonia UI + SkiaSharp - Аппаратный рендеринг интерфейса",
             ["StatusAudioMuted"] = "Звук выкл.",
             ["StatusAudioLatencyFmt"] = "{0} мс DSP",
             ["CmdCycleThemeTitle"] = "Сменить тему оформления",
@@ -235,7 +235,7 @@ public static class WindosUiLoc
         {
             ["MenuTools"] = "Tools",
             ["AboutCreditsTitle"] = "Credits & Technologies",
-            ["AboutCreditsBody"] = "STORM TEAM - Architecture & Localization\nDOSBox-Pure - MS-DOS / PC / Windows 3x-9x Emulation\nblueMSX - MSX / MSX2 / MSX2+ / Turbo R / Zemmix / SVI Emulation\nBochs PC86 - IBM PC, Soviet x86, Windows NT / 2000 / XP & IBM OS-2\nAvalonia UI + SkiaSharp - Hardware-Accelerated Rendering",
+            ["AboutCreditsBody"] = "DOSBox-Pure - MS-DOS / PC / Windows 3x-9x Emulation\nblueMSX - MSX / MSX2 / MSX2+ / Turbo R / Zemmix / SVI Emulation\nBochs PC86 - IBM PC, Soviet x86, Windows NT / 2000 / XP & IBM OS-2\nAvalonia UI + SkiaSharp - Hardware-Accelerated Rendering",
             ["StatusAudioMuted"] = "Muted",
             ["StatusAudioLatencyFmt"] = "{0} ms DSP",
             ["CmdCycleThemeTitle"] = "Cycle Visual Theme",
@@ -343,7 +343,7 @@ public static class WindosUiLoc
         {
             ["MenuTools"] = "Werkzeuge",
             ["AboutCreditsTitle"] = "Mitwirkende & Technologien",
-            ["AboutCreditsBody"] = "STORM TEAM - Architektur & Lokalisierung\nDOSBox-Pure - MS-DOS / PC / Windows 3x-9x\nblueMSX - MSX / MSX2 / MSX2+ / Turbo R / Zemmix / SVI\nBochs PC86 - IBM PC, Sowjetische x86, Windows NT / 2000 / XP & IBM OS-2",
+            ["AboutCreditsBody"] = "DOSBox-Pure - MS-DOS / PC / Windows 3x-9x\nblueMSX - MSX / MSX2 / MSX2+ / Turbo R / Zemmix / SVI\nBochs PC86 - IBM PC, Sowjetische x86, Windows NT / 2000 / XP & IBM OS-2",
             ["StatusAudioMuted"] = "Stumm",
             ["StatusAudioLatencyFmt"] = "{0} ms DSP",
             ["CmdCycleThemeTitle"] = "Design-Thema wechseln",
@@ -451,7 +451,7 @@ public static class WindosUiLoc
         {
             ["MenuTools"] = "Outils",
             ["AboutCreditsTitle"] = "Credits et technologies",
-            ["AboutCreditsBody"] = "STORM TEAM - Architecture et localisation\nDOSBox-Pure - Emulation MS-DOS / PC / Windows 3x-9x\nblueMSX - Emulation MSX / MSX2 / MSX2+ / Turbo R / Zemmix / SVI\nBochs PC86 - IBM PC, x86 sovietiques, Windows NT / 2000 / XP & IBM OS-2",
+            ["AboutCreditsBody"] = "DOSBox-Pure - Emulation MS-DOS / PC / Windows 3x-9x\nblueMSX - Emulation MSX / MSX2 / MSX2+ / Turbo R / Zemmix / SVI\nBochs PC86 - IBM PC, x86 sovietiques, Windows NT / 2000 / XP & IBM OS-2",
             ["StatusAudioMuted"] = "Muet",
             ["StatusAudioLatencyFmt"] = "{0} ms DSP",
             ["CmdCycleThemeTitle"] = "Changer de theme visuel",
@@ -559,7 +559,7 @@ public static class WindosUiLoc
         {
             ["MenuTools"] = "Herramientas",
             ["AboutCreditsTitle"] = "Creditos y tecnologias",
-            ["AboutCreditsBody"] = "STORM TEAM - Arquitectura y localizacion\nDOSBox-Pure - Emulacion MS-DOS / PC / Windows 3x-9x\nblueMSX - Emulacion MSX / MSX2 / MSX2+ / Turbo R / Zemmix / SVI\nBochs PC86 - IBM PC, x86 sovieticos, Windows NT / 2000 / XP e IBM OS-2",
+            ["AboutCreditsBody"] = "DOSBox-Pure - Emulacion MS-DOS / PC / Windows 3x-9x\nblueMSX - Emulacion MSX / MSX2 / MSX2+ / Turbo R / Zemmix / SVI\nBochs PC86 - IBM PC, x86 sovieticos, Windows NT / 2000 / XP e IBM OS-2",
             ["StatusAudioMuted"] = "Silencio",
             ["StatusAudioLatencyFmt"] = "{0} ms DSP",
             ["CmdCycleThemeTitle"] = "Cambiar tema visual",
@@ -667,7 +667,7 @@ public static class WindosUiLoc
         {
             ["MenuTools"] = "Strumenti",
             ["AboutCreditsTitle"] = "Crediti e tecnologie",
-            ["AboutCreditsBody"] = "STORM TEAM - Architettura e localizzazione\nDOSBox-Pure - Emulazione MS-DOS / PC / Windows 3x-9x\nblueMSX - Emulazione MSX / MSX2 / MSX2+ / Turbo R / Zemmix / SVI\nBochs PC86 - IBM PC, x86 sovietici, Windows NT / 2000 / XP e IBM OS-2",
+            ["AboutCreditsBody"] = "DOSBox-Pure - Emulazione MS-DOS / PC / Windows 3x-9x\nblueMSX - Emulazione MSX / MSX2 / MSX2+ / Turbo R / Zemmix / SVI\nBochs PC86 - IBM PC, x86 sovietici, Windows NT / 2000 / XP e IBM OS-2",
             ["StatusAudioMuted"] = "Muto",
             ["StatusAudioLatencyFmt"] = "{0} ms DSP",
             ["CmdCycleThemeTitle"] = "Cambia tema visivo",
@@ -775,7 +775,7 @@ public static class WindosUiLoc
         {
             ["MenuTools"] = "Ferramentas",
             ["AboutCreditsTitle"] = "Creditos e tecnologias",
-            ["AboutCreditsBody"] = "STORM TEAM - Arquitetura e localizacao\nDOSBox-Pure - Emulacao MS-DOS / PC / Windows 3x-9x\nblueMSX - Emulacao MSX / MSX2 / MSX2+ / Turbo R / Zemmix / SVI\nBochs PC86 - IBM PC, x86 sovieticos, Windows NT / 2000 / XP e IBM OS-2",
+            ["AboutCreditsBody"] = "DOSBox-Pure - Emulacao MS-DOS / PC / Windows 3x-9x\nblueMSX - Emulacao MSX / MSX2 / MSX2+ / Turbo R / Zemmix / SVI\nBochs PC86 - IBM PC, x86 sovieticos, Windows NT / 2000 / XP e IBM OS-2",
             ["StatusAudioMuted"] = "Mudo",
             ["StatusAudioLatencyFmt"] = "{0} ms DSP",
             ["CmdCycleThemeTitle"] = "Alternar tema visual",
@@ -883,7 +883,7 @@ public static class WindosUiLoc
         {
             ["MenuTools"] = "ツール",
             ["AboutCreditsTitle"] = "クレジットと技術",
-            ["AboutCreditsBody"] = "STORM TEAM - 設計・ローカライズ\nDOSBox-Pure - MS-DOS / PC / Windows 3x-9x エミュレーション\nblueMSX - MSX / MSX2 / MSX2+ / Turbo R / Zemmix / SVI\nBochs PC86 - IBM PC / ソ連x86 / Windows NT・2000・XP / IBM OS-2",
+            ["AboutCreditsBody"] = "DOSBox-Pure - MS-DOS / PC / Windows 3x-9x エミュレーション\nblueMSX - MSX / MSX2 / MSX2+ / Turbo R / Zemmix / SVI\nBochs PC86 - IBM PC / ソ連x86 / Windows NT・2000・XP / IBM OS-2",
             ["StatusAudioMuted"] = "ミュート",
             ["StatusAudioLatencyFmt"] = "{0} ms DSP",
             ["CmdCycleThemeTitle"] = "テーマを切り替え",
@@ -991,7 +991,7 @@ public static class WindosUiLoc
         {
             ["MenuTools"] = "工具",
             ["AboutCreditsTitle"] = "鸣谢与技术",
-            ["AboutCreditsBody"] = "STORM TEAM - 架构与本地化\nDOSBox-Pure - MS-DOS / PC / Windows 3x-9x 模拟\nblueMSX - MSX / MSX2 / MSX2+ / Turbo R / Zemmix / SVI\nBochs PC86 - IBM PC / 苏联x86 / Windows NT・2000・XP / IBM OS-2",
+            ["AboutCreditsBody"] = "DOSBox-Pure - MS-DOS / PC / Windows 3x-9x 模拟\nblueMSX - MSX / MSX2 / MSX2+ / Turbo R / Zemmix / SVI\nBochs PC86 - IBM PC / 苏联x86 / Windows NT・2000・XP / IBM OS-2",
             ["StatusAudioMuted"] = "静音",
             ["StatusAudioLatencyFmt"] = "{0} ms DSP",
             ["CmdCycleThemeTitle"] = "切换界面主题",
@@ -1099,7 +1099,7 @@ public static class WindosUiLoc
         {
             ["MenuTools"] = "도구",
             ["AboutCreditsTitle"] = "크레딧 및 기술",
-            ["AboutCreditsBody"] = "STORM TEAM - 아키텍처 및 현지화\nDOSBox-Pure - MS-DOS / PC / Windows 3x-9x 에뮬레이션\nblueMSX - MSX / MSX2 / MSX2+ / Turbo R / Zemmix / SVI\nBochs PC86 - IBM PC, 소련 x86, Windows NT/2000/XP 및 IBM OS-2",
+            ["AboutCreditsBody"] = "DOSBox-Pure - MS-DOS / PC / Windows 3x-9x 에뮬레이션\nblueMSX - MSX / MSX2 / MSX2+ / Turbo R / Zemmix / SVI\nBochs PC86 - IBM PC, 소련 x86, Windows NT/2000/XP 및 IBM OS-2",
             ["StatusAudioMuted"] = "음소거",
             ["StatusAudioLatencyFmt"] = "{0} ms DSP",
             ["CmdCycleThemeTitle"] = "테마 전환",
@@ -1207,7 +1207,7 @@ public static class WindosUiLoc
         {
             ["MenuTools"] = "उपकरण",
             ["AboutCreditsTitle"] = "श्रेय और तकनीक",
-            ["AboutCreditsBody"] = "STORM TEAM - आर्किटेक्चर और स्थानीयकरण\nDOSBox-Pure - MS-DOS / PC / Windows 3x-9x एमुलेशन\nblueMSX - MSX / MSX2 / MSX2+ / Turbo R / Zemmix / SVI\nBochs PC86 - IBM PC, सोवियत x86, Windows NT / 2000 / XP और IBM OS-2",
+            ["AboutCreditsBody"] = "DOSBox-Pure - MS-DOS / PC / Windows 3x-9x एमुलेशन\nblueMSX - MSX / MSX2 / MSX2+ / Turbo R / Zemmix / SVI\nBochs PC86 - IBM PC, सोवियत x86, Windows NT / 2000 / XP और IBM OS-2",
             ["StatusAudioMuted"] = "म्यूट",
             ["StatusAudioLatencyFmt"] = "{0} ms DSP",
             ["CmdCycleThemeTitle"] = "थीम बदलें",
@@ -1315,7 +1315,7 @@ public static class WindosUiLoc
         {
             ["MenuTools"] = "Alat",
             ["AboutCreditsTitle"] = "Kredit & Teknologi",
-            ["AboutCreditsBody"] = "STORM TEAM - Arsitektur & Pelokalan\nDOSBox-Pure - Emulasi MS-DOS / PC / Windows 3x-9x\nblueMSX - Emulasi MSX / MSX2 / MSX2+ / Turbo R / Zemmix / SVI\nBochs PC86 - IBM PC, x86 Soviet, Windows NT / 2000 / XP & IBM OS-2",
+            ["AboutCreditsBody"] = "DOSBox-Pure - Emulasi MS-DOS / PC / Windows 3x-9x\nblueMSX - Emulasi MSX / MSX2 / MSX2+ / Turbo R / Zemmix / SVI\nBochs PC86 - IBM PC, x86 Soviet, Windows NT / 2000 / XP & IBM OS-2",
             ["StatusAudioMuted"] = "Dibisukan",
             ["StatusAudioLatencyFmt"] = "{0} ms DSP",
             ["CmdCycleThemeTitle"] = "Ganti Tema Visual",

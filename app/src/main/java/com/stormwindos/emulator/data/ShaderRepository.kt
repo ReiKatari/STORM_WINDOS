@@ -169,6 +169,7 @@ object ShaderRepository {
             )
         )
         val builtInMap = BUILT_INS.associateBy { it.file }
+        val seenPaths = HashSet<String>()
         val catalogFile = File(dir, "shaders_catalog.json")
         var loadedFromCatalog = false
         if (catalogFile.isFile) {
@@ -177,19 +178,27 @@ object ShaderRepository {
                 for (i in 0 until arr.length()) {
                     val obj = arr.optJSONObject(i) ?: continue
                     val id = obj.optString("id").ifBlank { continue }
-                    val relPath = obj.optString("path").ifBlank { continue }
-                    val group = obj.optString("group", "handheld")
+                    val rawPresetPath = obj.optString("presetPath", obj.optString("path")).trim()
+                    val slangpFallback = obj.optString("slangpFallback").trim()
+                    val group = obj.optString("group", obj.optString("category", "handheld")).ifBlank { "handheld" }
                     val featured = obj.optBoolean("featured", false)
-                    val title = obj.optString("title", id)
-                    val fileObj = File(dir, relPath)
-                    if (!fileObj.exists()) continue
+                    val title = obj.optString("name", obj.optString("title", id)).ifBlank { id }
+                    val candidates = listOfNotNull(
+                        slangpFallback.takeIf { it.isNotBlank() && (it.endsWith(".slangp", true) || it.endsWith(".glslp", true)) },
+                        rawPresetPath.takeIf { it.isNotBlank() },
+                        File(rawPresetPath).name.takeIf { it.isNotBlank() },
+                        slangpFallback.takeIf { it.isNotBlank() },
+                    )
+                    val fileObj = candidates.map { File(dir, it) }.firstOrNull { it.exists() } ?: continue
+                    val normPath = fileObj.absolutePath
+                    seenPaths.add(normPath)
                     val def = builtInMap[fileObj.name]
                     result.add(
                         RetroArchShaderPreset(
                             id = id,
                             name = if (def != null && def.displayNameRes != 0) StormWindosApplication.appString(def.displayNameRes) else title,
                             description = if (def != null && def.descRes != 0) StormWindosApplication.appString(def.descRes) else title,
-                            path = fileObj.absolutePath,
+                            path = normPath,
                             isBuiltIn = true,
                             displayNameRes = def?.displayNameRes ?: 0,
                             descriptionRes = def?.descRes ?: 0,
@@ -201,28 +210,34 @@ object ShaderRepository {
                 }
             }
         }
-        if (!loadedFromCatalog) {
-            for (def in BUILT_INS) {
-                val f = File(dir, def.file)
-                if (f.exists()) {
-                    result.add(
-                        RetroArchShaderPreset(
-                            id = def.file,
-                            name = if (def.displayNameRes != 0) StormWindosApplication.appString(def.displayNameRes) else def.fallbackTitle,
-                            description = if (def.descRes != 0) StormWindosApplication.appString(def.descRes) else def.fallbackDesc,
-                            path = f.absolutePath,
-                            isBuiltIn = true,
-                            displayNameRes = def.displayNameRes,
-                            descriptionRes = def.descRes,
-                            category = "handheld",
-                            featured = true,
-                        )
+        for (def in BUILT_INS) {
+            val f = File(dir, def.file)
+            if (f.exists() && !seenPaths.contains(f.absolutePath)) {
+                seenPaths.add(f.absolutePath)
+                result.add(
+                    RetroArchShaderPreset(
+                        id = def.file,
+                        name = if (def.displayNameRes != 0) StormWindosApplication.appString(def.displayNameRes) else def.fallbackTitle,
+                        description = if (def.descRes != 0) StormWindosApplication.appString(def.descRes) else def.fallbackDesc,
+                        path = f.absolutePath,
+                        isBuiltIn = true,
+                        displayNameRes = def.displayNameRes,
+                        descriptionRes = def.descRes,
+                        category = when {
+                            def.file.contains("crt", true) -> "crt"
+                            def.file.contains("lcd", true) || def.file.contains("dot", true) || def.file.contains("pocket", true) || def.file.contains("ags", true) || def.file.contains("gbc", true) -> "handheld"
+                            def.file.contains("fsr", true) || def.file.contains("xbr", true) || def.file.contains("scale", true) -> "upscale_aa"
+                            def.file.contains("ntsc", true) || def.file.contains("vhs", true) || def.file.contains("vibrant", true) -> "analog_fx"
+                            else -> "pixel"
+                        },
+                        featured = !loadedFromCatalog || def.file.contains("fsr", true),
                     )
-                }
+                )
             }
         }
         listPresetFilesInTree(onlineShadersDir(context)).forEach { f ->
-            if (f.name.endsWith(".slangp", ignoreCase = true)) {
+            if (f.name.endsWith(".slangp", ignoreCase = true) && !seenPaths.contains(f.absolutePath)) {
+                seenPaths.add(f.absolutePath)
                 val rel = f.relativeTo(onlineShadersDir(context)).path.replace('\\', '/')
                 result.add(
                     RetroArchShaderPreset(
@@ -231,12 +246,14 @@ object ShaderRepository {
                         description = "RetroArch Online ($rel)",
                         path = f.absolutePath,
                         isBuiltIn = false,
+                        category = "custom",
                     )
                 )
             }
         }
         listPresetFilesInTree(customShadersDir(context)).forEach { f ->
-            if (f.name.endsWith(".slangp", ignoreCase = true)) {
+            if (f.name.endsWith(".slangp", ignoreCase = true) && !seenPaths.contains(f.absolutePath)) {
+                seenPaths.add(f.absolutePath)
                 result.add(
                     RetroArchShaderPreset(
                         id = "custom/${f.name}",
@@ -246,11 +263,40 @@ object ShaderRepository {
                         isBuiltIn = false,
                         displayNameRes = 0,
                         descriptionRes = R.string.shader_custom_desc,
+                        category = "custom",
                     )
                 )
             }
         }
         return result
+    }
+
+    private const val PREF_FAVORITE_SHADERS = "storm_shader_favorites"
+    private const val PREF_CUSTOM_SHADER_FOLDER = "storm_custom_shader_folder_uri"
+
+    fun favoriteShaderIds(context: Context): Set<String> {
+        val prefs = androidx.preference.PreferenceManager.getDefaultSharedPreferences(context)
+        return prefs.getStringSet(PREF_FAVORITE_SHADERS, emptySet())?.toSet() ?: emptySet()
+    }
+
+    fun toggleFavoriteShader(context: Context, shaderId: String): Set<String> {
+        val prefs = androidx.preference.PreferenceManager.getDefaultSharedPreferences(context)
+        val current = prefs.getStringSet(PREF_FAVORITE_SHADERS, emptySet())?.toMutableSet() ?: mutableSetOf()
+        if (!current.add(shaderId)) {
+            current.remove(shaderId)
+        }
+        prefs.edit().putStringSet(PREF_FAVORITE_SHADERS, current.toSet()).apply()
+        return current.toSet()
+    }
+
+    fun getCustomShaderFolderUri(context: Context): Uri? {
+        val prefs = androidx.preference.PreferenceManager.getDefaultSharedPreferences(context)
+        return prefs.getString(PREF_CUSTOM_SHADER_FOLDER, null)?.takeIf { it.isNotBlank() }?.let { Uri.parse(it) }
+    }
+
+    fun setCustomShaderFolderUri(context: Context, uri: Uri?) {
+        val prefs = androidx.preference.PreferenceManager.getDefaultSharedPreferences(context)
+        prefs.edit().putString(PREF_CUSTOM_SHADER_FOLDER, uri?.toString() ?: "").apply()
     }
 
     private fun listPresetFilesInTree(root: File): List<File> {

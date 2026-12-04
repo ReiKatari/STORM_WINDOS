@@ -150,14 +150,13 @@ class MainActivity : AppCompatActivity() {
     private val quickResumeHasSaveState = mutableStateOf(false)
     private val quickResumeTimestampState = mutableStateOf<Long?>(null)
 
-    private val folderPicker = registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+    private val folderPicker = registerForActivityResult(
+        com.stormwindos.emulator.common.DirectoryPickerContract(
+            com.stormwindos.emulator.common.DirectoryPermission.READ_WRITE
+        )
+    ) { uri ->
         if (uri != null) {
-            runCatching {
-                contentResolver.takePersistableUriPermission(
-                    uri,
-                    Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
-                )
-            }
+            com.stormwindos.emulator.common.persistSafTreePermission(contentResolver, uri)
             val resolvedPath = resolveTreeUriToFilePath(uri)
             val entry = if (resolvedPath != null && RomRepository.isDirectoryActuallyWritable(File(resolvedPath))) {
                 resolvedPath
@@ -438,14 +437,7 @@ class MainActivity : AppCompatActivity() {
                             highlightRomPath = cand.localRom.path,
                         )
                     },
-                    onAddFolder = {
-                        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R && !android.os.Environment.isExternalStorageManager()) {
-                            runCatching {
-                                startActivity(Intent(android.provider.Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, Uri.parse("package:$packageName")))
-                            }
-                        }
-                        folderPicker.launch(null)
-                    },
+                    onAddFolder = { folderPicker.launch(null) },
                     onAddVolumePath = { volPath ->
                         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R && !android.os.Environment.isExternalStorageManager()) {
                             runCatching {
