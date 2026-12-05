@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.GenericShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.Icon
@@ -44,10 +45,15 @@ import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.DashboardCustomize
 import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.GridOff
+import androidx.compose.material.icons.rounded.GridOn
 import androidx.compose.material.icons.rounded.Label
 import androidx.compose.material.icons.rounded.LabelOff
+import androidx.compose.material.icons.rounded.OpenWith
 import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material.icons.rounded.Upload
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -65,9 +71,11 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -93,10 +101,117 @@ import ru.stormgames.windos.NativeCore
 import java.util.UUID
 import kotlin.math.roundToInt
 
+private val DiamondShape = GenericShape { size, _ ->
+    moveTo(size.width * 0.5f, 0f)
+    lineTo(size.width, size.height * 0.5f)
+    lineTo(size.width * 0.5f, size.height)
+    lineTo(0f, size.height * 0.5f)
+    close()
+}
+
+private val HexagonShape = GenericShape { size, _ ->
+    val w = size.width
+    val h = size.height
+    moveTo(w * 0.5f, 0f)
+    lineTo(w * 0.94f, h * 0.25f)
+    lineTo(w * 0.94f, h * 0.75f)
+    lineTo(w * 0.5f, h)
+    lineTo(w * 0.06f, h * 0.75f)
+    lineTo(w * 0.06f, h * 0.25f)
+    close()
+}
+
 private fun widgetShapeObj(shape: CustomWidgetShape): Shape = when (shape) {
     CustomWidgetShape.CIRCLE -> CircleShape
     CustomWidgetShape.ROUNDED -> RoundedCornerShape(14.dp)
     CustomWidgetShape.PILL -> RoundedCornerShape(50)
+    CustomWidgetShape.DIAMOND -> DiamondShape
+    CustomWidgetShape.HEXAGON -> HexagonShape
+}
+
+private fun isHotkeyWidgetType(type: CustomWidgetType): Boolean = when (type) {
+    CustomWidgetType.QUICK_SAVE,
+    CustomWidgetType.QUICK_LOAD,
+    CustomWidgetType.KEYBOARD_TOGGLE,
+    CustomWidgetType.MOUSE_TOGGLE,
+    CustomWidgetType.FAST_FORWARD,
+    CustomWidgetType.PAUSE,
+    CustomWidgetType.SCREENSHOT,
+    CustomWidgetType.DISK_SWAP -> true
+    else -> false
+}
+
+@Composable
+private fun WidgetGlyphContent(
+    widget: CustomOverlayWidget,
+    shouldShowLabel: Boolean,
+    iconSizeDp: Float,
+    labelSizeSp: Float,
+    maxLabelSizeSp: Float = 12.5f,
+) {
+    val magicDef = widget.effectiveMagicIconId()?.let(::findWindosMagicIcon)
+    val fallbackVec = if (magicDef == null && widget.showIcon) widget.icon.vectorIconOrNull() else null
+    when {
+        magicDef != null && shouldShowLabel -> {
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center,
+                modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp),
+            ) {
+                WindosMagicGlyphView(magicDef, Color.White, iconSizeDp.dp)
+                Text(
+                    text = widget.label,
+                    color = Color.White,
+                    fontFamily = Manrope,
+                    fontSize = labelSizeSp.sp,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+        fallbackVec != null && shouldShowLabel -> {
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center,
+                modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp),
+            ) {
+                Icon(fallbackVec, contentDescription = widget.label, tint = Color.White, modifier = Modifier.size(iconSizeDp.dp))
+                Text(
+                    text = widget.label,
+                    color = Color.White,
+                    fontFamily = Manrope,
+                    fontSize = labelSizeSp.sp,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+        magicDef != null -> {
+            WindosMagicGlyphView(magicDef, Color.White, (iconSizeDp * 1.25f).coerceIn(18f, 30f).dp)
+        }
+        fallbackVec != null -> {
+            Icon(
+                imageVector = fallbackVec,
+                contentDescription = widget.label,
+                tint = Color.White,
+                modifier = Modifier.size((iconSizeDp * 1.25f).coerceIn(18f, 30f).dp),
+            )
+        }
+        else -> {
+            Text(
+                text = widget.label,
+                color = Color.White,
+                fontFamily = Manrope,
+                fontSize = (if (widget.label.length > 4) 10f else maxLabelSizeSp).sp,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(horizontal = 4.dp),
+            )
+        }
+    }
 }
 
 private fun widgetDimsDp(widget: CustomOverlayWidget): Pair<Float, Float> = when {
@@ -113,17 +228,24 @@ fun CustomGameControlOverlay(
     showVirtualKeyboard: Boolean,
     touchMouseEnabled: Boolean,
     mouseSensitivity: Float,
+    hotkeysOnly: Boolean = false,
     onToggleKeyboard: () -> Unit,
     onToggleMouse: () -> Unit,
     onGamepadMaskChanged: (Int) -> Unit,
     onSendRetroKey: (retroKey: Int, pressed: Boolean, unicodeChar: Int) -> Unit,
     onSendMouseDelta: (dx: Int, dy: Int, buttonsMask: Int) -> Unit,
+    onSendMouseWheel: (wheelDelta: Int) -> Unit = {},
     onQuickSave: () -> Unit,
     onQuickLoad: () -> Unit,
+    onToggleFastForward: () -> Unit = {},
+    onOpenMenu: () -> Unit = {},
+    onTakeScreenshot: () -> Unit = {},
+    onSwapDisk: () -> Unit = {},
     onSendSpecialKey: (Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val widgets = if (isLandscape) profile.widgetsLandscape else profile.widgetsPortrait
+    val allWidgets = if (isLandscape) profile.widgetsLandscape else profile.widgetsPortrait
+    val widgets = if (hotkeysOnly) allWidgets.filter { isHotkeyWidgetType(it.type) } else allWidgets
     val alpha = profile.opacity.coerceIn(0.25f, 1.0f)
     val scope = rememberCoroutineScope()
 
@@ -283,18 +405,20 @@ fun CustomGameControlOverlay(
                     var pressed by remember(widget.id) { mutableStateOf(false) }
                     val isToggled = stickyActive[widget.id] == true
                     val shape = widgetShapeObj(widget.shape)
+                    val bgBase = Color(widget.bgColorHex)
                     val bgColor = when {
                         pressed || isToggled -> accent.copy(alpha = 0.78f)
-                        else -> Color(0xB2121624)
+                        else -> bgBase.copy(alpha = 0.72f)
                     }
-                    val borderColor = if (pressed || isToggled) Color.White else accent.copy(alpha = 0.85f)
-                    val iconVec = if (widget.showIcon) widget.icon.vectorIconOrNull() else null
+                    val borderHex = if (widget.borderColorHex != 0L) Color(widget.borderColorHex) else accent
+                    val borderColor = if (pressed || isToggled) Color.White else borderHex.copy(alpha = 0.85f)
+                    val widgetAlpha = (widget.opacityPercent.coerceIn(20, 100) / 100f) * alpha
 
                     Box(
                         modifier = Modifier
                             .offset { IntOffset(tlX.roundToInt(), tlY.roundToInt()) }
                             .size(wDp.dp, hDp.dp)
-                            .alpha(alpha)
+                            .alpha(widgetAlpha)
                             .clip(shape)
                             .background(bgColor)
                             .border(if (pressed || isToggled) 2.dp else 1.4.dp, borderColor, shape)
@@ -344,8 +468,14 @@ fun CustomGameControlOverlay(
                                                     mouseButtons = if (downNow) (mouseButtons or NativeCore.MOUSE_RIGHT) else (mouseButtons and NativeCore.MOUSE_RIGHT.inv())
                                                     onSendMouseDelta(0, 0, mouseButtons)
                                                 }
+                                                CustomWidgetType.MOUSE_WHEEL_UP -> if (downNow) onSendMouseWheel(1)
+                                                CustomWidgetType.MOUSE_WHEEL_DOWN -> if (downNow) onSendMouseWheel(-1)
                                                 CustomWidgetType.QUICK_SAVE -> if (downNow) onQuickSave()
                                                 CustomWidgetType.QUICK_LOAD -> if (downNow) onQuickLoad()
+                                                CustomWidgetType.FAST_FORWARD -> if (downNow) onToggleFastForward()
+                                                CustomWidgetType.PAUSE -> if (downNow) onOpenMenu()
+                                                CustomWidgetType.SCREENSHOT -> if (downNow) onTakeScreenshot()
+                                                CustomWidgetType.DISK_SWAP -> if (downNow) onSwapDisk()
                                                 CustomWidgetType.KEYBOARD_TOGGLE -> if (downNow) onToggleKeyboard()
                                                 CustomWidgetType.MOUSE_TOGGLE -> if (downNow) onToggleMouse()
                                                 CustomWidgetType.DPAD -> {}
@@ -356,51 +486,12 @@ fun CustomGameControlOverlay(
                             },
                         contentAlignment = Alignment.Center,
                     ) {
-                        when {
-                            iconVec != null && shouldShowLabel -> {
-                                Column(
-                                    horizontalAlignment = Alignment.CenterHorizontally,
-                                    verticalArrangement = Arrangement.Center,
-                                    modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp),
-                                ) {
-                                    Icon(
-                                        imageVector = iconVec,
-                                        contentDescription = widget.label,
-                                        tint = Color.White,
-                                        modifier = Modifier.size((hDp * 0.34f).coerceIn(14f, 24f).dp),
-                                    )
-                                    Text(
-                                        text = widget.label,
-                                        color = Color.White,
-                                        fontFamily = Manrope,
-                                        fontSize = 9.5.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                    )
-                                }
-                            }
-                            iconVec != null -> {
-                                Icon(
-                                    imageVector = iconVec,
-                                    contentDescription = widget.label,
-                                    tint = Color.White,
-                                    modifier = Modifier.size((hDp * 0.44f).coerceIn(18f, 28f).dp),
-                                )
-                            }
-                            else -> {
-                                Text(
-                                    text = widget.label,
-                                    color = Color.White,
-                                    fontFamily = Manrope,
-                                    fontSize = if (widget.label.length > 4) 10.sp else 12.5.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.padding(horizontal = 4.dp),
-                                )
-                            }
-                        }
+                        WidgetGlyphContent(
+                            widget = widget,
+                            shouldShowLabel = shouldShowLabel,
+                            iconSizeDp = (hDp * 0.34f).coerceIn(14f, 24f),
+                            labelSizeSp = 9.5f,
+                        )
                     }
                 }
             }
@@ -434,6 +525,7 @@ fun CustomProfileEditorOverlay(
     var draft by remember(profile.id) { mutableStateOf(profile) }
     var selectedWidgetId by remember(profile.id) { mutableStateOf<String?>(null) }
     var showTemplatePicker by remember { mutableStateOf(false) }
+    var snapToGrid by remember { mutableStateOf(true) }
 
     val widgets = if (isLandscape) draft.widgetsLandscape else draft.widgetsPortrait
     fun updateWidgets(nextList: List<CustomOverlayWidget>) {
@@ -453,6 +545,7 @@ fun CustomProfileEditorOverlay(
         val sideMarginPx = with(density) { 10.dp.toPx() }
         val topMarginPx = with(density) { 68.dp.toPx() }
         val bottomMarginPx = with(density) { 14.dp.toPx() }
+        val gridStepPx = with(density) { 36.dp.toPx() }.coerceAtLeast(12f)
 
         // Alignment Grid
         Canvas(modifier = Modifier.fillMaxSize()) {
@@ -480,58 +573,114 @@ fun CustomProfileEditorOverlay(
             )
             val isSel = widget.id == selectedWidgetId
             val accent = Color(widget.accentHex)
+            val borderCol = if (isSel) colors.green else Color(if (widget.borderColorHex != 0L) widget.borderColorHex else widget.accentHex)
             val shape = if (widget.type == CustomWidgetType.DPAD) CircleShape else widgetShapeObj(widget.shape)
             val shouldShowLabel = (widget.showLabel ?: draft.showLabels) && widget.label.isNotBlank()
-            val iconVec = if (widget.showIcon) widget.icon.vectorIconOrNull() else null
+            val editAlpha = (widget.opacityPercent.coerceIn(20, 100) / 100f)
 
             Box(
                 modifier = Modifier
                     .offset { IntOffset(tlX.roundToInt(), tlY.roundToInt()) }
-                    .size(wDp.dp, hDp.dp)
-                    .clip(shape)
-                    .background(if (isSel) accent.copy(alpha = 0.36f) else Color(0xCC121624))
-                    .border(if (isSel) 2.5.dp else 1.4.dp, if (isSel) colors.green else accent, shape)
-                    .clickable { selectedWidgetId = widget.id }
-                    .pointerInput(widget.id, isLandscape, maxW, maxH) {
-                        detectDragGestures { change, drag ->
-                            change.consume()
-                            val current = widgets.firstOrNull { it.id == widget.id } ?: return@detectDragGestures
-                            val (cw, ch) = widgetDimsDp(current)
-                            val (nx, ny) = clampWidgetCenterFraction(
-                                centerXFraction = current.xFraction + drag.x / maxW,
-                                centerYFraction = current.yFraction + drag.y / maxH,
-                                widgetWidthPx = with(density) { cw.dp.toPx() },
-                                widgetHeightPx = with(density) { ch.dp.toPx() },
-                                containerW = maxW,
-                                containerH = maxH,
-                                sideMarginPx = sideMarginPx,
-                                topMarginPx = topMarginPx,
-                                bottomMarginPx = bottomMarginPx,
-                            )
-                            updateWidgets(
-                                widgets.map { if (it.id == widget.id) it.copy(xFraction = nx, yFraction = ny) else it },
-                            )
-                        }
-                    },
-                contentAlignment = Alignment.Center,
+                    .size(wDp.dp, hDp.dp),
             ) {
-                if (widget.type == CustomWidgetType.DPAD) {
-                    Text(
-                        text = if (shouldShowLabel) widget.label else widget.dpadMode,
-                        color = Color.White,
-                        fontFamily = WatermelonMono,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold,
-                    )
-                } else if (iconVec != null && shouldShowLabel) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Icon(iconVec, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
-                        Text(widget.label, color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .alpha(editAlpha)
+                        .clip(shape)
+                        .background(if (isSel) accent.copy(alpha = 0.36f) else Color(widget.bgColorHex).copy(alpha = 0.85f))
+                        .border(if (isSel) 2.5.dp else 1.4.dp, borderCol, shape)
+                        .clickable { selectedWidgetId = widget.id }
+                        .pointerInput(widget.id, isLandscape, maxW, maxH, snapToGrid) {
+                            detectDragGestures(
+                                onDrag = { change, drag ->
+                                    change.consume()
+                                    val current = widgets.firstOrNull { it.id == widget.id } ?: return@detectDragGestures
+                                    val (cw, ch) = widgetDimsDp(current)
+                                    val (nx, ny) = clampWidgetCenterFraction(
+                                        centerXFraction = current.xFraction + drag.x / maxW,
+                                        centerYFraction = current.yFraction + drag.y / maxH,
+                                        widgetWidthPx = with(density) { cw.dp.toPx() },
+                                        widgetHeightPx = with(density) { ch.dp.toPx() },
+                                        containerW = maxW,
+                                        containerH = maxH,
+                                        sideMarginPx = sideMarginPx,
+                                        topMarginPx = topMarginPx,
+                                        bottomMarginPx = bottomMarginPx,
+                                    )
+                                    updateWidgets(
+                                        widgets.map { if (it.id == widget.id) it.copy(xFraction = nx, yFraction = ny) else it },
+                                    )
+                                },
+                                onDragEnd = {
+                                    if (!snapToGrid) return@detectDragGestures
+                                    val current = widgets.firstOrNull { it.id == widget.id } ?: return@detectDragGestures
+                                    val (cw, ch) = widgetDimsDp(current)
+                                    val snappedPxX = ((current.xFraction * maxW) / gridStepPx).roundToInt() * gridStepPx
+                                    val snappedPxY = ((current.yFraction * maxH) / gridStepPx).roundToInt() * gridStepPx
+                                    val (sx, sy) = clampWidgetCenterFraction(
+                                        centerXFraction = snappedPxX / maxW,
+                                        centerYFraction = snappedPxY / maxH,
+                                        widgetWidthPx = with(density) { cw.dp.toPx() },
+                                        widgetHeightPx = with(density) { ch.dp.toPx() },
+                                        containerW = maxW,
+                                        containerH = maxH,
+                                        sideMarginPx = sideMarginPx,
+                                        topMarginPx = topMarginPx,
+                                        bottomMarginPx = bottomMarginPx,
+                                    )
+                                    updateWidgets(
+                                        widgets.map { if (it.id == widget.id) it.copy(xFraction = sx, yFraction = sy) else it },
+                                    )
+                                },
+                            )
+                        },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    if (widget.type == CustomWidgetType.DPAD) {
+                        Text(
+                            text = if (shouldShowLabel) widget.label else widget.dpadMode,
+                            color = Color.White,
+                            fontFamily = WatermelonMono,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                        )
+                    } else {
+                        WidgetGlyphContent(
+                            widget = widget,
+                            shouldShowLabel = shouldShowLabel,
+                            iconSizeDp = (hDp * 0.34f).coerceIn(14f, 22f),
+                            labelSizeSp = 9f,
+                            maxLabelSizeSp = 11f,
+                        )
                     }
-                } else if (iconVec != null) {
-                    Icon(iconVec, contentDescription = null, tint = Color.White, modifier = Modifier.size(22.dp))
-                } else {
-                    Text(widget.label, color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                }
+                if (isSel) {
+                    // Magic DOSBox-style corner drag resize handle
+                    val minS = if (widget.type == CustomWidgetType.DPAD) 96f else 40f
+                    val maxS = if (widget.type == CustomWidgetType.DPAD) 176f else 108f
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.BottomEnd)
+                            .size(20.dp)
+                            .clip(CircleShape)
+                            .background(colors.green)
+                            .border(1.5.dp, Color.White, CircleShape)
+                            .pointerInput(widget.id, minS, maxS) {
+                                detectDragGestures { change, drag ->
+                                    change.consume()
+                                    val current = widgets.firstOrNull { it.id == widget.id } ?: return@detectDragGestures
+                                    val deltaDp = ((drag.x + drag.y) * 0.5f) / density.density
+                                    val nextSz = (current.sizeDp + deltaDp).coerceIn(minS, maxS)
+                                    updateWidgets(
+                                        widgets.map { if (it.id == widget.id) it.copy(sizeDp = nextSz) else it },
+                                    )
+                                }
+                            },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(Icons.Rounded.OpenWith, contentDescription = null, tint = Color(0xFF05060A), modifier = Modifier.size(12.dp))
+                    }
                 }
             }
         }
@@ -586,6 +735,27 @@ fun CustomProfileEditorOverlay(
                 val next = draft.copy(showLabels = !draft.showLabels)
                 draft = next
                 onSaveProfile(next)
+            }
+
+            EditorToolbarPill(
+                icon = if (snapToGrid) Icons.Rounded.GridOn else Icons.Rounded.GridOff,
+                label = stringResource(R.string.profile_grid_snap),
+                accent = if (snapToGrid) colors.green else colors.text2,
+            ) {
+                snapToGrid = !snapToGrid
+            }
+
+            EditorToolbarPill(
+                icon = Icons.Rounded.ContentCopy,
+                label = if (isLandscape) stringResource(R.string.profile_copy_from_portrait) else stringResource(R.string.profile_copy_from_landscape),
+                accent = Color(0xFFF59E0B),
+            ) {
+                val src = if (isLandscape) draft.widgetsPortrait else draft.widgetsLandscape
+                if (src.isNotEmpty()) {
+                    val cloned = src.map { it.copy(id = "btn_${UUID.randomUUID().toString().take(6)}") }
+                    updateWidgets(cloned)
+                    selectedWidgetId = null
+                }
             }
 
             EditorToolbarPill(
@@ -856,15 +1026,22 @@ private fun WidgetInspectorSheet(
                         }
                     }
 
-                    // Special actions (Mouse L/R, Gamepad DPad/A/B, Quick Save/Load)
+                    // Special actions (Mouse L/R/Wheel, Gamepad A/B, Hotkeys, Macro Mode)
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                         listOf(
                             Triple(CustomWidgetType.MOUSE_LEFT, "LMB", 0),
                             Triple(CustomWidgetType.MOUSE_RIGHT, "RMB", 0),
+                            Triple(CustomWidgetType.MOUSE_WHEEL_UP, "Wheel+", 0),
+                            Triple(CustomWidgetType.MOUSE_WHEEL_DOWN, "Wheel-", 0),
                             Triple(CustomWidgetType.GAMEPAD_BUTTON, "Pad A", NativeCore.KEY_A),
                             Triple(CustomWidgetType.GAMEPAD_BUTTON, "Pad B", NativeCore.KEY_B),
                             Triple(CustomWidgetType.QUICK_SAVE, "Save", 0),
                             Triple(CustomWidgetType.QUICK_LOAD, "Load", 0),
+                            Triple(CustomWidgetType.FAST_FORWARD, "FF", 0),
+                            Triple(CustomWidgetType.PAUSE, "Pause", 0),
+                            Triple(CustomWidgetType.SCREENSHOT, "Snap", 0),
+                            Triple(CustomWidgetType.DISK_SWAP, "Disk", 0),
+                            Triple(CustomWidgetType.KEY_MACRO, "Macro", 0),
                         ).forEach { (wType, lbl, code) ->
                             val sel = widget.type == wType && (wType != CustomWidgetType.GAMEPAD_BUTTON || widget.retroKey == code)
                             Box(
@@ -878,6 +1055,57 @@ private fun WidgetInspectorSheet(
                                     .padding(horizontal = 8.dp, vertical = 5.dp),
                             ) {
                                 Text(lbl, color = if (sel) Color(0xFF05060A) else colors.text, fontSize = 10.5.sp, fontWeight = FontWeight.Bold)
+                            }
+                        }
+                    }
+
+                    if (widget.type == CustomWidgetType.KEY_MACRO) {
+                        val macroSummary = widget.macroKeys.joinToString(" -> ") { code ->
+                            GameControlCatalog.commonKeys.firstOrNull { it.retroKey == code }?.label
+                                ?: if (code in 33..126) code.toChar().uppercaseChar().toString() else "#$code"
+                        }.ifBlank { stringResource(R.string.profile_macro_empty) }
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(colors.surface2)
+                                .border(1.dp, colors.line, RoundedCornerShape(8.dp))
+                                .padding(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(5.dp),
+                        ) {
+                            Text(
+                                text = "${stringResource(R.string.profile_macro_seq)}: $macroSummary",
+                                color = colors.green,
+                                fontFamily = WatermelonMono,
+                                fontSize = 10.5.sp,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Box(
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(6.dp))
+                                        .background(colors.surface)
+                                        .border(1.dp, colors.line, RoundedCornerShape(6.dp))
+                                        .clickable {
+                                            if (widget.macroKeys.isNotEmpty()) {
+                                                onUpdate(widget.copy(macroKeys = widget.macroKeys.dropLast(1)))
+                                            }
+                                        }
+                                        .padding(horizontal = 8.dp, vertical = 4.dp),
+                                ) {
+                                    Text("<-", color = colors.text, fontSize = 10.5.sp, fontWeight = FontWeight.Bold)
+                                }
+                                Box(
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(6.dp))
+                                        .background(colors.surface)
+                                        .border(1.dp, colors.red.copy(alpha = 0.6f), RoundedCornerShape(6.dp))
+                                        .clickable { onUpdate(widget.copy(macroKeys = emptyList())) }
+                                        .padding(horizontal = 8.dp, vertical = 4.dp),
+                                ) {
+                                    Text(stringResource(R.string.input_clear_all), color = colors.red, fontSize = 10.5.sp, fontWeight = FontWeight.Bold)
+                                }
                             }
                         }
                     }
@@ -901,24 +1129,31 @@ private fun WidgetInspectorSheet(
                         }
                     }
 
-                    // Keys grid
+                    // Keys grid (sets KEY or appends to KEY_MACRO when Macro mode is active)
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                         GameControlCatalog.commonKeys.forEach { opt ->
-                            val sel = widget.type == CustomWidgetType.KEY && widget.retroKey == opt.retroKey
+                            val sel = (widget.type == CustomWidgetType.KEY && widget.retroKey == opt.retroKey) ||
+                                (widget.type == CustomWidgetType.KEY_MACRO && opt.retroKey in widget.macroKeys)
                             Box(
                                 modifier = Modifier
                                     .clip(RoundedCornerShape(7.dp))
                                     .background(if (sel) colors.green else colors.surface2)
                                     .border(1.dp, if (sel) colors.green else colors.line, RoundedCornerShape(7.dp))
                                     .clickable {
-                                        onUpdate(
-                                            widget.copy(
-                                                type = CustomWidgetType.KEY,
-                                                retroKey = opt.retroKey,
-                                                unicodeChar = opt.unicodeChar,
-                                                label = opt.label,
-                                            ),
-                                        )
+                                        if (widget.type == CustomWidgetType.KEY_MACRO) {
+                                            if (widget.macroKeys.size < 12) {
+                                                onUpdate(widget.copy(macroKeys = widget.macroKeys + opt.retroKey))
+                                            }
+                                        } else {
+                                            onUpdate(
+                                                widget.copy(
+                                                    type = CustomWidgetType.KEY,
+                                                    retroKey = opt.retroKey,
+                                                    unicodeChar = opt.unicodeChar,
+                                                    label = opt.label,
+                                                ),
+                                            )
+                                        }
                                     }
                                     .padding(horizontal = 8.dp, vertical = 5.dp),
                             ) {
@@ -929,34 +1164,67 @@ private fun WidgetInspectorSheet(
                 }
 
                 1 -> {
+                    var selectedCat by remember { mutableStateOf<WindosIconCategory?>(null) }
+                    val curIconId = widget.effectiveMagicIconId()
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(5.dp),
+                        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(7.dp))
+                                .background(if (selectedCat == null) colors.green else colors.surface2)
+                                .border(1.dp, if (selectedCat == null) colors.green else colors.line, RoundedCornerShape(7.dp))
+                                .clickable { selectedCat = null }
+                                .padding(horizontal = 8.dp, vertical = 4.dp),
+                        ) {
+                            Text("All (72)", color = if (selectedCat == null) Color(0xFF05060A) else colors.text, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                        }
+                        WindosIconCategory.entries.forEach { cat ->
+                            val active = selectedCat == cat
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(7.dp))
+                                    .background(if (active) colors.green else colors.surface2)
+                                    .border(1.dp, if (active) colors.green else colors.line, RoundedCornerShape(7.dp))
+                                    .clickable { selectedCat = cat }
+                                    .padding(horizontal = 8.dp, vertical = 4.dp),
+                            ) {
+                                Text(cat.titleEn, color = if (active) Color(0xFF05060A) else colors.text, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                            }
+                        }
+                    }
+                    val visibleIcons = if (selectedCat == null) ALL_WINDOS_MAGIC_ICONS else ALL_WINDOS_MAGIC_ICONS.filter { it.category == selectedCat }
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        CustomControlIcon.entries.forEach { ic ->
-                            val sel = widget.icon == ic && (widget.showIcon || ic == CustomControlIcon.NONE)
-                            val vec = ic.vectorIconOrNull()
+                        val noneSel = curIconId == null
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            modifier = Modifier
+                                .width(54.dp)
+                                .clip(RoundedCornerShape(9.dp))
+                                .background(if (noneSel) colors.greenDim else colors.surface2)
+                                .border(1.dp, if (noneSel) colors.green else colors.line, RoundedCornerShape(9.dp))
+                                .clickable { onUpdate(widget.copy(icon = CustomControlIcon.NONE, iconId = "none", showIcon = false)) }
+                                .padding(vertical = 6.dp, horizontal = 3.dp),
+                        ) {
+                            Text("Ø", color = colors.text3, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                            Text(stringResource(R.string.ctrl_icon_none), color = if (noneSel) colors.green else colors.text2, fontSize = 8.5.sp, maxLines = 1)
+                        }
+                        visibleIcons.forEach { def ->
+                            val sel = curIconId == def.id && widget.showIcon
                             Column(
                                 horizontalAlignment = Alignment.CenterHorizontally,
                                 modifier = Modifier
-                                    .width(56.dp)
+                                    .width(54.dp)
                                     .clip(RoundedCornerShape(9.dp))
                                     .background(if (sel) colors.greenDim else colors.surface2)
                                     .border(1.dp, if (sel) colors.green else colors.line, RoundedCornerShape(9.dp))
-                                    .clickable {
-                                        onUpdate(
-                                            widget.copy(
-                                                icon = ic,
-                                                showIcon = ic != CustomControlIcon.NONE,
-                                            ),
-                                        )
-                                    }
+                                    .clickable { onUpdate(widget.copy(iconId = def.id, showIcon = true)) }
                                     .padding(vertical = 6.dp, horizontal = 3.dp),
                             ) {
-                                if (vec != null) {
-                                    Icon(vec, contentDescription = null, tint = if (sel) colors.green else colors.text, modifier = Modifier.size(18.dp))
-                                } else {
-                                    Text("Ø", color = colors.text3, fontSize = 14.sp, fontWeight = FontWeight.Bold)
-                                }
+                                WindosMagicGlyphView(def, if (sel) colors.green else colors.text, 18.dp)
                                 Text(
-                                    text = stringResource(ic.labelRes),
+                                    text = def.label,
                                     color = if (sel) colors.green else colors.text2,
                                     fontSize = 8.5.sp,
                                     maxLines = 1,
@@ -968,8 +1236,8 @@ private fun WidgetInspectorSheet(
                 }
 
                 2 -> {
-                    val minSize = if (widget.type == CustomWidgetType.DPAD) 96f else 42f
-                    val maxSize = if (widget.type == CustomWidgetType.DPAD) 172f else 96f
+                    val minSize = if (widget.type == CustomWidgetType.DPAD) 96f else 40f
+                    val maxSize = if (widget.type == CustomWidgetType.DPAD) 176f else 108f
                     var sz by remember(widget.id, widget.sizeDp) { mutableFloatStateOf(widget.sizeDp.coerceIn(minSize, maxSize)) }
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                         Text(stringResource(R.string.overlay_scale), color = colors.text, fontSize = 12.sp)
@@ -985,21 +1253,38 @@ private fun WidgetInspectorSheet(
                         colors = SliderDefaults.colors(thumbColor = colors.green, activeTrackColor = colors.green),
                     )
 
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
+                    var opPct by remember(widget.id, widget.opacityPercent) { mutableIntStateOf(widget.opacityPercent.coerceIn(20, 100)) }
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text(stringResource(R.string.overlay_opacity), color = colors.text, fontSize = 12.sp)
+                        Text("$opPct%", color = colors.green, fontFamily = WatermelonMono, fontSize = 11.sp)
+                    }
+                    Slider(
+                        value = opPct.toFloat(),
+                        onValueChange = {
+                            val clamped = it.roundToInt().coerceIn(20, 100)
+                            opPct = clamped
+                            onUpdate(widget.copy(opacityPercent = clamped))
+                        },
+                        valueRange = 20f..100f,
+                        colors = SliderDefaults.colors(thumbColor = colors.green, activeTrackColor = colors.green),
+                    )
+
+                    Row(horizontalArrangement = Arrangement.spacedBy(5.dp), modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
                         listOf(
                             CustomWidgetShape.CIRCLE to stringResource(R.string.profile_shape_circle),
                             CustomWidgetShape.ROUNDED to stringResource(R.string.profile_shape_rounded),
                             CustomWidgetShape.PILL to stringResource(R.string.profile_shape_pill),
+                            CustomWidgetShape.DIAMOND to stringResource(R.string.profile_shape_diamond),
+                            CustomWidgetShape.HEXAGON to stringResource(R.string.profile_shape_hexagon),
                         ).forEach { (sh, lbl) ->
                             val sel = widget.shape == sh
                             Box(
                                 modifier = Modifier
-                                    .weight(1f)
                                     .clip(RoundedCornerShape(8.dp))
                                     .background(if (sel) colors.greenDim else colors.surface2)
                                     .border(1.dp, if (sel) colors.green else colors.line, RoundedCornerShape(8.dp))
                                     .clickable { onUpdate(widget.copy(shape = sh)) }
-                                    .padding(vertical = 6.dp),
+                                    .padding(horizontal = 10.dp, vertical = 6.dp),
                                 contentAlignment = Alignment.Center,
                             ) {
                                 Text(lbl, color = if (sel) colors.green else colors.text, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
@@ -1007,16 +1292,33 @@ private fun WidgetInspectorSheet(
                         }
                     }
 
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text("Border", color = colors.text2, fontSize = 10.5.sp)
                         GameControlCatalog.accentPalette.forEach { hex ->
-                            val sel = widget.accentHex == hex
+                            val effBorder = if (widget.borderColorHex != 0L) widget.borderColorHex else widget.accentHex
+                            val sel = effBorder == hex
                             Box(
                                 modifier = Modifier
-                                    .size(26.dp)
+                                    .size(22.dp)
                                     .clip(CircleShape)
                                     .background(Color(hex))
                                     .border(if (sel) 2.5.dp else 1.dp, if (sel) Color.White else Color.Black.copy(alpha = 0.4f), CircleShape)
-                                    .clickable { onUpdate(widget.copy(accentHex = hex)) },
+                                    .clickable { onUpdate(widget.copy(accentHex = hex, borderColorHex = hex)) },
+                            )
+                        }
+                    }
+
+                    Row(horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text("Fill", color = colors.text2, fontSize = 10.5.sp)
+                        GameControlCatalog.bgPalette.forEach { hex ->
+                            val sel = widget.bgColorHex == hex
+                            Box(
+                                modifier = Modifier
+                                    .size(22.dp)
+                                    .clip(CircleShape)
+                                    .background(Color(hex))
+                                    .border(if (sel) 2.5.dp else 1.dp, if (sel) colors.green else Color.White.copy(alpha = 0.25f), CircleShape)
+                                    .clickable { onUpdate(widget.copy(bgColorHex = hex)) },
                             )
                         }
                     }
@@ -1056,11 +1358,14 @@ fun GameControlProfileManagerDialog(
 ) {
     val colors = watermelon
     val context = LocalContext.current
+    val clipboard = LocalClipboardManager.current
     val gameKey = remember(rom) { GameControlProfileStore.canonicalGameKey(rom) }
     var refreshTick by remember { mutableIntStateOf(0) }
     val profiles = remember(refreshTick, activeProfile) { GameControlProfileStore.loadProfiles(context) }
     var newName by remember(rom) { mutableStateOf(rom.cleanTitleBeforeYear.ifBlank { rom.title }.take(24)) }
     var selectedTemplate by remember { mutableStateOf(GameProfileTemplateId.RPG_CLASSIC) }
+    var showImportJson by remember { mutableStateOf(false) }
+    var importJsonText by remember { mutableStateOf("") }
 
     StormModalDialog(onDismissRequest = onDismiss, showBottomBackButton = true, maxWidth = 520.dp) {
         Surface(
@@ -1185,6 +1490,101 @@ fun GameControlProfileManagerDialog(
                                     fontSize = 12.5.sp,
                                     fontWeight = FontWeight.Bold,
                                 )
+                            }
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                            Box(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .background(colors.surface)
+                                    .border(1.dp, colors.line, RoundedCornerShape(8.dp))
+                                    .clickable {
+                                        val exported = GameControlProfileStore.exportProfileJson(activeProfile)
+                                        clipboard.setText(AnnotatedString(exported))
+                                    }
+                                    .padding(vertical = 7.dp),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    Icon(Icons.Rounded.Upload, contentDescription = null, tint = Color(0xFF38BDF8), modifier = Modifier.size(14.dp))
+                                    Text(stringResource(R.string.profile_export_json), color = colors.text, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                                }
+                            }
+                            Box(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .background(colors.surface)
+                                    .border(1.dp, colors.line, RoundedCornerShape(8.dp))
+                                    .clickable {
+                                        importJsonText = clipboard.getText()?.text.orEmpty()
+                                        showImportJson = true
+                                    }
+                                    .padding(vertical = 7.dp),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    Icon(Icons.Rounded.Download, contentDescription = null, tint = colors.green, modifier = Modifier.size(14.dp))
+                                    Text(stringResource(R.string.profile_import_json), color = colors.text, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                                }
+                            }
+                        }
+                    }
+                }
+
+                if (showImportJson) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(colors.surface2)
+                            .border(1.dp, colors.green.copy(alpha = 0.5f), RoundedCornerShape(10.dp))
+                            .padding(10.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        OutlinedTextField(
+                            value = importJsonText,
+                            onValueChange = { importJsonText = it },
+                            label = { Text(stringResource(R.string.profile_import_json)) },
+                            maxLines = 4,
+                            colors = TextFieldDefaults.outlinedTextFieldColors(
+                                textColor = colors.text,
+                                focusedBorderColor = colors.green,
+                                unfocusedBorderColor = colors.line,
+                            ),
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                            Box(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .background(colors.green)
+                                    .clickable {
+                                        val imported = GameControlProfileStore.importProfileJson(context, importJsonText, gameKey)
+                                        if (imported != null) {
+                                            onSelectProfile(imported)
+                                            showImportJson = false
+                                            refreshTick++
+                                        }
+                                    }
+                                    .padding(vertical = 7.dp),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Text(stringResource(R.string.save), color = Color(0xFF05060A), fontSize = 11.5.sp, fontWeight = FontWeight.Bold)
+                            }
+                            Box(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .background(colors.surface)
+                                    .border(1.dp, colors.line, RoundedCornerShape(8.dp))
+                                    .clickable { showImportJson = false }
+                                    .padding(vertical = 7.dp),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Text(stringResource(R.string.cancel), color = colors.text2, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold)
                             }
                         }
                     }

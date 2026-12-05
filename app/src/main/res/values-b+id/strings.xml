@@ -1376,4 +1376,15 @@
     <string name="vid_filter_desc_xbrz_lite">Penghalusan diagonal menjaga tepi piksel</string>
     <string name="vid_filter_desc_crt_scanlines">Garis scanline horizontal CRT klasik</string>
     <string name="vid_filter_desc_sharp_bilinear">Skala VGA tajam tanpa shimmer saat bergerak</string>
+    <string name="ctrl_keep_hotkeys_gamepad">Pertahankan tombol pintas saat gamepad</string>
+    <string name="ctrl_keep_hotkeys_gamepad_sub">Menjaga bilah atas dan tombol pintas tetap terlihat saat gamepad tersambung</string>
+    <string name="profile_shape_diamond">Belah ketupat</string>
+    <string name="profile_shape_hexagon">Heksagon</string>
+    <string name="profile_grid_snap">Kisi</string>
+    <string name="profile_copy_from_portrait">Salin Potret</string>
+    <string name="profile_copy_from_landscape">Salin Lanskap</string>
+    <string name="profile_macro_empty">Kosong</string>
+    <string name="profile_macro_seq">Makro</string>
+    <string name="profile_export_json">Ekspor JSON</string>
+    <string name="profile_import_json">Impor JSON</string>
 </resources>

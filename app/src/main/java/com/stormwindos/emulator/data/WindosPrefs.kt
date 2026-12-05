@@ -36,6 +36,7 @@ object WindosPrefs {
     val enable3dChassisState = mutableStateOf(false)
     val showTouchControlsState = mutableStateOf(true)
     val hideTouchOnGamepadState = mutableStateOf(true)
+    val keepHotkeysOnGamepadState = mutableStateOf(true)
     val fastForwardModeState = mutableStateOf("hold") // "hold" or "toggle"
     val fastForwardSpeedState = mutableIntStateOf(3)
     val screenViewLockedState = mutableStateOf(false)
@@ -240,6 +241,7 @@ object WindosPrefs {
         enable3dChassisState.value = prefs.getBoolean("enable_3d_chassis", false)
         showTouchControlsState.value = prefs.getBoolean("show_touch_controls", true)
         hideTouchOnGamepadState.value = prefs.getBoolean("hide_touch_on_gamepad", true)
+        keepHotkeysOnGamepadState.value = prefs.getBoolean("keep_hotkeys_on_gamepad", true)
         fastForwardModeState.value = prefs.getString("fast_forward_mode", "hold") ?: "hold"
         fastForwardSpeedState.intValue = prefs.getInt("fast_forward_speed", 3).coerceIn(2, 8)
         screenViewLockedState.value = prefs.getBoolean("screen_view_locked", false)
@@ -335,6 +337,11 @@ object WindosPrefs {
     fun setHideTouchOnGamepad(hide: Boolean) {
         hideTouchOnGamepadState.value = hide
         if (::prefs.isInitialized) prefs.edit().putBoolean("hide_touch_on_gamepad", hide).apply()
+    }
+
+    fun setKeepHotkeysOnGamepad(keep: Boolean) {
+        keepHotkeysOnGamepadState.value = keep
+        if (::prefs.isInitialized) prefs.edit().putBoolean("keep_hotkeys_on_gamepad", keep).apply()
     }
 
     fun setFastForwardMode(mode: String) {

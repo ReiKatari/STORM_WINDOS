@@ -304,7 +304,13 @@ public:
         auto& api = loader();
         if (!api.ensure_loaded() || !api.vk_create || !api.vk_frame) return false;
 
-        if (vk_chain_ && (vk_active_preset_ != desired_preset_ || vk_active_gen_ != desired_gen_ || vk_device_ != device)) {
+        if (vk_chain_ && (vk_active_preset_ != desired_preset_ ||
+                          vk_active_gen_ != desired_gen_ ||
+                          vk_device_ != device ||
+                          vk_src_w_ != src_w ||
+                          vk_src_h_ != src_h ||
+                          vk_dst_w_ != dst_w ||
+                          vk_dst_h_ != dst_h)) {
             reset_vk_locked();
         }
 
@@ -358,6 +364,10 @@ public:
             vk_active_preset_ = desired_preset_;
             vk_active_gen_ = desired_gen_;
             vk_device_ = device;
+            vk_src_w_ = src_w;
+            vk_src_h_ = src_h;
+            vk_dst_w_ = dst_w;
+            vk_dst_h_ = dst_h;
             vk_frame_count_ = 0;
             last_status_ = "Vulkan: " + desired_preset_;
         }
@@ -411,6 +421,10 @@ private:
         vk_device_ = VK_NULL_HANDLE;
         vk_active_preset_.clear();
         vk_active_gen_ = 0;
+        vk_src_w_ = 0;
+        vk_src_h_ = 0;
+        vk_dst_w_ = 0;
+        vk_dst_h_ = 0;
         vk_frame_count_ = 0;
     }
 
@@ -434,6 +448,10 @@ private:
     VkDevice vk_device_ = VK_NULL_HANDLE;
     std::string vk_active_preset_;
     uint64_t vk_active_gen_ = 0;
+    uint32_t vk_src_w_ = 0;
+    uint32_t vk_src_h_ = 0;
+    uint32_t vk_dst_w_ = 0;
+    uint32_t vk_dst_h_ = 0;
     uint64_t vk_frame_count_ = 0;
 };
 

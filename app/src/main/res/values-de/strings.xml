@@ -1376,4 +1376,15 @@
     <string name="vid_filter_desc_xbrz_lite">Kantenerhaltende diagonale Glättung für Sprites</string>
     <string name="vid_filter_desc_crt_scanlines">Klassische horizontale CRT-Scanlines</string>
     <string name="vid_filter_desc_sharp_bilinear">Scharfe VGA-Skalierung ohne Flimmern in Bewegung</string>
+    <string name="ctrl_keep_hotkeys_gamepad">Hotkey-Tasten mit Gamepad behalten</string>
+    <string name="ctrl_keep_hotkeys_gamepad_sub">Laesst obere Leiste und Hotkey-Tasten beim Ausblenden mit Gamepad sichtbar</string>
+    <string name="profile_shape_diamond">Raute</string>
+    <string name="profile_shape_hexagon">Sechseck</string>
+    <string name="profile_grid_snap">Raster</string>
+    <string name="profile_copy_from_portrait">Hochformat kop.</string>
+    <string name="profile_copy_from_landscape">Querformat kop.</string>
+    <string name="profile_macro_empty">Leer</string>
+    <string name="profile_macro_seq">Makro</string>
+    <string name="profile_export_json">JSON Export</string>
+    <string name="profile_import_json">JSON Import</string>
 </resources>

@@ -1376,4 +1376,15 @@
     <string name="vid_filter_desc_xbrz_lite">Suavização diagonal preservando bordas dos sprites</string>
     <string name="vid_filter_desc_crt_scanlines">Linhas de varredura horizontais CRT clássicas</string>
     <string name="vid_filter_desc_sharp_bilinear">Escala VGA nítida sem cintilação em movimento</string>
+    <string name="ctrl_keep_hotkeys_gamepad">Manter teclas de atalho com controle</string>
+    <string name="ctrl_keep_hotkeys_gamepad_sub">Mantem a barra superior e teclas rapidas visiveis ao ocultar controles de jogo</string>
+    <string name="profile_shape_diamond">Losango</string>
+    <string name="profile_shape_hexagon">Hexagono</string>
+    <string name="profile_grid_snap">Grade</string>
+    <string name="profile_copy_from_portrait">Copiar retrato</string>
+    <string name="profile_copy_from_landscape">Copiar paisag.</string>
+    <string name="profile_macro_empty">Vazio</string>
+    <string name="profile_macro_seq">Macro</string>
+    <string name="profile_export_json">Exportar JSON</string>
+    <string name="profile_import_json">Importar JSON</string>
 </resources>

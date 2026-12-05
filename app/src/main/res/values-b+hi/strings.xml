@@ -1376,4 +1376,15 @@
     <string name="vid_filter_desc_xbrz_lite">पिक्सेल स्प्राइट्स के लिए किनारा-संरक्षी स्मूथिंग</string>
     <string name="vid_filter_desc_crt_scanlines">क्लासिक क्षैतिज CRT स्कैनलाइन</string>
     <string name="vid_filter_desc_sharp_bilinear">बिना झिलमिलाहट के शार्प VGA स्केलिंग</string>
+    <string name="ctrl_keep_hotkeys_gamepad">गेमपैड पर हॉटकी बटन रखें</string>
+    <string name="ctrl_keep_hotkeys_gamepad_sub">गेमपैड जुड़ने पर टच छिपने के बाद भी ऊपर के हॉटकी बटन दिखाता है</string>
+    <string name="profile_shape_diamond">डायमंड</string>
+    <string name="profile_shape_hexagon">षट्भुज</string>
+    <string name="profile_grid_snap">ग्रिड</string>
+    <string name="profile_copy_from_portrait">पोर्ट्रेट कॉपी</string>
+    <string name="profile_copy_from_landscape">लैंडस्केप कॉपी</string>
+    <string name="profile_macro_empty">खाली</string>
+    <string name="profile_macro_seq">मैक्रो</string>
+    <string name="profile_export_json">JSON निर्यात</string>
+    <string name="profile_import_json">JSON आयात</string>
 </resources>

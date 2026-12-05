@@ -1,5 +1,6 @@
 #include "storm_windos_core.h"
 #include "storm_pc86_core.h"
+#include "../jni/storm_postprocess.hpp"
 
 #include <algorithm>
 #include <atomic>
@@ -504,6 +505,7 @@ static void RETRO_CALLCONV storm_video_cb(const void* data, unsigned width, unsi
     ctx->back_idx.store(prev_ready, std::memory_order_release);
     ctx->has_new_ready.store(true, std::memory_order_release);
     ctx->frame_seq.fetch_add(1, std::memory_order_release);
+    storm::pp_bump_frame_seq();
     ctx->frame_w = w;
     ctx->frame_h = h;
 }

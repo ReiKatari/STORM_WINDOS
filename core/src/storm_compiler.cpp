@@ -28,6 +28,7 @@ struct alignas(32) X86FastWay {
     uint32_t lru_stamp;
     void* chandler;
     void* block;
+    uint8_t code_big;
 };
 
 struct alignas(64) X86FastSet {
@@ -56,6 +57,7 @@ struct MsxBlockSet {
 };
 
 std::atomic<int32_t> g_mode{STORM_COMPILER_TURBO};
+std::atomic<int32_t> g_dyn_exec_ok{1};
 std::atomic<uint32_t> g_x86_gen{1};
 std::atomic<uint16_t> g_msx_gen{1};
 uint32_t g_lru_clock = 1;
@@ -175,6 +177,14 @@ size_t storm_compiler_get_x86_cache_bytes(void) {
 #endif
 }
 
+void storm_compiler_set_dyn_exec_ok(int ok) {
+    g_dyn_exec_ok.store(ok ? 1 : 0, std::memory_order_release);
+}
+
+int storm_compiler_is_dyn_exec_ok(void) {
+    return g_dyn_exec_ok.load(std::memory_order_acquire);
+}
+
 void storm_compiler_x86_invalidate_all(void) {
     uint32_t next = g_x86_gen.fetch_add(1, std::memory_order_relaxed) + 1;
     if (next == 0) {
@@ -196,16 +206,16 @@ void storm_compiler_x86_invalidate_page(uint32_t phys_page) {
     }
 }
 
-void* storm_compiler_x86_lookup_fast(uint32_t ip_point, void** out_chandler) {
+void* storm_compiler_x86_lookup_fast(uint32_t ip_point, uint8_t code_big, void** out_chandler) {
     if (g_mode.load(std::memory_order_relaxed) <= STORM_COMPILER_OFF) {
         return nullptr;
     }
     uint32_t gen = g_x86_gen.load(std::memory_order_relaxed);
     uint32_t p_ep = g_page_epoch[(ip_point >> 12) & PAGE_EPOCH_MASK];
-    X86FastSet& s = g_x86_fast[hash_ip(ip_point) & X86_SET_MASK];
+    X86FastSet& s = g_x86_fast[(hash_ip(ip_point) ^ (code_big ? 0x1357u : 0u)) & X86_SET_MASK];
     for (int w = 0; w < 2; ++w) {
         X86FastWay& e = s.way[w];
-        if (e.generation == gen && e.page_epoch == p_ep && e.ip_point == ip_point && e.block != nullptr) {
+        if (e.generation == gen && e.page_epoch == p_ep && e.ip_point == ip_point && e.code_big == code_big && e.block != nullptr) {
             e.lru_stamp = ++g_lru_clock;
             g_x86_hits.fetch_add(1, std::memory_order_relaxed);
             if (out_chandler) *out_chandler = e.chandler;
@@ -216,16 +226,16 @@ void* storm_compiler_x86_lookup_fast(uint32_t ip_point, void** out_chandler) {
     return nullptr;
 }
 
-void storm_compiler_x86_insert_fast(uint32_t ip_point, void* chandler, void* block) {
+void storm_compiler_x86_insert_fast(uint32_t ip_point, uint8_t code_big, void* chandler, void* block) {
     if (!block || g_mode.load(std::memory_order_relaxed) <= STORM_COMPILER_OFF) {
         return;
     }
     uint32_t gen = g_x86_gen.load(std::memory_order_relaxed);
     uint32_t p_ep = g_page_epoch[(ip_point >> 12) & PAGE_EPOCH_MASK];
-    X86FastSet& s = g_x86_fast[hash_ip(ip_point) & X86_SET_MASK];
+    X86FastSet& s = g_x86_fast[(hash_ip(ip_point) ^ (code_big ? 0x1357u : 0u)) & X86_SET_MASK];
     int target = 0;
-    if (s.way[0].generation == gen && s.way[0].ip_point != ip_point) {
-        if (s.way[1].generation != gen || s.way[1].ip_point == ip_point || s.way[1].lru_stamp < s.way[0].lru_stamp) {
+    if (s.way[0].generation == gen && !(s.way[0].ip_point == ip_point && s.way[0].code_big == code_big)) {
+        if (s.way[1].generation != gen || (s.way[1].ip_point == ip_point && s.way[1].code_big == code_big) || s.way[1].lru_stamp < s.way[0].lru_stamp) {
             target = 1;
         }
     }
@@ -236,6 +246,7 @@ void storm_compiler_x86_insert_fast(uint32_t ip_point, void* chandler, void* blo
     e.lru_stamp = ++g_lru_clock;
     e.chandler = chandler;
     e.block = block;
+    e.code_big = code_big;
 }
 
 void storm_compiler_x86_record_compile(uint32_t bytes_used) {

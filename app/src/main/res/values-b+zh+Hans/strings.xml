@@ -1376,4 +1376,15 @@
     <string name="vid_filter_desc_xbrz_lite">保留边缘的像素精灵斜向平滑缩放</string>
     <string name="vid_filter_desc_crt_scanlines">经典水平 CRT 扫描线效果</string>
     <string name="vid_filter_desc_sharp_bilinear">动态无闪烁的清晰 VGA 像素缩放</string>
+    <string name="ctrl_keep_hotkeys_gamepad">连接手柄时保留快捷键</string>
+    <string name="ctrl_keep_hotkeys_gamepad_sub">连接手柄隐藏虚拟按键时仍保留顶部栏与快捷按钮</string>
+    <string name="profile_shape_diamond">菱形</string>
+    <string name="profile_shape_hexagon">六边形</string>
+    <string name="profile_grid_snap">吸附</string>
+    <string name="profile_copy_from_portrait">复制竖屏</string>
+    <string name="profile_copy_from_landscape">复制横屏</string>
+    <string name="profile_macro_empty">无</string>
+    <string name="profile_macro_seq">宏</string>
+    <string name="profile_export_json">导出 JSON</string>
+    <string name="profile_import_json">导入 JSON</string>
 </resources>

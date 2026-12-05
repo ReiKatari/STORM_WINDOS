@@ -1376,4 +1376,15 @@
     <string name="vid_filter_desc_xbrz_lite">Сглаживание диагоналей пиксель-арта с сохранением границ</string>
     <string name="vid_filter_desc_crt_scanlines">Классические горизонтальные строки развёртки ЭЛТ</string>
     <string name="vid_filter_desc_sharp_bilinear">Чёткое VGA-масштабирование без мерцания пикселей в движении</string>
+    <string name="ctrl_keep_hotkeys_gamepad">Оставлять горячие клавиши при геймпаде</string>
+    <string name="ctrl_keep_hotkeys_gamepad_sub">Сохраняет верхнюю панель и горячие клавиши при автоскрытии сенсорного геймпада</string>
+    <string name="profile_shape_diamond">Ромб</string>
+    <string name="profile_shape_hexagon">Шестигр.</string>
+    <string name="profile_grid_snap">Сетка</string>
+    <string name="profile_copy_from_portrait">Копия портрет</string>
+    <string name="profile_copy_from_landscape">Копия альб.</string>
+    <string name="profile_macro_empty">Пусто</string>
+    <string name="profile_macro_seq">Макрос</string>
+    <string name="profile_export_json">Экспорт JSON</string>
+    <string name="profile_import_json">Импорт JSON</string>
 </resources>

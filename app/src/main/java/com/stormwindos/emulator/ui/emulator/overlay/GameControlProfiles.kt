@@ -44,9 +44,15 @@ enum class CustomWidgetType {
     DPAD,
     MOUSE_LEFT,
     MOUSE_RIGHT,
+    MOUSE_WHEEL_UP,
+    MOUSE_WHEEL_DOWN,
     GAMEPAD_BUTTON,
     QUICK_SAVE,
     QUICK_LOAD,
+    FAST_FORWARD,
+    PAUSE,
+    SCREENSHOT,
+    DISK_SWAP,
     KEYBOARD_TOGGLE,
     MOUSE_TOGGLE,
 }
@@ -56,40 +62,44 @@ enum class CustomWidgetShape {
     CIRCLE,
     ROUNDED,
     PILL,
+    DIAMOND,
+    HEXAGON,
 }
 
 @Serializable
-enum class CustomControlIcon(@StringRes val labelRes: Int) {
-    NONE(R.string.ctrl_icon_none),
-    SWORD(R.string.ctrl_icon_sword),
-    SHIELD(R.string.ctrl_icon_shield),
-    CROSSHAIR(R.string.ctrl_icon_crosshair),
-    FIRE(R.string.ctrl_icon_fire),
-    MAGIC(R.string.ctrl_icon_magic),
-    POTION(R.string.ctrl_icon_potion),
-    HEART(R.string.ctrl_icon_heart),
-    BAG(R.string.ctrl_icon_bag),
-    MAP(R.string.ctrl_icon_map),
-    COMPASS(R.string.ctrl_icon_compass),
-    KEY_ITEM(R.string.ctrl_icon_key),
-    HAND(R.string.ctrl_icon_hand),
-    EYE(R.string.ctrl_icon_eye),
-    BOOK(R.string.ctrl_icon_book),
-    CHAT(R.string.ctrl_icon_chat),
-    RUN(R.string.ctrl_icon_run),
-    JUMP(R.string.ctrl_icon_jump),
-    SKULL(R.string.ctrl_icon_skull),
-    STAR(R.string.ctrl_icon_star),
-    GEAR(R.string.ctrl_icon_gear),
-    SAVE(R.string.ctrl_icon_save),
-    LOAD(R.string.ctrl_icon_load),
-    KEYBOARD(R.string.ctrl_icon_keyboard),
-    MOUSE(R.string.ctrl_icon_mouse),
-    ARROWS(R.string.ctrl_icon_arrows),
-    ENTER(R.string.ctrl_icon_enter),
-    ESCAPE(R.string.ctrl_icon_escape),
-    SPACE(R.string.ctrl_icon_space),
-    NUMBERS(R.string.ctrl_icon_numbers);
+enum class CustomControlIcon(@StringRes val labelRes: Int, val magicIconId: String) {
+    NONE(R.string.ctrl_icon_none, "none"),
+    SWORD(R.string.ctrl_icon_sword, "sword"),
+    SHIELD(R.string.ctrl_icon_shield, "shield"),
+    CROSSHAIR(R.string.ctrl_icon_crosshair, "target"),
+    FIRE(R.string.ctrl_icon_fire, "fire"),
+    MAGIC(R.string.ctrl_icon_magic, "magic"),
+    POTION(R.string.ctrl_icon_potion, "potion"),
+    HEART(R.string.ctrl_icon_heart, "heart"),
+    BAG(R.string.ctrl_icon_bag, "inventory"),
+    MAP(R.string.ctrl_icon_map, "map"),
+    COMPASS(R.string.ctrl_icon_compass, "map"),
+    KEY_ITEM(R.string.ctrl_icon_key, "key"),
+    HAND(R.string.ctrl_icon_hand, "pickup"),
+    EYE(R.string.ctrl_icon_eye, "look"),
+    BOOK(R.string.ctrl_icon_book, "book"),
+    CHAT(R.string.ctrl_icon_chat, "talk"),
+    RUN(R.string.ctrl_icon_run, "run"),
+    JUMP(R.string.ctrl_icon_jump, "jump"),
+    SKULL(R.string.ctrl_icon_skull, "skull"),
+    STAR(R.string.ctrl_icon_star, "star"),
+    GEAR(R.string.ctrl_icon_gear, "reset"),
+    SAVE(R.string.ctrl_icon_save, "save"),
+    LOAD(R.string.ctrl_icon_load, "load"),
+    KEYBOARD(R.string.ctrl_icon_keyboard, "keyboard"),
+    MOUSE(R.string.ctrl_icon_mouse, "gamepad"),
+    ARROWS(R.string.ctrl_icon_arrows, "swap"),
+    ENTER(R.string.ctrl_icon_enter, "terminal"),
+    ESCAPE(R.string.ctrl_icon_escape, "stop"),
+    SPACE(R.string.ctrl_icon_space, "play"),
+    NUMBERS(R.string.ctrl_icon_numbers, "code");
+
+    fun magicIconIdOrNull(): String? = magicIconId.takeIf { it != "none" }
 
     fun vectorIconOrNull(): ImageVector? = when (this) {
         NONE -> null
@@ -141,9 +151,13 @@ data class CustomOverlayWidget(
     val retroKey: Int = 0,
     val unicodeChar: Int = 0,
     val comboKeys: List<Int> = emptyList(),
-    val macroKeys: List<Int> = emptyList(),
     val dpadMode: String = "ARROWS", // ARROWS | WASD | GAMEPAD
     val toggleMode: Boolean = false,
+    val iconId: String = "",
+    val bgColorHex: Long = 0xFF121624,
+    val borderColorHex: Long = 0L,
+    val opacityPercent: Int = 85,
+    val macroKeys: List<Int> = emptyList(),
 )
 
 @Serializable
@@ -184,6 +198,15 @@ object GameControlCatalog {
         0xFF3B82F6, // Blue
         0xFFEC4899, // Pink
         0xFFE2E8F0, // Ice
+    )
+
+    val bgPalette: List<Long> = listOf(
+        0xFF121624, // Slate Dark
+        0xFF090D16, // Obsidian
+        0xFF1E1B4B, // Indigo Deep
+        0xFF064E3B, // Forest Deep
+        0xFF450A0A, // Crimson Deep
+        0xFF172554, // Navy Deep
     )
 
     val commonKeys: List<KeyBindingOption> = listOf(

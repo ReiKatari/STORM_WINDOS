@@ -200,4 +200,27 @@ object GameControlProfileStore {
             tmp.delete()
         }
     }
+
+    fun exportProfileJson(profile: GameControlProfile): String = json.encodeToString(profile)
+
+    @Synchronized
+    fun importProfileJson(
+        context: Context,
+        rawJson: String,
+        bindGameKey: String? = null,
+    ): GameControlProfile? {
+        val parsed = runCatching { json.decodeFromString<GameControlProfile>(rawJson.trim()) }.getOrNull()
+            ?: return null
+        val imported = parsed.copy(
+            id = "prof_${UUID.randomUUID().toString().take(8)}",
+            name = parsed.name.ifBlank { "Imported Profile" }.take(32),
+            boundGameKeys = listOfNotNull(bindGameKey?.takeIf { it.isNotBlank() }),
+            updatedAtMs = System.currentTimeMillis(),
+        )
+        saveProfile(context, imported)
+        if (!bindGameKey.isNullOrBlank()) {
+            bindProfileToGame(context, bindGameKey, imported.id)
+        }
+        return imported
+    }
 }

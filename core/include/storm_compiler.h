@@ -36,10 +36,12 @@ void storm_compiler_get_stats(StormWindosCompilerStats* out_stats);
 
 /* x86 Dynrec STORM COMPILER 2-way 16K fast dispatch & O(1) page-epoch cache */
 size_t storm_compiler_get_x86_cache_bytes(void);
+void storm_compiler_set_dyn_exec_ok(int ok);
+int storm_compiler_is_dyn_exec_ok(void);
 void storm_compiler_x86_invalidate_all(void);
 void storm_compiler_x86_invalidate_page(uint32_t phys_page);
-void* storm_compiler_x86_lookup_fast(uint32_t ip_point, void** out_chandler);
-void storm_compiler_x86_insert_fast(uint32_t ip_point, void* chandler, void* block);
+void* storm_compiler_x86_lookup_fast(uint32_t ip_point, uint8_t code_big, void** out_chandler);
+void storm_compiler_x86_insert_fast(uint32_t ip_point, uint8_t code_big, void* chandler, void* block);
 void storm_compiler_x86_record_compile(uint32_t bytes_used);
 int storm_compiler_x86_is_clean_page(uint32_t ip_page, void* chandler);
 void storm_compiler_x86_mark_clean_page(uint32_t ip_page, void* chandler);

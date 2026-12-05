@@ -168,4 +168,14 @@ class GameControlProfileTest {
         assertTrue(low - itemSize / 2f >= margin - 0.01f)
         assertTrue(high + itemSize / 2f <= containerSize - margin + 0.01f)
     }
+
+    @Test
+    fun magicDosBoxUpgradeProvides72IconsAndGamepadHotkeysDefaultTrue() {
+        assertEquals(72, com.stormwindos.emulator.ui.emulator.overlay.ALL_WINDOS_MAGIC_ICONS.size)
+        assertEquals(72, com.stormwindos.emulator.ui.emulator.overlay.ALL_WINDOS_MAGIC_ICONS.map { it.id }.toSet().size)
+        assertTrue(WindosPrefs.keepHotkeysOnGamepadState.value)
+        assertTrue(CustomWidgetShape.DIAMOND in CustomWidgetShape.entries)
+        assertTrue(CustomWidgetShape.HEXAGON in CustomWidgetShape.entries)
+        assertTrue(CustomWidgetType.FAST_FORWARD in CustomWidgetType.entries)
+    }
 }

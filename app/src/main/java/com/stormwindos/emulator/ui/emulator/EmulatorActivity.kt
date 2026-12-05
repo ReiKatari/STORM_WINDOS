@@ -495,9 +495,11 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                         }
                     }
 
-                    val touchVisible = WindosPrefs.showTouchControlsState.value &&
-                        !(WindosPrefs.hideTouchOnGamepadState.value && isGamepadConnectedState.value)
-                    if (!showProfileEditor && touchVisible) {
+                    val hideGameplayForGamepad = WindosPrefs.hideTouchOnGamepadState.value && isGamepadConnectedState.value
+                    val showGameplayTouch = WindosPrefs.showTouchControlsState.value && !hideGameplayForGamepad
+                    val showHotkeyBarTouch = WindosPrefs.showTouchControlsState.value &&
+                        (!hideGameplayForGamepad || WindosPrefs.keepHotkeysOnGamepadState.value)
+                    if (!showProfileEditor && (showGameplayTouch || showHotkeyBarTouch)) {
                         if (useCustomOverlay && activeGameProfile != null) {
                             CustomGameControlOverlay(
                                 system = activeSystem,
@@ -506,6 +508,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                                 showVirtualKeyboard = showKbd,
                                 touchMouseEnabled = touchMouse,
                                 mouseSensitivity = overlayProfile.mouseSensitivity,
+                                hotkeysOnly = hideGameplayForGamepad,
                                 onToggleKeyboard = { showVirtualKeyboardState.value = !showVirtualKeyboardState.value },
                                 onToggleMouse = {
                                     val next = !touchMouseEnabledState.value
@@ -527,11 +530,20 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                                         NativeCore.nativeSendMouseEvent(nativeHandle, dx, dy, 0, 0, false, buttonsMask, 0)
                                     }
                                 },
+                                onSendMouseWheel = { wheelDelta ->
+                                    if (nativeHandle != 0L) {
+                                        NativeCore.nativeSendMouseEvent(nativeHandle, 0, 0, 0, 0, false, 0, wheelDelta)
+                                    }
+                                },
                                 onQuickSave = { saveStateSlot(1) },
                                 onQuickLoad = { loadStateSlot(1) },
+                                onToggleFastForward = { fastForwardState.value = !fastForwardState.value },
+                                onOpenMenu = { togglePauseMenu() },
+                                onTakeScreenshot = { captureScreenshot() },
+                                onSwapDisk = { swapNextDisk() },
                                 onSendSpecialKey = { code -> sendSpecialKey(code) },
                             )
-                        } else {
+                        } else if (showGameplayTouch) {
                             VirtualGamepadOverlay(
                                 system = activeSystem,
                                 profile = overlayProfile,
@@ -569,7 +581,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                             )
                         }
 
-                        if (overlayProfile.showVirtualControls && touchVisible) {
+                        if (overlayProfile.showVirtualControls && showHotkeyBarTouch) {
                             OverlayTopIconBar(
                                 buttonStyleKey = overlayProfile.buttonStyle,
                                 alpha = overlayProfile.overlayAlpha,

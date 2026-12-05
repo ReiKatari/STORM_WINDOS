@@ -182,6 +182,7 @@ public:
 			// see if there is still some code in the range
 			for (Bitu count=start;count<=end;count++) map+=write_map[count];
 			if (!map) return is_current_block;	// no more code, finished
+			storm_compiler_x86_invalidate_page((uint32_t)phys_page);
 
 			CacheBlockDynRec * block=hash_map[index];
 			while (block) {
@@ -419,6 +420,7 @@ public:
 	}
 
 	void Release(void) {
+		storm_compiler_x86_invalidate_page((uint32_t)phys_page);
 		MEM_SetPageHandler(phys_page,1,old_pagehandler);	// revert to old handler
 		PAGING_ClearTLB();
 
@@ -432,6 +434,7 @@ public:
 		prev=0;
 	}
 	void ClearRelease(void) {
+		storm_compiler_x86_invalidate_page((uint32_t)phys_page);
 		// clear out all cache blocks in this page
 		Bitu count=active_blocks;
 		CacheBlockDynRec **map=hash_map;
@@ -771,8 +774,10 @@ static void cache_init(bool enable) {
 			if (mapped_ptr != MAP_FAILED) {
 				cache_code_start_ptr = static_cast<Bit8u*>(mapped_ptr);
 				storm_cache_mmap_size = aligned_bytes;
+				storm_compiler_set_dyn_exec_ok(1);
 			} else {
 				cache_code_start_ptr = (Bit8u*)malloc(CACHE_TOTAL + CACHE_MAXSIZE + PAGESIZE_TEMP - 1 + PAGESIZE_TEMP);
+				storm_compiler_set_dyn_exec_ok(0);
 			}
 #else
 			cache_code_start_ptr=(Bit8u*)malloc(CACHE_TOTAL+CACHE_MAXSIZE+PAGESIZE_TEMP-1+PAGESIZE_TEMP);
@@ -791,8 +796,12 @@ static void cache_init(bool enable) {
 				cache_code_link_blocks=cache_code;
 				cache_code=cache_code+PAGESIZE_TEMP;
 #if (C_HAVE_MPROTECT)
-				if(mprotect(cache_code_link_blocks,CACHE_TOTAL+CACHE_MAXSIZE+PAGESIZE_TEMP,PROT_WRITE|PROT_READ|PROT_EXEC))
+				if(mprotect(cache_code_link_blocks,CACHE_TOTAL+CACHE_MAXSIZE+PAGESIZE_TEMP,PROT_WRITE|PROT_READ|PROT_EXEC)) {
 					LOG_MSG("Setting execute permission on the code cache has failed");
+					storm_compiler_set_dyn_exec_ok(0);
+				} else {
+					storm_compiler_set_dyn_exec_ok(1);
+				}
 #endif
 			}
 			CacheBlockDynRec * block=cache_getblock();

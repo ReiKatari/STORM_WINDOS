@@ -1376,4 +1376,15 @@
     <string name="vid_filter_desc_xbrz_lite">Edge-preserving diagonal smoothing for pixel sprites</string>
     <string name="vid_filter_desc_crt_scanlines">Classic horizontal CRT scanlines and beam contrast</string>
     <string name="vid_filter_desc_sharp_bilinear">Crisp VGA scaling without pixel shimmering in motion</string>
+    <string name="ctrl_keep_hotkeys_gamepad">Keep hotkey buttons on gamepad</string>
+    <string name="ctrl_keep_hotkeys_gamepad_sub">Keeps top toolbar and hotkey widgets visible when touch controls auto-hide for a gamepad</string>
+    <string name="profile_shape_diamond">Diamond</string>
+    <string name="profile_shape_hexagon">Hexagon</string>
+    <string name="profile_grid_snap">Snap</string>
+    <string name="profile_copy_from_portrait">Copy Portrait</string>
+    <string name="profile_copy_from_landscape">Copy Landscape</string>
+    <string name="profile_macro_empty">None</string>
+    <string name="profile_macro_seq">Macro</string>
+    <string name="profile_export_json">Export JSON</string>
+    <string name="profile_import_json">Import JSON</string>
 </resources>

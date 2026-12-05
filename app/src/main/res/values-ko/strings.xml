@@ -1376,4 +1376,15 @@
     <string name="vid_filter_desc_xbrz_lite">픽셀 스프라이트 경계 보존 대각선 스무딩</string>
     <string name="vid_filter_desc_crt_scanlines">클래식 수평 CRT 스캔라인</string>
     <string name="vid_filter_desc_sharp_bilinear">움직임에서도 떨림 없는 선명한 VGA 스케일링</string>
+    <string name="ctrl_keep_hotkeys_gamepad">게임패드 연결 시 단축키 유지</string>
+    <string name="ctrl_keep_hotkeys_gamepad_sub">게임패드 연결 시 터치를 숨겨도 상단 바와 단축키 버튼을 유지합니다</string>
+    <string name="profile_shape_diamond">마름모</string>
+    <string name="profile_shape_hexagon">육각형</string>
+    <string name="profile_grid_snap">스냅</string>
+    <string name="profile_copy_from_portrait">세로 복사</string>
+    <string name="profile_copy_from_landscape">가로 복사</string>
+    <string name="profile_macro_empty">없음</string>
+    <string name="profile_macro_seq">매크로</string>
+    <string name="profile_export_json">JSON 내보내기</string>
+    <string name="profile_import_json">JSON 가져오기</string>
 </resources>

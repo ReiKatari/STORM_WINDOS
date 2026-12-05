@@ -200,15 +200,17 @@ CacheBlockDynRec * LinkBlocks(BlockReturn ret) {
 */
 
 Bits CPU_Core_Dynrec_Run(void) {
+	if (!storm_compiler_is_dyn_exec_ok()) return CPU_Core_Normal_Run();
 	for (;;) {
 		// Determine the linear address of CS:EIP
 		PhysPt ip_point=SegPhys(cs)+reg_eip;
+		const uint8_t code_big = cpu.code.big ? 1u : 0u;
 		#if C_HEAVY_DEBUG
 			if (DEBUG_HeavyIsBreakpoint()) return debugCallback;
 		#endif
 
 		CodePageHandlerDynRec * chandler=0;
-		CacheBlockDynRec * block=(CacheBlockDynRec *)storm_compiler_x86_lookup_fast((uint32_t)ip_point, (void**)&chandler);
+		CacheBlockDynRec * block=(CacheBlockDynRec *)storm_compiler_x86_lookup_fast((uint32_t)ip_point, code_big, (void**)&chandler);
 		if (!block) {
 			if (!storm_compiler_x86_is_clean_page((uint32_t)(ip_point >> 12), (void*)get_tlb_readhandler(ip_point))) {
 				// see if the current page is present and contains code
@@ -237,7 +239,7 @@ Bits CPU_Core_Dynrec_Run(void) {
 			// find correct Dynamic Block to run
 			block=chandler->FindCacheBlock(ip_point&4095);
 			if (block) {
-				storm_compiler_x86_insert_fast((uint32_t)ip_point, (void*)chandler, (void*)block);
+				storm_compiler_x86_insert_fast((uint32_t)ip_point, code_big, (void*)chandler, (void*)block);
 			}
 		}
 		if (!block) {
@@ -248,7 +250,7 @@ Bits CPU_Core_Dynrec_Run(void) {
 				Bitu storm_max_ins = (storm_compiler_get_mode() >= STORM_COMPILER_MAX) ? 48 : 32;
 				block=CreateCacheBlock(chandler,ip_point,storm_max_ins);
 				if (block) {
-					storm_compiler_x86_insert_fast((uint32_t)ip_point, (void*)chandler, (void*)block);
+					storm_compiler_x86_insert_fast((uint32_t)ip_point, code_big, (void*)chandler, (void*)block);
 					storm_compiler_x86_record_compile((uint32_t)(cache.pos - cache_code));
 				}
 			} else {

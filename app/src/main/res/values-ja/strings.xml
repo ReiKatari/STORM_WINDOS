@@ -1376,4 +1376,15 @@
     <string name="vid_filter_desc_xbrz_lite">輪郭を保持したピクセルアートの斜め補間</string>
     <string name="vid_filter_desc_crt_scanlines">クラシックな水平 CRT スキャンライン</string>
     <string name="vid_filter_desc_sharp_bilinear">動きの中でもちらつかない鮮明なVGAスケーリング</string>
+    <string name="ctrl_keep_hotkeys_gamepad">ゲームパッド接続時もホットキーを残す</string>
+    <string name="ctrl_keep_hotkeys_gamepad_sub">ゲームパッド接続でタッチを隠しても上部バーとホットキーを表示します</string>
+    <string name="profile_shape_diamond">ひし形</string>
+    <string name="profile_shape_hexagon">六角形</string>
+    <string name="profile_grid_snap">スナップ</string>
+    <string name="profile_copy_from_portrait">縦からコピー</string>
+    <string name="profile_copy_from_landscape">横からコピー</string>
+    <string name="profile_macro_empty">なし</string>
+    <string name="profile_macro_seq">マクロ</string>
+    <string name="profile_export_json">JSON書出</string>
+    <string name="profile_import_json">JSON読込</string>
 </resources>

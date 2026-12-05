@@ -1893,6 +1893,16 @@ private fun SettingsScreen(
                         ) { c ->
                             WindosPrefs.setHideTouchOnGamepad(c)
                         }
+                        if (WindosPrefs.hideTouchOnGamepadState.value) {
+                            WatermelonRowSeparator()
+                            SettingsSwitchSubRow(
+                                title = stringResource(R.string.ctrl_keep_hotkeys_gamepad),
+                                subtitle = stringResource(R.string.ctrl_keep_hotkeys_gamepad_sub),
+                                checked = WindosPrefs.keepHotkeysOnGamepadState.value,
+                            ) { c ->
+                                WindosPrefs.setKeepHotkeysOnGamepad(c)
+                            }
+                        }
                         WatermelonRowSeparator()
                         SettingsSwitchSubRow(
                             title = stringResource(R.string.ctrl_screen_view_lock),

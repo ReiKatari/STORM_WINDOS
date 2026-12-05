@@ -255,6 +255,7 @@ static void dyn_restoreregister(DynReg * src_reg, DynReg * dst_reg) {
 #include "core_dyn_x86/decoder.h"
 
 Bits CPU_Core_Dyn_X86_Run(void) {
+	if (!storm_compiler_is_dyn_exec_ok()) return CPU_Core_Normal_Run();
 	// helper class to auto-save DH_FPU state on function exit
 	class auto_dh_fpu {
 	public:
@@ -270,13 +271,14 @@ Bits CPU_Core_Dyn_X86_Run(void) {
 	/* Determine the linear address of CS:EIP */
 restart_core:
 	PhysPt ip_point=SegPhys(cs)+reg_eip;
+	const uint8_t code_big = cpu.code.big ? 1u : 0u;
 #if C_DEBUG
 #if C_HEAVY_DEBUG
 		if (DEBUG_HeavyIsBreakpoint()) return debugCallback;
 #endif
 #endif
 	CodePageHandler * chandler=0;
-	CacheBlock * block=(CacheBlock *)storm_compiler_x86_lookup_fast((uint32_t)ip_point, (void**)&chandler);
+	CacheBlock * block=(CacheBlock *)storm_compiler_x86_lookup_fast((uint32_t)ip_point, code_big, (void**)&chandler);
 	if (!block) {
 		if (!storm_compiler_x86_is_clean_page((uint32_t)(ip_point >> 12), (void*)get_tlb_readhandler(ip_point))) {
 			if (GCC_UNLIKELY(MakeCodePage(ip_point,chandler))) {
@@ -302,7 +304,7 @@ restart_core:
 		/* Find correct Dynamic Block to run */
 		block=chandler->FindCacheBlock(ip_point&4095);
 		if (block) {
-			storm_compiler_x86_insert_fast((uint32_t)ip_point, (void*)chandler, (void*)block);
+			storm_compiler_x86_insert_fast((uint32_t)ip_point, code_big, (void*)chandler, (void*)block);
 		}
 	}
 	if (!block) {
@@ -310,7 +312,7 @@ restart_core:
 			Bitu storm_max_ins = (storm_compiler_get_mode() >= STORM_COMPILER_MAX) ? 48 : 32;
 			block=CreateCacheBlock(chandler,ip_point,storm_max_ins);
 			if (block) {
-				storm_compiler_x86_insert_fast((uint32_t)ip_point, (void*)chandler, (void*)block);
+				storm_compiler_x86_insert_fast((uint32_t)ip_point, code_big, (void*)chandler, (void*)block);
 				storm_compiler_x86_record_compile((uint32_t)(cache.pos - cache_code));
 			}
 		} else {
