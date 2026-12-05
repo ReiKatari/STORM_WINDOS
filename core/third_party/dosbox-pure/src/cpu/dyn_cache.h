@@ -27,6 +27,11 @@ int _newlib_vm_size_user = 0x1000000;
 extern "C" int getVMBlock();
 #endif
 
+#if defined(__ANDROID__) || defined(__linux__)
+#include <sys/mman.h>
+#include <unistd.h>
+#endif
+
 #ifdef HAVE_LIBNX
 #include <stdio.h>
 #include <switch.h>
@@ -119,10 +124,11 @@ static struct {
 } cache;
 
 
-// cache memory pointers, to be malloc'd later
+// cache memory pointers, to be malloc'd or mmap'd later
 static Bit8u * cache_code_start_ptr=NULL;
 static Bit8u * cache_code=NULL;
 static Bit8u * cache_code_link_blocks=NULL;
+static size_t storm_cache_mmap_size=0;
 
 static CacheBlockDynRec * cache_blocks=NULL;
 static CacheBlockDynRec link_blocks[2];		// default linking (specially marked)
@@ -607,6 +613,11 @@ static void cache_closeblock(void) {
 
 // place an 8bit value into the cache
 static INLINE void cache_addb(Bit8u val,const Bit8u *pos) {
+#if defined(__ANDROID__) || defined(__linux__)
+#include <sys/mman.h>
+#include <unistd.h>
+#endif
+
 #ifdef HAVE_LIBNX
 	Bit8u* rwPos = (Bit8u*)((intptr_t)pos - (intptr_t)jit_rx_addr + (intptr_t)jit_rw_addr);
 	*rwPos=val;
@@ -622,6 +633,11 @@ static INLINE void cache_addb(Bit8u val) {
 
 // place a 16bit value into the cache
 static INLINE void cache_addw(Bit16u val,const Bit8u *pos) {
+#if defined(__ANDROID__) || defined(__linux__)
+#include <sys/mman.h>
+#include <unistd.h>
+#endif
+
 #ifdef HAVE_LIBNX
 	Bit16u* rwPos = (Bit16u*)((intptr_t)pos - (intptr_t)jit_rx_addr + (intptr_t)jit_rw_addr);
 	*rwPos=val;
@@ -637,6 +653,11 @@ static INLINE void cache_addw(Bit16u val) {
 
 // place a 32bit value into the cache
 static INLINE void cache_addd(Bit32u val,const Bit8u *pos) {
+#if defined(__ANDROID__) || defined(__linux__)
+#include <sys/mman.h>
+#include <unistd.h>
+#endif
+
 #ifdef HAVE_LIBNX
 	Bit32u* rwPos = (Bit32u*)((intptr_t)pos - (intptr_t)jit_rx_addr + (intptr_t)jit_rw_addr);
 	*rwPos=val;
@@ -652,6 +673,11 @@ static INLINE void cache_addd(Bit32u val) {
 
 // place a 64bit value into the cache
 static INLINE void cache_addq(Bit64u val,const Bit8u *pos) {
+#if defined(__ANDROID__) || defined(__linux__)
+#include <sys/mman.h>
+#include <unistd.h>
+#endif
+
 #ifdef HAVE_LIBNX
 	Bit64u* rwPos = (Bit64u*)((intptr_t)pos - (intptr_t)jit_rx_addr + (intptr_t)jit_rw_addr);
 	*rwPos=val;
@@ -723,21 +749,52 @@ static void cache_init(bool enable) {
 #elif defined(WIIU)
 			cache_code_start_ptr=(Bit8u*)WUP_RWX_MEM_BASE;
 			//memset(cache_code_start_ptr, 0, (WUP_RWX_MEM_END - WUP_RWX_MEM_BASE));
+#elif defined(__ANDROID__) || defined(__linux__)
+			storm_cache_mmap_size = 0;
+			long raw_sys_ps = sysconf(_SC_PAGESIZE);
+			size_t sys_ps = (raw_sys_ps > 0) ? static_cast<size_t>(raw_sys_ps) : 4096u;
+			if (sys_ps < 4096u) sys_ps = 4096u;
+			size_t raw_bytes = static_cast<size_t>(CACHE_TOTAL) + static_cast<size_t>(CACHE_MAXSIZE) + sys_ps * 2u;
+			size_t aligned_bytes = (raw_bytes + sys_ps - 1u) & ~(sys_ps - 1u);
+			void* mapped_ptr = mmap(nullptr, aligned_bytes, PROT_READ | PROT_WRITE | PROT_EXEC,
+			                        MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
+			if (mapped_ptr == MAP_FAILED) {
+				mapped_ptr = mmap(nullptr, aligned_bytes, PROT_READ | PROT_WRITE,
+				                  MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
+				if (mapped_ptr != MAP_FAILED) {
+					if (mprotect(mapped_ptr, aligned_bytes, PROT_READ | PROT_WRITE | PROT_EXEC) != 0) {
+						munmap(mapped_ptr, aligned_bytes);
+						mapped_ptr = MAP_FAILED;
+					}
+				}
+			}
+			if (mapped_ptr != MAP_FAILED) {
+				cache_code_start_ptr = static_cast<Bit8u*>(mapped_ptr);
+				storm_cache_mmap_size = aligned_bytes;
+			} else {
+				cache_code_start_ptr = (Bit8u*)malloc(CACHE_TOTAL + CACHE_MAXSIZE + PAGESIZE_TEMP - 1 + PAGESIZE_TEMP);
+			}
 #else
 			cache_code_start_ptr=(Bit8u*)malloc(CACHE_TOTAL+CACHE_MAXSIZE+PAGESIZE_TEMP-1+PAGESIZE_TEMP);
 #endif
 			if(!cache_code_start_ptr) E_Exit("Allocating dynamic cache failed");
 
-			// align the cache at a page boundary
-			cache_code=(Bit8u*)(((Bitu)cache_code_start_ptr + PAGESIZE_TEMP-1) & ~(PAGESIZE_TEMP-1));//Bitu is same size as a pointer.
-
-			cache_code_link_blocks=cache_code;
-			cache_code=cache_code+PAGESIZE_TEMP;
-
+			// align the cache at a page boundary (16KB safe on Android mmap path)
+			if (storm_cache_mmap_size > 0) {
+				long raw_ps_step = sysconf(_SC_PAGESIZE);
+				size_t link_step = (raw_ps_step > 0) ? static_cast<size_t>(raw_ps_step) : 4096u;
+				if (link_step < PAGESIZE_TEMP) link_step = PAGESIZE_TEMP;
+				cache_code_link_blocks = cache_code_start_ptr;
+				cache_code = cache_code_link_blocks + link_step;
+			} else {
+				cache_code=(Bit8u*)(((Bitu)cache_code_start_ptr + PAGESIZE_TEMP-1) & ~(PAGESIZE_TEMP-1));//Bitu is same size as a pointer.
+				cache_code_link_blocks=cache_code;
+				cache_code=cache_code+PAGESIZE_TEMP;
 #if (C_HAVE_MPROTECT)
-			if(mprotect(cache_code_link_blocks,CACHE_TOTAL+CACHE_MAXSIZE+PAGESIZE_TEMP,PROT_WRITE|PROT_READ|PROT_EXEC))
-				LOG_MSG("Setting execute permission on the code cache has failed");
+				if(mprotect(cache_code_link_blocks,CACHE_TOTAL+CACHE_MAXSIZE+PAGESIZE_TEMP,PROT_WRITE|PROT_READ|PROT_EXEC))
+					LOG_MSG("Setting execute permission on the code cache has failed");
 #endif
+			}
 			CacheBlockDynRec * block=cache_getblock();
 			cache.block.first=block;
 			cache.block.active=block;
@@ -824,6 +881,13 @@ static void cache_close(void) {
 		sceKernelFreeMemBlock(sceBlock);
 		sceBlock = 0;
 #elif defined(WIIU)
+#elif defined(__ANDROID__) || defined(__linux__)
+		if (storm_cache_mmap_size > 0) {
+			munmap(cache_code_start_ptr, storm_cache_mmap_size);
+			storm_cache_mmap_size = 0;
+		} else {
+			free(cache_code_start_ptr);
+		}
 #else
 		free(cache_code_start_ptr);
 #endif

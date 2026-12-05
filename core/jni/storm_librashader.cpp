@@ -346,7 +346,7 @@ public:
             c_opt.frames_in_flight = std::max<uint32_t>(2u, frames_in_flight);
             c_opt.force_no_mipmaps = false;
             c_opt.use_dynamic_rendering = false;
-            c_opt.disable_cache = true;
+            c_opt.disable_cache = false;
 
             if (libra_error_t err = api.vk_create(&preset, vk_info, &c_opt, &vk_chain_)) {
                 last_status_ = api.consume_error("vk.chain_create", err);

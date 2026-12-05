@@ -702,8 +702,9 @@ public:
         VkApplicationInfo app{};
         app.sType = VK_STRUCTURE_TYPE_APPLICATION_INFO;
         app.pApplicationName = "STORM WINDOS";
-        app.applicationVersion = VK_MAKE_VERSION(1, 5, 0);
+        app.applicationVersion = VK_MAKE_VERSION(1, 6, 0);
         app.pEngineName = "STORM WINDOS";
+        app.engineVersion = VK_MAKE_VERSION(1, 6, 0);
         app.apiVersion = req_api;
         const char* exts[] = { VK_KHR_SURFACE_EXTENSION_NAME, VK_KHR_ANDROID_SURFACE_EXTENSION_NAME };
         VkInstanceCreateInfo ci{};
@@ -781,8 +782,9 @@ public:
         VkApplicationInfo app{};
         app.sType = VK_STRUCTURE_TYPE_APPLICATION_INFO;
         app.pApplicationName = "STORM WINDOS";
-        app.applicationVersion = VK_MAKE_VERSION(1, 5, 0);
+        app.applicationVersion = VK_MAKE_VERSION(1, 6, 0);
         app.pEngineName = "STORM WINDOS";
+        app.engineVersion = VK_MAKE_VERSION(1, 6, 0);
         app.apiVersion = req_api;
 
         const char* inst_exts[] = { VK_KHR_SURFACE_EXTENSION_NAME, VK_KHR_ANDROID_SURFACE_EXTENSION_NAME };
@@ -830,11 +832,14 @@ public:
         }
 
         // Multi-GPU candidate retry: require VK_KHR_swapchain + Graphics+Present queue + working VkDevice
-        const char* dev_exts[] = { VK_KHR_SWAPCHAIN_EXTENSION_NAME };
         bool device_ok = false;
         for (VkPhysicalDevice candidate : devs) {
             if (!has_device_extension(vk_, candidate, VK_KHR_SWAPCHAIN_EXTENSION_NAME)) {
                 continue;
+            }
+            std::vector<const char*> enabled_dev_exts = { VK_KHR_SWAPCHAIN_EXTENSION_NAME };
+            if (has_device_extension(vk_, candidate, "VK_KHR_portability_subset")) {
+                enabled_dev_exts.push_back("VK_KHR_portability_subset");
             }
             uint32_t qfc = 0;
             vk_.getPhysicalDeviceQueueFamilyProperties(candidate, &qfc, nullptr);
@@ -863,8 +868,8 @@ public:
             dci.sType = VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO;
             dci.queueCreateInfoCount = 1;
             dci.pQueueCreateInfos = &qci;
-            dci.enabledExtensionCount = 1;
-            dci.ppEnabledExtensionNames = dev_exts;
+            dci.enabledExtensionCount = static_cast<uint32_t>(enabled_dev_exts.size());
+            dci.ppEnabledExtensionNames = enabled_dev_exts.data();
             VkDevice cand_dev = VK_NULL_HANDLE;
             if (vk_.createDevice(candidate, &dci, nullptr, &cand_dev) != VK_SUCCESS || cand_dev == VK_NULL_HANDLE) {
                 continue;
