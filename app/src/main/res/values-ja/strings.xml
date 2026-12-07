@@ -989,7 +989,7 @@
     <string name="mp_ipx_data_port">データポート (54970)</string>
     <string name="mp_ipx_clock_port">クロックポート (49420)</string>
     <string name="mp_ipx_connected">IPXトンネルに接続しました!</string>
-    <string name="mp_ipx_refused">サーバーが接続を拒否しました (IPXポートを確認)</string>
+    <string name="mp_netplay_refused">ホストに接続できません（IP、ポート、ファイアウォールを確認）</string>
     <string name="mp_ipx_saved">保存しました! DOS/Windowsゲームを起動し、ポーズ -&gt; 通信/ネットワークを開いてください。</string>
     <string name="pause_section_quick_actions">クイック操作</string>
     <string name="pause_section_tools">ツールと表示</string>

@@ -1,5 +1,8 @@
 package com.stormwindos.emulator.ui.emulator.overlay
 
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateOffsetAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -32,7 +35,9 @@ import androidx.compose.material.icons.rounded.Menu
 import androidx.compose.material.icons.rounded.Mouse
 import androidx.compose.material.icons.rounded.Save
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -57,11 +62,15 @@ import androidx.compose.ui.unit.sp
 import com.stormwindos.emulator.R
 import com.stormwindos.emulator.model.ConsoleSystem
 import com.stormwindos.emulator.model.OverlayLayoutPreset
+import com.stormwindos.emulator.model.RightStickMode
 import com.stormwindos.emulator.model.SystemOverlayProfile
 import com.stormwindos.emulator.ui.common.stormBottomSystemBarPadding
 import com.stormwindos.emulator.ui.common.stormHorizontalSafePadding
 import com.stormwindos.emulator.ui.common.stormTopSystemBarPadding
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import ru.stormgames.windos.NativeCore
+import kotlin.math.hypot
 import kotlin.math.roundToInt
 
 private fun resolveEffectivePreset(system: ConsoleSystem, presetKey: String): OverlayLayoutPreset {
@@ -328,9 +337,11 @@ fun VirtualGamepadOverlay(
     isLandscape: Boolean,
     showVirtualKeyboard: Boolean,
     touchMouseEnabled: Boolean,
+    hotkeysOnly: Boolean = false,
     onToggleKeyboard: () -> Unit,
     onToggleMouse: () -> Unit,
     onGamepadMaskChanged: (Int) -> Unit,
+    onAnalogAxesChanged: (lx: Float, ly: Float, rx: Float, ry: Float) -> Unit = { _, _, _, _ -> },
     onSendRetroKey: (retroKey: Int, pressed: Boolean, unicodeChar: Int) -> Unit,
     onSendMouseDelta: (dx: Int, dy: Int, buttonsMask: Int) -> Unit,
     onOpenMenu: () -> Unit,
@@ -353,6 +364,11 @@ fun VirtualGamepadOverlay(
     val alpha = profile.overlayAlpha.coerceIn(0.2f, 1.0f)
 
     var mask by remember { mutableIntStateOf(0) }
+    var lxAxis by remember { mutableFloatStateOf(0f) }
+    var lyAxis by remember { mutableFloatStateOf(0f) }
+    var rxAxis by remember { mutableFloatStateOf(0f) }
+    var ryAxis by remember { mutableFloatStateOf(0f) }
+
     fun setBit(bit: Int, down: Boolean) {
         val next = if (down) (mask or bit) else (mask and bit.inv())
         if (next != mask) {
@@ -405,29 +421,29 @@ fun VirtualGamepadOverlay(
         }
 
         if (profile.showVirtualControls && !showVirtualKeyboard) {
-            // D-Pad (Left) clamped strictly inside safe screen margins
-            val dpadSizeDp = (132f * profile.overlayScale).dp
-            val dpadPx = with(density) { dpadSizeDp.toPx() }
-            val (dpadX, dpadY) = clampWidgetTopLeftPx(
-                centerXFraction = layout.dpadPos.xFraction,
-                centerYFraction = layout.dpadPos.yFraction,
-                widgetWidthPx = dpadPx,
-                widgetHeightPx = dpadPx,
-                containerW = maxW,
-                containerH = maxH,
-                sideMarginPx = safeMarginPx,
-                topMarginPx = topSafePx,
-                bottomMarginPx = bottomSafePx,
-            )
-            Box(
-                modifier = Modifier
-                    .offset { IntOffset(dpadX.roundToInt(), dpadY.roundToInt()) }
-                    .size(dpadSizeDp)
-                    .alpha(alpha),
-            ) {
-                PcDPadWidget(
-                    style = buttonStyle,
-                    onDirection = { u, d, l, r ->
+            if (!hotkeysOnly && "dpad" !in profile.hiddenControls) {
+                // Left Stick (animated ModernAnalogStick) or Classic D-Pad
+                val dpadScale = layout.dpadPos.scale.coerceIn(0.6f, 1.6f)
+                val dpadSizeDp = (132f * profile.overlayScale * dpadScale).dp
+                val dpadPx = with(density) { dpadSizeDp.toPx() }
+                val (dpadX, dpadY) = clampWidgetTopLeftPx(
+                    centerXFraction = layout.dpadPos.xFraction,
+                    centerYFraction = layout.dpadPos.yFraction,
+                    widgetWidthPx = dpadPx,
+                    widgetHeightPx = dpadPx,
+                    containerW = maxW,
+                    containerH = maxH,
+                    sideMarginPx = safeMarginPx,
+                    topMarginPx = topSafePx,
+                    bottomMarginPx = bottomSafePx,
+                )
+                Box(
+                    modifier = Modifier
+                        .offset { IntOffset(dpadX.roundToInt(), dpadY.roundToInt()) }
+                        .size(dpadSizeDp)
+                        .alpha(alpha),
+                ) {
+                    val onDir: (Boolean, Boolean, Boolean, Boolean) -> Unit = { u, d, l, r ->
                         val dirMask = (if (u) NativeCore.KEY_UP else 0) or
                             (if (d) NativeCore.KEY_DOWN else 0) or
                             (if (l) NativeCore.KEY_LEFT else 0) or
@@ -438,30 +454,89 @@ fun VirtualGamepadOverlay(
                             mask = next
                             onGamepadMaskChanged(next)
                         }
-                    },
+                    }
+                    if (profile.useAnalogLeftStick) {
+                        ModernAnalogStick(
+                            accent = accent,
+                            baseBg = buttonStyle.dpadBgBottom,
+                            label = "L",
+                            onAxesChanged = { nx, ny ->
+                                lxAxis = nx
+                                lyAxis = ny
+                                onAnalogAxesChanged(lxAxis, lyAxis, rxAxis, ryAxis)
+                            },
+                            onDirectionChanged = onDir,
+                        )
+                    } else {
+                        PcDPadWidget(
+                            style = buttonStyle,
+                            onDirection = onDir,
+                        )
+                    }
+                }
+            }
+
+            // Optional Animated Right Stick (Mouse Look / Arrows / Numpad / WASD / Custom Keys)
+            if (!hotkeysOnly && profile.showRightStick && "rightStick" !in profile.hiddenControls) {
+                val rScale = layout.rightStickPos.scale.coerceIn(0.6f, 1.6f)
+                val rSizeDp = (116f * profile.overlayScale * rScale).dp
+                val rPx = with(density) { rSizeDp.toPx() }
+                val (rxPos, ryPos) = clampWidgetTopLeftPx(
+                    centerXFraction = layout.rightStickPos.xFraction,
+                    centerYFraction = layout.rightStickPos.yFraction,
+                    widgetWidthPx = rPx,
+                    widgetHeightPx = rPx,
+                    containerW = maxW,
+                    containerH = maxH,
+                    sideMarginPx = safeMarginPx,
+                    topMarginPx = topSafePx,
+                    bottomMarginPx = bottomSafePx,
                 )
+                Box(
+                    modifier = Modifier
+                        .offset { IntOffset(rxPos.roundToInt(), ryPos.roundToInt()) }
+                        .size(rSizeDp)
+                        .alpha(alpha),
+                ) {
+                    ConfigurableRightStick(
+                        mode = profile.rightStickMode,
+                        customKeys = profile.rightStickCustomKeys,
+                        mouseSensitivity = profile.mouseSensitivity,
+                        accent = Color(0xFF22C55E),
+                        baseBg = buttonStyle.dpadBgBottom,
+                        onAnalogChanged = { nx, ny ->
+                            rxAxis = nx
+                            ryAxis = ny
+                            onAnalogAxesChanged(lxAxis, lyAxis, rxAxis, ryAxis)
+                        },
+                        onSendRetroKey = onSendRetroKey,
+                        onSendMouseDelta = { dx, dy -> onSendMouseDelta(dx, dy, mouseButtons) },
+                    )
+                }
             }
 
             // Right Action Cluster clamped strictly inside safe screen margins (zero clipped B button)
-            val clusterSizeDp = (152f * profile.overlayScale).dp
-            val clusterPx = with(density) { clusterSizeDp.toPx() }
-            val (clusterX, clusterY) = clampWidgetTopLeftPx(
-                centerXFraction = layout.abxyPos.xFraction,
-                centerYFraction = layout.abxyPos.yFraction,
-                widgetWidthPx = clusterPx,
-                widgetHeightPx = clusterPx,
-                containerW = maxW,
-                containerH = maxH,
-                sideMarginPx = safeMarginPx,
-                topMarginPx = topSafePx,
-                bottomMarginPx = bottomSafePx,
-            )
-            Box(
-                modifier = Modifier
-                    .offset { IntOffset(clusterX.roundToInt(), clusterY.roundToInt()) }
-                    .size(clusterSizeDp)
-                    .alpha(alpha),
-            ) {
+            if (!hotkeysOnly && "abxy" !in profile.hiddenControls) {
+                val abxyScale = layout.abxyPos.scale.coerceIn(0.6f, 1.6f)
+                val clusterSizeDp = (152f * profile.overlayScale * abxyScale).dp
+                val clusterPx = with(density) { clusterSizeDp.toPx() }
+                val (clusterX, clusterY) = clampWidgetTopLeftPx(
+                    centerXFraction = layout.abxyPos.xFraction,
+                    centerYFraction = layout.abxyPos.yFraction,
+                    widgetWidthPx = clusterPx,
+                    widgetHeightPx = clusterPx,
+                    containerW = maxW,
+                    containerH = maxH,
+                    sideMarginPx = safeMarginPx,
+                    topMarginPx = topSafePx,
+                    bottomMarginPx = bottomSafePx,
+                )
+                Box(
+                    modifier = Modifier
+                        .offset { IntOffset(clusterX.roundToInt(), clusterY.roundToInt()) }
+                        .size(clusterSizeDp)
+                        .alpha(alpha),
+                ) {
                     when (activePreset) {
                         OverlayLayoutPreset.TANDY_VIS_REMOTE -> {
                             Column(
@@ -642,10 +717,11 @@ fun VirtualGamepadOverlay(
                             }
                         }
                     }
-                }
+            }
+            }
 
-            // Bottom System Keys Strip
-            if (profile.showQuickKeysBar && activePreset != OverlayLayoutPreset.COMPACT_MINIMAL) {
+            // Bottom System Keys Strip (kept visible in hotkeysOnly mode when keepHotkeys is enabled)
+            if (profile.showQuickKeysBar && activePreset != OverlayLayoutPreset.COMPACT_MINIMAL && "hotkeys" !in profile.hiddenControls) {
                 Row(
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
@@ -719,6 +795,240 @@ fun VirtualGamepadOverlay(
             )
         }
     }
+}
+
+@Composable
+fun ModernAnalogStick(
+    accent: Color,
+    baseBg: Color = Color(0xFF111622),
+    label: String = "",
+    deadzone: Float = 0.22f,
+    onAxesChanged: (normX: Float, normY: Float) -> Unit = { _, _ -> },
+    onDirectionChanged: (up: Boolean, down: Boolean, left: Boolean, right: Boolean) -> Unit = { _, _, _, _ -> },
+    modifier: Modifier = Modifier,
+) {
+    var rawOffset by remember { mutableStateOf(Offset.Zero) }
+    var active by remember { mutableStateOf(false) }
+    var lastDirBits by remember { mutableIntStateOf(0) }
+
+    val animOffset by animateOffsetAsState(
+        targetValue = rawOffset,
+        animationSpec = if (active) spring(stiffness = 1800f) else spring(dampingRatio = 0.60f, stiffness = Spring.StiffnessMediumLow),
+        label = "ModernStickKnob",
+    )
+
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .pointerInput(deadzone) {
+                awaitPointerEventScope {
+                    while (true) {
+                        val ev = awaitPointerEvent()
+                        val p = ev.changes.firstOrNull { it.pressed }
+                        if (p != null) {
+                            active = true
+                            val cx = size.width / 2f
+                            val cy = size.height / 2f
+                            val maxRadius = (minOf(size.width, size.height) * 0.34f).coerceAtLeast(1f)
+                            val dx = p.position.x - cx
+                            val dy = p.position.y - cy
+                            val dist = hypot(dx, dy)
+                            val clamped = if (dist > maxRadius) {
+                                Offset(dx * maxRadius / dist, dy * maxRadius / dist)
+                            } else {
+                                Offset(dx, dy)
+                            }
+                            rawOffset = clamped
+                            val nx = (clamped.x / maxRadius).coerceIn(-1f, 1f)
+                            val ny = (clamped.y / maxRadius).coerceIn(-1f, 1f)
+                            onAxesChanged(nx, ny)
+                            val u = ny < -deadzone
+                            val d = ny > deadzone
+                            val l = nx < -deadzone
+                            val r = nx > deadzone
+                            val bits = (if (u) 1 else 0) or (if (d) 2 else 0) or (if (l) 4 else 0) or (if (r) 8 else 0)
+                            if (bits != lastDirBits) {
+                                lastDirBits = bits
+                                onDirectionChanged(u, d, l, r)
+                            }
+                        } else if (active || rawOffset != Offset.Zero) {
+                            active = false
+                            rawOffset = Offset.Zero
+                            onAxesChanged(0f, 0f)
+                            if (lastDirBits != 0) {
+                                lastDirBits = 0
+                                onDirectionChanged(false, false, false, false)
+                            }
+                        }
+                    }
+                }
+            },
+        contentAlignment = Alignment.Center,
+    ) {
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            val sz = minOf(size.width, size.height)
+            val cx = size.width / 2f
+            val cy = size.height / 2f
+            val baseR = sz * 0.47f
+            val travelR = sz * 0.34f
+            val normMag = if (travelR > 0f) (hypot(animOffset.x, animOffset.y) / travelR).coerceIn(0f, 1f) else 0f
+
+            // Outer translucent socket + glowing active ring
+            drawCircle(
+                brush = Brush.radialGradient(
+                    colors = listOf(baseBg.copy(alpha = 0.85f), Color(0x990A0E18)),
+                    center = Offset(cx, cy),
+                    radius = baseR,
+                ),
+                radius = baseR,
+                center = Offset(cx, cy),
+            )
+            if (normMag > 0.05f) {
+                drawCircle(
+                    color = accent.copy(alpha = 0.18f + 0.32f * normMag),
+                    radius = baseR * 0.99f,
+                    center = Offset(cx, cy),
+                    style = Stroke(width = sz * 0.045f),
+                )
+            }
+            drawCircle(
+                color = accent.copy(alpha = 0.48f + 0.45f * normMag),
+                radius = baseR * 0.96f,
+                center = Offset(cx, cy),
+                style = Stroke(width = (sz * 0.018f).coerceAtLeast(1.8f)),
+            )
+
+            // Cardinal directional ticks inside socket
+            val tickIn = baseR * 0.70f
+            val tickOut = baseR * 0.88f
+            val tickCol = accent.copy(alpha = 0.36f)
+            drawLine(tickCol, Offset(cx, cy - tickIn), Offset(cx, cy - tickOut), strokeWidth = 2f)
+            drawLine(tickCol, Offset(cx, cy + tickIn), Offset(cx, cy + tickOut), strokeWidth = 2f)
+            drawLine(tickCol, Offset(cx - tickIn, cy), Offset(cx - tickOut, cy), strokeWidth = 2f)
+            drawLine(tickCol, Offset(cx + tickIn, cy), Offset(cx + tickOut, cy), strokeWidth = 2f)
+
+            // Animated Thumb Knob
+            val kx = cx + animOffset.x
+            val ky = cy + animOffset.y
+            val knobR = sz * 0.21f
+            drawCircle(
+                color = accent.copy(alpha = if (active) 0.28f else 0.12f),
+                radius = knobR * 1.24f,
+                center = Offset(kx, ky),
+            )
+            drawCircle(
+                brush = Brush.radialGradient(
+                    colors = listOf(Color(0xFFF1F5F9).copy(alpha = 0.94f), Color(0xFF94A3B8).copy(alpha = 0.88f)),
+                    center = Offset(kx - knobR * 0.22f, ky - knobR * 0.22f),
+                    radius = knobR * 1.3f,
+                ),
+                radius = knobR,
+                center = Offset(kx, ky),
+            )
+            drawCircle(
+                color = accent.copy(alpha = 0.92f),
+                radius = knobR,
+                center = Offset(kx, ky),
+                style = Stroke(width = (sz * 0.022f).coerceAtLeast(2.2f)),
+            )
+        }
+        if (label.isNotEmpty()) {
+            Text(
+                text = label,
+                color = accent.copy(alpha = 0.72f),
+                fontSize = 9.sp,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(bottom = 6.dp),
+            )
+        }
+    }
+}
+
+@Composable
+fun ConfigurableRightStick(
+    mode: RightStickMode,
+    customKeys: List<Int>,
+    mouseSensitivity: Float,
+    accent: Color,
+    baseBg: Color = Color(0xFF111622),
+    onAnalogChanged: (rx: Float, ry: Float) -> Unit = { _, _ -> },
+    onSendRetroKey: (retroKey: Int, pressed: Boolean, unicodeChar: Int) -> Unit,
+    onSendMouseDelta: (dx: Int, dy: Int) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    var axisX by remember { mutableFloatStateOf(0f) }
+    var axisY by remember { mutableFloatStateOf(0f) }
+
+    // Continuous smooth Mouse Look ticks when in MOUSE_LOOK mode
+    LaunchedEffect(mode, mouseSensitivity) {
+        if (mode != RightStickMode.MOUSE_LOOK) return@LaunchedEffect
+        while (isActive) {
+            if (kotlin.math.abs(axisX) > 0.10f || kotlin.math.abs(axisY) > 0.10f) {
+                val scale = 8.5f * mouseSensitivity.coerceIn(0.4f, 3.0f)
+                val dx = (axisX * scale).roundToInt()
+                val dy = (axisY * scale).roundToInt()
+                if (dx != 0 || dy != 0) {
+                    onSendMouseDelta(dx, dy)
+                }
+            }
+            delay(16L)
+        }
+    }
+
+    val badgeLabel = when (mode) {
+        RightStickMode.MOUSE_LOOK -> "LOOK"
+        RightStickMode.ARROWS -> "ARW"
+        RightStickMode.NUMPAD -> "NUM"
+        RightStickMode.WASD -> "WASD"
+        RightStickMode.CUSTOM_KEYS -> "KEY"
+    }
+
+    ModernAnalogStick(
+        accent = accent,
+        baseBg = baseBg,
+        label = badgeLabel,
+        onAxesChanged = { nx, ny ->
+            axisX = nx
+            axisY = ny
+            onAnalogChanged(nx, ny)
+        },
+        onDirectionChanged = { u, d, l, r ->
+            when (mode) {
+                RightStickMode.MOUSE_LOOK -> Unit
+                RightStickMode.ARROWS -> {
+                    onSendRetroKey(NativeCore.RETROK_UP, u, 0)
+                    onSendRetroKey(NativeCore.RETROK_DOWN, d, 0)
+                    onSendRetroKey(NativeCore.RETROK_LEFT, l, 0)
+                    onSendRetroKey(NativeCore.RETROK_RIGHT, r, 0)
+                }
+                RightStickMode.NUMPAD -> {
+                    onSendRetroKey(264, u, '8'.code) // KP8
+                    onSendRetroKey(258, d, '2'.code) // KP2
+                    onSendRetroKey(260, l, '4'.code) // KP4
+                    onSendRetroKey(262, r, '6'.code) // KP6
+                }
+                RightStickMode.WASD -> {
+                    onSendRetroKey('w'.code, u, 'w'.code)
+                    onSendRetroKey('s'.code, d, 's'.code)
+                    onSendRetroKey('a'.code, l, 'a'.code)
+                    onSendRetroKey('d'.code, r, 'd'.code)
+                }
+                RightStickMode.CUSTOM_KEYS -> {
+                    val ku = customKeys.getOrElse(0) { NativeCore.RETROK_UP }
+                    val kd = customKeys.getOrElse(1) { NativeCore.RETROK_DOWN }
+                    val kl = customKeys.getOrElse(2) { NativeCore.RETROK_LEFT }
+                    val kr = customKeys.getOrElse(3) { NativeCore.RETROK_RIGHT }
+                    onSendRetroKey(ku, u, if (ku in 32..126) ku else 0)
+                    onSendRetroKey(kd, d, if (kd in 32..126) kd else 0)
+                    onSendRetroKey(kl, l, if (kl in 32..126) kl else 0)
+                    onSendRetroKey(kr, r, if (kr in 32..126) kr else 0)
+                }
+            }
+        },
+        modifier = modifier,
+    )
 }
 
 @Composable

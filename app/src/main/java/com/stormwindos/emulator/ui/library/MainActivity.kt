@@ -130,7 +130,7 @@ class MainActivity : AppCompatActivity() {
     private val modFilterState = mutableStateOf<RomModFilter>(RomModFilter.NONE)
     private val sortModeState = mutableStateOf(RomSortMode.TITLE)
     private val sortAscendingState = mutableStateOf(true)
-    private val viewModeState = mutableStateOf(RomViewMode.GRID)
+    private val viewModeState = mutableStateOf(RomViewMode.LIST)
     private val searchQueryState = mutableStateOf("")
     private val isScanningState = mutableStateOf(false)
     private val latestUpdateState = mutableStateOf<DualMirrorUpdateBundle?>(null)
@@ -426,7 +426,7 @@ class MainActivity : AppCompatActivity() {
                     onToggleViewMode = {
                         val next = if (viewModeState.value == RomViewMode.GRID) RomViewMode.LIST else RomViewMode.GRID
                         viewModeState.value = next
-                        WindosPrefs.romViewModeState.value = next
+                        WindosPrefs.setRomViewMode(next)
                     },
                     onOpenCatalog = { openUpdates ->
                         openStormGamesWorld(openUpdates = openUpdates)

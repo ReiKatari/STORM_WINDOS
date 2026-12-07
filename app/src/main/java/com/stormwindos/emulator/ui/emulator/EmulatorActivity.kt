@@ -159,6 +159,10 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
     private var thermalListenerObj: Any? = null
     private val isThermalThrottled = AtomicBoolean(false)
     @Volatile private var isActivityResumed = false
+    @Volatile private var touchLx: Short = 0
+    @Volatile private var touchLy: Short = 0
+    @Volatile private var touchRx: Short = 0
+    @Volatile private var touchRy: Short = 0
     @Volatile private var activeDepth3dMode = 0
     @Volatile private var activeVfx1HeadTracking = false
     @Volatile private var depthUsesRotationVector = false
@@ -180,7 +184,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
     private val depthRemappedMatrix = FloatArray(9)
     private val depthOrientAngles = FloatArray(3)
 
-    private val showBootSplashState = mutableStateOf(true)
+    private val showBootSplashState = mutableStateOf(false)
     private val showPauseMenuState = mutableStateOf(false)
     private val fastForwardState = mutableStateOf(false)
     private val isGamepadConnectedState = mutableStateOf(false)
@@ -269,7 +273,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
             activeSystem == ConsoleSystem.IBM_OS2
 
         val defaultPrefs = PreferenceManager.getDefaultSharedPreferences(applicationContext)
-        showBootSplashState.value = !defaultPrefs.getBoolean("skip_bios", false)
+        showBootSplashState.value = !defaultPrefs.getBoolean("skip_bios", true)
 
         if (activeSystem.isMsx) {
             videoWidthState.intValue = 256
@@ -441,13 +445,21 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                         glVpH = screenRect.height.roundToInt().coerceAtLeast(1)
                     }
 
-                    if (isVulkanActive) {
+                    if (activeScreenCfg.screenHidden) {
+                        SideEffect {
+                            glVpX = 0
+                            glVpY = 0
+                            vkVpY = 0
+                            glVpW = 0
+                            glVpH = 0
+                        }
+                    } else if (isVulkanActive) {
                         AndroidView(factory = { vkSurface }, modifier = Modifier.fillMaxSize())
                     } else {
                         AndroidView(factory = { glSurface }, modifier = Modifier.fillMaxSize())
                     }
 
-                    if (activeBezel != null && bezelPlan != null) {
+                    if (!activeScreenCfg.screenHidden && activeBezel != null && bezelPlan != null) {
                         BezelOverlayView(
                             graphics = activeBezel,
                             plan = bezelPlan,
@@ -520,6 +532,13 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                                     touchKeyMask.set(mask)
                                     pushCombinedKeys()
                                 },
+                                onAnalogAxesChanged = { lx, ly, rx, ry ->
+                                    touchLx = (lx.coerceIn(-1f, 1f) * 32767f).toInt().toShort()
+                                    touchLy = (ly.coerceIn(-1f, 1f) * 32767f).toInt().toShort()
+                                    touchRx = (rx.coerceIn(-1f, 1f) * 32767f).toInt().toShort()
+                                    touchRy = (ry.coerceIn(-1f, 1f) * 32767f).toInt().toShort()
+                                    pushCombinedKeys()
+                                },
                                 onSendRetroKey = { retroKey, pressed, unicodeChar ->
                                     if (nativeHandle != 0L) {
                                         NativeCore.nativeSendKeyEvent(nativeHandle, retroKey, pressed, unicodeChar, 0)
@@ -543,13 +562,14 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                                 onSwapDisk = { swapNextDisk() },
                                 onSendSpecialKey = { code -> sendSpecialKey(code) },
                             )
-                        } else if (showGameplayTouch) {
+                        } else if (showGameplayTouch || showHotkeyBarTouch) {
                             VirtualGamepadOverlay(
                                 system = activeSystem,
                                 profile = overlayProfile,
                                 isLandscape = isLandscape,
                                 showVirtualKeyboard = showKbd,
                                 touchMouseEnabled = touchMouse,
+                                hotkeysOnly = hideGameplayForGamepad,
                                 onToggleKeyboard = { showVirtualKeyboardState.value = !showVirtualKeyboardState.value },
                                 onToggleMouse = {
                                     val next = !touchMouseEnabledState.value
@@ -559,6 +579,13 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                                 },
                                 onGamepadMaskChanged = { mask ->
                                     touchKeyMask.set(mask)
+                                    pushCombinedKeys()
+                                },
+                                onAnalogAxesChanged = { lx, ly, rx, ry ->
+                                    touchLx = (lx.coerceIn(-1f, 1f) * 32767f).toInt().toShort()
+                                    touchLy = (ly.coerceIn(-1f, 1f) * 32767f).toInt().toShort()
+                                    touchRx = (rx.coerceIn(-1f, 1f) * 32767f).toInt().toShort()
+                                    touchRy = (ry.coerceIn(-1f, 1f) * 32767f).toInt().toShort()
                                     pushCombinedKeys()
                                 },
                                 onSendRetroKey = { retroKey, pressed, unicodeChar ->
@@ -1046,7 +1073,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
 
             override fun onDrawFrame(gl: GL10?) {
                 val h = nativeHandle
-                if (h == 0L) return
+                if (h == 0L || glVpW <= 0 || glVpH <= 0) return
                 val displayMode = WindosPrefs.getOverlayProfile(activeSystem).shaderOverlay
                 coreLock.withLock {
                     NativeCore.nativeGlesRender(h, glVpX, glVpY, glVpW, glVpH, displayMode)
@@ -1149,7 +1176,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
         val ok = vkLock.withLock {
             if (vulkanReady.get()) {
                 coreLock.withLock {
-                    if (nativeHandle != 0L) {
+                    if (nativeHandle != 0L && glVpW > 0 && glVpH > 0) {
                         NativeCore.nativeVkRender(nativeHandle, glVpX, vkVpY, glVpW, glVpH, displayMode, activeRotationDeg)
                     } else {
                         true
@@ -1310,9 +1337,10 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
         prefs.getString("dosbox_pure_cycles", null)?.takeIf { it.isNotBlank() }?.let {
             NativeCore.nativeSetCoreOption(h, "dosbox_pure_cycles", it)
         }
-        prefs.getString("dosbox_pure_cputype", null)?.takeIf { it.isNotBlank() }?.let {
-            NativeCore.nativeSetCoreOption(h, "dosbox_pure_cputype", it)
-        }
+        (prefs.getString("dosbox_pure_cpu_type", null) ?: prefs.getString("dosbox_pure_cputype", null))
+            ?.takeIf { it.isNotBlank() }?.let {
+                NativeCore.nativeSetCoreOption(h, "dosbox_pure_cpu_type", it)
+            }
         prefs.getString("bluemsx_msxtype", null)?.takeIf { it.isNotBlank() }?.let {
             NativeCore.nativeSetCoreOption(h, "bluemsx_msxtype", it)
         }
@@ -1605,7 +1633,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
     private fun pushCombinedKeys() {
         val combined = touchKeyMask.get() or physicalKeyMask.get()
         if (nativeHandle != 0L) {
-            NativeCore.nativeSetGamepadState(nativeHandle, 0, combined, 0, 0, 0, 0)
+            NativeCore.nativeSetGamepadState(nativeHandle, 0, combined, touchLx, touchLy, touchRx, touchRy)
         }
     }
 

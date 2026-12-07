@@ -81,6 +81,7 @@ import com.stormwindos.emulator.model.ConsoleSystem
 import com.stormwindos.emulator.model.CustomControlPos
 import com.stormwindos.emulator.model.OrientationControlsLayout
 import com.stormwindos.emulator.model.OverlayLayoutPreset
+import com.stormwindos.emulator.model.RightStickMode
 import com.stormwindos.emulator.model.ScreenRectConfig
 import com.stormwindos.emulator.ui.common.StormBackButtonBottomPadding
 import com.stormwindos.emulator.ui.common.StormModalDialog
@@ -237,6 +238,12 @@ private fun LayoutEditorScreen(
     var editTarget by remember { mutableStateOf(LayoutEditTarget.SCREEN) }
     var showPlatformPicker by remember { mutableStateOf(false) }
     var showScreenSettingsModal by remember { mutableStateOf(false) }
+    var orientationOverride by remember { mutableStateOf<Boolean?>(null) }
+    var selectedControlKey by remember { mutableStateOf<String?>(null) }
+
+    val screenConfigNow = LocalConfiguration.current
+    val physicalLandscape = screenConfigNow.screenWidthDp > screenConfigNow.screenHeightDp
+    val editIsLandscape = orientationOverride ?: physicalLandscape
 
     val saveAndDone = {
         WindosPrefs.saveOverlayProfile(activeSystem, profile)
@@ -363,7 +370,7 @@ private fun LayoutEditorScreen(
             }
         }
 
-        // Zone 2: Edit Target Mode Tabs
+        // Zone 2: Edit Target Mode Tabs + Orientation Toggle (Portrait / Landscape independent)
         Row(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             modifier = Modifier
@@ -407,6 +414,32 @@ private fun LayoutEditorScreen(
                     )
                 }
             }
+
+            // Portrait / Landscape layout switcher so both orientations can be configured cleanly
+            listOf(
+                false to R.string.layout_portrait,
+                true to R.string.layout_landscape,
+            ).forEach { (landFlag, lblRes) ->
+                val sel = editIsLandscape == landFlag
+                Box(
+                    modifier = Modifier
+                        .heightIn(min = 34.dp)
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(if (sel) colors.green else colors.surface2)
+                        .border(1.dp, if (sel) colors.green else colors.line, RoundedCornerShape(10.dp))
+                        .clickable { orientationOverride = landFlag }
+                        .padding(horizontal = 10.dp, vertical = 6.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = stringResource(lblRes),
+                        color = if (sel) Color(0xFF05060A) else colors.text2,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                    )
+                }
+            }
         }
 
         Box(
@@ -427,7 +460,7 @@ private fun LayoutEditorScreen(
         ) {
             val w = constraints.maxWidth.toFloat().coerceAtLeast(1f)
             val h = constraints.maxHeight.toFloat().coerceAtLeast(1f)
-            val isLandscape = screenConfig.screenWidthDp > screenConfig.screenHeightDp
+            val isLandscape = editIsLandscape
             val density = LocalDensity.current
             val nodeMarginPx = with(density) { 6.dp.toPx() }
 
@@ -524,9 +557,10 @@ private fun LayoutEditorScreen(
                     modifier = Modifier
                         .offset { IntOffset(viewportRect.left.roundToInt(), viewportRect.top.roundToInt()) }
                         .size(width = vpWidthDp, height = vpHeightDp)
+                        .alpha(if (currentScreenCfg.screenHidden) 0.32f else 1.0f)
                         .clip(RoundedCornerShape(8.dp))
                         .background(Color(0xC20F172A))
-                        .border(2.dp, colors.green, RoundedCornerShape(8.dp))
+                        .border(2.dp, if (currentScreenCfg.screenHidden) colors.red else colors.green, RoundedCornerShape(8.dp))
                         .pointerInput(activeSystem, isLandscape) {
                             detectDragGestures { change, dragAmount ->
                                 change.consume()
@@ -652,23 +686,44 @@ private fun LayoutEditorScreen(
                 }
 
                 DraggableNode(
-                    label = stringResource(R.string.layout_dpad),
+                    label = if (profile.useAnalogLeftStick) "L-STICK" else stringResource(R.string.layout_dpad),
                     pos = currentControls.dpadPos,
                     containerW = w,
                     containerH = h,
-                    sizeDp = 96,
+                    sizeDp = (96f * currentControls.dpadPos.scale).roundToInt(),
                     marginPx = nodeMarginPx,
-                    accent = colors.green,
+                    accent = if ("dpad" in profile.hiddenControls) colors.text3 else colors.green,
+                    selected = selectedControlKey == "dpad",
+                    hidden = "dpad" in profile.hiddenControls,
+                    onSelect = { selectedControlKey = "dpad" },
                     onMove = { next -> updateControls { it.copy(dpadPos = next) } },
                 )
+                if (profile.showRightStick) {
+                    DraggableNode(
+                        label = "R-STICK",
+                        pos = currentControls.rightStickPos,
+                        containerW = w,
+                        containerH = h,
+                        sizeDp = (90f * currentControls.rightStickPos.scale).roundToInt(),
+                        marginPx = nodeMarginPx,
+                        accent = if ("rightStick" in profile.hiddenControls) colors.text3 else Color(0xFF22C55E),
+                        selected = selectedControlKey == "rightStick",
+                        hidden = "rightStick" in profile.hiddenControls,
+                        onSelect = { selectedControlKey = "rightStick" },
+                        onMove = { next -> updateControls { it.copy(rightStickPos = next) } },
+                    )
+                }
                 DraggableNode(
                     label = actionClusterLabel,
                     pos = currentControls.abxyPos,
                     containerW = w,
                     containerH = h,
-                    sizeDp = 98,
+                    sizeDp = (98f * currentControls.abxyPos.scale).roundToInt(),
                     marginPx = nodeMarginPx,
-                    accent = colors.red,
+                    accent = if ("abxy" in profile.hiddenControls) colors.text3 else colors.red,
+                    selected = selectedControlKey == "abxy",
+                    hidden = "abxy" in profile.hiddenControls,
+                    onSelect = { selectedControlKey = "abxy" },
                     onMove = { next -> updateControls { it.copy(abxyPos = next) } },
                 )
                 DraggableNode(
@@ -676,9 +731,12 @@ private fun LayoutEditorScreen(
                     pos = currentControls.selectPos,
                     containerW = w,
                     containerH = h,
-                    sizeDp = 64,
+                    sizeDp = (64f * currentControls.selectPos.scale).roundToInt(),
                     marginPx = nodeMarginPx,
                     accent = colors.green,
+                    selected = selectedControlKey == "select",
+                    hidden = "select" in profile.hiddenControls,
+                    onSelect = { selectedControlKey = "select" },
                     onMove = { next -> updateControls { it.copy(selectPos = next) } },
                 )
                 DraggableNode(
@@ -686,9 +744,12 @@ private fun LayoutEditorScreen(
                     pos = currentControls.startPos,
                     containerW = w,
                     containerH = h,
-                    sizeDp = 64,
+                    sizeDp = (64f * currentControls.startPos.scale).roundToInt(),
                     marginPx = nodeMarginPx,
                     accent = colors.green,
+                    selected = selectedControlKey == "start",
+                    hidden = "start" in profile.hiddenControls,
+                    onSelect = { selectedControlKey = "start" },
                     onMove = { next -> updateControls { it.copy(startPos = next) } },
                 )
                 DraggableNode(
@@ -696,9 +757,12 @@ private fun LayoutEditorScreen(
                     pos = currentControls.escKeyPos,
                     containerW = w,
                     containerH = h,
-                    sizeDp = 54,
+                    sizeDp = (54f * currentControls.escKeyPos.scale).roundToInt(),
                     marginPx = nodeMarginPx,
                     accent = Color(0xFF38BDF8),
+                    selected = selectedControlKey == "esc",
+                    hidden = "esc" in profile.hiddenControls,
+                    onSelect = { selectedControlKey = "esc" },
                     onMove = { next -> updateControls { it.copy(escKeyPos = next) } },
                 )
                 DraggableNode(
@@ -706,9 +770,12 @@ private fun LayoutEditorScreen(
                     pos = currentControls.enterKeyPos,
                     containerW = w,
                     containerH = h,
-                    sizeDp = 54,
+                    sizeDp = (54f * currentControls.enterKeyPos.scale).roundToInt(),
                     marginPx = nodeMarginPx,
                     accent = Color(0xFF38BDF8),
+                    selected = selectedControlKey == "enter",
+                    hidden = "enter" in profile.hiddenControls,
+                    onSelect = { selectedControlKey = "enter" },
                     onMove = { next -> updateControls { it.copy(enterKeyPos = next) } },
                 )
                 DraggableIconNode(
@@ -756,6 +823,142 @@ private fun LayoutEditorScreen(
                     accent = Color(0xFFA855F7),
                     onMove = { next -> updateControls { it.copy(quickLoadBtnPos = next) } },
                 )
+
+                // Floating Stick & Selected Control Inspector Strip
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                    modifier = Modifier
+                        .align(Alignment.TopCenter)
+                        .padding(horizontal = 10.dp, vertical = 8.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(colors.surface.copy(alpha = 0.92f))
+                        .border(1.dp, colors.line, RoundedCornerShape(12.dp))
+                        .padding(horizontal = 10.dp, vertical = 7.dp),
+                ) {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(if (profile.useAnalogLeftStick) colors.green else colors.surface2)
+                                .border(1.dp, if (profile.useAnalogLeftStick) colors.green else colors.line, RoundedCornerShape(8.dp))
+                                .clickable { profile = profile.copy(useAnalogLeftStick = !profile.useAnalogLeftStick) }
+                                .padding(horizontal = 9.dp, vertical = 5.dp),
+                        ) {
+                            Text(
+                                text = if (profile.useAnalogLeftStick) "L: Analog Stick" else "L: D-Pad",
+                                color = if (profile.useAnalogLeftStick) Color(0xFF05060A) else colors.text,
+                                fontSize = 10.5.sp,
+                                fontWeight = FontWeight.Bold,
+                            )
+                        }
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(if (profile.showRightStick) Color(0xFF22C55E) else colors.surface2)
+                                .border(1.dp, if (profile.showRightStick) Color(0xFF22C55E) else colors.line, RoundedCornerShape(8.dp))
+                                .clickable { profile = profile.copy(showRightStick = !profile.showRightStick) }
+                                .padding(horizontal = 9.dp, vertical = 5.dp),
+                        ) {
+                            Text(
+                                text = if (profile.showRightStick) "R-Stick: ON" else "R-Stick: OFF",
+                                color = if (profile.showRightStick) Color(0xFF05060A) else colors.text,
+                                fontSize = 10.5.sp,
+                                fontWeight = FontWeight.Bold,
+                            )
+                        }
+                        if (profile.showRightStick) {
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .background(colors.surface2)
+                                    .border(1.dp, colors.green.copy(alpha = 0.6f), RoundedCornerShape(8.dp))
+                                    .clickable {
+                                        val modes = RightStickMode.entries
+                                        val nextMode = modes[(modes.indexOf(profile.rightStickMode) + 1) % modes.size]
+                                        profile = profile.copy(rightStickMode = nextMode)
+                                    }
+                                    .padding(horizontal = 9.dp, vertical = 5.dp),
+                            ) {
+                                Text(
+                                    text = profile.rightStickMode.name,
+                                    color = colors.green,
+                                    fontFamily = WatermelonMono,
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.Bold,
+                                )
+                            }
+                        }
+                    }
+
+                    val selKey = selectedControlKey
+                    if (selKey != null) {
+                        val selPos = when (selKey) {
+                            "dpad" -> currentControls.dpadPos
+                            "rightStick" -> currentControls.rightStickPos
+                            "abxy" -> currentControls.abxyPos
+                            "select" -> currentControls.selectPos
+                            "start" -> currentControls.startPos
+                            "esc" -> currentControls.escKeyPos
+                            "enter" -> currentControls.enterKeyPos
+                            else -> null
+                        }
+                        if (selPos != null) {
+                            val isHidden = selKey in profile.hiddenControls
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                Text(
+                                    text = "$selKey ${((selPos.scale * 100f).roundToInt())}%",
+                                    color = colors.green,
+                                    fontFamily = WatermelonMono,
+                                    fontSize = 10.5.sp,
+                                )
+                                Slider(
+                                    value = selPos.scale.coerceIn(0.6f, 1.6f),
+                                    onValueChange = { nextScale ->
+                                        updateControls { cur ->
+                                            when (selKey) {
+                                                "dpad" -> cur.copy(dpadPos = cur.dpadPos.copy(scale = nextScale))
+                                                "rightStick" -> cur.copy(rightStickPos = cur.rightStickPos.copy(scale = nextScale))
+                                                "abxy" -> cur.copy(abxyPos = cur.abxyPos.copy(scale = nextScale))
+                                                "select" -> cur.copy(selectPos = cur.selectPos.copy(scale = nextScale))
+                                                "start" -> cur.copy(startPos = cur.startPos.copy(scale = nextScale))
+                                                "esc" -> cur.copy(escKeyPos = cur.escKeyPos.copy(scale = nextScale))
+                                                "enter" -> cur.copy(enterKeyPos = cur.enterKeyPos.copy(scale = nextScale))
+                                                else -> cur
+                                            }
+                                        }
+                                    },
+                                    valueRange = 0.6f..1.6f,
+                                    colors = SliderDefaults.colors(thumbColor = colors.green, activeTrackColor = colors.green),
+                                    modifier = Modifier.weight(1f),
+                                )
+                                Box(
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(7.dp))
+                                        .background(if (isHidden) colors.red else colors.surface2)
+                                        .border(1.dp, if (isHidden) colors.red else colors.line, RoundedCornerShape(7.dp))
+                                        .clickable {
+                                            val nextSet = if (isHidden) profile.hiddenControls - selKey else profile.hiddenControls + selKey
+                                            profile = profile.copy(hiddenControls = nextSet)
+                                        }
+                                        .padding(horizontal = 8.dp, vertical = 4.dp),
+                                ) {
+                                    Text(
+                                        text = if (isHidden) "Hidden" else "Visible",
+                                        color = if (isHidden) Color.White else colors.text,
+                                        fontSize = 10.sp,
+                                        fontWeight = FontWeight.Bold,
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
             }
         }
 
@@ -892,8 +1095,7 @@ private fun LayoutEditorScreen(
 
     // Modal B: Spacious Zero-Overlap Screen Settings Dialog
     if (showScreenSettingsModal) {
-        val resources = androidx.compose.ui.platform.LocalConfiguration.current
-        val isLandscape = resources.screenWidthDp > resources.screenHeightDp
+        val isLandscape = editIsLandscape
         val currentScreenCfg = if (isLandscape) profile.landscapeScreen else profile.portraitScreen
         fun updateScreenCfgModal(transform: (ScreenRectConfig) -> ScreenRectConfig) {
             val nextCfg = transform(currentScreenCfg)
@@ -1150,7 +1352,21 @@ private fun LayoutEditorScreen(
                             updateScreenCfgModal { it.copy(useCustom = true, screenPreset = 4, centerY = v) }
                         }
 
-                        // Master 3D Chassis Switch
+                        // Master 3D Chassis Switch & Screen Visibility
+                        Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                text = "Hide Screen (${stringResource(if (isLandscape) R.string.layout_landscape else R.string.layout_portrait)})",
+                                color = colors.text,
+                                fontSize = 12.sp,
+                                modifier = Modifier.weight(1f),
+                            )
+                            Spacer(Modifier.width(8.dp))
+                            WatermelonSwitch(
+                                checked = currentScreenCfg.screenHidden,
+                                onCheckedChange = { hFlag -> updateScreenCfgModal { it.copy(screenHidden = hFlag) } },
+                            )
+                        }
+
                         val chassisEnabled = WindosPrefs.enable3dChassisState.value
                         Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                             Column(modifier = Modifier.weight(1f)) {
@@ -1243,10 +1459,14 @@ private fun DraggableNode(
     sizeDp: Int,
     marginPx: Float,
     accent: Color,
+    selected: Boolean = false,
+    hidden: Boolean = false,
+    onSelect: () -> Unit = {},
     onMove: (CustomControlPos) -> Unit,
 ) {
     val density = LocalDensity.current
-    val sizePx = with(density) { sizeDp.dp.toPx() }
+    val clampedSize = sizeDp.coerceIn(38, 180)
+    val sizePx = with(density) { clampedSize.dp.toPx() }
     val xPx = clampEditorCenterPx(pos.xFraction * containerW, sizePx, containerW, marginPx)
     val yPx = clampEditorCenterPx(pos.yFraction * containerH, sizePx, containerH, marginPx)
     val latestPos by rememberUpdatedState(pos)
@@ -1257,12 +1477,16 @@ private fun DraggableNode(
     Box(
         modifier = Modifier
             .offset { IntOffset((xPx - sizePx / 2f).roundToInt(), (yPx - sizePx / 2f).roundToInt()) }
-            .size(sizeDp.dp)
+            .size(clampedSize.dp)
+            .alpha(if (hidden) 0.32f else 1f)
             .clip(CircleShape)
-            .background(accent.copy(alpha = 0.28f))
-            .border(2.dp, accent, CircleShape)
+            .background(accent.copy(alpha = if (selected) 0.42f else 0.28f))
+            .border(if (selected) 3.dp else 2.dp, if (selected) Color.White else accent, CircleShape)
+            .clickable { onSelect() }
             .pointerInput(label) {
-                detectDragGestures { change, dragAmount ->
+                detectDragGestures(
+                    onDragStart = { onSelect() },
+                ) { change, dragAmount ->
                     change.consume()
                     val cw = latestW
                     val ch = latestH

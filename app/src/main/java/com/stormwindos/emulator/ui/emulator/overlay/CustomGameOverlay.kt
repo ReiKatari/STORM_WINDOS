@@ -84,6 +84,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.stormwindos.emulator.R
 import com.stormwindos.emulator.model.ConsoleSystem
+import com.stormwindos.emulator.model.RightStickMode
 import com.stormwindos.emulator.model.RomEntry
 import com.stormwindos.emulator.ui.common.StormModalDialog
 import com.stormwindos.emulator.ui.common.WatermelonSwitch
@@ -215,9 +216,11 @@ private fun WidgetGlyphContent(
 }
 
 private fun widgetDimsDp(widget: CustomOverlayWidget): Pair<Float, Float> = when {
-    widget.type == CustomWidgetType.DPAD -> widget.sizeDp.coerceIn(96f, 176f) to widget.sizeDp.coerceIn(96f, 176f)
-    widget.shape == CustomWidgetShape.PILL -> (widget.sizeDp * 1.42f).coerceIn(58f, 148f) to (widget.sizeDp * 0.78f).coerceIn(36f, 82f)
-    else -> widget.sizeDp.coerceIn(40f, 108f) to widget.sizeDp.coerceIn(40f, 108f)
+    widget.type == CustomWidgetType.DPAD || widget.type == CustomWidgetType.RIGHT_STICK ->
+        widget.sizeDp.coerceIn(96f, 188f) to widget.sizeDp.coerceIn(96f, 188f)
+    widget.shape == CustomWidgetShape.PILL ->
+        (widget.sizeDp * 1.42f).coerceIn(58f, 152f) to (widget.sizeDp * 0.78f).coerceIn(36f, 84f)
+    else -> widget.sizeDp.coerceIn(38f, 116f) to widget.sizeDp.coerceIn(38f, 116f)
 }
 
 @Composable
@@ -232,6 +235,7 @@ fun CustomGameControlOverlay(
     onToggleKeyboard: () -> Unit,
     onToggleMouse: () -> Unit,
     onGamepadMaskChanged: (Int) -> Unit,
+    onAnalogAxesChanged: (lx: Float, ly: Float, rx: Float, ry: Float) -> Unit = { _, _, _, _ -> },
     onSendRetroKey: (retroKey: Int, pressed: Boolean, unicodeChar: Int) -> Unit,
     onSendMouseDelta: (dx: Int, dy: Int, buttonsMask: Int) -> Unit,
     onSendMouseWheel: (wheelDelta: Int) -> Unit = {},
@@ -349,57 +353,99 @@ fun CustomGameControlOverlay(
                 val shouldShowLabel = (widget.showLabel ?: profile.showLabels) && widget.label.isNotBlank()
 
                 if (widget.type == CustomWidgetType.DPAD) {
-                    var lastDir by remember(widget.id) { mutableIntStateOf(0) }
+                    val useStick = widget.dpadMode.equals("ANALOG", ignoreCase = true) ||
+                        widget.dpadMode.equals("WASD", ignoreCase = true) ||
+                        widget.dpadMode.equals("GAMEPAD", ignoreCase = true)
                     Box(
                         modifier = Modifier
                             .offset { IntOffset(tlX.roundToInt(), tlY.roundToInt()) }
                             .size(wDp.dp, hDp.dp)
-                            .alpha(alpha)
-                            .clip(CircleShape)
-                            .background(Color(0x99121624))
-                            .border(1.5.dp, accent.copy(alpha = 0.72f), CircleShape)
-                            .pointerInput(widget.id, widget.dpadMode) {
-                                awaitPointerEventScope {
-                                    while (true) {
-                                        val ev = awaitPointerEvent()
-                                        val p = ev.changes.firstOrNull { it.pressed }
-                                        val u: Boolean
-                                        val d: Boolean
-                                        val l: Boolean
-                                        val r: Boolean
-                                        if (p != null) {
-                                            val dx = p.position.x - size.width / 2f
-                                            val dy = p.position.y - size.height / 2f
-                                            val dead = size.width * 0.14f
-                                            u = dy < -dead; d = dy > dead; l = dx < -dead; r = dx > dead
-                                        } else {
-                                            u = false; d = false; l = false; r = false
-                                        }
-                                        val bits = (if (u) 1 else 0) or (if (d) 2 else 0) or (if (l) 4 else 0) or (if (r) 8 else 0)
-                                        if (bits != lastDir) {
-                                            lastDir = bits
-                                            dispatchDirection(widget.dpadMode, u, d, l, r)
-                                        }
-                                    }
-                                }
-                            },
-                        contentAlignment = Alignment.Center,
+                            .alpha(alpha),
                     ) {
-                        Column(
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.SpaceBetween,
-                            modifier = Modifier.fillMaxSize().padding(14.dp),
-                        ) {
-                            Text("▲", color = accent, fontSize = 13.sp)
-                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                Text("◀", color = accent, fontSize = 13.sp)
-                                if (shouldShowLabel) {
-                                    Text(widget.label, color = Color.White.copy(alpha = 0.7f), fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                        if (useStick) {
+                            ModernAnalogStick(
+                                accent = accent,
+                                baseBg = Color(widget.bgColorHex),
+                                label = if (shouldShowLabel) widget.label else widget.dpadMode,
+                                onAxesChanged = { nx, ny ->
+                                    if (widget.dpadMode.equals("ANALOG", ignoreCase = true) || widget.dpadMode.equals("GAMEPAD", ignoreCase = true)) {
+                                        onAnalogAxesChanged(nx, ny, 0f, 0f)
+                                    }
+                                },
+                                onDirectionChanged = { u, d, l, r ->
+                                    dispatchDirection(widget.dpadMode, u, d, l, r)
+                                },
+                            )
+                        } else {
+                            var lastDir by remember(widget.id) { mutableIntStateOf(0) }
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .clip(CircleShape)
+                                    .background(Color(0x99121624))
+                                    .border(1.5.dp, accent.copy(alpha = 0.72f), CircleShape)
+                                    .pointerInput(widget.id, widget.dpadMode) {
+                                        awaitPointerEventScope {
+                                            while (true) {
+                                                val ev = awaitPointerEvent()
+                                                val p = ev.changes.firstOrNull { it.pressed }
+                                                val u: Boolean
+                                                val d: Boolean
+                                                val l: Boolean
+                                                val r: Boolean
+                                                if (p != null) {
+                                                    val dx = p.position.x - size.width / 2f
+                                                    val dy = p.position.y - size.height / 2f
+                                                    val dead = size.width * 0.14f
+                                                    u = dy < -dead; d = dy > dead; l = dx < -dead; r = dx > dead
+                                                } else {
+                                                    u = false; d = false; l = false; r = false
+                                                }
+                                                val bits = (if (u) 1 else 0) or (if (d) 2 else 0) or (if (l) 4 else 0) or (if (r) 8 else 0)
+                                                if (bits != lastDir) {
+                                                    lastDir = bits
+                                                    dispatchDirection(widget.dpadMode, u, d, l, r)
+                                                }
+                                            }
+                                        }
+                                    },
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Column(
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.SpaceBetween,
+                                    modifier = Modifier.fillMaxSize().padding(14.dp),
+                                ) {
+                                    Text("▲", color = accent, fontSize = 13.sp)
+                                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                        Text("◀", color = accent, fontSize = 13.sp)
+                                        if (shouldShowLabel) {
+                                            Text(widget.label, color = Color.White.copy(alpha = 0.7f), fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                                        }
+                                        Text("▶", color = accent, fontSize = 13.sp)
+                                    }
+                                    Text("▼", color = accent, fontSize = 13.sp)
                                 }
-                                Text("▶", color = accent, fontSize = 13.sp)
                             }
-                            Text("▼", color = accent, fontSize = 13.sp)
                         }
+                    }
+                } else if (widget.type == CustomWidgetType.RIGHT_STICK) {
+                    Box(
+                        modifier = Modifier
+                            .offset { IntOffset(tlX.roundToInt(), tlY.roundToInt()) }
+                            .size(wDp.dp, hDp.dp)
+                            .alpha(alpha),
+                    ) {
+                        ConfigurableRightStick(
+                            mode = widget.rightStickMode,
+                            customKeys = widget.rightStickKeys,
+                            mouseSensitivity = mouseSensitivity,
+                            accent = accent,
+                            baseBg = Color(widget.bgColorHex),
+                            onAnalogChanged = { rx, ry -> onAnalogAxesChanged(0f, 0f, rx, ry) },
+                            onSendRetroKey = onSendRetroKey,
+                            onSendMouseDelta = { dx, dy -> onSendMouseDelta(dx, dy, mouseButtons) },
+                        )
                     }
                 } else {
                     var pressed by remember(widget.id) { mutableStateOf(false) }
@@ -478,7 +524,7 @@ fun CustomGameControlOverlay(
                                                 CustomWidgetType.DISK_SWAP -> if (downNow) onSwapDisk()
                                                 CustomWidgetType.KEYBOARD_TOGGLE -> if (downNow) onToggleKeyboard()
                                                 CustomWidgetType.MOUSE_TOGGLE -> if (downNow) onToggleMouse()
-                                                CustomWidgetType.DPAD -> {}
+                                                CustomWidgetType.DPAD, CustomWidgetType.RIGHT_STICK -> {}
                                             }
                                         }
                                     }
@@ -574,7 +620,7 @@ fun CustomProfileEditorOverlay(
             val isSel = widget.id == selectedWidgetId
             val accent = Color(widget.accentHex)
             val borderCol = if (isSel) colors.green else Color(if (widget.borderColorHex != 0L) widget.borderColorHex else widget.accentHex)
-            val shape = if (widget.type == CustomWidgetType.DPAD) CircleShape else widgetShapeObj(widget.shape)
+            val shape = if (widget.type == CustomWidgetType.DPAD || widget.type == CustomWidgetType.RIGHT_STICK) CircleShape else widgetShapeObj(widget.shape)
             val shouldShowLabel = (widget.showLabel ?: draft.showLabels) && widget.label.isNotBlank()
             val editAlpha = (widget.opacityPercent.coerceIn(20, 100) / 100f)
 
@@ -637,13 +683,19 @@ fun CustomProfileEditorOverlay(
                         },
                     contentAlignment = Alignment.Center,
                 ) {
-                    if (widget.type == CustomWidgetType.DPAD) {
+                    if (widget.type == CustomWidgetType.DPAD || widget.type == CustomWidgetType.RIGHT_STICK) {
+                        val badge = if (widget.type == CustomWidgetType.RIGHT_STICK) {
+                            "R-STICK (${widget.rightStickMode.name})"
+                        } else {
+                            if (shouldShowLabel) widget.label else widget.dpadMode
+                        }
                         Text(
-                            text = if (shouldShowLabel) widget.label else widget.dpadMode,
+                            text = badge,
                             color = Color.White,
                             fontFamily = WatermelonMono,
-                            fontSize = 11.sp,
+                            fontSize = 10.5.sp,
                             fontWeight = FontWeight.Bold,
+                            textAlign = TextAlign.Center,
                         )
                     } else {
                         WidgetGlyphContent(
@@ -657,8 +709,9 @@ fun CustomProfileEditorOverlay(
                 }
                 if (isSel) {
                     // Magic DOSBox-style corner drag resize handle
-                    val minS = if (widget.type == CustomWidgetType.DPAD) 96f else 40f
-                    val maxS = if (widget.type == CustomWidgetType.DPAD) 176f else 108f
+                    val isStick = widget.type == CustomWidgetType.DPAD || widget.type == CustomWidgetType.RIGHT_STICK
+                    val minS = if (isStick) 96f else 38f
+                    val maxS = if (isStick) 188f else 116f
                     Box(
                         modifier = Modifier
                             .align(Alignment.BottomEnd)
@@ -720,6 +773,52 @@ fun CustomProfileEditorOverlay(
                     accentHex = 0xFF00E5FF,
                     retroKey = NativeCore.RETROK_SPACE,
                     unicodeChar = 32,
+                )
+                updateWidgets(widgets + created)
+                selectedWidgetId = created.id
+            }
+
+            EditorToolbarPill(
+                icon = Icons.Rounded.Add,
+                label = "Right Stick",
+                accent = Color(0xFF22C55E),
+            ) {
+                val created = CustomOverlayWidget(
+                    id = "rstick_${UUID.randomUUID().toString().take(6)}",
+                    type = CustomWidgetType.RIGHT_STICK,
+                    label = "Look",
+                    showLabel = true,
+                    icon = CustomControlIcon.CROSSHAIR,
+                    showIcon = true,
+                    xFraction = 0.72f,
+                    yFraction = 0.72f,
+                    sizeDp = 116f,
+                    shape = CustomWidgetShape.CIRCLE,
+                    accentHex = 0xFF22C55E,
+                    rightStickMode = RightStickMode.MOUSE_LOOK,
+                )
+                updateWidgets(widgets + created)
+                selectedWidgetId = created.id
+            }
+
+            EditorToolbarPill(
+                icon = Icons.Rounded.Add,
+                label = "Left Stick",
+                accent = Color(0xFF38BDF8),
+            ) {
+                val created = CustomOverlayWidget(
+                    id = "lstick_${UUID.randomUUID().toString().take(6)}",
+                    type = CustomWidgetType.DPAD,
+                    label = "Move",
+                    showLabel = false,
+                    icon = CustomControlIcon.ARROWS,
+                    showIcon = true,
+                    xFraction = 0.18f,
+                    yFraction = 0.72f,
+                    sizeDp = 128f,
+                    shape = CustomWidgetShape.CIRCLE,
+                    accentHex = 0xFF00E5FF,
+                    dpadMode = "ANALOG",
                 )
                 updateWidgets(widgets + created)
                 selectedWidgetId = created.id
@@ -1026,6 +1125,48 @@ private fun WidgetInspectorSheet(
                         }
                     }
 
+                    if (widget.type == CustomWidgetType.RIGHT_STICK) {
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                            listOf(
+                                RightStickMode.MOUSE_LOOK to "Mouse Look",
+                                RightStickMode.ARROWS to "Arrows",
+                                RightStickMode.NUMPAD to "Numpad",
+                                RightStickMode.WASD to "WASD",
+                                RightStickMode.CUSTOM_KEYS to "Custom Keys",
+                            ).forEach { (rMode, lbl) ->
+                                val sel = widget.rightStickMode == rMode
+                                Box(
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(7.dp))
+                                        .background(if (sel) colors.green else colors.surface2)
+                                        .border(1.dp, if (sel) colors.green else colors.line, RoundedCornerShape(7.dp))
+                                        .clickable { onUpdate(widget.copy(rightStickMode = rMode, label = lbl)) }
+                                        .padding(horizontal = 8.dp, vertical = 5.dp),
+                                ) {
+                                    Text(lbl, color = if (sel) Color(0xFF05060A) else colors.text, fontSize = 10.5.sp, fontWeight = FontWeight.Bold)
+                                }
+                            }
+                        }
+                    }
+
+                    if (widget.type == CustomWidgetType.DPAD) {
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                            listOf("ANALOG", "WASD", "ARROWS", "GAMEPAD").forEach { dMode ->
+                                val sel = widget.dpadMode.equals(dMode, ignoreCase = true)
+                                Box(
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(7.dp))
+                                        .background(if (sel) colors.green else colors.surface2)
+                                        .border(1.dp, if (sel) colors.green else colors.line, RoundedCornerShape(7.dp))
+                                        .clickable { onUpdate(widget.copy(dpadMode = dMode)) }
+                                        .padding(horizontal = 8.dp, vertical = 5.dp),
+                                ) {
+                                    Text(dMode, color = if (sel) Color(0xFF05060A) else colors.text, fontSize = 10.5.sp, fontWeight = FontWeight.Bold)
+                                }
+                            }
+                        }
+                    }
+
                     // Special actions (Mouse L/R/Wheel, Gamepad A/B, Hotkeys, Macro Mode)
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                         listOf(
@@ -1178,7 +1319,7 @@ private fun WidgetInspectorSheet(
                                 .clickable { selectedCat = null }
                                 .padding(horizontal = 8.dp, vertical = 4.dp),
                         ) {
-                            Text("All (72)", color = if (selectedCat == null) Color(0xFF05060A) else colors.text, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                            Text("All (${ALL_WINDOS_MAGIC_ICONS.size})", color = if (selectedCat == null) Color(0xFF05060A) else colors.text, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                         }
                         WindosIconCategory.entries.forEach { cat ->
                             val active = selectedCat == cat
@@ -1236,8 +1377,9 @@ private fun WidgetInspectorSheet(
                 }
 
                 2 -> {
-                    val minSize = if (widget.type == CustomWidgetType.DPAD) 96f else 40f
-                    val maxSize = if (widget.type == CustomWidgetType.DPAD) 176f else 108f
+                    val isStick = widget.type == CustomWidgetType.DPAD || widget.type == CustomWidgetType.RIGHT_STICK
+                    val minSize = if (isStick) 96f else 38f
+                    val maxSize = if (isStick) 188f else 116f
                     var sz by remember(widget.id, widget.sizeDp) { mutableFloatStateOf(widget.sizeDp.coerceIn(minSize, maxSize)) }
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                         Text(stringResource(R.string.overlay_scale), color = colors.text, fontSize = 12.sp)

@@ -989,7 +989,7 @@
     <string name="mp_ipx_data_port">Port de données (54970)</string>
     <string name="mp_ipx_clock_port">Port d\'horloge (49420)</string>
     <string name="mp_ipx_connected">Tunnel IPX connecté!</string>
-    <string name="mp_ipx_refused">Le serveur a refusé la connexion (vérifiez le port IPX)</string>
+    <string name="mp_netplay_refused">Impossible de joindre l\'hôte (vérifiez IP, port et pare-feu)</string>
     <string name="mp_ipx_saved">Enregistré! Lancez un jeu DOS/Windows et ouvrez Pause -&gt; Lien / Réseau.</string>
     <string name="pause_section_quick_actions">Actions rapides</string>
     <string name="pause_section_tools">Outils et affichage</string>

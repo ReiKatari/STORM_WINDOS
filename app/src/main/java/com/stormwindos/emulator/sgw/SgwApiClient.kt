@@ -17,6 +17,7 @@ import org.json.JSONObject
 import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
+import java.net.URI
 import java.net.URLDecoder
 import java.net.URLEncoder
 import java.util.Locale
@@ -25,7 +26,7 @@ import java.util.concurrent.atomic.AtomicReference
 
 object SgwApiClient {
     const val BASE_URL = "https://stormgamesworld.ru"
-    private const val USER_AGENT = "STORM-WINDOS/1.4.0 (Android)"
+    private const val USER_AGENT = "STORM-WINDOS/1.6.2 (Android)"
 
     private val REGION_TAG_REGEX = Regex("""\[(US|EU|JP|WW|AU|RU)\]""", RegexOption.IGNORE_CASE)
     private val COVER_BRACKET_GROUP_REGEX = Regex("""\[([^\]]+)\]""")
@@ -70,8 +71,12 @@ object SgwApiClient {
 
     internal fun isCoverConflictingWithRegions(coverUrl: String, regions: List<String>): Boolean {
         if (coverUrl.isBlank() || regions.isEmpty()) return false
+        val host = runCatching { URI(coverUrl).host.orEmpty().lowercase(Locale.ROOT) }.getOrDefault("")
+        if (host == "stormgamesworld.ru" || host.endsWith(".stormgamesworld.ru")) {
+            return false
+        }
         val entryRegions = normalizeRegionSet(regions)
-        if (entryRegions.isEmpty() || "WW" in entryRegions) return false
+        if (entryRegions.isEmpty() || "WW" in entryRegions || "RU" in entryRegions) return false
 
         val rawTail = coverUrl.substringBefore('?').substringBefore('#').substringAfterLast('/')
         val fileName = runCatching { URLDecoder.decode(rawTail, "UTF-8") }.getOrDefault(rawTail)

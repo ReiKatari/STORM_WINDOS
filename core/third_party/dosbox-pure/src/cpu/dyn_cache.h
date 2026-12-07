@@ -148,6 +148,7 @@ public:
 	}
 
 	void SetupAt(Bitu _phys_page,PageHandler * _old_pagehandler) {
+		storm_compiler_x86_invalidate_page((uint32_t)_phys_page);
 		// initialize this codepage handler
 		phys_page=_phys_page;
 		// save the old pagehandler to provide direct read access to the memory,
@@ -551,8 +552,11 @@ static CacheBlockDynRec * cache_openblock(void) {
 	// check for enough space in this block
 	Bitu size=block->cache.size;
 	CacheBlockDynRec * nextblock=block->cache.next;
-	if (block->page.handler) 
+	bool recycled=false;
+	if (block->page.handler) {
+		recycled=true;
 		block->Clear();
+	}
 	// block size must be at least CACHE_MAXSIZE
 	while (size<CACHE_MAXSIZE) {
 		if (!nextblock)
@@ -560,13 +564,17 @@ static CacheBlockDynRec * cache_openblock(void) {
 		// merge blocks
 		size+=nextblock->cache.size;
 		CacheBlockDynRec * tempblock=nextblock->cache.next;
-		if (nextblock->page.handler) 
+		if (nextblock->page.handler) {
+			recycled=true;
 			nextblock->Clear();
+		}
 		// block is free now
 		cache_addunusedblock(nextblock);
 		nextblock=tempblock;
 	}
 skipresize:
+	if (recycled)
+		storm_compiler_x86_invalidate_all();
 	// adjust parameters and open this block
 	block->cache.size=size;
 	block->cache.next=nextblock;

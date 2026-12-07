@@ -22,12 +22,12 @@ class StormWindosCoreAndVulkanTest {
         val repoRoot = resolveRepoRoot()
 
         val gradleText = File(repoRoot, "app/build.gradle.kts").readText(Charsets.UTF_8)
-        assertTrue(gradleText.contains("versionCode = 10601"))
-        assertTrue(gradleText.contains("versionName = \"1.6.1\""))
+        assertTrue(gradleText.contains("versionCode = 10602"))
+        assertTrue(gradleText.contains("versionName = \"1.6.2\""))
         assertTrue(gradleText.contains("targets(\"storm_windos_core\")"))
 
         val headerText = File(repoRoot, "core/include/storm_windos_core.h").readText(Charsets.UTF_8)
-        assertTrue(headerText.contains("STORM_WINDOS_VERSION_STRING \"1.6.1\""))
+        assertTrue(headerText.contains("STORM_WINDOS_VERSION_STRING \"1.6.2\""))
 
         val dynCacheH = File(repoRoot, "core/third_party/dosbox-pure/src/cpu/dyn_cache.h").readText(Charsets.UTF_8)
         assertTrue(dynCacheH.contains("sysconf(_SC_PAGESIZE)"))
@@ -45,7 +45,7 @@ class StormWindosCoreAndVulkanTest {
         assertTrue(librashaderCpp.contains("vk_src_w_ != src_w"))
 
         val vulkanCpp = File(repoRoot, "core/jni/storm_vulkan_renderer.cpp").readText(Charsets.UTF_8)
-        assertTrue(vulkanCpp.contains("VK_MAKE_VERSION(1, 6, 1)"))
+        assertTrue(vulkanCpp.contains("VK_MAKE_VERSION(1, 6, 2)"))
         assertTrue(vulkanCpp.contains("VK_KHR_portability_subset"))
         assertTrue(vulkanCpp.contains("VK_API_VERSION_1_0"))
     }

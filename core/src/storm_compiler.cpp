@@ -23,6 +23,7 @@ constexpr size_t CLEAN_PAGE_MASK = CLEAN_PAGE_SLOTS - 1;
 
 struct alignas(32) X86FastWay {
     uint32_t ip_point;
+    uint32_t phys_page;
     uint32_t generation;
     uint32_t page_epoch;
     uint32_t lru_stamp;
@@ -206,16 +207,16 @@ void storm_compiler_x86_invalidate_page(uint32_t phys_page) {
     }
 }
 
-void* storm_compiler_x86_lookup_fast(uint32_t ip_point, uint8_t code_big, void** out_chandler) {
-    if (g_mode.load(std::memory_order_relaxed) <= STORM_COMPILER_OFF) {
+void* storm_compiler_x86_lookup_fast(uint32_t ip_point, uint32_t phys_page, uint8_t code_big, void* cur_chandler, void** out_chandler) {
+    if (!cur_chandler || g_mode.load(std::memory_order_relaxed) <= STORM_COMPILER_OFF) {
         return nullptr;
     }
     uint32_t gen = g_x86_gen.load(std::memory_order_relaxed);
-    uint32_t p_ep = g_page_epoch[(ip_point >> 12) & PAGE_EPOCH_MASK];
+    uint32_t p_ep = g_page_epoch[phys_page & PAGE_EPOCH_MASK];
     X86FastSet& s = g_x86_fast[(hash_ip(ip_point) ^ (code_big ? 0x1357u : 0u)) & X86_SET_MASK];
     for (int w = 0; w < 2; ++w) {
         X86FastWay& e = s.way[w];
-        if (e.generation == gen && e.page_epoch == p_ep && e.ip_point == ip_point && e.code_big == code_big && e.block != nullptr) {
+        if (e.generation == gen && e.page_epoch == p_ep && e.ip_point == ip_point && e.phys_page == phys_page && e.code_big == code_big && e.chandler == cur_chandler && e.block != nullptr) {
             e.lru_stamp = ++g_lru_clock;
             g_x86_hits.fetch_add(1, std::memory_order_relaxed);
             if (out_chandler) *out_chandler = e.chandler;
@@ -226,21 +227,22 @@ void* storm_compiler_x86_lookup_fast(uint32_t ip_point, uint8_t code_big, void**
     return nullptr;
 }
 
-void storm_compiler_x86_insert_fast(uint32_t ip_point, uint8_t code_big, void* chandler, void* block) {
-    if (!block || g_mode.load(std::memory_order_relaxed) <= STORM_COMPILER_OFF) {
+void storm_compiler_x86_insert_fast(uint32_t ip_point, uint32_t phys_page, uint8_t code_big, void* chandler, void* block) {
+    if (!block || !chandler || g_mode.load(std::memory_order_relaxed) <= STORM_COMPILER_OFF) {
         return;
     }
     uint32_t gen = g_x86_gen.load(std::memory_order_relaxed);
-    uint32_t p_ep = g_page_epoch[(ip_point >> 12) & PAGE_EPOCH_MASK];
+    uint32_t p_ep = g_page_epoch[phys_page & PAGE_EPOCH_MASK];
     X86FastSet& s = g_x86_fast[(hash_ip(ip_point) ^ (code_big ? 0x1357u : 0u)) & X86_SET_MASK];
     int target = 0;
-    if (s.way[0].generation == gen && !(s.way[0].ip_point == ip_point && s.way[0].code_big == code_big)) {
-        if (s.way[1].generation != gen || (s.way[1].ip_point == ip_point && s.way[1].code_big == code_big) || s.way[1].lru_stamp < s.way[0].lru_stamp) {
+    if (s.way[0].generation == gen && !(s.way[0].ip_point == ip_point && s.way[0].phys_page == phys_page && s.way[0].code_big == code_big)) {
+        if (s.way[1].generation != gen || (s.way[1].ip_point == ip_point && s.way[1].phys_page == phys_page && s.way[1].code_big == code_big) || s.way[1].lru_stamp < s.way[0].lru_stamp) {
             target = 1;
         }
     }
     X86FastWay& e = s.way[target];
     e.ip_point = ip_point;
+    e.phys_page = phys_page;
     e.generation = gen;
     e.page_epoch = p_ep;
     e.lru_stamp = ++g_lru_clock;
@@ -254,16 +256,16 @@ void storm_compiler_x86_record_compile(uint32_t bytes_used) {
     g_x86_used_kb.store(bytes_used / 1024u, std::memory_order_relaxed);
 }
 
-int storm_compiler_x86_is_clean_page(uint32_t ip_page, void* chandler) {
-    if (g_mode.load(std::memory_order_relaxed) < STORM_COMPILER_TURBO) {
+int storm_compiler_x86_is_clean_page(uint32_t phys_page, void* chandler) {
+    if (!chandler || g_mode.load(std::memory_order_relaxed) < STORM_COMPILER_TURBO) {
         return 0;
     }
     uint32_t gen = g_x86_gen.load(std::memory_order_relaxed);
-    uint32_t p_ep = g_page_epoch[ip_page & PAGE_EPOCH_MASK];
+    uint32_t p_ep = g_page_epoch[phys_page & PAGE_EPOCH_MASK];
     for (size_t i = 0; i < CLEAN_PAGE_SLOTS; ++i) {
         if (g_clean_pages[i].generation == gen &&
             g_clean_pages[i].page_epoch == p_ep &&
-            g_clean_pages[i].ip_page == ip_page &&
+            g_clean_pages[i].ip_page == phys_page &&
             g_clean_pages[i].chandler == chandler) {
             return 1;
         }
@@ -271,14 +273,14 @@ int storm_compiler_x86_is_clean_page(uint32_t ip_page, void* chandler) {
     return 0;
 }
 
-void storm_compiler_x86_mark_clean_page(uint32_t ip_page, void* chandler) {
+void storm_compiler_x86_mark_clean_page(uint32_t phys_page, void* chandler) {
     if (!chandler || g_mode.load(std::memory_order_relaxed) < STORM_COMPILER_TURBO) {
         return;
     }
     uint32_t gen = g_x86_gen.load(std::memory_order_relaxed);
-    uint32_t p_ep = g_page_epoch[ip_page & PAGE_EPOCH_MASK];
+    uint32_t p_ep = g_page_epoch[phys_page & PAGE_EPOCH_MASK];
     size_t idx = (g_clean_cursor++) & CLEAN_PAGE_MASK;
-    g_clean_pages[idx].ip_page = ip_page;
+    g_clean_pages[idx].ip_page = phys_page;
     g_clean_pages[idx].chandler = chandler;
     g_clean_pages[idx].generation = gen;
     g_clean_pages[idx].page_epoch = p_ep;

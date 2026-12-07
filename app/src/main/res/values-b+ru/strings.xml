@@ -989,7 +989,7 @@
     <string name="mp_ipx_data_port">Порт данных (54970)</string>
     <string name="mp_ipx_clock_port">Порт синхронизации (49420)</string>
     <string name="mp_ipx_connected">IPX-туннель подключен!</string>
-    <string name="mp_ipx_refused">Сервер отклонил подключение (проверьте порт IPX)</string>
+    <string name="mp_netplay_refused">Не удалось подключиться к хосту (проверьте IP, порт и сеть)</string>
     <string name="mp_ipx_saved">Сохранено! Запустите игру DOS/Windows и откройте Пауза -&gt; Связь / Сеть.</string>
     <string name="pause_section_quick_actions">Быстрые действия</string>
     <string name="pause_section_tools">Инструменты и экран</string>

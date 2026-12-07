@@ -210,26 +210,30 @@ Bits CPU_Core_Dynrec_Run(void) {
 		#endif
 
 		CodePageHandlerDynRec * chandler=0;
-		CacheBlockDynRec * block=(CacheBlockDynRec *)storm_compiler_x86_lookup_fast((uint32_t)ip_point, code_big, (void**)&chandler);
+		PageHandler * cur_tlb_handler=get_tlb_readhandler(ip_point);
+		uint32_t phys_page=(uint32_t)(PAGING_GetPhysicalPage(ip_point)>>12);
+		CacheBlockDynRec * block=(CacheBlockDynRec *)storm_compiler_x86_lookup_fast((uint32_t)ip_point, phys_page, code_big, (void*)cur_tlb_handler, (void**)&chandler);
 		if (!block) {
-			if (!storm_compiler_x86_is_clean_page((uint32_t)(ip_point >> 12), (void*)get_tlb_readhandler(ip_point))) {
+			if (!storm_compiler_x86_is_clean_page(phys_page, (void*)cur_tlb_handler)) {
 				// see if the current page is present and contains code
 				if (GCC_UNLIKELY(MakeCodePage(ip_point,chandler))) {
 					// page not present, throw the exception
 					CPU_Exception(cpu.exception.which,cpu.exception.error);
 					continue;
 				}
+				phys_page=(uint32_t)(PAGING_GetPhysicalPage(ip_point)>>12);
 				if (chandler && !chandler->invalidation_map) {
-					storm_compiler_x86_mark_clean_page((uint32_t)(ip_point >> 12), (void*)chandler);
+					storm_compiler_x86_mark_clean_page(phys_page, (void*)chandler);
 				}
 			} else {
-				chandler=(CodePageHandlerDynRec *)get_tlb_readhandler(ip_point);
+				chandler=(CodePageHandlerDynRec *)cur_tlb_handler;
 				if (!chandler || !(chandler->flags & (cpu.code.big ? PFLAG_HASCODE32 : PFLAG_HASCODE16))) {
 					chandler = 0;
 					if (GCC_UNLIKELY(MakeCodePage(ip_point,chandler))) {
 						CPU_Exception(cpu.exception.which,cpu.exception.error);
 						continue;
 					}
+					phys_page=(uint32_t)(PAGING_GetPhysicalPage(ip_point)>>12);
 				}
 			}
 
@@ -239,7 +243,7 @@ Bits CPU_Core_Dynrec_Run(void) {
 			// find correct Dynamic Block to run
 			block=chandler->FindCacheBlock(ip_point&4095);
 			if (block) {
-				storm_compiler_x86_insert_fast((uint32_t)ip_point, code_big, (void*)chandler, (void*)block);
+				storm_compiler_x86_insert_fast((uint32_t)ip_point, phys_page, code_big, (void*)chandler, (void*)block);
 			}
 		}
 		if (!block) {
@@ -250,7 +254,7 @@ Bits CPU_Core_Dynrec_Run(void) {
 				Bitu storm_max_ins = (storm_compiler_get_mode() >= STORM_COMPILER_MAX) ? 48 : 32;
 				block=CreateCacheBlock(chandler,ip_point,storm_max_ins);
 				if (block) {
-					storm_compiler_x86_insert_fast((uint32_t)ip_point, code_big, (void*)chandler, (void*)block);
+					storm_compiler_x86_insert_fast((uint32_t)ip_point, phys_page, code_big, (void*)chandler, (void*)block);
 					storm_compiler_x86_record_compile((uint32_t)(cache.pos - cache_code));
 				}
 			} else {

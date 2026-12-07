@@ -2313,6 +2313,7 @@ static void DBP_PureMenuProgram(Program** make)
 
 		bool WaitAnyKeyPress(Bit8u msg_type)
 		{
+			INT10_SetVideoMode(0x3);
 			opentime = DBP_GetTicks();
 			pressedKey = 0;
 			msgType = msg_type;

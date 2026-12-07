@@ -989,7 +989,7 @@
     <string name="mp_ipx_data_port">Port Data (54970)</string>
     <string name="mp_ipx_clock_port">Port Sinkronisasi (49420)</string>
     <string name="mp_ipx_connected">Terowongan IPX terhubung!</string>
-    <string name="mp_ipx_refused">Server menolak koneksi (periksa port host IPX)</string>
+    <string name="mp_netplay_refused">Host tidak dapat dijangkau (periksa IP, port, dan firewall)</string>
     <string name="mp_ipx_saved">Tersimpan! Jalankan game DOS/Windows lalu buka Jeda -&gt; Link / Jaringan.</string>
     <string name="pause_section_quick_actions">Tindakan Cepat</string>
     <string name="pause_section_tools">Alat &amp; Tampilan</string>

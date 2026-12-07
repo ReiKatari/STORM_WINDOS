@@ -6,11 +6,15 @@ import android.util.Log
 import com.stormwindos.emulator.model.ConsoleSystem
 import com.stormwindos.emulator.model.RomEntry
 import com.stormwindos.emulator.sgw.SgwApiClient
+import com.stormwindos.emulator.sgw.SgwSmartDns
 import com.stormwindos.emulator.sgw.SgwVersionMatcher
 import com.stormwindos.emulator.ui.sgw.StormGamesWorldViewModel
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -34,14 +38,27 @@ import java.util.concurrent.TimeUnit
  */
 object BoxArtRepository {
     private const val TAG = "BoxArtRepository"
-    private const val USER_AGENT = "STORM-WINDOS/1.4.0 (Android)"
+    private const val USER_AGENT = "STORM-WINDOS/1.6.2 (Android)"
     private const val FUZZY_MATCH_THRESHOLD = 0.58
 
     private const val REPO_DOS = "DOS"
     private const val REPO_MSX = "Microsoft_-_MSX"
     private const val REPO_MSX2 = "Microsoft_-_MSX2"
 
-    private data class IndexEntry(
+    private val LIBRETRO_FOLDERS = listOf("Named_Boxarts", "Named_Titles", "Named_Snaps")
+
+    private enum class DownloadResult {
+        SUCCESS,
+        NOT_FOUND,
+        TRANSIENT_ERROR,
+    }
+
+    internal data class DosCoverMatch(
+        val repo: String,
+        val fileName: String,
+    )
+
+    internal data class IndexEntry(
         val fileName: String,
         val normalized: String,
         val tokens: Set<String>,
@@ -50,12 +67,23 @@ object BoxArtRepository {
         val isSecondaryRelease: Boolean,
     )
 
+    internal class ParsedIndex(
+        val entries: List<IndexEntry>,
+        val exactMap: Map<String, List<IndexEntry>>,
+    )
+
     private val client = OkHttpClient.Builder()
+        .dns(SgwSmartDns)
         .connectTimeout(8, TimeUnit.SECONDS)
         .readTimeout(12, TimeUnit.SECONDS)
         .callTimeout(18, TimeUnit.SECONDS)
         .followRedirects(true)
         .build()
+
+    private val downloadSemaphore = Semaphore(6)
+    private val sgwColdWarmMutex = Mutex()
+    @Volatile
+    private var lastSgwColdWarmMs: Long = 0L
 
     private val indexMutexes: Map<ConsoleSystem, Mutex> =
         ConsoleSystem.entries.associateWith { Mutex() }
@@ -139,13 +167,17 @@ object BoxArtRepository {
         -> "boxart_index/msx2.txt"
     }
 
-    private fun buildImageUrls(system: ConsoleSystem, fileName: String, folder: String = "Named_Boxarts"): List<String> {
-        val repo = repoNameFor(system)
+    private fun buildImageUrls(system: ConsoleSystem, fileName: String, folder: String = "Named_Boxarts"): List<String> =
+        buildImageUrlsForRepo(repoNameFor(system), fileName, folder)
+
+    internal fun buildImageUrlsForRepo(repo: String, fileName: String, folder: String = "Named_Boxarts"): List<String> {
         val encoded = encodePathSegment(fileName)
+        val thumbnailsRepo = repo.replace("_", "%20")
         return listOf(
-            "https://raw.githubusercontent.com/libretro-thumbnails/$repo/master/$folder/$encoded",
             "https://cdn.jsdelivr.net/gh/libretro-thumbnails/$repo@master/$folder/$encoded",
             "https://fastly.jsdelivr.net/gh/libretro-thumbnails/$repo@master/$folder/$encoded",
+            "https://thumbnails.libretro.com/$thumbnailsRepo/$folder/$encoded",
+            "https://raw.githubusercontent.com/libretro-thumbnails/$repo/master/$folder/$encoded",
         )
     }
 
@@ -200,6 +232,15 @@ object BoxArtRepository {
             val match = findBestMatch(candidates, sys, entries, normalizedRegions)
             if (match != null) {
                 return@withContext buildImageUrls(sys, match.fileName, "Named_Boxarts").first()
+            } else if (repoNameFor(sys) == REPO_DOS) {
+                findCuratedDosMatch(candidates, entries)?.let { curated ->
+                    return@withContext buildImageUrlsForRepo(curated.repo, curated.fileName, "Named_Boxarts").first()
+                }
+            }
+        }
+        if (repoNameFor(platform) == REPO_DOS) {
+            findCuratedCrossPlatformMatch(candidates)?.let { cross ->
+                return@withContext buildImageUrlsForRepo(cross.repo, cross.fileName, "Named_Boxarts").first()
             }
         }
         null
@@ -238,19 +279,37 @@ object BoxArtRepository {
             if (entries.isEmpty()) continue
             val match = findBestMatch(candidates, sys, entries, normalizedRegions)
             if (match != null) {
-                for (url in buildImageUrls(sys, match.fileName, "Named_Boxarts")) {
-                    if (downloadImageToFile(url, outFile) != null) {
-                        return@withContext outFile
-                    }
+                if (downloadFromLibretroFolders(repoNameFor(sys), match.fileName, outFile) == DownloadResult.SUCCESS) {
+                    return@withContext outFile
                 }
-                for (url in buildImageUrls(sys, match.fileName, "Named_Titles")) {
-                    if (downloadImageToFile(url, outFile) != null) {
-                        return@withContext outFile
-                    }
+            } else if (repoNameFor(sys) == REPO_DOS) {
+                val curated = findCuratedDosMatch(candidates, entries)
+                if (curated != null && downloadFromLibretroFolders(curated.repo, curated.fileName, outFile) == DownloadResult.SUCCESS) {
+                    return@withContext outFile
                 }
             }
         }
+        if (repoNameFor(platform) == REPO_DOS) {
+            val cross = findCuratedCrossPlatformMatch(candidates)
+            if (cross != null && downloadFromLibretroFolders(cross.repo, cross.fileName, outFile) == DownloadResult.SUCCESS) {
+                return@withContext outFile
+            }
+        }
         null
+    }
+
+    private suspend fun downloadFromLibretroFolders(repo: String, fileName: String, outFile: File): DownloadResult {
+        var sawTransient = false
+        for (folder in LIBRETRO_FOLDERS) {
+            for (url in buildImageUrlsForRepo(repo, fileName, folder)) {
+                when (downloadImageWithOutcome(url, outFile)) {
+                    DownloadResult.SUCCESS -> return DownloadResult.SUCCESS
+                    DownloadResult.TRANSIENT_ERROR -> sawTransient = true
+                    DownloadResult.NOT_FOUND -> Unit
+                }
+            }
+        }
+        return if (sawTransient) DownloadResult.TRANSIENT_ERROR else DownloadResult.NOT_FOUND
     }
 
     private fun systemsWithFallback(platform: ConsoleSystem): List<ConsoleSystem> = when (platform) {
@@ -400,12 +459,28 @@ object BoxArtRepository {
         downloadImageToFile(validUrl, outFile, httpClientOverride = SgwApiClient.imageHttpClient)
     }
 
-    private fun fetchSgwCatalogBoxArt(
+    private suspend fun fetchSgwCatalogBoxArt(
         context: Context,
         rom: RomEntry,
         key: String,
     ): String? {
-        val snapshot = StormGamesWorldViewModel.sharedSnapshot.value
+        var snapshot = StormGamesWorldViewModel.sharedSnapshot.value
+        if (snapshot.allMainGames.isEmpty()) {
+            sgwColdWarmMutex.withLock {
+                snapshot = StormGamesWorldViewModel.sharedSnapshot.value
+                val now = System.currentTimeMillis()
+                if (snapshot.allMainGames.isEmpty() && now - lastSgwColdWarmMs > 45_000L) {
+                    lastSgwColdWarmMs = now
+                    runCatching {
+                        StormGamesWorldViewModel.refreshSharedCatalog(
+                            WindosPrefs.getCachedRoms(),
+                            forceRefresh = false,
+                        )
+                    }
+                    snapshot = StormGamesWorldViewModel.sharedSnapshot.value
+                }
+            }
+        }
         val installedMeta = WindosPrefs.getSgwInstalledMeta()[rom.path]
         val romNorm = SgwVersionMatcher.normalizeTitle(rom.fileName)
             .ifBlank { SgwVersionMatcher.normalizeTitle(rom.title) }
@@ -445,33 +520,54 @@ object BoxArtRepository {
         val preferredRegions = extractPreferredRegionsForRom(rom)
         val candidates = buildCandidates(rom, preferredRegions)
         val outFile = File(libretroCacheDir(context), "$key.png")
+        var sawTransientError = false
 
         for (sys in systemsToTry) {
             val entries = ensureIndex(context, sys, forceRefresh)
             if (entries.isNotEmpty()) {
                 val match = findBestMatch(candidates, sys, entries, preferredRegions)
                 if (match != null) {
-                    for (url in buildImageUrls(sys, match.fileName, "Named_Boxarts")) {
-                        val saved = downloadImageToFile(url, outFile)
-                        if (saved != null) return saved
+                    when (downloadFromLibretroFolders(repoNameFor(sys), match.fileName, outFile)) {
+                        DownloadResult.SUCCESS -> return outFile.absolutePath
+                        DownloadResult.TRANSIENT_ERROR -> sawTransientError = true
+                        DownloadResult.NOT_FOUND -> Unit
                     }
-                    for (url in buildImageUrls(sys, match.fileName, "Named_Titles")) {
-                        val saved = downloadImageToFile(url, outFile)
-                        if (saved != null) return saved
+                } else if (repoNameFor(sys) == REPO_DOS) {
+                    val curated = findCuratedDosMatch(candidates, entries)
+                    if (curated != null) {
+                        when (downloadFromLibretroFolders(curated.repo, curated.fileName, outFile)) {
+                            DownloadResult.SUCCESS -> return outFile.absolutePath
+                            DownloadResult.TRANSIENT_ERROR -> sawTransientError = true
+                            DownloadResult.NOT_FOUND -> Unit
+                        }
                     }
+                }
+            }
+        }
+
+        if (repoNameFor(rom.system) == REPO_DOS) {
+            val cross = findCuratedCrossPlatformMatch(candidates)
+            if (cross != null) {
+                when (downloadFromLibretroFolders(cross.repo, cross.fileName, outFile)) {
+                    DownloadResult.SUCCESS -> return outFile.absolutePath
+                    DownloadResult.TRANSIENT_ERROR -> sawTransientError = true
+                    DownloadResult.NOT_FOUND -> Unit
                 }
             }
         }
 
         for (name in directProbeNames(rom, preferredRegions)) {
             val sanitized = sanitizeLibretroFileName(name)
-            for (url in buildImageUrls(rom.system, "$sanitized.png", "Named_Boxarts")) {
-                val saved = downloadImageToFile(url, outFile)
-                if (saved != null) return saved
+            when (downloadFromLibretroFolders(repoNameFor(rom.system), "$sanitized.png", outFile)) {
+                DownloadResult.SUCCESS -> return outFile.absolutePath
+                DownloadResult.TRANSIENT_ERROR -> sawTransientError = true
+                DownloadResult.NOT_FOUND -> Unit
             }
         }
 
-        failedLibretro[key] = System.currentTimeMillis()
+        if (!sawTransientError) {
+            failedLibretro[key] = System.currentTimeMillis()
+        }
         return null
     }
 
@@ -594,12 +690,37 @@ object BoxArtRepository {
         }.onFailure { Log.w(TAG, "GitHub tree fetch failed for $system: ${it.message}") }.getOrNull()
     }
 
+    internal fun parseDosIndexForTest(lines: Sequence<String>): ParsedIndex =
+        parseIndexLines(lines)
+
+    internal fun findBestDosMatchForTitle(
+        title: String,
+        parsed: ParsedIndex,
+        preferredRegions: List<String> = emptyList(),
+    ): DosCoverMatch? {
+        val candidates = buildSgwTitleVariants(title, preferredRegions)
+        if (candidates.isEmpty()) return null
+        val matched = findBestMatchInIndex(candidates, parsed.entries, parsed.exactMap, preferredRegions)
+        if (matched != null) {
+            return DosCoverMatch(REPO_DOS, matched.fileName)
+        }
+        return findCuratedDosMatch(candidates, parsed.entries)
+            ?: findCuratedCrossPlatformMatch(candidates)
+    }
+
     private fun parseIndex(system: ConsoleSystem, raw: String): List<IndexEntry> {
+        val parsed = parseIndexLines(raw.lineSequence())
+        exactIndexMultiMap[system] = parsed.exactMap.mapValues { it.value.toMutableList() }
+        indexCache[system] = parsed.entries
+        return parsed.entries
+    }
+
+    private fun parseIndexLines(lines: Sequence<String>): ParsedIndex {
         val exactMulti = HashMap<String, MutableList<IndexEntry>>(4096)
         val entries = ArrayList<IndexEntry>(4096)
         val parenGroupRegex = Regex("""\(([^)]+)\)""")
 
-        raw.lineSequence().forEach { line ->
+        lines.forEach { line ->
             val fileName = line.trim()
             if (fileName.isEmpty() || !fileName.endsWith(".png", ignoreCase = true)) return@forEach
 
@@ -648,9 +769,7 @@ object BoxArtRepository {
             }
         }
 
-        exactIndexMultiMap[system] = exactMulti
-        indexCache[system] = entries
-        return entries
+        return ParsedIndex(entries = entries, exactMap = exactMulti)
     }
 
     private fun regionMatchRank(entry: IndexEntry, preferredRegions: List<String>): Int {
@@ -691,7 +810,15 @@ object BoxArtRepository {
         preferredRegions: List<String> = emptyList(),
     ): IndexEntry? {
         val exactMap = exactIndexMultiMap[system] ?: emptyMap()
+        return findBestMatchInIndex(candidates, entries, exactMap, preferredRegions)
+    }
 
+    private fun findBestMatchInIndex(
+        candidates: List<String>,
+        entries: List<IndexEntry>,
+        exactMap: Map<String, List<IndexEntry>>,
+        preferredRegions: List<String> = emptyList(),
+    ): IndexEntry? {
         for (c in candidates) {
             val norm = normalize(c)
             if (norm.isEmpty()) continue
@@ -704,6 +831,7 @@ object BoxArtRepository {
         var best: IndexEntry? = null
         var bestComposite = 0.0
         var bestTitleScore = 0.0
+        var bestJaccard = 0.0
         for (c in candidates) {
             val norm = normalize(c)
             if (norm.length < 2) continue
@@ -717,6 +845,9 @@ object BoxArtRepository {
                 val jaccard = inter / union
                 val contain = inter / minOf(tokens.size, e.tokens.size).toDouble()
                 var titleScore = jaccard * 0.72 + contain * 0.28
+                if (jaccard >= 0.72) {
+                    titleScore = maxOf(titleScore, jaccard)
+                }
                 if (e.normalized.startsWith(norm) || norm.startsWith(e.normalized)) {
                     titleScore += 0.08
                 }
@@ -729,62 +860,99 @@ object BoxArtRepository {
                 if (composite > bestComposite) {
                     bestComposite = composite
                     bestTitleScore = titleScore
+                    bestJaccard = jaccard
                     best = e
                 }
             }
         }
-        return if (bestTitleScore >= FUZZY_MATCH_THRESHOLD) best else null
+        return if (bestJaccard >= 0.72 || bestTitleScore >= FUZZY_MATCH_THRESHOLD) best else null
     }
 
-    private fun downloadImageToFile(
+    private suspend fun downloadImageToFile(
         url: String,
         outFile: File,
         httpClientOverride: OkHttpClient? = null,
     ): String? {
-        val parent = outFile.parentFile ?: return null
+        return when (downloadImageWithOutcome(url, outFile, httpClientOverride)) {
+            DownloadResult.SUCCESS -> outFile.absolutePath
+            else -> null
+        }
+    }
+
+    private suspend fun downloadImageWithOutcome(
+        url: String,
+        outFile: File,
+        httpClientOverride: OkHttpClient? = null,
+    ): DownloadResult {
+        val parent = outFile.parentFile ?: return DownloadResult.NOT_FOUND
         parent.mkdirs()
-        val tmpFile = File(parent, "${outFile.name}.tmp_${System.nanoTime()}")
-        return try {
-            val host = runCatching { URI(url).host.orEmpty().lowercase(Locale.ROOT) }.getOrDefault("")
-            val ua = if (host == "retroachievements.org" || host.endsWith(".retroachievements.org")) {
-                RetroAchievementsClient.buildUserAgent()
-            } else {
-                USER_AGENT
-            }
-            val activeClient = httpClientOverride ?: if (
-                host == "stormgamesworld.ru" || host.endsWith(".stormgamesworld.ru")
-            ) {
-                SgwApiClient.imageHttpClient
-            } else {
-                client
-            }
-            val req = Request.Builder()
-                .url(url)
-                .header("User-Agent", ua)
-                .build()
-            activeClient.newCall(req).execute().use { resp ->
-                if (!resp.isSuccessful) return null
-                val bytes = resp.body?.bytes() ?: return null
-                if (!isValidImageBytes(bytes)) return null
-                FileOutputStream(tmpFile, false).use {
-                    it.write(bytes)
-                    it.flush()
+        val host = runCatching { URI(url).host.orEmpty().lowercase(Locale.ROOT) }.getOrDefault("")
+        val ua = if (host == "retroachievements.org" || host.endsWith(".retroachievements.org")) {
+            RetroAchievementsClient.buildUserAgent()
+        } else {
+            USER_AGENT
+        }
+        val activeClient = httpClientOverride ?: if (
+            host == "stormgamesworld.ru" || host.endsWith(".stormgamesworld.ru")
+        ) {
+            SgwApiClient.imageHttpClient
+        } else {
+            client
+        }
+
+        for (attempt in 0..2) {
+            val tmpFile = File(parent, "${outFile.name}.tmp_${System.nanoTime()}")
+            val outcome = downloadSemaphore.withPermit {
+                try {
+                    val req = Request.Builder()
+                        .url(url)
+                        .header("User-Agent", ua)
+                        .build()
+                    activeClient.newCall(req).execute().use { resp ->
+                        val code = resp.code
+                        if (code == 404 || code == 410 || code == 400) {
+                            return@withPermit DownloadResult.NOT_FOUND
+                        }
+                        if (code == 429 || code >= 500) {
+                            return@withPermit DownloadResult.TRANSIENT_ERROR
+                        }
+                        if (!resp.isSuccessful) {
+                            return@withPermit DownloadResult.NOT_FOUND
+                        }
+                        val bytes = resp.body?.bytes() ?: return@withPermit DownloadResult.NOT_FOUND
+                        if (!isValidImageBytes(bytes)) return@withPermit DownloadResult.NOT_FOUND
+                        FileOutputStream(tmpFile, false).use {
+                            it.write(bytes)
+                            it.flush()
+                        }
+                        if (outFile.exists() && !outFile.delete()) {
+                            return@withPermit DownloadResult.TRANSIENT_ERROR
+                        }
+                        if (!tmpFile.renameTo(outFile)) {
+                            tmpFile.copyTo(outFile, overwrite = true)
+                        }
+                        if (outFile.isFile && outFile.length() > 128L) {
+                            DownloadResult.SUCCESS
+                        } else {
+                            DownloadResult.TRANSIENT_ERROR
+                        }
+                    }
+                } catch (_: Throwable) {
+                    DownloadResult.TRANSIENT_ERROR
+                } finally {
+                    if (tmpFile.exists()) {
+                        runCatching { tmpFile.delete() }
+                    }
                 }
-                if (outFile.exists() && !outFile.delete()) {
-                    return null
-                }
-                if (!tmpFile.renameTo(outFile)) {
-                    tmpFile.copyTo(outFile, overwrite = true)
-                }
-                if (outFile.isFile && outFile.length() > 128L) outFile.absolutePath else null
             }
-        } catch (_: Throwable) {
-            null
-        } finally {
-            if (tmpFile.exists()) {
-                runCatching { tmpFile.delete() }
+            if (outcome != DownloadResult.TRANSIENT_ERROR) {
+                return outcome
+            }
+            if (attempt < 2) {
+                delay(180L * (attempt + 1))
             }
         }
+        return DownloadResult.TRANSIENT_ERROR
     }
 
     private fun isValidImageBytes(bytes: ByteArray): Boolean {
@@ -810,6 +978,125 @@ object BoxArtRepository {
         "dragon slayer iv" to listOf("dragon slayer 4"),
     )
 
+    private val curatedDosAliases: Map<String, String> = mapOf(
+        "a 10 tank killer" to "A Tank Killer.png",
+        "the elder scrolls arena" to "Elder Scrolls, The_ Arena.png",
+        "elder scrolls arena" to "Elder Scrolls, The_ Arena.png",
+        "the elder scrolls daggerfall" to "Elder Scrolls, The_ Daggerfall.png",
+        "elder scrolls daggerfall" to "Elder Scrolls, The_ Daggerfall.png",
+        "bat 2" to "BAT 2_ The Koshan Conspiracy.png",
+        "b a t 2" to "BAT 2_ The Koshan Conspiracy.png",
+        "soldiers of fortune" to "The Chaos Engine.png",
+        "supremacy" to "Overlord.png",
+        "supremacy your will be done" to "Overlord.png",
+        "the terminator rampage" to "Terminator, The_ Rampage.png",
+        "terminator rampage" to "Terminator, The_ Rampage.png",
+        "ultima 0 akalabeth" to "Akalabeth_ World of Doom.png",
+        "ultima o akalabeth" to "Akalabeth_ World of Doom.png",
+        "akalabeth" to "Akalabeth_ World of Doom.png",
+        "kingdom the far reaches" to "Kingdom I_ The Far Reaches.png",
+        "corridor 8" to "Corridor 7_ Alien Invasion.png",
+        "corridor 8 galactic wars" to "Corridor 7_ Alien Invasion.png",
+    )
+
+    private val curatedCrossPlatformCovers: Map<String, DosCoverMatch> = mapOf(
+        "bat" to DosCoverMatch("Commodore_-_Amiga", "B.A.T. (Europe).png"),
+        "b a t" to DosCoverMatch("Commodore_-_Amiga", "B.A.T. (Europe).png"),
+        "jet set willy" to DosCoverMatch("Microsoft_-_MSX", "Jet Set Willy (Japan).png"),
+        "jet set willy 2" to DosCoverMatch("Sinclair_-_ZX_Spectrum", "Jet Set Willy II - The Final Frontier (Europe).png"),
+        "super star wars" to DosCoverMatch("Nintendo_-_Super_Nintendo_Entertainment_System", "Super Star Wars (USA).png"),
+        "night hunter" to DosCoverMatch("Commodore_-_Amiga", "Night Hunter (Europe).png"),
+    )
+
+    private val dosSuffixStripRegex = Regex(
+        """(?i)(?:\s*:\s*|\s+-\s+|\s+)(?:eXoHOG|eXoDOS|eXoWin3x|Conspiracy|Deluxe Edition|Deluxe CD Edition|Max Pack|Enhanced Edition|Collector's Edition|Collector's CD-ROM|Special Edition|Gold Edition|Extended Edition|Complete Edition|Complete|Anthology|CD-ROM)\s*$""",
+    )
+
+    private val possessivePrefixRegex = Regex(
+        """(?i)^(?:Disney's|Sid Meier's|Tom Clancy's|Clive Barker's|id Software's|Origin's|Sierra's|LucasArts')\s+""",
+    )
+
+    private val dottedAcronymRegex = Regex("""\b([A-Za-z])\.([A-Za-z])(?:\.([A-Za-z]))?(?:\.([A-Za-z]))?\.?""")
+
+    private fun findCuratedDosMatch(
+        candidates: List<String>,
+        entries: List<IndexEntry>,
+    ): DosCoverMatch? {
+        for (c in candidates) {
+            val norm = normalize(c)
+            val target = curatedDosAliases[norm] ?: continue
+            val exact = entries.firstOrNull { it.fileName.equals(target, ignoreCase = true) }
+            return DosCoverMatch(REPO_DOS, exact?.fileName ?: target)
+        }
+        return null
+    }
+
+    private fun findCuratedCrossPlatformMatch(candidates: List<String>): DosCoverMatch? {
+        for (c in candidates) {
+            val norm = normalize(c)
+            curatedCrossPlatformCovers[norm]?.let { return it }
+        }
+        return null
+    }
+
+    private fun addTitleOrderVariants(title: String, out: LinkedHashSet<String>) {
+        val trimmed = title.trim()
+        if (trimmed.isEmpty()) return
+        out.add(trimmed)
+
+        val articleMatch = Regex("""(?i)^(The|An|A)\s+(.+)$""").find(trimmed)
+        if (articleMatch != null) {
+            val art = articleMatch.groupValues[1]
+            val rest = articleMatch.groupValues[2].trim()
+            val sepIdx = rest.indexOf(':').takeIf { it > 0 } ?: rest.indexOf(" - ").takeIf { it > 0 }
+            if (sepIdx != null && sepIdx > 0) {
+                val mainPart = rest.substring(0, sepIdx).trim()
+                val subPart = rest.substring(sepIdx).trimStart(':', '-', ' ').trim()
+                out.add("$mainPart, $art - $subPart")
+                out.add("$mainPart, ${art}_ $subPart")
+                out.add("$mainPart, $art: $subPart")
+            }
+            out.add("$rest, $art")
+        }
+
+        val trailingArticleMatch = Regex("""(?i)^([^,]+),\s*(The|An|A)(?:\s*[:_-]\s*(.+))?$""").find(trimmed)
+        if (trailingArticleMatch != null) {
+            val mainPart = trailingArticleMatch.groupValues[1].trim()
+            val art = trailingArticleMatch.groupValues[2].trim()
+            val subPart = trailingArticleMatch.groupValues[3].trim()
+            if (subPart.isNotEmpty()) {
+                out.add("$art $mainPart: $subPart")
+                out.add("$art $mainPart - $subPart")
+            } else {
+                out.add("$art $mainPart")
+            }
+        }
+
+        if (trimmed.contains(":")) {
+            out.add(trimmed.replace(": ", "_ ").replace(":", "_"))
+            out.add(trimmed.replace(": ", " - ").replace(":", " -"))
+            val left = trimmed.substringBefore(":").trim()
+            val right = trimmed.substringAfter(":").trim()
+            if (left.isNotEmpty() && right.isNotEmpty()) {
+                out.add("$right: $left")
+                out.add("$right $left")
+            }
+        }
+        if (trimmed.contains("_")) {
+            out.add(trimmed.replace("_ ", ": ").replace("_", ":"))
+            out.add(trimmed.replace("_ ", " - ").replace("_", " "))
+        }
+        if (trimmed.contains(" - ")) {
+            val left = trimmed.substringBefore(" - ").trim()
+            val right = trimmed.substringAfter(" - ").trim()
+            if (left.isNotEmpty() && right.isNotEmpty()) {
+                out.add("$right: $left")
+                out.add("$right - $left")
+            }
+            out.add(left)
+        }
+    }
+
     private fun buildSgwTitleVariants(
         title: String,
         preferredRegions: List<String> = emptyList(),
@@ -817,9 +1104,8 @@ object BoxArtRepository {
         val raw = title.trim()
         if (raw.isEmpty()) return emptyList()
         val stripped = raw
-            .replace(Regex("""\[[^\]]*\]"""), " ")
+            .replace(Regex("""\[[^\]]*]"""), " ")
             .replace(Regex("""\([^)]*\)"""), " ")
-            .replace("_", " ")
             .replace(Regex("""\s+"""), " ")
             .trim()
         val res = LinkedHashSet<String>()
@@ -829,33 +1115,42 @@ object BoxArtRepository {
                 japanRomajiAliases[key]?.forEach(res::add)
             }
         }
+
+        val seeds = LinkedHashSet<String>()
         if (stripped.isNotBlank()) {
-            res.add(stripped)
-            if (stripped.startsWith("The ", ignoreCase = true)) {
-                val tail = stripped.drop(4)
-                val colonIdx = tail.indexOf(':')
-                if (colonIdx > 0) {
-                    val mainPart = tail.substring(0, colonIdx).trim()
-                    val subPart = tail.substring(colonIdx + 1).trim()
-                    res.add("$mainPart, The - $subPart")
+            seeds.add(stripped)
+            var current = stripped
+            repeat(3) {
+                val trimmedSuffix = dosSuffixStripRegex.replace(current, "").trim()
+                if (trimmedSuffix.isNotEmpty() && trimmedSuffix != current) {
+                    seeds.add(trimmedSuffix)
+                    current = trimmedSuffix
                 }
-                res.add("$tail, The")
             }
-            if (stripped.contains(":")) {
-                res.add(stripped.replace(": ", " - ").replace(":", " -"))
+            val noPrefix = possessivePrefixRegex.replace(stripped, "").trim()
+            if (noPrefix.isNotEmpty() && noPrefix != stripped) {
+                seeds.add(noPrefix)
             }
-            if (stripped.contains(" - ")) {
-                res.add(stripped.substringBefore(" - ").trim())
-            }
+            val underscoredSpaces = stripped.replace("_", " ").replace(Regex("""\s+"""), " ").trim()
+            if (underscoredSpaces.isNotEmpty()) seeds.add(underscoredSpaces)
             val noVer = stripped.replace(
                 Regex("""\b(v\d[\d.]*|rev\s*\d+|rus|eng|mod|m\.\s*rus|hack|patched|dos|msx|msx2|win3x|win9x)\b""", RegexOption.IGNORE_CASE),
                 " ",
             ).replace(Regex("""\s+"""), " ").trim()
-            if (noVer.isNotBlank()) res.add(noVer)
+            if (noVer.isNotBlank()) seeds.add(noVer)
         }
-        res.add(raw)
-        if (raw.contains(":")) {
-            res.add(raw.replace(": ", " - ").replace(":", " -"))
+        seeds.add(raw)
+
+        for (s in seeds) {
+            addTitleOrderVariants(s, res)
+            val arabic = s
+                .replace(Regex("""\bVIII\b"""), "8")
+                .replace(Regex("""\bVII\b"""), "7")
+                .replace(Regex("""\bVI\b"""), "6")
+                .replace(Regex("""\bIV\b"""), "4")
+                .replace(Regex("""\bIII\b"""), "3")
+                .replace(Regex("""\bII\b"""), "2")
+            if (arabic != s) addTitleOrderVariants(arabic, res)
         }
         return res.filter { it.isNotBlank() }
     }
@@ -915,7 +1210,12 @@ object BoxArtRepository {
     }
 
     private fun normalize(value: String): String {
-        val decomposed = Normalizer.normalize(value, Normalizer.Form.NFD)
+        val collapsedAcronyms = dottedAcronymRegex.replace(value) { m ->
+            buildString {
+                for (i in 1..4) append(m.groupValues[i])
+            }
+        }
+        val decomposed = Normalizer.normalize(collapsedAcronyms, Normalizer.Form.NFD)
         return decomposed
             .replace(Regex("""\p{M}+"""), "")
             .lowercase(Locale.ROOT)
@@ -923,10 +1223,13 @@ object BoxArtRepository {
             .replace("'", "")
             .replace(Regex("""\([^)]*\)|\[[^\]]*]"""), " ")
             .replace(Regex("""\b(19\d\d|20\d\d)\b"""), " ")
+            .replace(Regex("""\bviii\b"""), "8")
+            .replace(Regex("""\bvii\b"""), "7")
+            .replace(Regex("""\bvi\b"""), "6")
+            .replace(Regex("""\biv\b"""), "4")
             .replace(Regex("""\biii\b"""), "3")
             .replace(Regex("""\bii\b"""), "2")
-            .replace(Regex("""\biv\b"""), "4")
-            .replace(Regex("""\bvi\b"""), "6")
+            .replace(Regex("""\bv\b"""), "5")
             .replace(Regex("""[^a-z0-9]+"""), " ")
             .trim()
             .replace(Regex("""\s+"""), " ")

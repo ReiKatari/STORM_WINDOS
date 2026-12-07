@@ -40,11 +40,11 @@ void storm_compiler_set_dyn_exec_ok(int ok);
 int storm_compiler_is_dyn_exec_ok(void);
 void storm_compiler_x86_invalidate_all(void);
 void storm_compiler_x86_invalidate_page(uint32_t phys_page);
-void* storm_compiler_x86_lookup_fast(uint32_t ip_point, uint8_t code_big, void** out_chandler);
-void storm_compiler_x86_insert_fast(uint32_t ip_point, uint8_t code_big, void* chandler, void* block);
+void* storm_compiler_x86_lookup_fast(uint32_t ip_point, uint32_t phys_page, uint8_t code_big, void* cur_chandler, void** out_chandler);
+void storm_compiler_x86_insert_fast(uint32_t ip_point, uint32_t phys_page, uint8_t code_big, void* chandler, void* block);
 void storm_compiler_x86_record_compile(uint32_t bytes_used);
-int storm_compiler_x86_is_clean_page(uint32_t ip_page, void* chandler);
-void storm_compiler_x86_mark_clean_page(uint32_t ip_page, void* chandler);
+int storm_compiler_x86_is_clean_page(uint32_t phys_page, void* chandler);
+void storm_compiler_x86_mark_clean_page(uint32_t phys_page, void* chandler);
 
 /* MSX Z80/R800 STORM COMPILER 2-way 8K superblock pre-decoder cache */
 void storm_compiler_msx_invalidate_all(void);

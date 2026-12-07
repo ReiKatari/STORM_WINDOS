@@ -989,7 +989,7 @@
     <string name="mp_ipx_data_port">Data Port (54970)</string>
     <string name="mp_ipx_clock_port">Clock Port (49420)</string>
     <string name="mp_ipx_connected">IPX tunnel connected!</string>
-    <string name="mp_ipx_refused">Server refused connection (check IPX host port)</string>
+    <string name="mp_netplay_refused">Unable to reach host (check IP, port, and firewall)</string>
     <string name="mp_ipx_saved">Saved! Start DOS/Windows game and open Pause -&gt; Link / Net.</string>
     <string name="pause_section_quick_actions">Quick Actions</string>
     <string name="pause_section_tools">Tools &amp; Display</string>

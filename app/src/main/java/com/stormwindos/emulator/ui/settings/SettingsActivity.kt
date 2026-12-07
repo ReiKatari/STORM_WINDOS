@@ -182,7 +182,7 @@ private enum class SettingsPage {
     RETRO_ACHIEVEMENTS,
     MULTIPLAYER,
     LIBRARY,
-    SAVES,
+    SAVE_FILES,
     GENERAL,
     ABOUT,
 }
@@ -575,7 +575,7 @@ private fun SettingsScreen(
         SettingsPage.RETRO_ACHIEVEMENTS -> stringResource(R.string.set_ra_title)
         SettingsPage.MULTIPLAYER -> stringResource(R.string.set_multiplayer_title)
         SettingsPage.LIBRARY -> stringResource(R.string.set_library_title)
-        SettingsPage.SAVES -> stringResource(R.string.set_saves_title)
+        SettingsPage.SAVE_FILES -> stringResource(R.string.set_saves_title)
         SettingsPage.GENERAL -> stringResource(R.string.set_general_title)
         SettingsPage.ABOUT -> stringResource(R.string.set_about_title)
     }
@@ -589,7 +589,7 @@ private fun SettingsScreen(
         SettingsPage.RETRO_ACHIEVEMENTS -> Icons.Filled.EmojiEvents
         SettingsPage.MULTIPLAYER -> Icons.Filled.Cable
         SettingsPage.LIBRARY -> Icons.Filled.Folder
-        SettingsPage.SAVES -> Icons.Filled.Save
+        SettingsPage.SAVE_FILES -> Icons.Filled.Save
         SettingsPage.GENERAL -> Icons.Filled.Palette
         SettingsPage.ABOUT -> Icons.Filled.Info
     }
@@ -833,7 +833,7 @@ private fun SettingsScreen(
             subtitle = savesLiveSummary,
             keywords = "save files state auto-save auto-load periodic interval directory сохранения слоты автосохранение автозагрузка папка",
             icon = Icons.Filled.Save,
-            page = SettingsPage.SAVES,
+            page = SettingsPage.SAVE_FILES,
         ),
         SettingsSearchItem(
             title = stringResource(R.string.set_general_title),
@@ -1130,7 +1130,7 @@ private fun SettingsScreen(
                                 stringResource(R.string.cat_library_data),
                                 listOf(
                                     Triple(Icons.Filled.Folder, stringResource(R.string.set_library_title), libraryLiveSummary to { currentPageName = SettingsPage.LIBRARY.name }),
-                                    Triple(Icons.Filled.Save, stringResource(R.string.set_saves_title), savesLiveSummary to { currentPageName = SettingsPage.SAVES.name }),
+                                    Triple(Icons.Filled.Save, stringResource(R.string.set_saves_title), savesLiveSummary to { currentPageName = SettingsPage.SAVE_FILES.name }),
                                 ),
                             )
                             renderHomeCategory(
@@ -1476,7 +1476,7 @@ private fun SettingsScreen(
                             }
 
                             WatermelonRowSeparator()
-                            var skipBios by remember { mutableStateOf(prefs.getBoolean("skip_bios", false)) }
+                            var skipBios by remember { mutableStateOf(prefs.getBoolean("skip_bios", true)) }
                             SettingsSwitchSubRow(
                                 title = stringResource(R.string.sys_skip_bios),
                                 subtitle = stringResource(R.string.sys_skip_bios_sub),
@@ -1484,7 +1484,7 @@ private fun SettingsScreen(
                                 horizontalPad = 0.dp,
                             ) { c ->
                                 skipBios = c
-                                prefs.edit().putBoolean("skip_bios", c).apply()
+                                WindosPrefs.setShowBootSplash(!c)
                             }
                         }
                     }
@@ -1627,15 +1627,28 @@ private fun SettingsScreen(
                                 }
                             }
 
-                            val fsrQualities = listOf(
-                                0 to R.string.vid_fsr_q_ultra,
-                                1 to R.string.vid_fsr_q_quality,
-                                2 to R.string.vid_fsr_q_balanced,
-                                3 to R.string.vid_fsr_q_performance,
+                            Text(
+                                text = stringResource(
+                                    when (fsrMode) {
+                                        1 -> R.string.vid_fsr_mode_1_desc
+                                        2 -> R.string.vid_fsr_mode_3_desc
+                                        else -> R.string.vid_fsr_mode_off_desc
+                                    },
+                                ),
+                                color = colors.text2,
+                                fontSize = 11.5.sp,
                             )
+
+                            val fsrQualities = listOf(
+                                Triple(0, R.string.vid_fsr_q_ultra, R.string.vid_fsr_q_ultra_desc),
+                                Triple(1, R.string.vid_fsr_q_quality, R.string.vid_fsr_q_quality_desc),
+                                Triple(2, R.string.vid_fsr_q_balanced, R.string.vid_fsr_q_balanced_desc),
+                                Triple(3, R.string.vid_fsr_q_performance, R.string.vid_fsr_q_performance_desc),
+                            )
+                            val curQ = fsrQualities.getOrElse(fsrQ.coerceIn(0, 3)) { fsrQualities[1] }
                             StormPreferenceCardRow(
                                 title = stringResource(R.string.vid_fsr_quality),
-                                summary = stringResource(fsrQualities.getOrElse(fsrQ.coerceIn(0, 3)) { fsrQualities[1] }.second),
+                                summary = "${stringResource(curQ.second)} - ${stringResource(curQ.third)}",
                                 leadingIcon = Icons.Filled.GridView,
                                 enabled = !interlock.fsrParamsLocked,
                                 onClick = { showFsrQualityChoice = true },
@@ -2113,7 +2126,7 @@ private fun SettingsScreen(
                     }
                 }
 
-                SettingsPage.SAVES -> {
+                SettingsPage.SAVE_FILES -> {
                     val saveDirPath = remember { RomRepository.getSaveDir(context).absolutePath }
                     WatermelonSectionLabel(stringResource(R.string.set_saves_title))
                     WatermelonCard {
@@ -2295,10 +2308,14 @@ private fun SettingsScreen(
                         val totalGb = mi.totalMem / (1024.0 * 1024.0 * 1024.0)
                         String.format(Locale.US, "%.1f / %.1f GB", availGb, totalGb)
                     }
-                    val vkStatusLabel = stringResource(
-                        if (vkSupported) R.string.v780_diagnostics_vulkan_supported else R.string.v780_diagnostics_vulkan_unsupported
-                    )
-                    val diagPreview = "${Build.MANUFACTURER} ${Build.MODEL} \u2022 Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT}) \u2022 RAM: $memSummary \u2022 Vulkan: $vkStatusLabel"
+                    val vkVer = gfxTelemetry.vulkanDeviceApi.ifBlank { gfxTelemetry.vulkanInstanceApi }.ifBlank { "1.1" }
+                    val glesApiInfo = stringResource(R.string.vid_min_gles_fmt, gfxTelemetry.glesVersion)
+                    val vkApiInfo = if (vkSupported) {
+                        stringResource(R.string.vid_min_vk_fmt, vkVer)
+                    } else {
+                        stringResource(R.string.vid_vk_not_supported)
+                    }
+                    val diagPreview = "${Build.MANUFACTURER} ${Build.MODEL} \u2022 Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT}) \u2022 RAM: $memSummary \u2022 $glesApiInfo \u2022 $vkApiInfo"
 
                     WatermelonSectionLabel("STORM WINDOS")
                     WatermelonCard {
@@ -2309,6 +2326,8 @@ private fun SettingsScreen(
                             Text(stringResource(R.string.set_android_ver_fmt, Build.VERSION.RELEASE, Build.VERSION.SDK_INT), color = colors.text2, fontFamily = WatermelonMono, fontSize = 11.5.sp)
                             Text(stringResource(R.string.set_abi_ram_fmt, WindosPrefs.detectedPrimaryAbi, WindosPrefs.detectedTotalRamMb), color = colors.text2, fontFamily = WatermelonMono, fontSize = 11.5.sp)
                             Text(stringResource(R.string.set_core_ver_fmt, cleanCoreVer), color = colors.text2, fontFamily = WatermelonMono, fontSize = 11.5.sp)
+                            Text(glesApiInfo, color = colors.green, fontFamily = WatermelonMono, fontSize = 11.sp)
+                            Text(vkApiInfo, color = if (vkSupported) Color(0xFF22C55E) else colors.text2, fontFamily = WatermelonMono, fontSize = 11.sp)
                         }
                         WatermelonRowSeparator()
                         SettingsNavRow(
@@ -2331,8 +2350,8 @@ private fun SettingsScreen(
                                 appendLine("ABI: ${WindosPrefs.detectedPrimaryAbi} (Supported: ${Build.SUPPORTED_ABIS.joinToString(", ")})")
                                 appendLine("RAM: $memSummary")
                                 appendLine("GPU: ${vkGpuName.ifBlank { "Unknown" }}")
-                                appendLine("OpenGL ES: ${gfxTelemetry.glesVersion}")
-                                appendLine("Vulkan: $vkStatusLabel")
+                                appendLine(glesApiInfo)
+                                appendLine(vkApiInfo)
                                 appendLine("Storage: $storagePath")
                             }.trimEnd()
                             val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
@@ -2507,10 +2526,10 @@ private fun SettingsScreen(
             title = stringResource(R.string.vid_fsr_quality),
             icon = Icons.Filled.GridView,
             options = listOf(
-                StormChoiceOption(title = stringResource(R.string.vid_fsr_q_ultra)),
-                StormChoiceOption(title = stringResource(R.string.vid_fsr_q_quality)),
-                StormChoiceOption(title = stringResource(R.string.vid_fsr_q_balanced)),
-                StormChoiceOption(title = stringResource(R.string.vid_fsr_q_performance)),
+                StormChoiceOption(title = stringResource(R.string.vid_fsr_q_ultra), subtitle = stringResource(R.string.vid_fsr_q_ultra_desc)),
+                StormChoiceOption(title = stringResource(R.string.vid_fsr_q_quality), subtitle = stringResource(R.string.vid_fsr_q_quality_desc)),
+                StormChoiceOption(title = stringResource(R.string.vid_fsr_q_balanced), subtitle = stringResource(R.string.vid_fsr_q_balanced_desc)),
+                StormChoiceOption(title = stringResource(R.string.vid_fsr_q_performance), subtitle = stringResource(R.string.vid_fsr_q_performance_desc)),
             ),
             selectedIndex = WindosPrefs.fsrQualityState.intValue.coerceIn(0, 3),
             onSelect = { idx ->

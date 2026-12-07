@@ -989,7 +989,7 @@
     <string name="mp_ipx_data_port">Datenport (54970)</string>
     <string name="mp_ipx_clock_port">Taktport (49420)</string>
     <string name="mp_ipx_connected">IPX-Tunnel verbunden!</string>
-    <string name="mp_ipx_refused">Server hat Verbindung abgelehnt (IPX-Hostport prüfen)</string>
+    <string name="mp_netplay_refused">Host nicht erreichbar (IP, Port und Firewall prüfen)</string>
     <string name="mp_ipx_saved">Gespeichert! Starte ein DOS/Windows-Spiel und öffne Pause -&gt; Link / Netz.</string>
     <string name="pause_section_quick_actions">Schnellaktionen</string>
     <string name="pause_section_tools">Werkzeuge &amp; Anzeige</string>

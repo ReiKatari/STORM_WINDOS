@@ -128,6 +128,15 @@ enum class OverlayLayoutPreset(val key: String) {
 }
 
 @Serializable
+enum class RightStickMode {
+    MOUSE_LOOK,
+    ARROWS,
+    NUMPAD,
+    WASD,
+    CUSTOM_KEYS,
+}
+
+@Serializable
 data class CustomControlPos(
     val xFraction: Float,
     val yFraction: Float,
@@ -147,34 +156,37 @@ data class OrientationControlsLayout(
     val menuBtnPos: CustomControlPos,
     val quickSaveBtnPos: CustomControlPos,
     val quickLoadBtnPos: CustomControlPos,
+    val rightStickPos: CustomControlPos = CustomControlPos(0.50f, 0.75f, 1.0f),
 ) {
     companion object {
         fun defaultPortrait(): OrientationControlsLayout = OrientationControlsLayout(
-            dpadPos = CustomControlPos(0.20f, 0.74f, 1.0f),
-            abxyPos = CustomControlPos(0.76f, 0.74f, 1.0f),
-            selectPos = CustomControlPos(0.32f, 0.91f, 1.0f),
-            startPos = CustomControlPos(0.68f, 0.91f, 1.0f),
-            kbdTogglePos = CustomControlPos(0.22f, 0.57f, 1.0f),
-            mouseTogglePos = CustomControlPos(0.78f, 0.57f, 1.0f),
-            escKeyPos = CustomControlPos(0.42f, 0.57f, 1.0f),
-            enterKeyPos = CustomControlPos(0.58f, 0.57f, 1.0f),
+            dpadPos = CustomControlPos(0.19f, 0.75f, 1.0f),
+            abxyPos = CustomControlPos(0.80f, 0.75f, 1.0f),
+            selectPos = CustomControlPos(0.31f, 0.90f, 1.0f),
+            startPos = CustomControlPos(0.69f, 0.90f, 1.0f),
+            kbdTogglePos = CustomControlPos(0.15f, 0.55f, 1.0f),
+            mouseTogglePos = CustomControlPos(0.85f, 0.55f, 1.0f),
+            escKeyPos = CustomControlPos(0.38f, 0.55f, 1.0f),
+            enterKeyPos = CustomControlPos(0.62f, 0.55f, 1.0f),
             menuBtnPos = CustomControlPos(0.50f, 0.055f, 1.0f),
             quickSaveBtnPos = CustomControlPos(0.72f, 0.055f, 1.0f),
             quickLoadBtnPos = CustomControlPos(0.88f, 0.055f, 1.0f),
+            rightStickPos = CustomControlPos(0.50f, 0.75f, 1.0f),
         )
 
         fun defaultLandscape(): OrientationControlsLayout = OrientationControlsLayout(
-            dpadPos = CustomControlPos(0.13f, 0.68f, 1.0f),
-            abxyPos = CustomControlPos(0.86f, 0.68f, 1.0f),
-            selectPos = CustomControlPos(0.105f, 0.90f, 1.0f),
-            startPos = CustomControlPos(0.895f, 0.90f, 1.0f),
-            kbdTogglePos = CustomControlPos(0.105f, 0.32f, 1.0f),
-            mouseTogglePos = CustomControlPos(0.895f, 0.32f, 1.0f),
-            escKeyPos = CustomControlPos(0.22f, 0.90f, 1.0f),
-            enterKeyPos = CustomControlPos(0.78f, 0.90f, 1.0f),
+            dpadPos = CustomControlPos(0.12f, 0.62f, 1.0f),
+            abxyPos = CustomControlPos(0.88f, 0.60f, 1.0f),
+            selectPos = CustomControlPos(0.10f, 0.89f, 1.0f),
+            startPos = CustomControlPos(0.90f, 0.89f, 1.0f),
+            kbdTogglePos = CustomControlPos(0.09f, 0.30f, 1.0f),
+            mouseTogglePos = CustomControlPos(0.91f, 0.30f, 1.0f),
+            escKeyPos = CustomControlPos(0.24f, 0.89f, 1.0f),
+            enterKeyPos = CustomControlPos(0.76f, 0.89f, 1.0f),
             menuBtnPos = CustomControlPos(0.055f, 0.11f, 1.0f),
             quickSaveBtnPos = CustomControlPos(0.855f, 0.11f, 1.0f),
             quickLoadBtnPos = CustomControlPos(0.942f, 0.11f, 1.0f),
+            rightStickPos = CustomControlPos(0.73f, 0.68f, 1.0f),
         )
     }
 }
@@ -184,17 +196,18 @@ data class ScreenRectConfig(
     val useCustom: Boolean = false,
     val screenPreset: Int = 0,
     val hideSkinInFullscreen: Boolean = true,
+    val screenHidden: Boolean = false,
     val centerX: Float = 0.50f,
-    val centerY: Float = 0.31f,
-    val widthFraction: Float = 0.92f,
-    val heightFraction: Float = 0.45f,
+    val centerY: Float = 0.28f,
+    val widthFraction: Float = 0.94f,
+    val heightFraction: Float = 0.43f,
     val aspectMode: Int = 0,
     val rotationDeg: Int = 0,
 )
 
 @Serializable
 data class SystemOverlayProfile(
-    val layoutVersion: Int = 1,
+    val layoutVersion: Int = 2,
     val layoutPreset: String = OverlayLayoutPreset.PC_GAMEPAD.key,
     val buttonStyle: String = "storm_neon",
     val uiThemeKey: String = "",
@@ -202,6 +215,16 @@ data class SystemOverlayProfile(
     val retroArchShaderPath: String = "",
     val showVirtualControls: Boolean = true,
     val showQuickKeysBar: Boolean = true,
+    val useAnalogLeftStick: Boolean = true,
+    val showRightStick: Boolean = false,
+    val rightStickMode: RightStickMode = RightStickMode.MOUSE_LOOK,
+    val rightStickCustomKeys: List<Int> = listOf(
+        NativeCore.RETROK_UP,
+        NativeCore.RETROK_DOWN,
+        NativeCore.RETROK_LEFT,
+        NativeCore.RETROK_RIGHT,
+    ),
+    val hiddenControls: Set<String> = emptySet(),
     val overlayAlpha: Float = 0.85f,
     val overlayScale: Float = 1.0f,
     val portraitLayout: OrientationControlsLayout = OrientationControlsLayout.defaultPortrait(),

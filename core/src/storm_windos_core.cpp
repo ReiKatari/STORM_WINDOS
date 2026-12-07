@@ -139,7 +139,17 @@ int score_dos_entry(const std::string& entry) {
     if (base == "run.bat") return 900;
     if (base == "start.bat" || base == "play.bat" || base == "game.bat") return 850;
     if (base == "setup.exe" || base == "install.exe" || base == "setsound.exe" ||
-        base == "sound.exe" || base == "config.exe" || base == "unins000.exe") return 50;
+        base == "sound.exe" || base == "config.exe" || base == "unins000.exe" ||
+        base == "unins001.exe" || base == "uninst.exe" || base == "sndsetup.exe" ||
+        base == "soundset.exe" || base == "setmain.exe" || base == "configur.exe" ||
+        base == "setup2.exe" || base == "install2.exe" ||
+        base == "setup.bat" || base == "install.bat" || base == "setsound.bat" ||
+        base == "sound.bat" || base == "config.bat" || base == "sndsetup.bat" ||
+        base == "readme.bat" || base == "uninst.bat" ||
+        base == "dos4gw.exe" || base == "pmodew.exe" || base == "cwsdpmi.exe" ||
+        base == "dos32a.exe" || base == "rtm.exe" || base == "dpmi16bi.exe") {
+        return 50;
+    }
 
     int depth = static_cast<int>(std::count(low.begin(), low.end(), '/') + std::count(low.begin(), low.end(), '\\'));
     if (ends_with(base, ".bat")) return 500 - depth * 10;
@@ -1049,10 +1059,10 @@ STORM_WINDOS_API int32_t storm_windos_detect_platform_file(const char* path) {
     if (contains_any(low, {"pcjr", "pc-jr", "pc jr", ".jrc"})) return STORM_PLATFORM_IBM_PCJR;
     if (contains_any(low, {"memorex vis", "tandy vis", "modular windows", "[vis]"})) return STORM_PLATFORM_TANDY_VIS;
     if (contains_any(low, {"vfx1", "forte vfx", "[vfx1]"})) return STORM_PLATFORM_FORTE_VFX1;
-    if (contains_any(low, {"iskra-1030", "iskra 1030", "iskra1030", "1030"})) return STORM_PLATFORM_ISKRA_1030;
+    if (contains_any(low, {"iskra-1030", "iskra 1030", "iskra1030", "искра-1030", "искра 1030", "искра1030"})) return STORM_PLATFORM_ISKRA_1030;
     if (contains_any(low, {"poisk", "поиск"})) return STORM_PLATFORM_POISK;
-    if (contains_any(low, {"ms 1502", "ms-1502", "ms1502", "mc 1502", "мс 1502", "1502"})) return STORM_PLATFORM_ELEKTRONIKA_MS1502;
-    if (contains_any(low, {"ibm pc", "ibm-pc", "ibm_pc", "5150", "5160", "[ibmpc]"})) return STORM_PLATFORM_IBM_PC;
+    if (contains_any(low, {"ms 1502", "ms-1502", "ms1502", "mc 1502", "мс 1502", "мс-1502", "elektronika ms 1502", "электроника мс 1502"})) return STORM_PLATFORM_ELEKTRONIKA_MS1502;
+    if (contains_any(low, {"ibm pc", "ibm-pc", "ibm_pc", "ibm5150", "ibm5160", "[ibmpc]"})) return STORM_PLATFORM_IBM_PC;
 
     /* MSX branch */
     if (contains_any(low, {"zemmix", "daewoo", "cpc-50", "cpc-300", "cpc-400", "dpc-100", "dpc-200"})) return STORM_PLATFORM_DAEWOO_ZEMMIX;
@@ -1070,17 +1080,17 @@ STORM_WINDOS_API int32_t storm_windos_detect_platform_file(const char* path) {
         return STORM_PLATFORM_MSX;
     }
 
-    if (ends_with(inner_low, ".dosz") || ends_with(inner_low, ".exe") || ends_with(inner_low, ".com") ||
-        ends_with(inner_low, ".bat") || ends_with(inner_low, ".conf") || ends_with(inner_low, ".exo")) {
-        return STORM_PLATFORM_MS_DOS;
-    }
-
-    if (ends_with(low, ".zip")) {
+    if (ends_with(low, ".zip") || ends_with(low, ".dosz")) {
         ZipInspectResult zr = inspect_zip_file(path);
         if (zr.has_rejected_rom) return STORM_PLATFORM_NONE;
         if (zr.has_win9x_sig) return STORM_PLATFORM_WINDOWS_9X;
         if (zr.has_win3x_sig) return STORM_PLATFORM_WINDOWS_3X;
         if (zr.has_msx_rom && zr.best_score < 0) return STORM_PLATFORM_MSX;
+        return STORM_PLATFORM_MS_DOS;
+    }
+
+    if (ends_with(inner_low, ".exe") || ends_with(inner_low, ".com") ||
+        ends_with(inner_low, ".bat") || ends_with(inner_low, ".conf") || ends_with(inner_low, ".exo")) {
         return STORM_PLATFORM_MS_DOS;
     }
 

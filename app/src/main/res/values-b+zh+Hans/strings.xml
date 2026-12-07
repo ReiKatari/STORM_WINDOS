@@ -989,7 +989,7 @@
     <string name="mp_ipx_data_port">数据端口 (54970)</string>
     <string name="mp_ipx_clock_port">时钟端口 (49420)</string>
     <string name="mp_ipx_connected">IPX 隧道已连接!</string>
-    <string name="mp_ipx_refused">服务器拒绝连接（请检查 IPX 主机端口）</string>
+    <string name="mp_netplay_refused">无法连接到主机（请检查 IP、端口和防火墙）</string>
     <string name="mp_ipx_saved">已保存！启动 DOS/Windows 游戏并打开暂停 -&gt; 联机/网络。</string>
     <string name="pause_section_quick_actions">快捷操作</string>
     <string name="pause_section_tools">工具与显示</string>

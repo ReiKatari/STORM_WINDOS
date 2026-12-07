@@ -94,11 +94,15 @@ enum class WindosIconCategory(val titleEn: String) {
 
 enum class WindosCustomGlyph {
     SWORD,
+    GUN,
     BOMB,
     SKULL,
     FLOPPY,
     CASSETTE,
     CROWN,
+    MOUSE_LEFT,
+    MOUSE_RIGHT,
+    MACRO,
 }
 
 data class WindosIconDef(
@@ -109,11 +113,12 @@ data class WindosIconDef(
     val customGlyph: WindosCustomGlyph? = null,
 )
 
-// 72 Magic DOSBox-style categorized icons (12 per category)
+// Magic DOSBox-style categorized icons
 val ALL_WINDOS_MAGIC_ICONS: List<WindosIconDef> = listOf(
-    // COMBAT (12)
+    // COMBAT (14)
     WindosIconDef("sword", WindosIconCategory.COMBAT, "Sword", customGlyph = WindosCustomGlyph.SWORD),
     WindosIconDef("shield", WindosIconCategory.COMBAT, "Shield", vector = Icons.Filled.Shield),
+    WindosIconDef("gun", WindosIconCategory.COMBAT, "Gun", customGlyph = WindosCustomGlyph.GUN),
     WindosIconDef("target", WindosIconCategory.COMBAT, "Target", vector = Icons.Filled.GpsFixed),
     WindosIconDef("bolt", WindosIconCategory.COMBAT, "Bolt", vector = Icons.Filled.Bolt),
     WindosIconDef("fire", WindosIconCategory.COMBAT, "Fire", vector = Icons.Filled.LocalFireDepartment),
@@ -125,11 +130,12 @@ val ALL_WINDOS_MAGIC_ICONS: List<WindosIconDef> = listOf(
     WindosIconDef("skull", WindosIconCategory.COMBAT, "Skull", customGlyph = WindosCustomGlyph.SKULL),
     WindosIconDef("danger", WindosIconCategory.COMBAT, "Danger", vector = Icons.Filled.Dangerous),
 
-    // MOVEMENT (12)
+    // MOVEMENT (13)
     WindosIconDef("jump", WindosIconCategory.MOVEMENT, "Jump", vector = Icons.Filled.ArrowUpward),
     WindosIconDef("crouch", WindosIconCategory.MOVEMENT, "Crouch", vector = Icons.Filled.ArrowDownward),
     WindosIconDef("left", WindosIconCategory.MOVEMENT, "Left", vector = Icons.Filled.West),
     WindosIconDef("right", WindosIconCategory.MOVEMENT, "Right", vector = Icons.Filled.East),
+    WindosIconDef("arrows", WindosIconCategory.MOVEMENT, "Arrows", vector = Icons.Filled.SwapVert),
     WindosIconDef("up_left", WindosIconCategory.MOVEMENT, "Up-L", vector = Icons.Filled.NorthWest),
     WindosIconDef("up_right", WindosIconCategory.MOVEMENT, "Up-R", vector = Icons.Filled.NorthEast),
     WindosIconDef("run", WindosIconCategory.MOVEMENT, "Run", vector = Icons.Filled.DirectionsRun),
@@ -139,7 +145,8 @@ val ALL_WINDOS_MAGIC_ICONS: List<WindosIconDef> = listOf(
     WindosIconDef("swap", WindosIconCategory.MOVEMENT, "Swap", vector = Icons.Filled.SwapVert),
     WindosIconDef("anchor", WindosIconCategory.MOVEMENT, "Anchor", vector = Icons.Filled.Anchor),
 
-    // ADVENTURE (12)
+    // ADVENTURE (13)
+    WindosIconDef("use", WindosIconCategory.ADVENTURE, "Use", vector = Icons.Filled.PanTool),
     WindosIconDef("look", WindosIconCategory.ADVENTURE, "Look", vector = Icons.Filled.Visibility),
     WindosIconDef("pickup", WindosIconCategory.ADVENTURE, "Take", vector = Icons.Filled.PanTool),
     WindosIconDef("talk", WindosIconCategory.ADVENTURE, "Talk", vector = Icons.Filled.Forum),
@@ -153,13 +160,20 @@ val ALL_WINDOS_MAGIC_ICONS: List<WindosIconDef> = listOf(
     WindosIconDef("coins", WindosIconCategory.ADVENTURE, "Gold", vector = Icons.Filled.MonetizationOn),
     WindosIconDef("magic", WindosIconCategory.ADVENTURE, "Magic", vector = Icons.Filled.AutoFixHigh),
 
-    // MEDIA_PC (12)
+    // MEDIA_PC (19)
+    WindosIconDef("esc", WindosIconCategory.MEDIA_PC, "Esc", vector = Icons.Filled.Stop),
+    WindosIconDef("enter", WindosIconCategory.MEDIA_PC, "Enter", vector = Icons.Filled.Terminal),
+    WindosIconDef("space", WindosIconCategory.MEDIA_PC, "Space", vector = Icons.Filled.PlayArrow),
+    WindosIconDef("tab", WindosIconCategory.MEDIA_PC, "Tab", vector = Icons.Filled.FastForward),
+    WindosIconDef("mouse_l", WindosIconCategory.MEDIA_PC, "Mouse L", customGlyph = WindosCustomGlyph.MOUSE_LEFT),
+    WindosIconDef("mouse_r", WindosIconCategory.MEDIA_PC, "Mouse R", customGlyph = WindosCustomGlyph.MOUSE_RIGHT),
+    WindosIconDef("macro", WindosIconCategory.MEDIA_PC, "Macro", customGlyph = WindosCustomGlyph.MACRO),
     WindosIconDef("disk", WindosIconCategory.MEDIA_PC, "Disk", vector = Icons.Filled.Album),
     WindosIconDef("floppy", WindosIconCategory.MEDIA_PC, "Floppy", customGlyph = WindosCustomGlyph.FLOPPY),
     WindosIconDef("tape", WindosIconCategory.MEDIA_PC, "Tape", vector = Icons.Filled.Audiotrack),
     WindosIconDef("cassette", WindosIconCategory.MEDIA_PC, "Tape", customGlyph = WindosCustomGlyph.CASSETTE),
     WindosIconDef("keyboard", WindosIconCategory.MEDIA_PC, "Keys", vector = Icons.Filled.Keyboard),
-    WindosIconDef("terminal", WindosIconCategory.MEDIA_PC, "Enter", vector = Icons.Filled.Terminal),
+    WindosIconDef("terminal", WindosIconCategory.MEDIA_PC, "Cmd", vector = Icons.Filled.Terminal),
     WindosIconDef("gamepad", WindosIconCategory.MEDIA_PC, "Pad", vector = Icons.Filled.Gamepad),
     WindosIconDef("esports", WindosIconCategory.MEDIA_PC, "Joy", vector = Icons.Filled.SportsEsports),
     WindosIconDef("computer", WindosIconCategory.MEDIA_PC, "PC", vector = Icons.Filled.Computer),
@@ -275,6 +289,35 @@ fun WindosMagicGlyphView(
                 drawCircle(tint, radius = w * 0.085f, center = Offset(w * 0.34f, h * 0.50f), style = Stroke(width = stroke * 0.9f))
                 drawCircle(tint, radius = w * 0.085f, center = Offset(w * 0.66f, h * 0.50f), style = Stroke(width = stroke * 0.9f))
                 drawLine(tint, Offset(w * 0.28f, h * 0.68f), Offset(w * 0.72f, h * 0.68f), strokeWidth = stroke * 0.9f, cap = StrokeCap.Round)
+            }
+            WindosCustomGlyph.GUN -> {
+                drawRoundRect(tint, topLeft = Offset(w * 0.18f, h * 0.30f), size = Size(w * 0.66f, h * 0.18f), cornerRadius = CornerRadius(w * 0.04f))
+                drawRoundRect(tint, topLeft = Offset(w * 0.22f, h * 0.44f), size = Size(w * 0.18f, h * 0.34f), cornerRadius = CornerRadius(w * 0.04f))
+                drawLine(tint, Offset(w * 0.72f, h * 0.25f), Offset(w * 0.72f, h * 0.32f), strokeWidth = stroke, cap = StrokeCap.Round)
+            }
+            WindosCustomGlyph.MOUSE_LEFT -> {
+                drawRoundRect(tint, topLeft = Offset(w * 0.26f, h * 0.16f), size = Size(w * 0.48f, h * 0.68f), cornerRadius = CornerRadius(w * 0.24f), style = Stroke(width = stroke))
+                drawRoundRect(tint, topLeft = Offset(w * 0.29f, h * 0.19f), size = Size(w * 0.20f, h * 0.25f), cornerRadius = CornerRadius(w * 0.10f))
+                drawLine(tint, Offset(w * 0.50f, h * 0.16f), Offset(w * 0.50f, h * 0.46f), strokeWidth = stroke * 0.8f)
+                drawLine(tint, Offset(w * 0.26f, h * 0.46f), Offset(w * 0.74f, h * 0.46f), strokeWidth = stroke * 0.8f)
+            }
+            WindosCustomGlyph.MOUSE_RIGHT -> {
+                drawRoundRect(tint, topLeft = Offset(w * 0.26f, h * 0.16f), size = Size(w * 0.48f, h * 0.68f), cornerRadius = CornerRadius(w * 0.24f), style = Stroke(width = stroke))
+                drawRoundRect(tint, topLeft = Offset(w * 0.51f, h * 0.19f), size = Size(w * 0.20f, h * 0.25f), cornerRadius = CornerRadius(w * 0.10f))
+                drawLine(tint, Offset(w * 0.50f, h * 0.16f), Offset(w * 0.50f, h * 0.46f), strokeWidth = stroke * 0.8f)
+                drawLine(tint, Offset(w * 0.26f, h * 0.46f), Offset(w * 0.74f, h * 0.46f), strokeWidth = stroke * 0.8f)
+            }
+            WindosCustomGlyph.MACRO -> {
+                val bolt = Path().apply {
+                    moveTo(w * 0.56f, h * 0.14f)
+                    lineTo(w * 0.26f, h * 0.54f)
+                    lineTo(w * 0.48f, h * 0.54f)
+                    lineTo(w * 0.42f, h * 0.86f)
+                    lineTo(w * 0.74f, h * 0.44f)
+                    lineTo(w * 0.52f, h * 0.44f)
+                    close()
+                }
+                drawPath(bolt, color = tint)
             }
             WindosCustomGlyph.CROWN -> {
                 val crown = Path().apply {

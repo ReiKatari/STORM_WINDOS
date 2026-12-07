@@ -34,7 +34,9 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.util.Locale
@@ -380,6 +382,8 @@ class StormGamesWorldViewModel(application: Application) : AndroidViewModel(appl
     val coverFilesByKey: StateFlow<Map<String, File?>> = _coverFilesByKey.asStateFlow()
 
     private val inflightCoverKeys = ConcurrentHashMap.newKeySet<String>()
+    private val failedCoverAtMs = ConcurrentHashMap<String, Long>()
+    private val coverSemaphore = Semaphore(6)
 
     private var activeJob: Job? = null
     private val operationMutex = Mutex()
@@ -407,9 +411,14 @@ class StormGamesWorldViewModel(application: Application) : AndroidViewModel(appl
 
     fun resolveCoverForEntry(entry: SgwGameEntry) {
         val key = entry.entryKey
-        if (_coverFilesByKey.value[key]?.let { it.isFile && it.length() > 128L } == true ||
-            !inflightCoverKeys.add(key)
-        ) {
+        if (_coverFilesByKey.value[key]?.let { it.isFile && it.length() > 128L } == true) {
+            return
+        }
+        val lastFail = failedCoverAtMs[key]
+        if (lastFail != null && (System.currentTimeMillis() - lastFail) < 4_000L) {
+            return
+        }
+        if (!inflightCoverKeys.add(key)) {
             return
         }
         val app = getApplication<Application>()
@@ -436,19 +445,25 @@ class StormGamesWorldViewModel(application: Application) : AndroidViewModel(appl
                         ?.takeIf { it.isFile && it.length() > 128L }
 
                 if (localCached != null) {
+                    failedCoverAtMs.remove(key)
                     _coverFilesByKey.update { current -> current + (key to localCached) }
                     return@launch
                 }
 
-                val fetched = BoxArtRepository.resolveCoverFileForSgw(
-                    context = app,
-                    title = entry.title,
-                    platform = entry.platform.toConsoleSystem(),
-                    regions = entry.regions,
-                    explicitCoverUrl = entry.coverUrl,
-                )
+                val fetched = coverSemaphore.withPermit {
+                    BoxArtRepository.resolveCoverFileForSgw(
+                        context = app,
+                        title = entry.title,
+                        platform = entry.platform.toConsoleSystem(),
+                        regions = entry.regions,
+                        explicitCoverUrl = entry.coverUrl,
+                    )
+                }
                 if (fetched != null && fetched.isFile && fetched.length() > 128L) {
+                    failedCoverAtMs.remove(key)
                     _coverFilesByKey.update { current -> current + (key to fetched) }
+                } else {
+                    failedCoverAtMs[key] = System.currentTimeMillis()
                 }
             } finally {
                 inflightCoverKeys.remove(key)

@@ -88,7 +88,8 @@ object WindosPrefs {
     val romFoldersState = mutableStateOf<List<String>>(emptyList())
     val installedVulkanDriversState = mutableStateOf<List<InstalledVulkanDriver>>(emptyList())
     val activeVulkanDriverIdState = mutableStateOf("")
-    val romViewModeState = mutableStateOf(RomViewMode.GRID)
+    val showBootSplashState = mutableStateOf(false)
+    val romViewModeState = mutableStateOf(RomViewMode.LIST)
     val romSortModeState = mutableStateOf(RomSortMode.TITLE)
     val romFilterState = mutableStateOf(RomFilter.ALL)
 
@@ -239,6 +240,10 @@ object WindosPrefs {
                 .apply()
         }
         enable3dChassisState.value = prefs.getBoolean("enable_3d_chassis", false)
+        showBootSplashState.value = !prefs.getBoolean("skip_bios", true)
+        romViewModeState.value = runCatching {
+            RomViewMode.valueOf(prefs.getString("rom_view_mode", RomViewMode.LIST.name) ?: RomViewMode.LIST.name)
+        }.getOrDefault(RomViewMode.LIST)
         showTouchControlsState.value = prefs.getBoolean("show_touch_controls", true)
         hideTouchOnGamepadState.value = prefs.getBoolean("hide_touch_on_gamepad", true)
         keepHotkeysOnGamepadState.value = prefs.getBoolean("keep_hotkeys_on_gamepad", true)
@@ -320,6 +325,20 @@ object WindosPrefs {
     fun setSkinKey(system: ConsoleSystem, key: String) {
         systemSkinStates[system]?.value = key
         prefs.edit().putString("skin_${system.name}", key).apply()
+    }
+
+    fun setShowBootSplash(show: Boolean) {
+        showBootSplashState.value = show
+        if (::prefs.isInitialized) {
+            prefs.edit().putBoolean("skip_bios", !show).apply()
+        }
+    }
+
+    fun setRomViewMode(mode: RomViewMode) {
+        romViewModeState.value = mode
+        if (::prefs.isInitialized) {
+            prefs.edit().putString("rom_view_mode", mode.name).apply()
+        }
     }
 
     fun setEnable3dChassis(enabled: Boolean) {

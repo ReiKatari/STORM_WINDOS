@@ -33,6 +33,7 @@ import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material.icons.rounded.VpnKey
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.stormwindos.emulator.R
+import com.stormwindos.emulator.model.RightStickMode
 import kotlinx.serialization.Serializable
 import ru.stormgames.windos.NativeCore
 
@@ -42,6 +43,7 @@ enum class CustomWidgetType {
     KEY_COMBO,
     KEY_MACRO,
     DPAD,
+    RIGHT_STICK,
     MOUSE_LEFT,
     MOUSE_RIGHT,
     MOUSE_WHEEL_UP,
@@ -151,7 +153,14 @@ data class CustomOverlayWidget(
     val retroKey: Int = 0,
     val unicodeChar: Int = 0,
     val comboKeys: List<Int> = emptyList(),
-    val dpadMode: String = "ARROWS", // ARROWS | WASD | GAMEPAD
+    val dpadMode: String = "ARROWS", // ARROWS | WASD | GAMEPAD | ANALOG
+    val rightStickMode: RightStickMode = RightStickMode.MOUSE_LOOK,
+    val rightStickKeys: List<Int> = listOf(
+        NativeCore.RETROK_UP,
+        NativeCore.RETROK_DOWN,
+        NativeCore.RETROK_LEFT,
+        NativeCore.RETROK_RIGHT,
+    ),
     val toggleMode: Boolean = false,
     val iconId: String = "",
     val bgColorHex: Long = 0xFF121624,
@@ -312,19 +321,21 @@ object GameControlCatalog {
 
             GameProfileTemplateId.FPS_ACTION -> {
                 portrait = listOf(
-                    CustomOverlayWidget("dpad", CustomWidgetType.DPAD, "WASD", false, CustomControlIcon.ARROWS, true, 0.21f, 0.73f, 128f, CustomWidgetShape.CIRCLE, 0xFF00E5FF, dpadMode = "WASD"),
-                    CustomOverlayWidget("fire", CustomWidgetType.KEY, "Fire", true, CustomControlIcon.CROSSHAIR, true, 0.82f, 0.72f, 62f, CustomWidgetShape.CIRCLE, 0xFFEF4444, NativeCore.RETROK_LCTRL, 0),
-                    CustomOverlayWidget("use", CustomWidgetType.KEY, "Use", true, CustomControlIcon.HAND, true, 0.64f, 0.70f, 52f, CustomWidgetShape.CIRCLE, 0xFF22C55E, NativeCore.RETROK_SPACE, 32),
-                    CustomOverlayWidget("run", CustomWidgetType.KEY, "Run", true, CustomControlIcon.RUN, true, 0.66f, 0.84f, 50f, CustomWidgetShape.ROUNDED, 0xFFF59E0B, NativeCore.RETROK_LSHIFT, 0, toggleMode = true),
-                    CustomOverlayWidget("map", CustomWidgetType.KEY, "Map", true, CustomControlIcon.MAP, true, 0.50f, 0.85f, 48f, CustomWidgetShape.ROUNDED, 0xFF3B82F6, NativeCore.RETROK_TAB, 9),
-                    CustomOverlayWidget("esc", CustomWidgetType.KEY, "Esc", true, CustomControlIcon.ESCAPE, true, 0.84f, 0.86f, 48f, CustomWidgetShape.PILL, 0xFFE2E8F0, NativeCore.RETROK_ESCAPE, 27),
+                    CustomOverlayWidget("dpad", CustomWidgetType.DPAD, "WASD", false, CustomControlIcon.ARROWS, true, 0.20f, 0.74f, 128f, CustomWidgetShape.CIRCLE, 0xFF00E5FF, dpadMode = "WASD"),
+                    CustomOverlayWidget("rstick", CustomWidgetType.RIGHT_STICK, "Look", false, CustomControlIcon.CROSSHAIR, true, 0.52f, 0.75f, 112f, CustomWidgetShape.CIRCLE, 0xFF22C55E, rightStickMode = RightStickMode.MOUSE_LOOK),
+                    CustomOverlayWidget("fire", CustomWidgetType.KEY, "Fire", true, CustomControlIcon.CROSSHAIR, true, 0.83f, 0.71f, 62f, CustomWidgetShape.CIRCLE, 0xFFEF4444, NativeCore.RETROK_LCTRL, 0, iconId = "gun"),
+                    CustomOverlayWidget("use", CustomWidgetType.KEY, "Use", true, CustomControlIcon.HAND, true, 0.80f, 0.57f, 52f, CustomWidgetShape.CIRCLE, 0xFF22C55E, NativeCore.RETROK_SPACE, 32, iconId = "use"),
+                    CustomOverlayWidget("run", CustomWidgetType.KEY, "Run", true, CustomControlIcon.RUN, true, 0.65f, 0.88f, 50f, CustomWidgetShape.ROUNDED, 0xFFF59E0B, NativeCore.RETROK_LSHIFT, 0, toggleMode = true),
+                    CustomOverlayWidget("map", CustomWidgetType.KEY, "Map", true, CustomControlIcon.MAP, true, 0.38f, 0.88f, 48f, CustomWidgetShape.ROUNDED, 0xFF3B82F6, NativeCore.RETROK_TAB, 9),
+                    CustomOverlayWidget("esc", CustomWidgetType.KEY, "Esc", true, CustomControlIcon.ESCAPE, true, 0.84f, 0.87f, 48f, CustomWidgetShape.PILL, 0xFFE2E8F0, NativeCore.RETROK_ESCAPE, 27, iconId = "esc"),
                 )
                 landscape = listOf(
-                    CustomOverlayWidget("dpad", CustomWidgetType.DPAD, "WASD", false, CustomControlIcon.ARROWS, true, 0.13f, 0.68f, 124f, CustomWidgetShape.CIRCLE, 0xFF00E5FF, dpadMode = "WASD"),
-                    CustomOverlayWidget("fire", CustomWidgetType.KEY, "Fire", true, CustomControlIcon.CROSSHAIR, true, 0.87f, 0.66f, 62f, CustomWidgetShape.CIRCLE, 0xFFEF4444, NativeCore.RETROK_LCTRL, 0),
-                    CustomOverlayWidget("use", CustomWidgetType.KEY, "Use", true, CustomControlIcon.HAND, true, 0.74f, 0.68f, 52f, CustomWidgetShape.CIRCLE, 0xFF22C55E, NativeCore.RETROK_SPACE, 32),
-                    CustomOverlayWidget("run", CustomWidgetType.KEY, "Run", true, CustomControlIcon.RUN, true, 0.77f, 0.85f, 48f, CustomWidgetShape.ROUNDED, 0xFFF59E0B, NativeCore.RETROK_LSHIFT, 0, toggleMode = true),
-                    CustomOverlayWidget("map", CustomWidgetType.KEY, "Map", true, CustomControlIcon.MAP, true, 0.88f, 0.85f, 48f, CustomWidgetShape.ROUNDED, 0xFF3B82F6, NativeCore.RETROK_TAB, 9),
+                    CustomOverlayWidget("dpad", CustomWidgetType.DPAD, "WASD", false, CustomControlIcon.ARROWS, true, 0.13f, 0.65f, 124f, CustomWidgetShape.CIRCLE, 0xFF00E5FF, dpadMode = "WASD"),
+                    CustomOverlayWidget("rstick", CustomWidgetType.RIGHT_STICK, "Look", false, CustomControlIcon.CROSSHAIR, true, 0.73f, 0.72f, 110f, CustomWidgetShape.CIRCLE, 0xFF22C55E, rightStickMode = RightStickMode.MOUSE_LOOK),
+                    CustomOverlayWidget("fire", CustomWidgetType.KEY, "Fire", true, CustomControlIcon.CROSSHAIR, true, 0.89f, 0.62f, 62f, CustomWidgetShape.CIRCLE, 0xFFEF4444, NativeCore.RETROK_LCTRL, 0, iconId = "gun"),
+                    CustomOverlayWidget("use", CustomWidgetType.KEY, "Use", true, CustomControlIcon.HAND, true, 0.86f, 0.44f, 52f, CustomWidgetShape.CIRCLE, 0xFF22C55E, NativeCore.RETROK_SPACE, 32, iconId = "use"),
+                    CustomOverlayWidget("run", CustomWidgetType.KEY, "Run", true, CustomControlIcon.RUN, true, 0.76f, 0.46f, 48f, CustomWidgetShape.ROUNDED, 0xFFF59E0B, NativeCore.RETROK_LSHIFT, 0, toggleMode = true),
+                    CustomOverlayWidget("map", CustomWidgetType.KEY, "Map", true, CustomControlIcon.MAP, true, 0.89f, 0.86f, 48f, CustomWidgetShape.ROUNDED, 0xFF3B82F6, NativeCore.RETROK_TAB, 9),
                 )
             }
 

@@ -2851,14 +2851,91 @@ static void init_dosbox(bool forcemenu = false, bool reinit = false, const std::
 		{
 			std::string target = storm_boot_target;
 			for (char& ch : target) if (ch == '/') ch = '\\';
+			while (!target.empty() && target[0] == '\\') target.erase(target.begin());
+
+			// Resolve LFN/ZIP paths to real DOS 8.3 short paths on C: so CWD switches and EXE/BAT launches succeed reliably
+			if (Drives['C'-'A'] && !Drives['C'-'A']->FileExists(target.c_str()))
+			{
+				struct TargetResolver
+				{
+					std::string want_full;
+					std::string want_base;
+					int want_depth = 0;
+					std::string best_exact;
+					std::string best_base;
+					static std::string NormNoSpaces(const std::string& s)
+					{
+						std::string out;
+						out.reserve(s.size());
+						for (char ch : s) if (ch != ' ') out.push_back((char)toupper((unsigned char)ch));
+						return out;
+					}
+					static std::string BaseOf(const std::string& s)
+					{
+						size_t p = s.find_last_of('\\');
+						return (p == std::string::npos) ? s : s.substr(p + 1);
+					}
+					static void FileIter(const char* path, bool is_dir, Bit32u, Bit16u, Bit16u, Bit8u, Bitu ptr)
+					{
+						if (is_dir || !path) return;
+						TargetResolver& r = *(TargetResolver*)ptr;
+						if (!strcasecmp(path, r.want_full.c_str()))
+						{
+							r.best_exact = path;
+							return;
+						}
+						std::string pbase = BaseOf(path);
+						if (!strcasecmp(pbase.c_str(), r.want_base.c_str()))
+						{
+							int d = (int)std::count(path, path + strlen(path), '\\');
+							if (r.best_base.empty() || d == r.want_depth)
+								r.best_base = path;
+						}
+						else if (r.best_base.empty())
+						{
+							std::string np = NormNoSpaces(pbase);
+							std::string nw = NormNoSpaces(r.want_base);
+							size_t dotp = np.rfind('.'), dotw = nw.rfind('.');
+							std::string stemp = (dotp == std::string::npos) ? np : np.substr(0, dotp);
+							std::string stemw = (dotw == std::string::npos) ? nw : nw.substr(0, dotw);
+							std::string extp = (dotp == std::string::npos) ? "" : np.substr(dotp);
+							std::string extw = (dotw == std::string::npos) ? "" : nw.substr(dotw);
+							if (extp == extw && stemp.size() >= 3 && stemw.compare(0, std::min<size_t>(6, stemw.size()), stemp, 0, std::min<size_t>(6, stemp.size())) == 0)
+							{
+								r.best_base = path;
+							}
+						}
+					}
+				} resolver;
+				resolver.want_full = target;
+				resolver.want_base = TargetResolver::BaseOf(target);
+				resolver.want_depth = (int)std::count(target.begin(), target.end(), '\\');
+				DriveFileIterator(Drives['C'-'A'], TargetResolver::FileIter, (Bitu)&resolver, 1000);
+				if (!resolver.best_exact.empty()) target = resolver.best_exact;
+				else if (!resolver.best_base.empty()) target = resolver.best_base;
+			}
+
 			std::string& data = static_cast<Section_line*>(autoexec)->data;
-			data += "echo off\n";
+			data += "echo off\nC:\n";
 			size_t sl = target.find_last_of('\\');
 			std::string exe_name = (sl != std::string::npos) ? target.substr(sl + 1) : target;
-			if (sl != std::string::npos) {
-				data += "cd ";
-				data += target.substr(0, sl);
-				data += "\n";
+			if (sl != std::string::npos && sl > 0) {
+				std::string dir_part = target.substr(0, sl);
+				data += "cd \\\n";
+				size_t seg_start = 0;
+				while (seg_start < dir_part.size()) {
+					size_t next_sl = dir_part.find('\\', seg_start);
+					std::string seg = (next_sl == std::string::npos)
+						? dir_part.substr(seg_start)
+						: dir_part.substr(seg_start, next_sl - seg_start);
+					if (!seg.empty()) {
+						data += "cd ";
+						data += seg;
+						data += "\n";
+					}
+					if (next_sl == std::string::npos) break;
+					seg_start = next_sl + 1;
+				}
 			}
 			std::string low_exe = exe_name;
 			for (char& ch : low_exe) ch = (char)tolower((unsigned char)ch);
@@ -2872,7 +2949,7 @@ static void init_dosbox(bool forcemenu = false, bool reinit = false, const std::
 		}
 		else if (!force_puremenu && Drives['C'-'A']->FileExists("DOSBOX.BAT"))
 		{
-			((static_cast<Section_line*>(autoexec)->data += '@') += "DOSBOX.BAT") += '\n';
+			((static_cast<Section_line*>(autoexec)->data += "echo off\n@call ") += "DOSBOX.BAT") += "\nZ:PUREMENU -FINISH\n";
 			auto_mount = false;
 		}
 		else
@@ -3590,15 +3667,15 @@ void retro_run(void)
 			{
 				#ifdef DBP_STANDALONE
 				environ_cb(RETRO_ENVIRONMENT_SHUTDOWN, 0);
+				#elif defined(STATIC_LINKING)
+				// Reset cleanly back into PureMenu instead of hanging on a blank/red frame when setup/BAT exits
+				DBP_ForceReset(true);
 				#else
-				// On statically linked platforms shutdown would exit the frontend, so don't do that. Just tint the screen red and sleep
-				#ifndef STATIC_LINKING
 				if (dbp_menu_time >= 0 && dbp_menu_time < 99) // only auto shut down for users that want auto shut down in general
 				{
 					environ_cb(RETRO_ENVIRONMENT_SHUTDOWN, 0);
 				}
 				else
-				#endif
 				{
 					for (Bit8u *p = (Bit8u*)buf.video, *pEnd = p + buf.width * buf.height * 4; p < pEnd; p += 56) p[2] = 255;
 					retro_sleep(10);

@@ -293,7 +293,11 @@ object RomRepository {
         File(context.getExternalFilesDir(null) ?: context.filesDir, "saves").apply { mkdirs() }
 
     private fun cleanTitle(raw: String): String {
-        return raw.replace(Regex("""\s*[\(\[].*?[\)\]]"""), "").trim().ifBlank { raw }
+        val stripped = raw.replace(Regex("""\s*[\(\[].*?[\)\]]"""), "")
+            .replace('_', ' ')
+            .replace(Regex("""\s+"""), " ")
+            .trim()
+        return stripped.ifBlank { raw.replace('_', ' ').trim() }
     }
 
     private fun sha1Hex(input: String): String {

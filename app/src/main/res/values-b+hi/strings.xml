@@ -989,7 +989,7 @@
     <string name="mp_ipx_data_port">डेटा पोर्ट (54970)</string>
     <string name="mp_ipx_clock_port">क्लॉक पोर्ट (49420)</string>
     <string name="mp_ipx_connected">IPX टनल कनेक्ट हो गया!</string>
-    <string name="mp_ipx_refused">सर्वर ने कनेक्शन अस्वीकार किया (IPX होस्ट पोर्ट जांचें)</string>
+    <string name="mp_netplay_refused">होस्ट से कनेक्ट नहीं हो सका (IP, पोर्ट और फ़ायरवॉल जांचें)</string>
     <string name="mp_ipx_saved">सहेजा गया! DOS/Windows गेम शुरू करें और पॉज -&gt; लिंक / नेटवर्क खोलें।</string>
     <string name="pause_section_quick_actions">त्वरित क्रियाएं</string>
     <string name="pause_section_tools">टूल और डिस्प्ले</string>
