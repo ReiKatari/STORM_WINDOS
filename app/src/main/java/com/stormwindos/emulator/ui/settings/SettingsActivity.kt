@@ -8,6 +8,7 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.provider.DocumentsContract
 import android.view.KeyEvent
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
@@ -362,7 +363,14 @@ class SettingsActivity : AppCompatActivity() {
                     onStartBindKey = { action -> awaitingActionState.value = action },
                     onCancelBindKey = { awaitingActionState.value = null },
                     onExportBackup = { backupExportPicker.launch("storm_windos_backup.json") },
-                    onAddRomFolder = { romFolderPicker.launch(null) },
+                    onAddRomFolder = {
+                        romFolderPicker.launch(
+                            DocumentsContract.buildDocumentUri(
+                                "com.android.externalstorage.documents",
+                                "primary:GAMES",
+                            )
+                        )
+                    },
                     onOrientationChanged = { option ->
                         PreferenceManager.getDefaultSharedPreferences(applicationContext)
                             .edit().putString("app_orientation", option.prefValue).apply()

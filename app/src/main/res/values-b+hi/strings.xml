@@ -58,9 +58,9 @@
     <string name="toast_unsupported_rom">असमर्थित ROM फ़ाइल</string>
     <string name="toast_covers_cleared">कवर कैश साफ़ किया गया (%d फ़ाइलें)</string>
     <string name="cat_emulation_hardware">इम्यूलेशन और हार्डवेयर</string>
-    <string name="cat_features_tools">सुविधाएँ और टूल्स</string>
-    <string name="cat_library_data">लाइब्रेरी और डेटा</string>
-    <string name="cat_app_system">ऐप और सिस्टम</string>
+    <string name="cat_features_tools">अनुवादक, चीट्स और उपलब्धियाँ</string>
+    <string name="cat_library_data">लाइब्रेरी और सेव फ़ाइलें</string>
+    <string name="cat_app_system">इंटरफ़ेस और जानकारी</string>
     <string name="set_system_title">सिस्टम</string>
     <string name="set_system_summary">STORM CORE, STORM COMPILER x86/Z80, OS डिस्क इमेज, BIOS, रिवाइंड</string>
     <string name="set_video_title">वीडियो</string>
@@ -734,7 +734,7 @@
     <string name="v870_rom_header_view_cover">कवर देखें</string>
     <string name="rom_filter_mods_all">सभी MOD</string>
     <string name="rom_filter_mod_empty">चयनित MOD फ़िल्टर से कोई गेम मेल नहीं खाता।</string>
-    <string name="update_dialog_update_now">अभी अपडेट करें</string>
+    <string name="update_dialog_update_now">अपडेट करें</string>
     <string name="update_dialog_preparing">डाउनलोड की तैयारी...</string>
     <string name="update_dialog_speed_fmt">%1$.1f MB/s</string>
     <string name="update_dialog_unit_mb">MB</string>
@@ -1387,4 +1387,9 @@
     <string name="profile_macro_seq">मैक्रो</string>
     <string name="profile_export_json">JSON निर्यात</string>
     <string name="profile_import_json">JSON आयात</string>
+    <string name="layout_left_stick">बायाँ स्टिक</string>
+    <string name="layout_right_stick">दायाँ स्टिक</string>
+    <string name="layout_select">चुनें</string>
+    <string name="layout_start">स्टार्ट</string>
+    <string name="layout_enter">एंटर</string>
 </resources>

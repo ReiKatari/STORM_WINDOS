@@ -58,9 +58,9 @@
     <string name="toast_unsupported_rom">지원되지 않는 ROM 파일</string>
     <string name="toast_covers_cleared">표지 캐시가 삭제됨 (%d개 파일)</string>
     <string name="cat_emulation_hardware">에뮬레이션 및 하드웨어</string>
-    <string name="cat_features_tools">기능 및 도구</string>
-    <string name="cat_library_data">라이브러리 및 데이터</string>
-    <string name="cat_app_system">앱 및 시스템</string>
+    <string name="cat_features_tools">번역기, 치트 및 업적</string>
+    <string name="cat_library_data">라이브러리 및 저장 데이터</string>
+    <string name="cat_app_system">인터페이스 및 정보</string>
     <string name="set_system_title">시스템</string>
     <string name="set_system_summary">STORM CORE, STORM COMPILER x86/Z80, OS 디스크 이미지, BIOS, 되감기</string>
     <string name="set_video_title">비디오</string>
@@ -734,7 +734,7 @@
     <string name="v870_rom_header_view_cover">커버 보기</string>
     <string name="rom_filter_mods_all">모든 MOD</string>
     <string name="rom_filter_mod_empty">선택한 MOD 필터와 일치하는 게임이 없습니다.</string>
-    <string name="update_dialog_update_now">지금 업데이트</string>
+    <string name="update_dialog_update_now">업데이트</string>
     <string name="update_dialog_preparing">다운로드 준비 중...</string>
     <string name="update_dialog_speed_fmt">%1$.1f MB/s</string>
     <string name="update_dialog_unit_mb">MB</string>
@@ -1387,4 +1387,9 @@
     <string name="profile_macro_seq">매크로</string>
     <string name="profile_export_json">JSON 내보내기</string>
     <string name="profile_import_json">JSON 가져오기</string>
+    <string name="layout_left_stick">왼쪽 스틱</string>
+    <string name="layout_right_stick">오른쪽 스틱</string>
+    <string name="layout_select">선택</string>
+    <string name="layout_start">시작</string>
+    <string name="layout_enter">엔터</string>
 </resources>

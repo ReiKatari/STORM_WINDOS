@@ -3,6 +3,7 @@ package com.stormwindos.emulator.data
 import android.content.Context
 import android.net.Uri
 import android.os.Environment
+import android.provider.DocumentsContract
 import androidx.documentfile.provider.DocumentFile
 import com.stormwindos.emulator.model.ConsoleSystem
 import com.stormwindos.emulator.model.RomEntry
@@ -17,6 +18,30 @@ import java.util.Locale
 
 object RomRepository {
     private const val ASSETS_VERSION = "1.5.0"
+
+    internal val GAMES_PLATFORM_SUBPATHS = listOf(
+        "PERSONAL COMPUTERS/Microsoft MS-DOS",
+        "PERSONAL COMPUTERS/Microsoft MSX",
+        "PERSONAL COMPUTERS/Microsoft MSX2",
+        "PERSONAL COMPUTERS/Microsoft MSX2+",
+        "PERSONAL COMPUTERS/Microsoft MSX Turbo R",
+        "PERSONAL COMPUTERS/Microsoft Windows 3x",
+        "PERSONAL COMPUTERS/Microsoft Windows 9x",
+        "PERSONAL COMPUTERS/Microsoft Windows NT",
+        "PERSONAL COMPUTERS/Microsoft Windows 2000",
+        "PERSONAL COMPUTERS/Microsoft Windows XP",
+        "PERSONAL COMPUTERS/IBM PC",
+        "PERSONAL COMPUTERS/IBM PCjr",
+        "PERSONAL COMPUTERS/IBM OS-2",
+        "PERSONAL COMPUTERS/Искра-1030",
+        "PERSONAL COMPUTERS/Поиск",
+        "PERSONAL COMPUTERS/Электроника МС 1502",
+        "PERSONAL COMPUTERS/SpectraVideo SV-318",
+        "PERSONAL COMPUTERS/SpectraVideo SV-328",
+        "CONSOLES/Daewoo Zemmix",
+        "CONSOLES/Tandy Memorex VIS",
+        "VR AR HEADSETS/Forte VFX1",
+    )
 
     val SUPPORTED_EXTENSIONS: Set<String> = ArchivePayloadHelper.SUPPORTED_ROM_EXTENSIONS
 
@@ -137,30 +162,114 @@ object RomRepository {
         return ext in SUPPORTED_EXTENSIONS
     }
 
-    suspend fun scanFolders(context: Context): List<RomEntry> = withContext(Dispatchers.IO) {
+    fun discoverAutoPlatformFolders(): List<String> {
+        val extRoots = listOfNotNull(
+            runCatching { Environment.getExternalStorageDirectory() }.getOrNull(),
+            File("/storage/emulated/0"),
+        ).distinctBy { runCatching { it.canonicalPath }.getOrDefault(it.absolutePath) }
+
+        val discovered = ArrayList<String>()
+        val seenDirs = HashSet<String>()
+        for (extRoot in extRoots) {
+            val gamesDir = File(extRoot, "GAMES")
+            if (!gamesDir.isDirectory) continue
+            for (subPath in GAMES_PLATFORM_SUBPATHS) {
+                val dir = File(gamesDir, subPath)
+                if (dir.isDirectory && dir.canRead() && runCatching { dir.listFiles() != null }.getOrDefault(false)) {
+                    val canon = runCatching { dir.canonicalPath }.getOrDefault(dir.absolutePath)
+                    if (seenDirs.add(canon)) {
+                        discovered.add(dir.absolutePath)
+                    }
+                }
+            }
+        }
+        return discovered
+    }
+
+    private fun resolveExternalDocIdToFilePath(rawDocId: String?): String? {
+        val docId = Uri.decode(rawDocId.orEmpty()).trim()
+        if (docId.isBlank() || ':' !in docId) return null
+        val split = docId.split(':', limit = 2)
+        val vol = split[0].trim()
+        val rel = split.getOrElse(1) { "" }.trim('/')
+        return if (vol.equals("primary", ignoreCase = true)) {
+            val base = runCatching { Environment.getExternalStorageDirectory() }.getOrNull()
+                ?: File("/storage/emulated/0")
+            if (rel.isEmpty()) base.absolutePath else File(base, rel).absolutePath
+        } else if (vol.isNotBlank()) {
+            if (rel.isEmpty()) "/storage/$vol" else File("/storage/$vol", rel).absolutePath
+        } else {
+            null
+        }
+    }
+
+    private fun resolveSafTreeToFilePath(treeUri: Uri): String? {
+        if (treeUri.authority != "com.android.externalstorage.documents") return null
+        val docId = runCatching {
+            if (DocumentsContract.isDocumentUri(null, treeUri)) {
+                DocumentsContract.getDocumentId(treeUri)
+            } else {
+                DocumentsContract.getTreeDocumentId(treeUri)
+            }
+        }.getOrNull() ?: runCatching { DocumentsContract.getTreeDocumentId(treeUri) }.getOrNull()
+        return resolveExternalDocIdToFilePath(docId)
+    }
+
+    private fun resolveSafDocToFilePath(docUri: Uri): String? {
+        if (docUri.scheme == "file") return docUri.path
+        if (docUri.authority != "com.android.externalstorage.documents") return null
+        val docId = runCatching { DocumentsContract.getDocumentId(docUri) }.getOrNull()
+        return resolveExternalDocIdToFilePath(docId)
+    }
+
+    private fun resolveSafTreeLabel(treeUri: Uri, rawFolder: String): String {
+        resolveSafTreeToFilePath(treeUri)?.let { return it }
+        val treeId = runCatching { DocumentsContract.getTreeDocumentId(treeUri) }.getOrNull()
+        if (!treeId.isNullOrBlank()) return Uri.decode(treeId)
+        return Uri.decode(rawFolder)
+    }
+
+    suspend fun scanFolders(context: Context, forceRescan: Boolean = false): List<RomEntry> = withContext(Dispatchers.IO) {
         ensureRuntimeAssetsExtracted(context)
         val existingByPath = WindosPrefs.getCachedRoms()
             .filterNot { isRejectedPath(it.path) }
             .associateBy { it.path }
         val result = mutableListOf<RomEntry>()
         val seen = HashSet<String>()
+        val seenDirs = HashSet<String>()
 
+        val autoFolders = discoverAutoPlatformFolders()
         val roots = (
             WindosPrefs.romFoldersState.value +
+                autoFolders +
                 getDefaultRomsDir(context).absolutePath +
                 getGuaranteedWritableRomsDir(context).absolutePath
             ).distinct()
         for (folder in roots) {
             if (folder.startsWith("content://")) {
                 val treeUri = runCatching { Uri.parse(folder) }.getOrNull() ?: continue
+                val realDir = resolveSafTreeToFilePath(treeUri)?.let(::File)
+                if (realDir != null && realDir.isDirectory && realDir.canRead() &&
+                    runCatching { realDir.listFiles() != null }.getOrDefault(false)
+                ) {
+                    val canon = runCatching { realDir.canonicalPath }.getOrDefault(realDir.absolutePath)
+                    if (seenDirs.add(canon)) {
+                        scanDir(context, realDir, existingByPath, seen, result, 0, forceRescan)
+                    }
+                    continue
+                }
                 val docRoot = runCatching { DocumentFile.fromTreeUri(context, treeUri) }.getOrNull()
                 if (docRoot != null && docRoot.isDirectory) {
-                    scanSafDir(context, docRoot, folder, existingByPath, seen, result, 0)
+                    val decodedLabel = resolveSafTreeLabel(treeUri, folder)
+                    scanSafDir(context, docRoot, decodedLabel, existingByPath, seen, result, 0, forceRescan)
                 }
             } else {
                 val dir = File(folder)
                 if (dir.isDirectory) {
-                    scanDir(context, dir, existingByPath, seen, result, 0)
+                    val canon = runCatching { dir.canonicalPath }.getOrDefault(dir.absolutePath)
+                    if (seenDirs.add(canon)) {
+                        scanDir(context, dir, existingByPath, seen, result, 0, forceRescan)
+                    }
                 }
             }
         }
@@ -176,13 +285,14 @@ object RomRepository {
         seen: MutableSet<String>,
         out: MutableList<RomEntry>,
         depth: Int,
+        forceRescan: Boolean,
     ) {
         if (depth > 6) return
         val files = dir.listFiles() ?: return
         for (f in files) {
             if (f.isDirectory) {
                 if (!f.name.startsWith(".")) {
-                    scanDir(context, f, existing, seen, out, depth + 1)
+                    scanDir(context, f, existing, seen, out, depth + 1, forceRescan)
                 }
                 continue
             }
@@ -194,7 +304,7 @@ object RomRepository {
             val exo = isExoCollectionPath(abs)
             val prev = existing[abs]
             val sz = f.length()
-            if (prev != null && prev.fileSizeBytes == sz && prev.isExoCollection == exo) {
+            if (!forceRescan && prev != null && prev.fileSizeBytes == sz && prev.isExoCollection == exo) {
                 out.add(prev)
                 continue
             }
@@ -233,31 +343,39 @@ object RomRepository {
         seen: MutableSet<String>,
         out: MutableList<RomEntry>,
         depth: Int,
+        forceRescan: Boolean,
     ) {
         if (depth > 6) return
         val children = runCatching { dir.listFiles() }.getOrNull() ?: return
         for (child in children) {
             val childName = child.name ?: continue
+            val decodedChildLabel = Uri.decode("$relLabel/$childName")
             if (child.isDirectory) {
                 if (!childName.startsWith(".")) {
-                    scanSafDir(context, child, "$relLabel/$childName", existing, seen, out, depth + 1)
+                    scanSafDir(context, child, decodedChildLabel, existing, seen, out, depth + 1, forceRescan)
                 }
                 continue
             }
             if (!isSupportedFilename(childName)) continue
             val uriStr = child.uri.toString()
-            if (isRejectedPath(childName) || isRejectedPath(relLabel)) continue
+            val resolvedFilePath = resolveSafDocToFilePath(child.uri)
+                ?: decodedChildLabel.takeIf { it.startsWith("/") }
+            if (isRejectedPath(childName) || isRejectedPath(decodedChildLabel)) continue
+            if (resolvedFilePath != null && resolvedFilePath in seen) continue
             if (!seen.add(uriStr)) continue
+            if (resolvedFilePath != null) seen.add(resolvedFilePath)
 
-            val exo = isExoCollectionPath(childName) || isExoCollectionPath(relLabel)
+            val exo = isExoCollectionPath(childName) || isExoCollectionPath(decodedChildLabel)
             val prev = existing[uriStr]
             val sz = child.length().coerceAtLeast(0L)
-            if (prev != null && prev.fileSizeBytes == sz && prev.isExoCollection == exo) {
+            if (!forceRescan && prev != null && prev.fileSizeBytes == sz && prev.isExoCollection == exo) {
                 out.add(prev)
                 continue
             }
 
-            val detected = NativeCore.nativeDetectPlatform("$relLabel/$childName")
+            val detectInput = resolvedFilePath?.takeIf { runCatching { File(it).isFile }.getOrDefault(false) }
+                ?: decodedChildLabel
+            val detected = NativeCore.nativeDetectPlatform(detectInput)
             if (detected == NativeCore.PLATFORM_NONE) continue
             val sys = ConsoleSystem.fromPlatform(detected)
             val baseName = childName.substringBeforeLast('.')

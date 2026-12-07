@@ -686,7 +686,7 @@ private fun LayoutEditorScreen(
                 }
 
                 DraggableNode(
-                    label = if (profile.useAnalogLeftStick) "L-STICK" else stringResource(R.string.layout_dpad),
+                    label = if (profile.useAnalogLeftStick) stringResource(R.string.layout_left_stick) else stringResource(R.string.layout_dpad),
                     pos = currentControls.dpadPos,
                     containerW = w,
                     containerH = h,
@@ -700,7 +700,7 @@ private fun LayoutEditorScreen(
                 )
                 if (profile.showRightStick) {
                     DraggableNode(
-                        label = "R-STICK",
+                        label = stringResource(R.string.layout_right_stick),
                         pos = currentControls.rightStickPos,
                         containerW = w,
                         containerH = h,
@@ -727,7 +727,7 @@ private fun LayoutEditorScreen(
                     onMove = { next -> updateControls { it.copy(abxyPos = next) } },
                 )
                 DraggableNode(
-                    label = "SELECT",
+                    label = stringResource(R.string.layout_select),
                     pos = currentControls.selectPos,
                     containerW = w,
                     containerH = h,
@@ -740,7 +740,7 @@ private fun LayoutEditorScreen(
                     onMove = { next -> updateControls { it.copy(selectPos = next) } },
                 )
                 DraggableNode(
-                    label = "START",
+                    label = stringResource(R.string.layout_start),
                     pos = currentControls.startPos,
                     containerW = w,
                     containerH = h,
@@ -766,7 +766,7 @@ private fun LayoutEditorScreen(
                     onMove = { next -> updateControls { it.copy(escKeyPos = next) } },
                 )
                 DraggableNode(
-                    label = "ENTER",
+                    label = stringResource(R.string.layout_enter),
                     pos = currentControls.enterKeyPos,
                     containerW = w,
                     containerH = h,
@@ -1504,7 +1504,11 @@ private fun DraggableNode(
             fontFamily = SpaceGrotesk,
             fontWeight = FontWeight.Bold,
             fontSize = 10.sp,
+            lineHeight = 11.5.sp,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
             textAlign = TextAlign.Center,
+            modifier = Modifier.padding(horizontal = 4.dp),
         )
     }
 }

@@ -17,6 +17,7 @@ import com.stormwindos.emulator.data.RomSaveFileManager
 import com.stormwindos.emulator.data.WindosPrefs
 import com.stormwindos.emulator.model.RomEntry
 import com.stormwindos.emulator.model.RomModTagExtractor
+import com.stormwindos.emulator.ui.sgw.StormGamesWorldViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.isActive
@@ -115,7 +116,8 @@ object RomFileReplacementManager {
 
             partFile.delete()
             extractedTempFile?.delete()
-            RomRepository.scanFolders(context)
+            val rescanned = RomRepository.scanFolders(context, forceRescan = true)
+            StormGamesWorldViewModel.recomputeSharedUpdates(rescanned)
 
             SgwReplaceResult(
                 success = true,
@@ -239,7 +241,13 @@ object RomFileReplacementManager {
 
             partFile.delete()
             extractedTempFile?.delete()
-            RomRepository.scanFolders(context)
+            var rescanned = RomRepository.scanFolders(context, forceRescan = true)
+            if (oldRom.path != finalRom.path && rescanned.any { it.path == oldRom.path }) {
+                deleteOldRomFile(context, oldRom.path, oldRom.fileName, parentDirDoc, cleanTargetName)
+                rescanned = rescanned.filterNot { it.path == oldRom.path }
+                WindosPrefs.saveCachedRoms(rescanned)
+            }
+            StormGamesWorldViewModel.recomputeSharedUpdates(rescanned)
 
             SgwReplaceResult(
                 success = true,
@@ -315,9 +323,9 @@ object RomFileReplacementManager {
     }
 
     private fun saveInstalledMetaForEntry(rom: RomEntry, entry: SgwGameEntry) {
-        val version = SgwVersionMatcher.stripVersionPrefix(
-            if (entry.hasTranslation) entry.translationVersion ?: entry.version else entry.version,
-        )
+        val isTranslated = SgwVersionMatcher.isTranslatedCatalogEntry(entry)
+        val version = SgwVersionMatcher.effectiveVersion(entry)
+            .ifBlank { SgwVersionMatcher.stripVersionPrefix(entry.version) }
         val metaMap = WindosPrefs.getSgwInstalledMeta().toMutableMap()
         metaMap[rom.path] = SgwInstalledMeta(
             gameId = entry.id,
@@ -326,11 +334,18 @@ object RomFileReplacementManager {
             isStormTeam = entry.isStormTeam,
             translatorTeam = entry.translatorTeam?.takeIf { it.isNotBlank() },
             translationReleaseId = entry.translationReleaseId,
-            sourceKind = entry.sourceKind.name,
+            sourceKind = if (isTranslated) SgwSourceKind.TRANSLATION.name else entry.sourceKind.name,
             title = entry.title,
             normalizedTitle = entry.normalizedTitle,
             installedAtEpochMs = System.currentTimeMillis(),
             fileSizeBytes = rom.fileSizeBytes,
+            fileName = rom.fileName,
+            translationVersion = if (isTranslated) {
+                SgwVersionMatcher.stripVersionPrefix(entry.translationVersion).ifBlank { version }
+            } else {
+                null
+            },
+            regions = entry.regions,
         )
         WindosPrefs.saveSgwInstalledMeta(metaMap)
     }
@@ -403,24 +418,55 @@ object RomFileReplacementManager {
         return docUri?.toString() ?: fileName
     }
 
+    private fun resolveContentUriToFilePath(uri: Uri): String? {
+        if (uri.scheme == "file") return uri.path
+        if (uri.authority != "com.android.externalstorage.documents") return null
+        val docId = runCatching { DocumentsContract.getDocumentId(uri) }.getOrNull()
+            ?: runCatching { DocumentsContract.getTreeDocumentId(uri) }.getOrNull()
+            ?: return null
+        val decoded = Uri.decode(docId).trim()
+        if (':' !in decoded) return null
+        val split = decoded.split(':', limit = 2)
+        val vol = split[0].trim()
+        val rel = split.getOrElse(1) { "" }.trim('/')
+        return if (vol.equals("primary", ignoreCase = true)) {
+            val base = runCatching { Environment.getExternalStorageDirectory() }.getOrNull()
+                ?: File("/storage/emulated/0")
+            if (rel.isEmpty()) base.absolutePath else File(base, rel).absolutePath
+        } else if (vol.isNotBlank()) {
+            if (rel.isEmpty()) "/storage/$vol" else File("/storage/$vol", rel).absolutePath
+        } else {
+            null
+        }
+    }
+
     private fun deleteOldRomFile(
         context: Context,
         oldPath: String,
         oldFileName: String,
         parentDirDoc: DocumentFile,
         cleanTargetName: String,
-    ) {
+    ): Boolean {
         if (oldPath.startsWith("content://")) {
-            val oldUri = runCatching { Uri.parse(oldPath) }.getOrNull()
-            if (oldUri != null && !deleteDocumentSafely(context, oldUri) && oldFileName.equals(cleanTargetName, ignoreCase = true)) {
+            val oldUri = runCatching { Uri.parse(oldPath) }.getOrNull() ?: return false
+            if (deleteDocumentSafely(context, oldUri)) return true
+            val directFile = resolveContentUriToFilePath(oldUri)?.let(::File)
+            if (directFile != null && (!directFile.exists() || runCatching { directFile.delete() }.getOrDefault(false))) {
+                return true
+            }
+            deleteMatchingFilesIgnoreCase(context, parentDirDoc, oldFileName)
+            if (!oldFileName.equals(cleanTargetName, ignoreCase = true)) {
                 deleteMatchingFilesIgnoreCase(context, parentDirDoc, cleanTargetName)
             }
+            return DocumentFile.fromSingleUri(context, oldUri)?.exists() != true
         } else {
             val f = File(oldPath)
-            if (f.exists() && !runCatching { f.delete() }.getOrDefault(false)) {
-                deleteMatchingFilesIgnoreCase(context, parentDirDoc, oldFileName)
-                Log.w(TAG, "Failed to delete old ROM before replacement: $oldPath")
+            if (!f.exists() || runCatching { f.delete() }.getOrDefault(false)) {
+                return true
             }
+            deleteMatchingFilesIgnoreCase(context, parentDirDoc, oldFileName)
+            Log.w(TAG, "Failed to delete old ROM before replacement: $oldPath")
+            return !f.exists()
         }
     }
 
@@ -736,6 +782,10 @@ object RomFileReplacementManager {
                 c.uri == uri || (targetId != null && runCatching { DocumentsContract.getDocumentId(c.uri) }.getOrNull() == targetId)
             }
             if (matchedChild?.delete() == true) return true
+            val directFile = resolveContentUriToFilePath(uri)?.let(::File)
+            if (directFile != null && directFile.exists() && runCatching { directFile.delete() }.getOrDefault(false)) {
+                return true
+            }
             DocumentFile.fromSingleUri(context, uri)?.exists() != true
         }.getOrDefault(false)
     }

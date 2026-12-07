@@ -189,7 +189,6 @@ fun RomBrowserScreen(
     confirmedRaIds: Set<String> = emptySet(),
     gameUpdatesMap: Map<String, SgwUpdateCandidate> = emptyMap(),
     filter: RomFilter,
-    raOnlyFilter: Boolean = false,
     modFilter: RomModFilter = RomModFilter.NONE,
     availableModOptions: List<RomModFilterOption> = emptyList(),
     totalModRomsCount: Int = 0,
@@ -203,7 +202,6 @@ fun RomBrowserScreen(
     availableAppVersion: String? = null,
     onSearchQueryChange: (String) -> Unit,
     onFilterChange: (RomFilter) -> Unit,
-    onToggleRaFilter: () -> Unit = {},
     onModFilterChange: (RomModFilter) -> Unit = {},
     onSortChange: (RomSortMode) -> Unit,
     onToggleViewMode: () -> Unit,
@@ -252,7 +250,7 @@ fun RomBrowserScreen(
     }
     val showAlphabetBar = sortMode == RomSortMode.TITLE && roms.isNotEmpty() && alphabetIndex.isNotEmpty()
 
-    LaunchedEffect(filter, raOnlyFilter, modFilter, sortMode, sortAscending, searchQuery) {
+    LaunchedEffect(filter, modFilter, sortMode, sortAscending, searchQuery) {
         gridState.scrollToItem(0)
         listState.scrollToItem(0)
     }
@@ -260,7 +258,6 @@ fun RomBrowserScreen(
     val showContinueShelf = !searchOpen &&
         searchQuery.isBlank() &&
         filter == RomFilter.ALL &&
-        !raOnlyFilter &&
         modFilter == RomModFilter.NONE &&
         continuePlayingRoms.isNotEmpty()
 
@@ -435,9 +432,7 @@ fun RomBrowserScreen(
                     ) {
                         FilterChipsRow(
                             selected = filter,
-                            raOnlyFilter = raOnlyFilter,
                             onFilterSelected = onFilterChange,
-                            onToggleRaFilter = onToggleRaFilter,
                             hasActiveModFilter = modFilter != RomModFilter.NONE,
                             contentPadding = PaddingValues(start = 6.dp, end = 8.dp, top = 8.dp, bottom = 4.dp),
                         )
@@ -476,10 +471,9 @@ fun RomBrowserScreen(
                             isScanning = isScanning,
                             hasRomSearchDirectories = hasRomSearchDirectories,
                             activeFilter = filter,
-                            raOnlyFilter = raOnlyFilter,
                             searchQuery = searchQuery,
-                            hasActiveSearchOrFilter = searchQuery.isNotBlank() || filter != RomFilter.ALL || raOnlyFilter || modFilter != RomModFilter.NONE,
-                            emptyModFilterActive = modFilter != RomModFilter.NONE && filter == RomFilter.ALL && !raOnlyFilter && searchQuery.isBlank(),
+                            hasActiveSearchOrFilter = searchQuery.isNotBlank() || filter != RomFilter.ALL || modFilter != RomModFilter.NONE,
+                            emptyModFilterActive = modFilter != RomModFilter.NONE && filter == RomFilter.ALL && searchQuery.isBlank(),
                             onLaunchRom = onLaunchRom,
                             onLongPressRom = { contextRom = it },
                             onOpenDetailsRom = onOpenRomDetails,
@@ -503,9 +497,7 @@ fun RomBrowserScreen(
             } else {
                 FilterChipsRow(
                     selected = filter,
-                    raOnlyFilter = raOnlyFilter,
                     onFilterSelected = onFilterChange,
-                    onToggleRaFilter = onToggleRaFilter,
                     hasActiveModFilter = modFilter != RomModFilter.NONE,
                 )
                 if (availableModOptions.isNotEmpty()) {
@@ -552,15 +544,15 @@ fun RomBrowserScreen(
                     isScanning = isScanning,
                     hasRomSearchDirectories = hasRomSearchDirectories,
                     activeFilter = filter,
-                    raOnlyFilter = raOnlyFilter,
                     searchQuery = searchQuery,
-                    hasActiveSearchOrFilter = searchQuery.isNotBlank() || filter != RomFilter.ALL || raOnlyFilter || modFilter != RomModFilter.NONE,
-                    emptyModFilterActive = modFilter != RomModFilter.NONE && filter == RomFilter.ALL && !raOnlyFilter && searchQuery.isBlank(),
+                    hasActiveSearchOrFilter = searchQuery.isNotBlank() || filter != RomFilter.ALL || modFilter != RomModFilter.NONE,
+                    emptyModFilterActive = modFilter != RomModFilter.NONE && filter == RomFilter.ALL && searchQuery.isBlank(),
                     onLaunchRom = onLaunchRom,
                     onLongPressRom = { contextRom = it },
                     onOpenDetailsRom = onOpenRomDetails,
                     onUpdateRomFromSgw = onUpdateRomFromSgw,
                     onAddFolder = onAddFolder,
+                    onAddVolumePath = onAddVolumePath,
                     onOpenSingleFile = onOpenSingleFile,
                     onOpenCatalog = onOpenCatalog,
                     onJumpToIndex = { targetIdx ->
@@ -641,7 +633,6 @@ private fun LibraryItemsArea(
     isScanning: Boolean,
     hasRomSearchDirectories: Boolean = true,
     activeFilter: RomFilter = RomFilter.ALL,
-    raOnlyFilter: Boolean = false,
     searchQuery: String = "",
     hasActiveSearchOrFilter: Boolean,
     emptyModFilterActive: Boolean = false,
@@ -665,7 +656,6 @@ private fun LibraryItemsArea(
                 val emptyMessage = when {
                     searchQuery.isNotBlank() -> stringResource(R.string.no_roms_found)
                     emptyModFilterActive -> stringResource(R.string.rom_filter_mod_empty)
-                    raOnlyFilter && activeFilter == RomFilter.ALL -> stringResource(R.string.rom_filter_retro_achievements_empty)
                     else -> emptyStateMessageForFilter(activeFilter)
                 }
                 Box(
@@ -929,7 +919,7 @@ private fun WatermelonLibraryHeader(
                             withStyle(SpanStyle(color = colors.text, fontWeight = FontWeight.Bold)) {
                                 append("STORM ")
                             }
-                            withStyle(SpanStyle(color = colors.green, fontWeight = FontWeight.Bold)) {
+                            withStyle(SpanStyle(color = Color(0xFF00E5FF), fontWeight = FontWeight.Bold)) {
                                 append("WINDOS")
                             }
                         },
@@ -1095,9 +1085,7 @@ private fun WatermelonChip(
 @Composable
 private fun FilterChipsRow(
     selected: RomFilter,
-    raOnlyFilter: Boolean,
     onFilterSelected: (RomFilter) -> Unit,
-    onToggleRaFilter: () -> Unit,
     modifier: Modifier = Modifier,
     hasActiveModFilter: Boolean = false,
     contentPadding: PaddingValues = PaddingValues(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 6.dp),
@@ -1131,6 +1119,7 @@ private fun FilterChipsRow(
             RomFilter.DAEWOO_ZEMMIX,
             RomFilter.SPECTRAVIDEO_SV318,
             RomFilter.SPECTRAVIDEO_SV328,
+            RomFilter.WITH_RETRO_ACHIEVEMENTS,
         )
     }
     val accentColor = Color(AppThemeManager.getAccentColor())
@@ -1169,9 +1158,11 @@ private fun FilterChipsRow(
                 RomFilter.SPECTRAVIDEO_SV318 -> "\uD83D\uDD79\uFE0F SpectraVideo SV-318"
                 RomFilter.SPECTRAVIDEO_SV328 -> "\uD83D\uDD79\uFE0F SpectraVideo SV-328"
                 RomFilter.RUS_TRANSLATIONS -> "\uD83C\uDF10 ${stringResource(R.string.library_filter_rus)}"
+                RomFilter.WITH_RETRO_ACHIEVEMENTS -> "\uD83C\uDFC6 ${stringResource(R.string.library_filter_ra)}"
             }
             val chipBg = when (filter) {
                 RomFilter.EXO_COLLECTIONS -> Color(0xFF7C3AED)
+                RomFilter.WITH_RETRO_ACHIEVEMENTS -> WatermelonColors.gold
                 RomFilter.MS_DOS -> Color(ConsoleSystem.MS_DOS.accentHex)
                 RomFilter.MSX -> Color(ConsoleSystem.MSX.accentHex)
                 RomFilter.MSX2 -> Color(ConsoleSystem.MSX2.accentHex)
@@ -1196,7 +1187,7 @@ private fun FilterChipsRow(
                 else -> accentColor
             }
             val isSelected = if (filter == RomFilter.ALL) {
-                selected == RomFilter.ALL && !raOnlyFilter && !hasActiveModFilter
+                selected == RomFilter.ALL && !hasActiveModFilter
             } else {
                 filter == selected
             }
@@ -1204,17 +1195,12 @@ private fun FilterChipsRow(
                 label = displayText,
                 selected = isSelected,
                 selectedBg = chipBg,
-                unselectedBorderColor = if (filter == RomFilter.EXO_COLLECTIONS) Color(0x667C3AED) else null,
+                unselectedBorderColor = when (filter) {
+                    RomFilter.EXO_COLLECTIONS -> Color(0x667C3AED)
+                    RomFilter.WITH_RETRO_ACHIEVEMENTS -> WatermelonColors.gold.copy(alpha = 0.45f)
+                    else -> null
+                },
                 onClick = { onFilterSelected(filter) },
-            )
-        }
-        item(key = "ra_filter_pill") {
-            WatermelonChip(
-                label = "\uD83C\uDFC6 ${stringResource(R.string.library_filter_ra)}",
-                selected = raOnlyFilter,
-                selectedBg = WatermelonColors.gold,
-                unselectedBorderColor = WatermelonColors.gold.copy(alpha = 0.45f),
-                onClick = onToggleRaFilter,
             )
         }
     }
@@ -1935,6 +1921,7 @@ private fun emptyStateMessageForFilter(filter: RomFilter): String = when (filter
     RomFilter.HAS_SAVES -> stringResource(R.string.rom_filter_saves_empty)
     RomFilter.EXO_COLLECTIONS -> stringResource(R.string.rom_filter_exo_empty)
     RomFilter.RUS_TRANSLATIONS -> stringResource(R.string.rom_filter_rus_empty)
+    RomFilter.WITH_RETRO_ACHIEVEMENTS -> stringResource(R.string.rom_filter_retro_achievements_empty)
     RomFilter.MS_DOS -> stringResource(R.string.rom_filter_system_empty_fmt, ConsoleSystem.MS_DOS.fullName)
     RomFilter.MSX -> stringResource(R.string.rom_filter_system_empty_fmt, ConsoleSystem.MSX.fullName)
     RomFilter.MSX2 -> stringResource(R.string.rom_filter_system_empty_fmt, ConsoleSystem.MSX2.fullName)

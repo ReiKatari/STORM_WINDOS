@@ -57,10 +57,10 @@
     <string name="toast_cover_not_found">Cover nicht in Libretro-Datenbank gefunden</string>
     <string name="toast_unsupported_rom">Nicht unterstützte ROM-Datei</string>
     <string name="toast_covers_cleared">Cover-Cache geleert (%d Dateien)</string>
-    <string name="cat_emulation_hardware">Emulation &amp; Hardware</string>
-    <string name="cat_features_tools">Funktionen &amp; Werkzeuge</string>
-    <string name="cat_library_data">Bibliothek &amp; Daten</string>
-    <string name="cat_app_system">App &amp; Systemsteuerung</string>
+    <string name="cat_emulation_hardware">Emulation und Hardware</string>
+    <string name="cat_features_tools">Übersetzer, Cheats und Erfolge</string>
+    <string name="cat_library_data">Bibliothek und Speicherdaten</string>
+    <string name="cat_app_system">Benutzeroberfläche und Info</string>
     <string name="set_system_title">System</string>
     <string name="set_system_summary">STORM CORE, STORM COMPILER x86/Z80, OS-Images, BIOS, Rücklauf</string>
     <string name="set_video_title">Grafik</string>
@@ -734,7 +734,7 @@
     <string name="v870_rom_header_view_cover">Cover öffnen</string>
     <string name="rom_filter_mods_all">Alle MODs</string>
     <string name="rom_filter_mod_empty">Keine Spiele für den ausgewählten MOD-Filter gefunden.</string>
-    <string name="update_dialog_update_now">Jetzt aktualisieren</string>
+    <string name="update_dialog_update_now">Aktualisieren</string>
     <string name="update_dialog_preparing">Download wird vorbereitet...</string>
     <string name="update_dialog_speed_fmt">%1$.1f MB/s</string>
     <string name="update_dialog_unit_mb">MB</string>
@@ -1387,4 +1387,9 @@
     <string name="profile_macro_seq">Makro</string>
     <string name="profile_export_json">JSON Export</string>
     <string name="profile_import_json">JSON Import</string>
+    <string name="layout_left_stick">Linker Stick</string>
+    <string name="layout_right_stick">Rechter Stick</string>
+    <string name="layout_select">Select</string>
+    <string name="layout_start">Start</string>
+    <string name="layout_enter">Eingabe</string>
 </resources>

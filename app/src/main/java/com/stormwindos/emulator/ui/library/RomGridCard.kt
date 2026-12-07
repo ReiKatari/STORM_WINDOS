@@ -768,7 +768,7 @@ fun RomListRow(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(start = 10.dp, end = 4.dp, top = if (showUpdateBadge) 18.dp else 8.dp, bottom = 8.dp),
+                .padding(start = 10.dp, end = 4.dp, top = if (showUpdateBadge) 15.dp else 7.dp, bottom = 7.dp),
         ) {
             Box(
                 modifier = Modifier
@@ -880,17 +880,24 @@ fun RomListRow(
                 horizontalAlignment = Alignment.End,
                 verticalArrangement = Arrangement.spacedBy(2.5.dp),
             ) {
-                if (hasRaAchievements && showRaBadge) {
-                    RaTrophyBadge(fontSize = 7.5.sp, iconSize = 9.dp)
-                }
-                if (showHardwareBadge && versionLabel.isNotBlank()) {
-                    StormColorPill(
-                        text = versionLabel,
-                        bg = pills.cyanBg,
-                        textColor = pills.cyanText,
-                        fontSize = 9.sp,
-                        mono = true,
-                    )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    if (hasRaAchievements && showRaBadge) {
+                        RaTrophyBadge(fontSize = 7.5.sp, iconSize = 9.dp)
+                    }
+                    if (versionLabel.isNotBlank()) {
+                        StormColorPill(
+                            text = versionLabel,
+                            bg = pills.cyanBg,
+                            textColor = pills.cyanText,
+                            fontSize = 9.sp,
+                            mono = true,
+                            horizontalPadding = 5.dp,
+                            verticalPadding = 1.5.dp,
+                        )
+                    }
                 }
                 if (showRegionBadge) {
                     StormColorPill(

@@ -1,5 +1,15 @@
 package com.stormwindos.emulator
 
+import com.stormwindos.emulator.data.RomRepository
+import com.stormwindos.emulator.model.ConsoleSystem
+import com.stormwindos.emulator.model.RomEntry
+import com.stormwindos.emulator.model.RomFilter
+import com.stormwindos.emulator.sgw.SgwGameEntry
+import com.stormwindos.emulator.sgw.SgwInstalledMeta
+import com.stormwindos.emulator.sgw.SgwPlatform
+import com.stormwindos.emulator.sgw.SgwSourceKind
+import com.stormwindos.emulator.sgw.SgwVersionMatcher
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
@@ -22,12 +32,12 @@ class StormWindosCoreAndVulkanTest {
         val repoRoot = resolveRepoRoot()
 
         val gradleText = File(repoRoot, "app/build.gradle.kts").readText(Charsets.UTF_8)
-        assertTrue(gradleText.contains("versionCode = 10602"))
-        assertTrue(gradleText.contains("versionName = \"1.6.2\""))
+        assertTrue(gradleText.contains("versionCode = 10603"))
+        assertTrue(gradleText.contains("versionName = \"1.6.3\""))
         assertTrue(gradleText.contains("targets(\"storm_windos_core\")"))
 
         val headerText = File(repoRoot, "core/include/storm_windos_core.h").readText(Charsets.UTF_8)
-        assertTrue(headerText.contains("STORM_WINDOS_VERSION_STRING \"1.6.2\""))
+        assertTrue(headerText.contains("STORM_WINDOS_VERSION_STRING \"1.6.3\""))
 
         val dynCacheH = File(repoRoot, "core/third_party/dosbox-pure/src/cpu/dyn_cache.h").readText(Charsets.UTF_8)
         assertTrue(dynCacheH.contains("sysconf(_SC_PAGESIZE)"))
@@ -45,8 +55,88 @@ class StormWindosCoreAndVulkanTest {
         assertTrue(librashaderCpp.contains("vk_src_w_ != src_w"))
 
         val vulkanCpp = File(repoRoot, "core/jni/storm_vulkan_renderer.cpp").readText(Charsets.UTF_8)
-        assertTrue(vulkanCpp.contains("VK_MAKE_VERSION(1, 6, 2)"))
+        assertTrue(vulkanCpp.contains("VK_MAKE_VERSION(1, 6, 3)"))
         assertTrue(vulkanCpp.contains("VK_KHR_portability_subset"))
         assertTrue(vulkanCpp.contains("VK_API_VERSION_1_0"))
+    }
+
+    @Test
+    fun all21GamesPlatformSubpathsAndUnifiedRaFilterExist() {
+        assertEquals(21, RomRepository.GAMES_PLATFORM_SUBPATHS.size)
+        assertEquals(21, RomRepository.GAMES_PLATFORM_SUBPATHS.distinct().size)
+        assertTrue(RomRepository.GAMES_PLATFORM_SUBPATHS.contains("PERSONAL COMPUTERS/IBM PC"))
+        assertTrue(RomRepository.GAMES_PLATFORM_SUBPATHS.contains("PERSONAL COMPUTERS/Microsoft MSX2+"))
+        assertTrue(RomRepository.GAMES_PLATFORM_SUBPATHS.contains("PERSONAL COMPUTERS/Искра-1030"))
+        assertTrue(RomRepository.GAMES_PLATFORM_SUBPATHS.contains("PERSONAL COMPUTERS/Поиск"))
+        assertTrue(RomRepository.GAMES_PLATFORM_SUBPATHS.contains("PERSONAL COMPUTERS/Электроника МС 1502"))
+        assertTrue(RomRepository.GAMES_PLATFORM_SUBPATHS.contains("CONSOLES/Daewoo Zemmix"))
+        assertTrue(RomRepository.GAMES_PLATFORM_SUBPATHS.contains("CONSOLES/Tandy Memorex VIS"))
+        assertTrue(RomRepository.GAMES_PLATFORM_SUBPATHS.contains("VR AR HEADSETS/Forte VFX1"))
+        assertTrue(RomFilter.entries.contains(RomFilter.WITH_RETRO_ACHIEVEMENTS))
+    }
+
+    @Test
+    fun sgwUpdateCounterRespectsReleaseIdSizeAndHash() {
+        val romPath = "/storage/emulated/0/GAMES/PERSONAL COMPUTERS/Microsoft MS-DOS/Doom (RUS STORM TEAM 1.2).zip"
+        val localRom = RomEntry(
+            id = "abc",
+            title = "Doom",
+            fileName = "Doom (RUS STORM TEAM 1.2).zip",
+            path = romPath,
+            system = ConsoleSystem.MS_DOS,
+            fileSizeBytes = 123456L,
+            modTag = "RUS STORM TEAM",
+            md5 = "deadbeef1234",
+        )
+        val remoteSame = SgwGameEntry(
+            id = 42,
+            title = "Doom",
+            normalizedTitle = "doom",
+            platform = SgwPlatform.MS_DOS,
+            version = "1.2",
+            releaseYear = 1993,
+            fileSizeBytes = 123456L,
+            coverUrl = null,
+            downloadUrl = "https://stormgamesworld.ru/dl/99",
+            fallbackDownloadUrl = null,
+            sourceKind = SgwSourceKind.TRANSLATION,
+            hasTranslation = true,
+            translatorTeam = "STORM TEAM",
+            translationReleaseId = 99,
+            isStormTeam = true,
+            translationVersion = "1.2",
+            md5 = "deadbeef1234",
+        )
+        val installedMeta = mapOf(
+            romPath to SgwInstalledMeta(
+                gameId = 42,
+                platformId = SgwPlatform.MS_DOS.defaultPlatformId,
+                version = "1.2",
+                isStormTeam = true,
+                translatorTeam = "STORM TEAM",
+                translationReleaseId = 99,
+                sourceKind = SgwSourceKind.TRANSLATION.name,
+                fileName = localRom.fileName,
+                translationVersion = "1.2",
+                fileSizeBytes = 123456L,
+            )
+        )
+        assertTrue(
+            SgwVersionMatcher.findUpdates(
+                localRoms = listOf(localRom),
+                mainEntries = emptyList(),
+                translationEntries = listOf(remoteSame),
+                installedMetaByUri = installedMeta,
+            ).isEmpty()
+        )
+        val remoteNewer = remoteSame.copy(version = "1.3", translationVersion = "1.3", translationReleaseId = 100, md5 = "cafebabe")
+        val updates = SgwVersionMatcher.findUpdates(
+            localRoms = listOf(localRom),
+            mainEntries = emptyList(),
+            translationEntries = listOf(remoteNewer),
+            installedMetaByUri = installedMeta,
+        )
+        assertEquals(1, updates.size)
+        assertEquals("1.3", updates[0].remoteEntry.translationVersion)
     }
 }

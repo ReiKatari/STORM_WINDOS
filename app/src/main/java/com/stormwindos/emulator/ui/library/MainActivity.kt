@@ -126,13 +126,13 @@ class MainActivity : AppCompatActivity() {
     private val boxArtMap = mutableStateMapOf<String, String>()
     private val confirmedRaIdsState = mutableStateOf<Set<String>>(emptySet())
     private val filterState = mutableStateOf(RomFilter.ALL)
-    private val raOnlyFilterState = mutableStateOf(false)
     private val modFilterState = mutableStateOf<RomModFilter>(RomModFilter.NONE)
     private val sortModeState = mutableStateOf(RomSortMode.TITLE)
     private val sortAscendingState = mutableStateOf(true)
     private val viewModeState = mutableStateOf(RomViewMode.LIST)
     private val searchQueryState = mutableStateOf("")
     private val isScanningState = mutableStateOf(false)
+    private val hasAutoDiscoveredFoldersState = mutableStateOf(false)
     private val latestUpdateState = mutableStateOf<DualMirrorUpdateBundle?>(null)
     private val showUpdateDialogState = mutableStateOf(false)
     private val activeProgressVersionState = mutableStateOf<String?>(null)
@@ -141,6 +141,7 @@ class MainActivity : AppCompatActivity() {
     private val showPlayerStatsDialogState = mutableStateOf(false)
     private val showReportProblemDialogState = mutableStateOf(false)
 
+    private var rescanJob: Job? = null
     private var sgwUpdateCheckJob: Job? = null
     private var coverFetchJob: Job? = null
     private var raConfirmJob: Job? = null
@@ -273,7 +274,6 @@ class MainActivity : AppCompatActivity() {
                 val filteredRoms = remember(
                     romsState.value,
                     filterState.value,
-                    raOnlyFilterState.value,
                     modFilterState.value,
                     sortModeState.value,
                     sortAscendingState.value,
@@ -320,8 +320,8 @@ class MainActivity : AppCompatActivity() {
                                         meta?.sourceKind == SgwSourceKind.TRANSLATION.name ||
                                         meta?.isStormTeam == true
                                 }
+                                RomFilter.WITH_RETRO_ACHIEVEMENTS -> rom.id in confirmedRaIdsState.value
                             }
-                            val matchesRa = !raOnlyFilterState.value || rom.id in confirmedRaIdsState.value
                             val romTags = RomModTagExtractor.extractModTags(rom.fileName, rom.title, rom.modTag)
                                 .ifEmpty { if (rom.modTag.isNotBlank()) listOf(rom.modTag) else emptyList() }
                             val matchesMod = RomModTagExtractor.matchesModFilter(romTags, modFilterState.value)
@@ -330,7 +330,7 @@ class MainActivity : AppCompatActivity() {
                                 rom.fileName.lowercase(Locale.ROOT).contains(q) ||
                                 rom.system.label.lowercase(Locale.ROOT).contains(q) ||
                                 rom.modTag.lowercase(Locale.ROOT).contains(q)
-                            matchesFilter && matchesRa && matchesMod && matchesQuery
+                            matchesFilter && matchesMod && matchesQuery
                         }
                         .let { list ->
                             val sorted = when (sortModeState.value) {
@@ -387,7 +387,6 @@ class MainActivity : AppCompatActivity() {
                     confirmedRaIds = confirmedRaIdsState.value,
                     gameUpdatesMap = sgwUpdatesMap,
                     filter = filterState.value,
-                    raOnlyFilter = raOnlyFilterState.value,
                     modFilter = modFilterState.value,
                     availableModOptions = availableModOptions,
                     totalModRomsCount = totalModRomsCount,
@@ -396,7 +395,9 @@ class MainActivity : AppCompatActivity() {
                     viewMode = viewModeState.value,
                     searchQuery = searchQueryState.value,
                     isScanning = isScanningState.value,
-                    hasRomSearchDirectories = WindosPrefs.romFoldersState.value.isNotEmpty(),
+                    hasRomSearchDirectories = WindosPrefs.romFoldersState.value.isNotEmpty() ||
+                        romsState.value.isNotEmpty() ||
+                        hasAutoDiscoveredFoldersState.value,
                     hasUpdateAvailable = latestUpdateState.value != null,
                     availableAppVersion = latestUpdateState.value?.primary?.version,
                     onSearchQueryChange = { searchQueryState.value = it },
@@ -404,12 +405,8 @@ class MainActivity : AppCompatActivity() {
                         filterState.value = f
                         WindosPrefs.romFilterState.value = f
                         if (f == RomFilter.ALL) {
-                            raOnlyFilterState.value = false
                             modFilterState.value = RomModFilter.NONE
                         }
-                    },
-                    onToggleRaFilter = {
-                        raOnlyFilterState.value = !raOnlyFilterState.value
                     },
                     onModFilterChange = { sel ->
                         modFilterState.value = if (modFilterState.value == sel) RomModFilter.NONE else sel
@@ -437,7 +434,14 @@ class MainActivity : AppCompatActivity() {
                             highlightRomPath = cand.localRom.path,
                         )
                     },
-                    onAddFolder = { folderPicker.launch(null) },
+                    onAddFolder = {
+                        folderPicker.launch(
+                            DocumentsContract.buildDocumentUri(
+                                "com.android.externalstorage.documents",
+                                "primary:GAMES",
+                            )
+                        )
+                    },
                     onAddVolumePath = { volPath ->
                         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R && !android.os.Environment.isExternalStorageManager()) {
                             runCatching {
@@ -677,9 +681,8 @@ class MainActivity : AppCompatActivity() {
         val cached = WindosPrefs.getCachedRoms()
         romsState.value = cached
         refreshCoverMap(cached)
-        if (cached.isNotEmpty()) {
-            checkSgwGameUpdates(cached)
-        }
+        StormGamesWorldViewModel.recomputeSharedUpdates(cached)
+        rescanLibrary()
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
@@ -690,18 +693,31 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun rescanLibrary() {
-        lifecycleScope.launch {
+        rescanJob?.cancel()
+        rescanJob = lifecycleScope.launch {
             isScanningState.value = true
-            val scanned = RomRepository.scanFolders(this@MainActivity)
-            romsState.value = scanned
-            isScanningState.value = false
-            checkSgwGameUpdates(scanned)
+            try {
+                val hasAuto = withContext(Dispatchers.IO) {
+                    RomRepository.discoverAutoPlatformFolders().isNotEmpty()
+                }
+                hasAutoDiscoveredFoldersState.value = hasAuto
+                val scanned = RomRepository.scanFolders(this@MainActivity)
+                romsState.value = scanned
+                StormGamesWorldViewModel.recomputeSharedUpdates(scanned)
+                checkSgwGameUpdates(scanned)
+            } finally {
+                isScanningState.value = false
+            }
         }
     }
 
     private fun checkSgwGameUpdates(roms: List<RomEntry>) {
         val prefs = PreferenceManager.getDefaultSharedPreferences(this)
-        if (!prefs.getBoolean("auto_check_game_updates", true) || roms.isEmpty()) {
+        if (!prefs.getBoolean("auto_check_game_updates", true)) {
+            return
+        }
+        if (roms.isEmpty()) {
+            StormGamesWorldViewModel.recomputeSharedUpdates(emptyList())
             return
         }
         sgwUpdateCheckJob?.cancel()

@@ -183,12 +183,16 @@ class StormGamesWorldViewModel(application: Application) : AndroidViewModel(appl
         fun recomputeSharedUpdates(localRoms: List<RomEntry>) {
             val cur = _sharedSnapshot.value
             val installedMeta = WindosPrefs.getSgwInstalledMeta()
-            val updates = computeUpdates(
-                localRoms = localRoms,
-                mainEntries = cur.allMainGames,
-                translationEntries = cur.translations,
-                installedMeta = installedMeta,
-            )
+            val updates = if (cur.allMainGames.isEmpty() && cur.translations.isEmpty()) {
+                emptyList()
+            } else {
+                computeUpdates(
+                    localRoms = localRoms,
+                    mainEntries = cur.allMainGames,
+                    translationEntries = cur.translations,
+                    installedMeta = installedMeta,
+                )
+            }
             _sharedSnapshot.value = cur.copy(updates = updates)
         }
 
@@ -198,13 +202,12 @@ class StormGamesWorldViewModel(application: Application) : AndroidViewModel(appl
             installedMeta: Map<String, SgwInstalledMeta>,
             updates: List<SgwUpdateCandidate>,
         ): SgwEntryStatus {
-            if (SgwVersionMatcher.findMatchingUpdate(entry, updates) != null) {
-                return SgwEntryStatus.UPDATE_AVAILABLE
-            }
-            if (findInstalledRomForEntry(entry, localRoms, installedMeta) != null) {
-                return SgwEntryStatus.INSTALLED
-            }
-            return SgwEntryStatus.NOT_INSTALLED
+            return SgwVersionMatcher.evaluateEntryStatus(
+                entry = entry,
+                localRoms = localRoms,
+                installedMetaByUri = installedMeta,
+                updates = updates,
+            )
         }
 
         fun findInstalledRomForEntry(
@@ -212,51 +215,11 @@ class StormGamesWorldViewModel(application: Application) : AndroidViewModel(appl
             localRoms: List<RomEntry>,
             installedMeta: Map<String, SgwInstalledMeta>,
         ): RomEntry? {
-            if (localRoms.isEmpty()) return null
-            val targetSys = entry.platform.toConsoleSystem()
-            val entryTranslated = SgwVersionMatcher.isTranslatedCatalogEntry(entry)
-            val entryVer = SgwVersionMatcher.effectiveVersion(entry)
-            val entryFileName = entry.fileName?.trim().orEmpty()
-
-            for (rom in localRoms) {
-                if (rom.system != targetSys) continue
-                val meta = installedMeta[rom.path]
-                if (meta != null && meta.gameId > 0) {
-                    if (meta.gameId == entry.id) {
-                        val metaTranslated = meta.sourceKind == SgwSourceKind.TRANSLATION.name ||
-                            !meta.translatorTeam.isNullOrBlank() ||
-                            meta.isStormTeam
-                        if (metaTranslated == entryTranslated) {
-                            val sameRel = !entryTranslated ||
-                                meta.translationReleaseId == null ||
-                                entry.translationReleaseId == null ||
-                                meta.translationReleaseId == entry.translationReleaseId
-                            if (sameRel && !SgwVersionMatcher.isRemoteNewer(meta.version, entryVer)) {
-                                return rom
-                            }
-                        }
-                    }
-                    continue
-                }
-
-                if (entryFileName.isNotBlank() && rom.fileName.equals(entryFileName, ignoreCase = true)) {
-                    return rom
-                }
-
-                val localNorm = SgwVersionMatcher.normalizeTitle(rom.fileName)
-                    .ifBlank { SgwVersionMatcher.normalizeTitle(rom.title) }
-                if (localNorm.isNotBlank() && localNorm == entry.normalizedTitle) {
-                    val localTranslated = SgwVersionMatcher.hasTranslationMarker(rom.fileName) ||
-                        SgwVersionMatcher.hasTranslationMarker(rom.modTag)
-                    if (localTranslated == entryTranslated) {
-                        val localVer = SgwVersionMatcher.extractVersion(rom.fileName)
-                        if (!SgwVersionMatcher.isRemoteNewer(localVer, entryVer)) {
-                            return rom
-                        }
-                    }
-                }
-            }
-            return null
+            return SgwVersionMatcher.findInstalledRomForEntry(
+                entry = entry,
+                localRoms = localRoms,
+                installedMetaByUri = installedMeta,
+            )
         }
 
         fun findExistingRomForReplacement(
@@ -265,20 +228,12 @@ class StormGamesWorldViewModel(application: Application) : AndroidViewModel(appl
             installedMeta: Map<String, SgwInstalledMeta>,
             updates: List<SgwUpdateCandidate>,
         ): RomEntry? {
-            SgwVersionMatcher.findMatchingUpdate(entry, updates)?.localRom?.let { return it }
-            findInstalledRomForEntry(entry, localRoms, installedMeta)?.let { return it }
-            val targetSys = entry.platform.toConsoleSystem()
-            val entryFileName = entry.fileName?.trim().orEmpty()
-            for (rom in localRoms) {
-                if (rom.system != targetSys) continue
-                val meta = installedMeta[rom.path]
-                if (meta != null && meta.gameId == entry.id) return rom
-                if (entryFileName.isNotBlank() && rom.fileName.equals(entryFileName, ignoreCase = true)) return rom
-                val localNorm = SgwVersionMatcher.normalizeTitle(rom.fileName)
-                    .ifBlank { SgwVersionMatcher.normalizeTitle(rom.title) }
-                if (localNorm.isNotBlank() && localNorm == entry.normalizedTitle) return rom
-            }
-            return null
+            return SgwVersionMatcher.findExistingRomForReplacement(
+                entry = entry,
+                localRoms = localRoms,
+                installedMetaByUri = installedMeta,
+                updates = updates,
+            )
         }
 
         private fun computeUpdates(
@@ -287,67 +242,12 @@ class StormGamesWorldViewModel(application: Application) : AndroidViewModel(appl
             translationEntries: List<SgwGameEntry>,
             installedMeta: Map<String, SgwInstalledMeta>,
         ): List<SgwUpdateCandidate> {
-            if (localRoms.isEmpty()) return emptyList()
-            val out = ArrayList<SgwUpdateCandidate>()
-            val transPool = (translationEntries + mainEntries.filter(SgwVersionMatcher::isTranslatedCatalogEntry))
-                .distinctBy { it.entryKey }
-            val mainByTitle = mainEntries.groupBy { it.platform.toConsoleSystem() to it.normalizedTitle }
-            val mainById = mainEntries.groupBy { it.platform.toConsoleSystem() to it.id }
-            val transByTitle = transPool.groupBy { it.platform.toConsoleSystem() to it.normalizedTitle }
-            val transById = transPool.groupBy { it.platform.toConsoleSystem() to it.id }
-
-            for (rom in localRoms) {
-                val sys = rom.system
-                val meta = installedMeta[rom.path]
-                val localVer = meta?.version?.let(SgwVersionMatcher::stripVersionPrefix)?.takeIf { it.isNotBlank() }
-                    ?: SgwVersionMatcher.extractVersion(rom.fileName)
-                val localTranslated = (meta?.isStormTeam == true) ||
-                    !meta?.translatorTeam.isNullOrBlank() ||
-                    meta?.sourceKind == SgwSourceKind.TRANSLATION.name ||
-                    SgwVersionMatcher.hasTranslationMarker(rom.fileName) ||
-                    SgwVersionMatcher.hasTranslationMarker(rom.modTag)
-                val normKey = SgwVersionMatcher.normalizeTitle(rom.fileName)
-                    .ifBlank { SgwVersionMatcher.normalizeTitle(rom.title) }
-
-                if (localTranslated) {
-                    val candidates = buildList {
-                        if (meta != null && meta.gameId > 0) addAll(transById[sys to meta.gameId].orEmpty())
-                        if (normKey.length >= 2) addAll(transByTitle[sys to normKey].orEmpty())
-                    }.distinctBy { it.entryKey }
-
-                    val best = candidates.firstOrNull { entry ->
-                        val sameTeam = meta?.translatorTeam.isNullOrBlank() ||
-                            entry.translatorTeam.isNullOrBlank() ||
-                            meta?.translatorTeam.equals(entry.translatorTeam, ignoreCase = true)
-                        sameTeam && SgwVersionMatcher.isRemoteNewer(localVer, SgwVersionMatcher.effectiveVersion(entry))
-                    }
-                    if (best != null) {
-                        out.add(SgwUpdateCandidate(rom, localVer, best, SgwUpdateReason.TRANSLATION_UPDATE))
-                    }
-                } else {
-                    val transOffer = buildList {
-                        if (meta != null && meta.gameId > 0) addAll(transById[sys to meta.gameId].orEmpty())
-                        if (normKey.length >= 2) addAll(transByTitle[sys to normKey].orEmpty())
-                    }.firstOrNull()
-                    val mainOffer = buildList {
-                        if (meta != null && meta.gameId > 0) addAll(mainById[sys to meta.gameId].orEmpty())
-                        if (normKey.length >= 2) addAll(mainByTitle[sys to normKey].orEmpty())
-                    }.firstOrNull { entry ->
-                        !SgwVersionMatcher.isTranslatedCatalogEntry(entry) &&
-                            SgwVersionMatcher.isRemoteNewer(localVer, SgwVersionMatcher.effectiveVersion(entry))
-                    }
-
-                    when {
-                        mainOffer != null -> out.add(
-                            SgwUpdateCandidate(rom, localVer, mainOffer, SgwUpdateReason.NEWER_VERSION)
-                        )
-                        transOffer != null -> out.add(
-                            SgwUpdateCandidate(rom, localVer, transOffer, SgwUpdateReason.RUSSIAN_TRANSLATION_AVAILABLE)
-                        )
-                    }
-                }
-            }
-            return out
+            return SgwVersionMatcher.findUpdates(
+                localRoms = localRoms,
+                mainEntries = mainEntries,
+                translationEntries = translationEntries,
+                installedMetaByUri = installedMeta,
+            )
         }
     }
 
@@ -503,7 +403,7 @@ class StormGamesWorldViewModel(application: Application) : AndroidViewModel(appl
                     _downloadProgress.value = null
                     _lastReplaceResult.value = result
                     if (result.success) {
-                        val rescanned = RomRepository.scanFolders(app)
+                        val rescanned = RomRepository.scanFolders(app, forceRescan = true)
                         _installedRoms.value = rescanned
                         _installedMetaByPath.value = WindosPrefs.getSgwInstalledMeta()
                         recomputeSharedUpdates(rescanned)
@@ -542,7 +442,7 @@ class StormGamesWorldViewModel(application: Application) : AndroidViewModel(appl
                     _downloadProgress.value = null
                     _lastReplaceResult.value = result
                     if (result.success) {
-                        val rescanned = RomRepository.scanFolders(app)
+                        val rescanned = RomRepository.scanFolders(app, forceRescan = true)
                         _installedRoms.value = rescanned
                         _installedMetaByPath.value = WindosPrefs.getSgwInstalledMeta()
                         recomputeSharedUpdates(rescanned)

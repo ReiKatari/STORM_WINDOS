@@ -76,8 +76,25 @@ constexpr size_t  AUDIO_RING_FRAMES = 32768;
 constexpr size_t  AUDIO_RING_MASK = AUDIO_RING_FRAMES - 1;
 
 std::string to_lower_ascii(std::string s) {
-    for (char& c : s) {
-        c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+    for (size_t i = 0; i < s.size(); ++i) {
+        unsigned char c = static_cast<unsigned char>(s[i]);
+        if (c < 0x80) {
+            s[i] = static_cast<char>(std::tolower(c));
+        } else if (c == 0xD0 && i + 1 < s.size()) {
+            unsigned char c2 = static_cast<unsigned char>(s[i + 1]);
+            if (c2 >= 0x90 && c2 <= 0x9F) {
+                s[i + 1] = static_cast<char>(c2 + 0x20);
+                ++i;
+            } else if (c2 >= 0xA0 && c2 <= 0xAF) {
+                s[i] = static_cast<char>(0xD1);
+                s[i + 1] = static_cast<char>(c2 - 0x20);
+                ++i;
+            } else if (c2 == 0x81) {
+                s[i] = static_cast<char>(0xD1);
+                s[i + 1] = static_cast<char>(0x91);
+                ++i;
+            }
+        }
     }
     return s;
 }

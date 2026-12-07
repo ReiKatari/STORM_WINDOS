@@ -57,10 +57,10 @@
     <string name="toast_cover_not_found">Sampul tidak ditemukan di basis data Libretro</string>
     <string name="toast_unsupported_rom">Berkas ROM tidak didukung</string>
     <string name="toast_covers_cleared">Cache sampul dibersihkan (%d berkas)</string>
-    <string name="cat_emulation_hardware">Emulasi &amp; Perangkat Keras</string>
-    <string name="cat_features_tools">Fitur &amp; Alat</string>
-    <string name="cat_library_data">Pustaka &amp; Data</string>
-    <string name="cat_app_system">Aplikasi &amp; Sistem</string>
+    <string name="cat_emulation_hardware">Emulasi dan Perangkat Keras</string>
+    <string name="cat_features_tools">Penerjemah, Cheat dan Pencapaian</string>
+    <string name="cat_library_data">Pustaka dan Penyimpanan</string>
+    <string name="cat_app_system">Antarmuka dan Informasi</string>
     <string name="set_system_title">Sistem</string>
     <string name="set_system_summary">STORM CORE, STORM COMPILER x86/Z80, image disk OS, BIOS, rewind</string>
     <string name="set_video_title">Video</string>
@@ -734,7 +734,7 @@
     <string name="v870_rom_header_view_cover">Lihat Sampul</string>
     <string name="rom_filter_mods_all">Semua MOD</string>
     <string name="rom_filter_mod_empty">Tidak ada game yang cocok dengan filter MOD yang dipilih.</string>
-    <string name="update_dialog_update_now">Perbarui Sekarang</string>
+    <string name="update_dialog_update_now">Perbarui</string>
     <string name="update_dialog_preparing">Menyiapkan unduhan...</string>
     <string name="update_dialog_speed_fmt">%1$.1f MB/s</string>
     <string name="update_dialog_unit_mb">MB</string>
@@ -1387,4 +1387,9 @@
     <string name="profile_macro_seq">Makro</string>
     <string name="profile_export_json">Ekspor JSON</string>
     <string name="profile_import_json">Impor JSON</string>
+    <string name="layout_left_stick">Stik Kiri</string>
+    <string name="layout_right_stick">Stik Kanan</string>
+    <string name="layout_select">Select</string>
+    <string name="layout_start">Start</string>
+    <string name="layout_enter">Enter</string>
 </resources>

@@ -94,6 +94,7 @@ enum class RomFilter {
     SPECTRAVIDEO_SV318,
     SPECTRAVIDEO_SV328,
     RUS_TRANSLATIONS,
+    WITH_RETRO_ACHIEVEMENTS,
 }
 
 enum class RomSortMode {
