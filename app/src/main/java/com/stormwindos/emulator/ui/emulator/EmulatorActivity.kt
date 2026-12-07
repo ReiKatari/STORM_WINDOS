@@ -269,8 +269,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
         useCustomOverlayState.value = autoLoadedProfile != null &&
             GameControlProfileStore.isCustomOverlayEnabledForGame(this, gameKey)
         touchMouseEnabledState.value = WindosPrefs.getOverlayProfile(activeSystem).directTouchMouse ||
-            activeSystem.isWindows ||
-            activeSystem == ConsoleSystem.IBM_OS2
+            activeSystem.isWindows
 
         val defaultPrefs = PreferenceManager.getDefaultSharedPreferences(applicationContext)
         showBootSplashState.value = !defaultPrefs.getBoolean("skip_bios", true)
@@ -716,7 +715,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                         }
                     }
 
-                    // Non-blocking 3D Console Boot Splash Overlay for all 21 platforms
+                    // Non-blocking 3D Console Boot Splash Overlay for all 10 platforms
                     if (showBootSplash && !showPauseMenuState.value) {
                         Console3DBootScreen(
                             system = activeSystem,
@@ -1289,12 +1288,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                     false
                 } else {
                     // Apply VR mode after nativeLoadGame (core resets vr_mode on load)
-                    val initialVrMode = if (rom.system == ConsoleSystem.FORTE_VFX1) {
-                        WindosPrefs.vfx1VrModeState.intValue.coerceIn(0, 2)
-                    } else {
-                        0
-                    }
-                    NativeCore.nativeSetVrMode(h, initialVrMode)
+                    NativeCore.nativeSetVrMode(h, 0)
 
                     val wh = IntArray(2)
                     NativeCore.nativeGetVideoInfo(h, wh)
@@ -1351,9 +1345,6 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
             if (nativeHandle != 0L) {
                 NativeCore.nativeSetCompilerMode(nativeHandle, WindosPrefs.getEffectiveCompilerMode())
                 applyCoreOptionsLocked(nativeHandle)
-                if (activeSystem == ConsoleSystem.FORTE_VFX1) {
-                    NativeCore.nativeSetVrMode(nativeHandle, WindosPrefs.vfx1VrModeState.intValue.coerceIn(0, 2))
-                }
             }
         }
         syncPostProcessConfig()
@@ -1426,8 +1417,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
         showToast("${getString(R.string.pause_vfx1_vr)}: ${getString(R.string.reset)}")
     }
 
-    private fun isVfx1HeadTrackingActive(): Boolean =
-        activeSystem == ConsoleSystem.FORTE_VFX1 && WindosPrefs.vfx1HeadTrackingState.value
+    private fun isVfx1HeadTrackingActive(): Boolean = false
 
     private fun syncPostProcessConfig() {
         val fsrMode = WindosPrefs.fsrModeState.intValue.coerceIn(0, 2)

@@ -352,24 +352,13 @@ object RomFileReplacementManager {
 
     private fun defaultExtFor(platform: SgwPlatform): String = when (platform) {
         SgwPlatform.MS_DOS,
-        SgwPlatform.IBM_PC,
         SgwPlatform.IBM_PCJR,
         SgwPlatform.TANDY_VIS,
-        SgwPlatform.FORTE_VFX1,
-        SgwPlatform.ISKRA_1030,
-        SgwPlatform.POISK,
-        SgwPlatform.ELEKTRONIKA_MS1502,
         SgwPlatform.WINDOWS_3X,
         SgwPlatform.WINDOWS_9X,
-        SgwPlatform.WINDOWS_NT,
-        SgwPlatform.WINDOWS_2000,
-        SgwPlatform.WINDOWS_XP,
-        SgwPlatform.IBM_OS2,
         -> "zip"
         SgwPlatform.MSX,
-        SgwPlatform.DAEWOO_ZEMMIX,
         SgwPlatform.SPECTRAVIDEO_SV318,
-        SgwPlatform.SPECTRAVIDEO_SV328,
         -> "rom"
         SgwPlatform.MSX2,
         SgwPlatform.MSX2_PLUS,

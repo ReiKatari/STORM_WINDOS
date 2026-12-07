@@ -13,20 +13,9 @@ enum class SgwPlatform(val defaultPlatformId: Int, val label: String) {
     MSX_TURBO_R(715, "Microsoft MSX Turbo R"),
     WINDOWS_3X(137, "Microsoft Windows 3x"),
     WINDOWS_9X(138, "Microsoft Windows 9x"),
-    IBM_PC(109, "IBM PC"),
     IBM_PCJR(110, "IBM PCjr"),
     TANDY_VIS(596, "Tandy Memorex VIS"),
-    FORTE_VFX1(808, "Forte VFX1"),
-    ISKRA_1030(760, "Искра-1030"),
-    POISK(757, "Поиск"),
-    ELEKTRONIKA_MS1502(759, "Электроника МС 1502"),
-    WINDOWS_NT(694, "Microsoft Windows NT"),
-    WINDOWS_2000(695, "Microsoft Windows 2000"),
-    WINDOWS_XP(696, "Microsoft Windows XP"),
-    IBM_OS2(705, "IBM OS-2"),
-    DAEWOO_ZEMMIX(81, "Daewoo Zemmix"),
-    SPECTRAVIDEO_SV318(279, "SpectraVideo SV-318"),
-    SPECTRAVIDEO_SV328(280, "SpectraVideo SV-328");
+    SPECTRAVIDEO_SV318(279, "SpectraVideo SV-318/328");
 
     fun toConsoleSystem(): ConsoleSystem = when (this) {
         MS_DOS -> ConsoleSystem.MS_DOS
@@ -36,24 +25,16 @@ enum class SgwPlatform(val defaultPlatformId: Int, val label: String) {
         MSX_TURBO_R -> ConsoleSystem.MSX_TURBO_R
         WINDOWS_3X -> ConsoleSystem.WINDOWS_3X
         WINDOWS_9X -> ConsoleSystem.WINDOWS_9X
-        IBM_PC -> ConsoleSystem.IBM_PC
         IBM_PCJR -> ConsoleSystem.IBM_PCJR
         TANDY_VIS -> ConsoleSystem.TANDY_VIS
-        FORTE_VFX1 -> ConsoleSystem.FORTE_VFX1
-        ISKRA_1030 -> ConsoleSystem.ISKRA_1030
-        POISK -> ConsoleSystem.POISK
-        ELEKTRONIKA_MS1502 -> ConsoleSystem.ELEKTRONIKA_MS1502
-        WINDOWS_NT -> ConsoleSystem.WINDOWS_NT
-        WINDOWS_2000 -> ConsoleSystem.WINDOWS_2000
-        WINDOWS_XP -> ConsoleSystem.WINDOWS_XP
-        IBM_OS2 -> ConsoleSystem.IBM_OS2
-        DAEWOO_ZEMMIX -> ConsoleSystem.DAEWOO_ZEMMIX
         SPECTRAVIDEO_SV318 -> ConsoleSystem.SPECTRAVIDEO_SV318
-        SPECTRAVIDEO_SV328 -> ConsoleSystem.SPECTRAVIDEO_SV328
     }
 
     companion object {
-        fun fromPlatformId(id: Int): SgwPlatform? = entries.firstOrNull { it.defaultPlatformId == id }
+        fun fromPlatformId(id: Int): SgwPlatform? = when (id) {
+            280 -> SPECTRAVIDEO_SV318
+            else -> entries.firstOrNull { it.defaultPlatformId == id }
+        }
 
         fun fromConsoleSystem(system: ConsoleSystem): SgwPlatform = when (system) {
             ConsoleSystem.MS_DOS -> MS_DOS
@@ -63,20 +44,9 @@ enum class SgwPlatform(val defaultPlatformId: Int, val label: String) {
             ConsoleSystem.MSX_TURBO_R -> MSX_TURBO_R
             ConsoleSystem.WINDOWS_3X -> WINDOWS_3X
             ConsoleSystem.WINDOWS_9X -> WINDOWS_9X
-            ConsoleSystem.IBM_PC -> IBM_PC
             ConsoleSystem.IBM_PCJR -> IBM_PCJR
             ConsoleSystem.TANDY_VIS -> TANDY_VIS
-            ConsoleSystem.FORTE_VFX1 -> FORTE_VFX1
-            ConsoleSystem.ISKRA_1030 -> ISKRA_1030
-            ConsoleSystem.POISK -> POISK
-            ConsoleSystem.ELEKTRONIKA_MS1502 -> ELEKTRONIKA_MS1502
-            ConsoleSystem.WINDOWS_NT -> WINDOWS_NT
-            ConsoleSystem.WINDOWS_2000 -> WINDOWS_2000
-            ConsoleSystem.WINDOWS_XP -> WINDOWS_XP
-            ConsoleSystem.IBM_OS2 -> IBM_OS2
-            ConsoleSystem.DAEWOO_ZEMMIX -> DAEWOO_ZEMMIX
             ConsoleSystem.SPECTRAVIDEO_SV318 -> SPECTRAVIDEO_SV318
-            ConsoleSystem.SPECTRAVIDEO_SV328 -> SPECTRAVIDEO_SV328
         }
 
         fun fromNativePlatform(platform: Int): SgwPlatform =

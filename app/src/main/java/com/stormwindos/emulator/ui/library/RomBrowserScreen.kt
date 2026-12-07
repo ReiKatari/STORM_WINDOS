@@ -1101,24 +1101,13 @@ private fun FilterChipsRow(
             RomFilter.MS_DOS,
             RomFilter.WINDOWS_3X,
             RomFilter.WINDOWS_9X,
-            RomFilter.WINDOWS_NT,
-            RomFilter.WINDOWS_2000,
-            RomFilter.WINDOWS_XP,
-            RomFilter.IBM_OS2,
-            RomFilter.IBM_PC,
             RomFilter.IBM_PCJR,
             RomFilter.TANDY_VIS,
-            RomFilter.FORTE_VFX1,
-            RomFilter.ISKRA_1030,
-            RomFilter.POISK,
-            RomFilter.ELEKTRONIKA_MS1502,
             RomFilter.MSX,
             RomFilter.MSX2,
             RomFilter.MSX2_PLUS,
             RomFilter.MSX_TURBO_R,
-            RomFilter.DAEWOO_ZEMMIX,
             RomFilter.SPECTRAVIDEO_SV318,
-            RomFilter.SPECTRAVIDEO_SV328,
             RomFilter.WITH_RETRO_ACHIEVEMENTS,
         )
     }
@@ -1139,24 +1128,13 @@ private fun FilterChipsRow(
                 RomFilter.MS_DOS -> "\uD83D\uDCBB Microsoft MS-DOS"
                 RomFilter.WINDOWS_3X -> "\uD83E\uDE9F Microsoft Windows 3x"
                 RomFilter.WINDOWS_9X -> "\uD83E\uDE9F Microsoft Windows 9x"
-                RomFilter.WINDOWS_NT -> "\uD83E\uDE9F Microsoft Windows NT"
-                RomFilter.WINDOWS_2000 -> "\uD83E\uDE9F Microsoft Windows 2000"
-                RomFilter.WINDOWS_XP -> "\uD83E\uDE9F Microsoft Windows XP"
-                RomFilter.IBM_OS2 -> "\uD83D\uDDA5\uFE0F IBM OS-2"
-                RomFilter.IBM_PC -> "\uD83D\uDDA5\uFE0F IBM PC"
                 RomFilter.IBM_PCJR -> "\uD83D\uDDA5\uFE0F IBM PCjr"
                 RomFilter.TANDY_VIS -> "\uD83D\uDCC0 Tandy Memorex VIS"
-                RomFilter.FORTE_VFX1 -> "\uD83E\uDD7D Forte VFX1"
-                RomFilter.ISKRA_1030 -> "\uD83D\uDDA5\uFE0F Искра-1030"
-                RomFilter.POISK -> "\uD83D\uDDA5\uFE0F Поиск"
-                RomFilter.ELEKTRONIKA_MS1502 -> "\uD83D\uDDA5\uFE0F Электроника МС 1502"
                 RomFilter.MSX -> "\uD83D\uDD79\uFE0F Microsoft MSX"
                 RomFilter.MSX2 -> "\uD83D\uDD79\uFE0F Microsoft MSX2"
                 RomFilter.MSX2_PLUS -> "\u26A1 Microsoft MSX2+"
                 RomFilter.MSX_TURBO_R -> "\u26A1 Microsoft MSX Turbo R"
-                RomFilter.DAEWOO_ZEMMIX -> "\uD83C\uDFAE Daewoo Zemmix"
-                RomFilter.SPECTRAVIDEO_SV318 -> "\uD83D\uDD79\uFE0F SpectraVideo SV-318"
-                RomFilter.SPECTRAVIDEO_SV328 -> "\uD83D\uDD79\uFE0F SpectraVideo SV-328"
+                RomFilter.SPECTRAVIDEO_SV318 -> "\uD83D\uDD79\uFE0F SpectraVideo SV-318/328"
                 RomFilter.RUS_TRANSLATIONS -> "\uD83C\uDF10 ${stringResource(R.string.library_filter_rus)}"
                 RomFilter.WITH_RETRO_ACHIEVEMENTS -> "\uD83C\uDFC6 ${stringResource(R.string.library_filter_ra)}"
             }
@@ -1170,20 +1148,9 @@ private fun FilterChipsRow(
                 RomFilter.MSX_TURBO_R -> Color(ConsoleSystem.MSX_TURBO_R.accentHex)
                 RomFilter.WINDOWS_3X -> Color(ConsoleSystem.WINDOWS_3X.accentHex)
                 RomFilter.WINDOWS_9X -> Color(ConsoleSystem.WINDOWS_9X.accentHex)
-                RomFilter.IBM_PC -> Color(ConsoleSystem.IBM_PC.accentHex)
                 RomFilter.IBM_PCJR -> Color(ConsoleSystem.IBM_PCJR.accentHex)
                 RomFilter.TANDY_VIS -> Color(ConsoleSystem.TANDY_VIS.accentHex)
-                RomFilter.FORTE_VFX1 -> Color(ConsoleSystem.FORTE_VFX1.accentHex)
-                RomFilter.ISKRA_1030 -> Color(ConsoleSystem.ISKRA_1030.accentHex)
-                RomFilter.POISK -> Color(ConsoleSystem.POISK.accentHex)
-                RomFilter.ELEKTRONIKA_MS1502 -> Color(ConsoleSystem.ELEKTRONIKA_MS1502.accentHex)
-                RomFilter.WINDOWS_NT -> Color(ConsoleSystem.WINDOWS_NT.accentHex)
-                RomFilter.WINDOWS_2000 -> Color(ConsoleSystem.WINDOWS_2000.accentHex)
-                RomFilter.WINDOWS_XP -> Color(ConsoleSystem.WINDOWS_XP.accentHex)
-                RomFilter.IBM_OS2 -> Color(ConsoleSystem.IBM_OS2.accentHex)
-                RomFilter.DAEWOO_ZEMMIX -> Color(ConsoleSystem.DAEWOO_ZEMMIX.accentHex)
                 RomFilter.SPECTRAVIDEO_SV318 -> Color(ConsoleSystem.SPECTRAVIDEO_SV318.accentHex)
-                RomFilter.SPECTRAVIDEO_SV328 -> Color(ConsoleSystem.SPECTRAVIDEO_SV328.accentHex)
                 else -> accentColor
             }
             val isSelected = if (filter == RomFilter.ALL) {
@@ -1929,20 +1896,9 @@ private fun emptyStateMessageForFilter(filter: RomFilter): String = when (filter
     RomFilter.MSX_TURBO_R -> stringResource(R.string.rom_filter_system_empty_fmt, ConsoleSystem.MSX_TURBO_R.fullName)
     RomFilter.WINDOWS_3X -> stringResource(R.string.rom_filter_system_empty_fmt, ConsoleSystem.WINDOWS_3X.fullName)
     RomFilter.WINDOWS_9X -> stringResource(R.string.rom_filter_system_empty_fmt, ConsoleSystem.WINDOWS_9X.fullName)
-    RomFilter.IBM_PC -> stringResource(R.string.rom_filter_system_empty_fmt, ConsoleSystem.IBM_PC.fullName)
     RomFilter.IBM_PCJR -> stringResource(R.string.rom_filter_system_empty_fmt, ConsoleSystem.IBM_PCJR.fullName)
     RomFilter.TANDY_VIS -> stringResource(R.string.rom_filter_system_empty_fmt, ConsoleSystem.TANDY_VIS.fullName)
-    RomFilter.FORTE_VFX1 -> stringResource(R.string.rom_filter_system_empty_fmt, ConsoleSystem.FORTE_VFX1.fullName)
-    RomFilter.ISKRA_1030 -> stringResource(R.string.rom_filter_system_empty_fmt, ConsoleSystem.ISKRA_1030.fullName)
-    RomFilter.POISK -> stringResource(R.string.rom_filter_system_empty_fmt, ConsoleSystem.POISK.fullName)
-    RomFilter.ELEKTRONIKA_MS1502 -> stringResource(R.string.rom_filter_system_empty_fmt, ConsoleSystem.ELEKTRONIKA_MS1502.fullName)
-    RomFilter.WINDOWS_NT -> stringResource(R.string.rom_filter_system_empty_fmt, ConsoleSystem.WINDOWS_NT.fullName)
-    RomFilter.WINDOWS_2000 -> stringResource(R.string.rom_filter_system_empty_fmt, ConsoleSystem.WINDOWS_2000.fullName)
-    RomFilter.WINDOWS_XP -> stringResource(R.string.rom_filter_system_empty_fmt, ConsoleSystem.WINDOWS_XP.fullName)
-    RomFilter.IBM_OS2 -> stringResource(R.string.rom_filter_system_empty_fmt, ConsoleSystem.IBM_OS2.fullName)
-    RomFilter.DAEWOO_ZEMMIX -> stringResource(R.string.rom_filter_system_empty_fmt, ConsoleSystem.DAEWOO_ZEMMIX.fullName)
     RomFilter.SPECTRAVIDEO_SV318 -> stringResource(R.string.rom_filter_system_empty_fmt, ConsoleSystem.SPECTRAVIDEO_SV318.fullName)
-    RomFilter.SPECTRAVIDEO_SV328 -> stringResource(R.string.rom_filter_system_empty_fmt, ConsoleSystem.SPECTRAVIDEO_SV328.fullName)
 }
 
 @Composable

@@ -197,7 +197,7 @@ public sealed class CatalogView : Grid
 
         Children.Add(topBar);
 
-        // 2. Platform & Section Tabs Row (All + ALL 21 SGW platforms + Translations + Updates)
+        // 2. Platform & Section Tabs Row (All + ALL 10 SGW platforms + Translations + Updates)
         _chipsPanel = new WrapPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 4) };
         AddFilterChip(CatalogFilterKind.All, null, AuroraIconKind.FilterFunnel, WindosLoc.T("CatalogFilterAll"), Color.Parse("#38BDF8"));
         foreach (var desc in WindosUiLoc.AllPlatforms)

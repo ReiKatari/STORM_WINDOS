@@ -32,12 +32,12 @@ class StormWindosCoreAndVulkanTest {
         val repoRoot = resolveRepoRoot()
 
         val gradleText = File(repoRoot, "app/build.gradle.kts").readText(Charsets.UTF_8)
-        assertTrue(gradleText.contains("versionCode = 10603"))
-        assertTrue(gradleText.contains("versionName = \"1.6.3\""))
+        assertTrue(gradleText.contains("versionCode = 10604"))
+        assertTrue(gradleText.contains("versionName = \"1.6.4\""))
         assertTrue(gradleText.contains("targets(\"storm_windos_core\")"))
 
         val headerText = File(repoRoot, "core/include/storm_windos_core.h").readText(Charsets.UTF_8)
-        assertTrue(headerText.contains("STORM_WINDOS_VERSION_STRING \"1.6.3\""))
+        assertTrue(headerText.contains("STORM_WINDOS_VERSION_STRING \"1.6.4\""))
 
         val dynCacheH = File(repoRoot, "core/third_party/dosbox-pure/src/cpu/dyn_cache.h").readText(Charsets.UTF_8)
         assertTrue(dynCacheH.contains("sysconf(_SC_PAGESIZE)"))
@@ -55,23 +55,25 @@ class StormWindosCoreAndVulkanTest {
         assertTrue(librashaderCpp.contains("vk_src_w_ != src_w"))
 
         val vulkanCpp = File(repoRoot, "core/jni/storm_vulkan_renderer.cpp").readText(Charsets.UTF_8)
-        assertTrue(vulkanCpp.contains("VK_MAKE_VERSION(1, 6, 3)"))
+        assertTrue(vulkanCpp.contains("VK_MAKE_VERSION(1, 6, 4)"))
         assertTrue(vulkanCpp.contains("VK_KHR_portability_subset"))
         assertTrue(vulkanCpp.contains("VK_API_VERSION_1_0"))
     }
 
     @Test
-    fun all21GamesPlatformSubpathsAndUnifiedRaFilterExist() {
-        assertEquals(21, RomRepository.GAMES_PLATFORM_SUBPATHS.size)
-        assertEquals(21, RomRepository.GAMES_PLATFORM_SUBPATHS.distinct().size)
-        assertTrue(RomRepository.GAMES_PLATFORM_SUBPATHS.contains("PERSONAL COMPUTERS/IBM PC"))
+    fun all10GamesPlatformSubpathsAndUnifiedRaFilterExist() {
+        assertEquals(10, RomRepository.GAMES_PLATFORM_SUBPATHS.size)
+        assertEquals(10, RomRepository.GAMES_PLATFORM_SUBPATHS.distinct().size)
+        assertTrue(RomRepository.GAMES_PLATFORM_SUBPATHS.contains("PERSONAL COMPUTERS/Microsoft MS-DOS"))
+        assertTrue(RomRepository.GAMES_PLATFORM_SUBPATHS.contains("PERSONAL COMPUTERS/Microsoft Windows 3x"))
+        assertTrue(RomRepository.GAMES_PLATFORM_SUBPATHS.contains("PERSONAL COMPUTERS/Microsoft Windows 9x"))
+        assertTrue(RomRepository.GAMES_PLATFORM_SUBPATHS.contains("PERSONAL COMPUTERS/IBM PCjr"))
+        assertTrue(RomRepository.GAMES_PLATFORM_SUBPATHS.contains("PERSONAL COMPUTERS/Microsoft MSX"))
+        assertTrue(RomRepository.GAMES_PLATFORM_SUBPATHS.contains("PERSONAL COMPUTERS/Microsoft MSX2"))
         assertTrue(RomRepository.GAMES_PLATFORM_SUBPATHS.contains("PERSONAL COMPUTERS/Microsoft MSX2+"))
-        assertTrue(RomRepository.GAMES_PLATFORM_SUBPATHS.contains("PERSONAL COMPUTERS/Искра-1030"))
-        assertTrue(RomRepository.GAMES_PLATFORM_SUBPATHS.contains("PERSONAL COMPUTERS/Поиск"))
-        assertTrue(RomRepository.GAMES_PLATFORM_SUBPATHS.contains("PERSONAL COMPUTERS/Электроника МС 1502"))
-        assertTrue(RomRepository.GAMES_PLATFORM_SUBPATHS.contains("CONSOLES/Daewoo Zemmix"))
+        assertTrue(RomRepository.GAMES_PLATFORM_SUBPATHS.contains("PERSONAL COMPUTERS/Microsoft MSX Turbo R"))
         assertTrue(RomRepository.GAMES_PLATFORM_SUBPATHS.contains("CONSOLES/Tandy Memorex VIS"))
-        assertTrue(RomRepository.GAMES_PLATFORM_SUBPATHS.contains("VR AR HEADSETS/Forte VFX1"))
+        assertTrue(RomRepository.GAMES_PLATFORM_SUBPATHS.contains("PERSONAL COMPUTERS/SpectraVideo SV-318"))
         assertTrue(RomFilter.entries.contains(RomFilter.WITH_RETRO_ACHIEVEMENTS))
     }
 

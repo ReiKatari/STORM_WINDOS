@@ -1092,7 +1092,7 @@ public class EmulationPauseOverlay : Border
         }
         bool isX86Pc = emu.ActivePlatform is not (WindosPlatform.Msx or WindosPlatform.Msx2
             or WindosPlatform.Msx2Plus or WindosPlatform.MsxTurboR
-            or WindosPlatform.DaewooZemmix or WindosPlatform.SpectraVideoSv318 or WindosPlatform.SpectraVideoSv328);
+            or WindosPlatform.SpectraVideoSv318);
         StormMemoryRegion[] regions =
         [
             StormMemoryRegion.SystemRam,

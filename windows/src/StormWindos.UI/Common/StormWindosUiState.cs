@@ -622,26 +622,15 @@ public sealed class StormWindosUiState
     public static Color GetPlatformBadgeColor(WindosPlatform platform) => platform switch
     {
         WindosPlatform.MsDos => Color.Parse("#F59E0B"),
-        WindosPlatform.IbmPc => Color.Parse("#D97706"),
         WindosPlatform.IbmPcJr => Color.Parse("#FB923C"),
         WindosPlatform.TandyVis => Color.Parse("#14B8A6"),
-        WindosPlatform.ForteVfx1 => Color.Parse("#E11D48"),
-        WindosPlatform.Iskra1030 => Color.Parse("#EF4444"),
-        WindosPlatform.Poisk => Color.Parse("#F97316"),
-        WindosPlatform.ElektronikaMs1502 => Color.Parse("#DC2626"),
         WindosPlatform.Windows3x => Color.Parse("#06B6D4"),
         WindosPlatform.Windows9x => Color.Parse("#10B981"),
-        WindosPlatform.WindowsNt => Color.Parse("#0EA5E9"),
-        WindosPlatform.Windows2000 => Color.Parse("#0284C7"),
-        WindosPlatform.WindowsXp => Color.Parse("#22C55E"),
-        WindosPlatform.IbmOs2 => Color.Parse("#4F46E5"),
         WindosPlatform.Msx => Color.Parse("#3B82F6"),
         WindosPlatform.Msx2 => Color.Parse("#6366F1"),
         WindosPlatform.Msx2Plus => Color.Parse("#8B5CF6"),
         WindosPlatform.MsxTurboR => Color.Parse("#EC4899"),
-        WindosPlatform.DaewooZemmix => Color.Parse("#A855F7"),
         WindosPlatform.SpectraVideoSv318 => Color.Parse("#2DD4BF"),
-        WindosPlatform.SpectraVideoSv328 => Color.Parse("#0D9488"),
         _ => Color.Parse("#64748B"),
     };
 }

@@ -116,7 +116,7 @@ internal static class Program
         string tmpDir = Path.Combine(Path.GetTempPath(), $"storm_windos_smoke_{Environment.ProcessId}");
         Directory.CreateDirectory(tmpDir);
 
-        // 1. Verify all 21 platform detections
+        // 1. Verify all 10 platform detections
         (WindosPlatform Expected, string FileName)[] platformProbes =
         [
             (WindosPlatform.MsDos, "probe_game.dosz"),
@@ -126,20 +126,9 @@ internal static class Program
             (WindosPlatform.MsxTurboR, "probe_turbor_game.dsk"),
             (WindosPlatform.Windows3x, "probe_win31_game.img"),
             (WindosPlatform.Windows9x, "probe_win98_game.img"),
-            (WindosPlatform.IbmPc, "probe_ibm-pc_game.img"),
             (WindosPlatform.IbmPcJr, "probe_pcjr_game.img"),
             (WindosPlatform.TandyVis, "probe [Tandy Memorex VIS].iso"),
-            (WindosPlatform.ForteVfx1, "probe_vfx1_game.dosz"),
-            (WindosPlatform.Iskra1030, "probe_iskra-1030_game.img"),
-            (WindosPlatform.Poisk, "probe_poisk_game.img"),
-            (WindosPlatform.ElektronikaMs1502, "probe_ms1502_game.img"),
-            (WindosPlatform.WindowsNt, "probe_winnt_game.img"),
-            (WindosPlatform.Windows2000, "probe_win2000_game.img"),
-            (WindosPlatform.WindowsXp, "probe_winxp_game.img"),
-            (WindosPlatform.IbmOs2, "probe_os-2_game.img"),
-            (WindosPlatform.DaewooZemmix, "probe_zemmix_game.rom"),
             (WindosPlatform.SpectraVideoSv318, "probe_svi-318_game.rom"),
-            (WindosPlatform.SpectraVideoSv328, "probe_svi-328_game.rom"),
         ];
 
         int detectedCount = 0;
@@ -157,8 +146,8 @@ internal static class Program
                 Console.Error.WriteLine($"[WARN] Platform detection mismatch for {fileName}: expected={expected} ({(int)expected}), got={det}");
             }
         }
-        bool all21Detected = detectedCount == platformProbes.Length;
-        Console.WriteLine($"[OK] 21-Platform Detection: {detectedCount}/{platformProbes.Length} passed");
+        bool all10Detected = detectedCount == platformProbes.Length;
+        Console.WriteLine($"[OK] 10-Platform Detection: {detectedCount}/{platformProbes.Length} passed");
 
         // 2. Verify MSX live frame rendering with a synthetic MSX ROM
         string msxRom = Path.Combine(tmpDir, "smoke_msx.rom");
@@ -191,8 +180,8 @@ internal static class Program
             emu.Stop();
         }
 
-        // 3. Verify Bochs-STORM PC86 (Windows NT [PC86] BIOS POST)
-        string pc86Probe = Path.Combine(tmpDir, "smoke_winnt_pc86.img");
+        // 3. Verify Bochs-STORM PC86 (Windows 9x [PC86] BIOS POST)
+        string pc86Probe = Path.Combine(tmpDir, "smoke_win9x_pc86.img");
         byte[] mbr = new byte[512 * 2880]; // 1.44MB synthetic floppy image
         mbr[510] = 0x55;
         mbr[511] = 0xAA;
@@ -203,14 +192,14 @@ internal static class Program
         int pc86H = 0;
         var pc86Settings = WindosSettingsStore.Load();
         pc86Settings.PreferredCorePc86 = StormCoreBackend.BochsPc86;
-        if (emu.LoadAndStartRom(pc86Probe, pc86Settings, null, WindosPlatform.WindowsNt))
+        if (emu.LoadAndStartRom(pc86Probe, pc86Settings, null, WindosPlatform.Windows9x))
         {
             Thread.Sleep(350);
             byte[] buf = [];
             int copied = emu.CopyCurrentFrameBgra(ref buf, out pc86W, out pc86H);
             var stats = emu.GetCompilerStats();
             pc86Ok = copied > 0 && pc86W > 0 && pc86H > 0;
-            Console.WriteLine($"[OK] PC86 (Windows NT BIOS POST) Test: ok={pc86Ok}, {pc86W}x{pc86H}, backend={stats.BackendName}");
+            Console.WriteLine($"[OK] PC86 (Windows 9x BIOS POST) Test: ok={pc86Ok}, {pc86W}x{pc86H}, backend={stats.BackendName}");
             emu.Stop();
         }
 
@@ -237,7 +226,7 @@ internal static class Program
         });
         File.WriteAllText(reportPath, jsonReport, Encoding.UTF8);
 
-        bool allPassed = windowCreated && coreAvail && all21Detected && detected == (int)WindosPlatform.Msx && msxOk && pc86Ok;
+        bool allPassed = windowCreated && coreAvail && all10Detected && detected == (int)WindosPlatform.Msx && msxOk && pc86Ok;
         mainWin.Close();
         Console.WriteLine(allPassed ? "=== ALL SMOKE TESTS PASSED (EXIT 0) ===" : "=== SMOKE TEST FAILED ===");
         return allPassed ? 0 : 1;

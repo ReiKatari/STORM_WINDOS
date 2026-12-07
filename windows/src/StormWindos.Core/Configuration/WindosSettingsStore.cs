@@ -487,13 +487,9 @@ public sealed class GbcaAppSettings
         WindosPlatform.MsxTurboR => MsxTurboROverlayProfile,
         WindosPlatform.Windows3x => Win3xOverlayProfile,
         WindosPlatform.Windows9x => Win9xOverlayProfile,
-        WindosPlatform.IbmPc or WindosPlatform.IbmPcJr => DosOverlayProfile,
+        WindosPlatform.IbmPcJr => DosOverlayProfile,
         WindosPlatform.TandyVis => TandyVisOverlayProfile,
-        WindosPlatform.ForteVfx1 => Vfx1OverlayProfile,
-        WindosPlatform.Iskra1030 or WindosPlatform.Poisk or WindosPlatform.ElektronikaMs1502 => SovietOverlayProfile,
-        WindosPlatform.WindowsNt or WindosPlatform.Windows2000 or WindosPlatform.WindowsXp or WindosPlatform.IbmOs2 => Pc86OverlayProfile,
-        WindosPlatform.DaewooZemmix => ZemmixOverlayProfile,
-        WindosPlatform.SpectraVideoSv318 or WindosPlatform.SpectraVideoSv328 => SviOverlayProfile,
+        WindosPlatform.SpectraVideoSv318 => SviOverlayProfile,
         _ => DosOverlayProfile,
     };
 
@@ -505,20 +501,9 @@ public sealed class GbcaAppSettings
         WindosPlatform.MsxTurboR => MsxTurboRConsoleSkin,
         WindosPlatform.Windows3x => Win3xConsoleSkin,
         WindosPlatform.Windows9x => Win9xConsoleSkin,
-        WindosPlatform.IbmPc => IbmPcConsoleSkin,
         WindosPlatform.IbmPcJr => IbmPcJrConsoleSkin,
         WindosPlatform.TandyVis => TandyVisConsoleSkin,
-        WindosPlatform.ForteVfx1 => ForteVfx1ConsoleSkin,
-        WindosPlatform.Iskra1030 => IskraConsoleSkin,
-        WindosPlatform.Poisk => PoiskConsoleSkin,
-        WindosPlatform.ElektronikaMs1502 => ElektronikaConsoleSkin,
-        WindosPlatform.WindowsNt => WinNtConsoleSkin,
-        WindosPlatform.Windows2000 => Win2000ConsoleSkin,
-        WindosPlatform.WindowsXp => WinXpConsoleSkin,
-        WindosPlatform.IbmOs2 => Os2ConsoleSkin,
-        WindosPlatform.DaewooZemmix => ZemmixConsoleSkin,
         WindosPlatform.SpectraVideoSv318 => Sv318ConsoleSkin,
-        WindosPlatform.SpectraVideoSv328 => Sv328ConsoleSkin,
         _ => DosConsoleSkin,
     };
 
@@ -532,20 +517,9 @@ public sealed class GbcaAppSettings
             case WindosPlatform.MsxTurboR: MsxTurboRConsoleSkin = skin; break;
             case WindosPlatform.Windows3x: Win3xConsoleSkin = skin; break;
             case WindosPlatform.Windows9x: Win9xConsoleSkin = skin; break;
-            case WindosPlatform.IbmPc: IbmPcConsoleSkin = skin; break;
             case WindosPlatform.IbmPcJr: IbmPcJrConsoleSkin = skin; break;
             case WindosPlatform.TandyVis: TandyVisConsoleSkin = skin; break;
-            case WindosPlatform.ForteVfx1: ForteVfx1ConsoleSkin = skin; break;
-            case WindosPlatform.Iskra1030: IskraConsoleSkin = skin; break;
-            case WindosPlatform.Poisk: PoiskConsoleSkin = skin; break;
-            case WindosPlatform.ElektronikaMs1502: ElektronikaConsoleSkin = skin; break;
-            case WindosPlatform.WindowsNt: WinNtConsoleSkin = skin; break;
-            case WindosPlatform.Windows2000: Win2000ConsoleSkin = skin; break;
-            case WindosPlatform.WindowsXp: WinXpConsoleSkin = skin; break;
-            case WindosPlatform.IbmOs2: Os2ConsoleSkin = skin; break;
-            case WindosPlatform.DaewooZemmix: ZemmixConsoleSkin = skin; break;
             case WindosPlatform.SpectraVideoSv318: Sv318ConsoleSkin = skin; break;
-            case WindosPlatform.SpectraVideoSv328: Sv328ConsoleSkin = skin; break;
             default: DosConsoleSkin = skin; break;
         }
     }
@@ -586,21 +560,10 @@ public sealed class WindosRomRecord
         WindosPlatform.MsxTurboR => "Microsoft MSX Turbo R",
         WindosPlatform.Windows3x => "Microsoft Windows 3x",
         WindosPlatform.Windows9x => "Microsoft Windows 9x",
-        WindosPlatform.IbmPc => "IBM PC",
         WindosPlatform.IbmPcJr => "IBM PCjr",
         WindosPlatform.TandyVis => "Tandy Memorex VIS",
-        WindosPlatform.ForteVfx1 => "Forte VFX1",
-        WindosPlatform.Iskra1030 => "Искра-1030",
-        WindosPlatform.Poisk => "Поиск",
-        WindosPlatform.ElektronikaMs1502 => "Электроника МС 1502",
-        WindosPlatform.WindowsNt => "Microsoft Windows NT",
-        WindosPlatform.Windows2000 => "Microsoft Windows 2000",
-        WindosPlatform.WindowsXp => "Microsoft Windows XP",
-        WindosPlatform.IbmOs2 => "IBM OS-2",
-        WindosPlatform.DaewooZemmix => "Daewoo Zemmix",
-        WindosPlatform.SpectraVideoSv318 => "SpectraVideo SV-318",
-        WindosPlatform.SpectraVideoSv328 => "SpectraVideo SV-328",
-        _ => "IBM PC",
+        WindosPlatform.SpectraVideoSv318 => "SpectraVideo SV-318/328",
+        _ => "Microsoft MS-DOS",
     };
 
     [JsonIgnore]
@@ -613,21 +576,10 @@ public sealed class WindosRomRecord
         WindosPlatform.MsxTurboR => "TURBO R",
         WindosPlatform.Windows3x => "WIN 3x",
         WindosPlatform.Windows9x => "WIN 9x",
-        WindosPlatform.IbmPc => "IBM PC",
         WindosPlatform.IbmPcJr => "PCjr",
         WindosPlatform.TandyVis => "VIS",
-        WindosPlatform.ForteVfx1 => "VFX1",
-        WindosPlatform.Iskra1030 => "ISKRA",
-        WindosPlatform.Poisk => "POISK",
-        WindosPlatform.ElektronikaMs1502 => "MS-1502",
-        WindosPlatform.WindowsNt => "WIN NT",
-        WindosPlatform.Windows2000 => "WIN 2K",
-        WindosPlatform.WindowsXp => "WIN XP",
-        WindosPlatform.IbmOs2 => "OS-2",
-        WindosPlatform.DaewooZemmix => "ZEMMIX",
-        WindosPlatform.SpectraVideoSv318 => "SV-318",
-        WindosPlatform.SpectraVideoSv328 => "SV-328",
-        _ => "PC",
+        WindosPlatform.SpectraVideoSv318 => "SVI",
+        _ => "DOS",
     };
 
     [JsonIgnore]

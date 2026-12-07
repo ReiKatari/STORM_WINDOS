@@ -31,26 +31,15 @@ public class WindosSkinAndOverlayViews : Grid
     private static readonly PlatformChipSpec[] s_platforms =
     [
         new(WindosPlatform.MsDos, "Microsoft MS-DOS", Color.Parse("#F59E0B")),
-        new(WindosPlatform.IbmPc, "IBM PC", Color.Parse("#D97706")),
         new(WindosPlatform.IbmPcJr, "IBM PCjr", Color.Parse("#FB923C")),
         new(WindosPlatform.TandyVis, "Tandy Memorex VIS", Color.Parse("#FBBF24")),
-        new(WindosPlatform.ForteVfx1, "Forte VFX1", Color.Parse("#00E5FF")),
-        new(WindosPlatform.Iskra1030, "Искра-1030", Color.Parse("#22C55E")),
-        new(WindosPlatform.Poisk, "Поиск", Color.Parse("#84CC16")),
-        new(WindosPlatform.ElektronikaMs1502, "Электроника МС 1502", Color.Parse("#4ADE80")),
         new(WindosPlatform.Msx, "Microsoft MSX", Color.Parse("#3B82F6")),
         new(WindosPlatform.Msx2, "Microsoft MSX2", Color.Parse("#6366F1")),
         new(WindosPlatform.Msx2Plus, "Microsoft MSX2+", Color.Parse("#8B5CF6")),
         new(WindosPlatform.MsxTurboR, "Microsoft MSX Turbo R", Color.Parse("#EC4899")),
-        new(WindosPlatform.DaewooZemmix, "Daewoo Zemmix", Color.Parse("#EF4444")),
-        new(WindosPlatform.SpectraVideoSv318, "SpectraVideo SV-318", Color.Parse("#EA580C")),
-        new(WindosPlatform.SpectraVideoSv328, "SpectraVideo SV-328", Color.Parse("#F97316")),
+        new(WindosPlatform.SpectraVideoSv318, "SpectraVideo SV-318/328", Color.Parse("#EA580C")),
         new(WindosPlatform.Windows3x, "Microsoft Windows 3x", Color.Parse("#06B6D4")),
         new(WindosPlatform.Windows9x, "Microsoft Windows 9x", Color.Parse("#10B981")),
-        new(WindosPlatform.WindowsNt, "Microsoft Windows NT", Color.Parse("#2563EB")),
-        new(WindosPlatform.Windows2000, "Microsoft Windows 2000", Color.Parse("#0D9488")),
-        new(WindosPlatform.WindowsXp, "Microsoft Windows XP", Color.Parse("#3B82F6")),
-        new(WindosPlatform.IbmOs2, "IBM OS-2", Color.Parse("#E11D48")),
     ];
 
     private readonly WrapPanel _tabsRow;

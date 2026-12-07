@@ -38,7 +38,7 @@ import java.util.concurrent.TimeUnit
  */
 object BoxArtRepository {
     private const val TAG = "BoxArtRepository"
-    private const val USER_AGENT = "STORM-WINDOS/1.6.3 (Android)"
+    private const val USER_AGENT = "STORM-WINDOS/1.6.4 (Android)"
     private const val FUZZY_MATCH_THRESHOLD = 0.58
 
     private const val REPO_DOS = "DOS"
@@ -117,22 +117,11 @@ object BoxArtRepository {
         ConsoleSystem.MS_DOS,
         ConsoleSystem.WINDOWS_3X,
         ConsoleSystem.WINDOWS_9X,
-        ConsoleSystem.IBM_PC,
         ConsoleSystem.IBM_PCJR,
         ConsoleSystem.TANDY_VIS,
-        ConsoleSystem.FORTE_VFX1,
-        ConsoleSystem.ISKRA_1030,
-        ConsoleSystem.POISK,
-        ConsoleSystem.ELEKTRONIKA_MS1502,
-        ConsoleSystem.WINDOWS_NT,
-        ConsoleSystem.WINDOWS_2000,
-        ConsoleSystem.WINDOWS_XP,
-        ConsoleSystem.IBM_OS2,
         -> REPO_DOS
         ConsoleSystem.MSX,
-        ConsoleSystem.DAEWOO_ZEMMIX,
         ConsoleSystem.SPECTRAVIDEO_SV318,
-        ConsoleSystem.SPECTRAVIDEO_SV328,
         -> REPO_MSX
         ConsoleSystem.MSX2,
         ConsoleSystem.MSX2_PLUS,
@@ -144,22 +133,11 @@ object BoxArtRepository {
         ConsoleSystem.MS_DOS,
         ConsoleSystem.WINDOWS_3X,
         ConsoleSystem.WINDOWS_9X,
-        ConsoleSystem.IBM_PC,
         ConsoleSystem.IBM_PCJR,
         ConsoleSystem.TANDY_VIS,
-        ConsoleSystem.FORTE_VFX1,
-        ConsoleSystem.ISKRA_1030,
-        ConsoleSystem.POISK,
-        ConsoleSystem.ELEKTRONIKA_MS1502,
-        ConsoleSystem.WINDOWS_NT,
-        ConsoleSystem.WINDOWS_2000,
-        ConsoleSystem.WINDOWS_XP,
-        ConsoleSystem.IBM_OS2,
         -> "boxart_index/dos.txt"
         ConsoleSystem.MSX,
-        ConsoleSystem.DAEWOO_ZEMMIX,
         ConsoleSystem.SPECTRAVIDEO_SV318,
-        ConsoleSystem.SPECTRAVIDEO_SV328,
         -> "boxart_index/msx.txt"
         ConsoleSystem.MSX2,
         ConsoleSystem.MSX2_PLUS,
@@ -314,25 +292,13 @@ object BoxArtRepository {
 
     private fun systemsWithFallback(platform: ConsoleSystem): List<ConsoleSystem> = when (platform) {
         ConsoleSystem.MS_DOS -> listOf(ConsoleSystem.MS_DOS)
-        ConsoleSystem.IBM_PC,
         ConsoleSystem.IBM_PCJR,
         ConsoleSystem.TANDY_VIS,
-        ConsoleSystem.FORTE_VFX1,
-        ConsoleSystem.ISKRA_1030,
-        ConsoleSystem.POISK,
-        ConsoleSystem.ELEKTRONIKA_MS1502,
         ConsoleSystem.WINDOWS_3X,
         ConsoleSystem.WINDOWS_9X,
-        ConsoleSystem.WINDOWS_NT,
-        ConsoleSystem.WINDOWS_2000,
-        ConsoleSystem.WINDOWS_XP,
-        ConsoleSystem.IBM_OS2,
         -> listOf(platform, ConsoleSystem.MS_DOS)
         ConsoleSystem.MSX -> listOf(ConsoleSystem.MSX, ConsoleSystem.MSX2)
-        ConsoleSystem.DAEWOO_ZEMMIX,
-        ConsoleSystem.SPECTRAVIDEO_SV318,
-        ConsoleSystem.SPECTRAVIDEO_SV328,
-        -> listOf(platform, ConsoleSystem.MSX, ConsoleSystem.MSX2)
+        ConsoleSystem.SPECTRAVIDEO_SV318 -> listOf(platform, ConsoleSystem.MSX, ConsoleSystem.MSX2)
         ConsoleSystem.MSX2 -> listOf(ConsoleSystem.MSX2, ConsoleSystem.MSX)
         ConsoleSystem.MSX2_PLUS -> listOf(ConsoleSystem.MSX2_PLUS, ConsoleSystem.MSX2, ConsoleSystem.MSX)
         ConsoleSystem.MSX_TURBO_R -> listOf(ConsoleSystem.MSX_TURBO_R, ConsoleSystem.MSX2, ConsoleSystem.MSX)

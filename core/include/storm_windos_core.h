@@ -21,9 +21,9 @@ extern "C" {
   #define STORM_WINDOS_API __attribute__((visibility("default")))
 #endif
 
-#define STORM_WINDOS_VERSION_STRING "1.6.3"
+#define STORM_WINDOS_VERSION_STRING "1.6.4"
 
-/* Target platforms (21 supported systems) */
+/* Target platforms (10 supported systems) */
 enum {
     STORM_PLATFORM_NONE             = 0,
     STORM_PLATFORM_MS_DOS           = 1,
@@ -33,20 +33,9 @@ enum {
     STORM_PLATFORM_MSX_TURBO_R      = 5,
     STORM_PLATFORM_WINDOWS_3X       = 6,
     STORM_PLATFORM_WINDOWS_9X       = 7,
-    STORM_PLATFORM_IBM_PC           = 8,
     STORM_PLATFORM_IBM_PCJR         = 9,
     STORM_PLATFORM_TANDY_VIS        = 10,
-    STORM_PLATFORM_FORTE_VFX1       = 11,
-    STORM_PLATFORM_ISKRA_1030       = 12,
-    STORM_PLATFORM_POISK            = 13,
-    STORM_PLATFORM_ELEKTRONIKA_MS1502 = 14,
-    STORM_PLATFORM_WINDOWS_NT       = 15,
-    STORM_PLATFORM_WINDOWS_2000     = 16,
-    STORM_PLATFORM_WINDOWS_XP       = 17,
-    STORM_PLATFORM_IBM_OS2          = 18,
-    STORM_PLATFORM_DAEWOO_ZEMMIX    = 19,
-    STORM_PLATFORM_SPECTRAVIDEO_SV318 = 20,
-    STORM_PLATFORM_SPECTRAVIDEO_SV328 = 21,
+    STORM_PLATFORM_SPECTRAVIDEO_SV318 = 20, /* SpectraVideo SV-318/328 */
 };
 
 /* Core backend selection */

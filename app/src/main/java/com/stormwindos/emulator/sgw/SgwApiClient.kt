@@ -26,7 +26,7 @@ import java.util.concurrent.atomic.AtomicReference
 
 object SgwApiClient {
     const val BASE_URL = "https://stormgamesworld.ru"
-    private const val USER_AGENT = "STORM-WINDOS/1.6.3 (Android)"
+    private const val USER_AGENT = "STORM-WINDOS/1.6.4 (Android)"
 
     private val REGION_TAG_REGEX = Regex("""\[(US|EU|JP|WW|AU|RU)\]""", RegexOption.IGNORE_CASE)
     private val COVER_BRACKET_GROUP_REGEX = Regex("""\[([^\]]+)\]""")
@@ -347,37 +347,48 @@ object SgwApiClient {
         val internalBuild: Int,
     )
 
+    private fun sgwApiPlatformIds(platform: SgwPlatform): List<Int> = when (platform) {
+        SgwPlatform.SPECTRAVIDEO_SV318 -> listOf(279, 280)
+        else -> listOf(platform.defaultPlatformId)
+    }
+
     suspend fun fetchGames(platform: SgwPlatform): Result<List<SgwGameEntry>> = withContext(Dispatchers.IO) {
         runCatching {
             val collected = ArrayList<SgwGameEntry>()
-            var cursor: String? = null
-            val seenCursors = HashSet<String>()
-            for (page in 0 until 25) {
-                val url = buildString {
-                    append("$BASE_URL/api/games?platformId=${platform.defaultPlatformId}")
-                    if (!cursor.isNullOrBlank()) {
-                        append("&cursor=")
-                        append(URLEncoder.encode(cursor, "UTF-8"))
+            for (platId in sgwApiPlatformIds(platform)) {
+                var cursor: String? = null
+                val seenCursors = HashSet<String>()
+                for (page in 0 until 25) {
+                    val url = buildString {
+                        append("$BASE_URL/api/games?platformId=$platId")
+                        if (!cursor.isNullOrBlank()) {
+                            append("&cursor=")
+                            append(URLEncoder.encode(cursor, "UTF-8"))
+                        }
                     }
+                    val body = executeGetString(url)
+                    val (pageEntries, nextCursor) = parseGamesPageResponse(body, platform, SgwSourceKind.MAIN_CATALOG)
+                    collected.addAll(pageEntries)
+                    if (nextCursor.isNullOrBlank() || !seenCursors.add(nextCursor)) {
+                        break
+                    }
+                    cursor = nextCursor
                 }
-                val body = executeGetString(url)
-                val (pageEntries, nextCursor) = parseGamesPageResponse(body, platform, SgwSourceKind.MAIN_CATALOG)
-                collected.addAll(pageEntries)
-                if (nextCursor.isNullOrBlank() || !seenCursors.add(nextCursor)) {
-                    break
-                }
-                cursor = nextCursor
             }
-            collected
+            collected.distinctBy { it.id }
         }
     }
 
     suspend fun fetchTranslatedGames(platform: SgwPlatform): Result<List<SgwGameEntry>> = withContext(Dispatchers.IO) {
         runCatching {
-            val url = "$BASE_URL/api/translations?mode=games&platformId=${platform.defaultPlatformId}&onlyTranslated=true"
-            val body = executeGetString(url)
-            val arr = extractArray(body, "games", "items", "data")
-            parseTranslatedArray(arr, forcedPlatform = platform)
+            val collected = ArrayList<SgwGameEntry>()
+            for (platId in sgwApiPlatformIds(platform)) {
+                val url = "$BASE_URL/api/translations?mode=games&platformId=$platId&onlyTranslated=true"
+                val body = executeGetString(url)
+                val arr = extractArray(body, "games", "items", "data")
+                collected.addAll(parseTranslatedArray(arr, forcedPlatform = platform))
+            }
+            collected.distinctBy { it.id }
         }
     }
 
@@ -1095,24 +1106,13 @@ object SgwApiClient {
         val safeBase = entry.title.replace(Regex("""[\\/:*?"<>|]"""), "_").trim().ifBlank { "game_${entry.id}" }
         val ext = when (entry.platform) {
             SgwPlatform.MS_DOS,
-            SgwPlatform.IBM_PC,
             SgwPlatform.IBM_PCJR,
             SgwPlatform.TANDY_VIS,
-            SgwPlatform.FORTE_VFX1,
-            SgwPlatform.ISKRA_1030,
-            SgwPlatform.POISK,
-            SgwPlatform.ELEKTRONIKA_MS1502,
             SgwPlatform.WINDOWS_3X,
             SgwPlatform.WINDOWS_9X,
-            SgwPlatform.WINDOWS_NT,
-            SgwPlatform.WINDOWS_2000,
-            SgwPlatform.WINDOWS_XP,
-            SgwPlatform.IBM_OS2,
             -> "zip"
             SgwPlatform.MSX,
-            SgwPlatform.DAEWOO_ZEMMIX,
             SgwPlatform.SPECTRAVIDEO_SV318,
-            SgwPlatform.SPECTRAVIDEO_SV328,
             -> "rom"
             SgwPlatform.MSX2,
             SgwPlatform.MSX2_PLUS,

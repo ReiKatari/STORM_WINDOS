@@ -52,20 +52,9 @@ enum class SgwStoreTab(val shortLabel: String) {
     MSX_TURBO_R("Microsoft MSX Turbo R"),
     WINDOWS_3X("Microsoft Windows 3x"),
     WINDOWS_9X("Microsoft Windows 9x"),
-    IBM_PC("IBM PC"),
     IBM_PCJR("IBM PCjr"),
     TANDY_VIS("Tandy Memorex VIS"),
-    FORTE_VFX1("Forte VFX1"),
-    ISKRA_1030("Искра-1030"),
-    POISK("Поиск"),
-    ELEKTRONIKA_MS1502("Электроника МС 1502"),
-    WINDOWS_NT("Microsoft Windows NT"),
-    WINDOWS_2000("Microsoft Windows 2000"),
-    WINDOWS_XP("Microsoft Windows XP"),
-    IBM_OS2("IBM OS-2"),
-    DAEWOO_ZEMMIX("Daewoo Zemmix"),
-    SPECTRAVIDEO_SV318("SpectraVideo SV-318"),
-    SPECTRAVIDEO_SV328("SpectraVideo SV-328"),
+    SPECTRAVIDEO_SV318("SpectraVideo SV-318/328"),
     TRANSLATIONS("Translations"),
     UPDATES("Updates");
 
@@ -78,20 +67,9 @@ enum class SgwStoreTab(val shortLabel: String) {
         MSX_TURBO_R -> SgwPlatform.MSX_TURBO_R
         WINDOWS_3X -> SgwPlatform.WINDOWS_3X
         WINDOWS_9X -> SgwPlatform.WINDOWS_9X
-        IBM_PC -> SgwPlatform.IBM_PC
         IBM_PCJR -> SgwPlatform.IBM_PCJR
         TANDY_VIS -> SgwPlatform.TANDY_VIS
-        FORTE_VFX1 -> SgwPlatform.FORTE_VFX1
-        ISKRA_1030 -> SgwPlatform.ISKRA_1030
-        POISK -> SgwPlatform.POISK
-        ELEKTRONIKA_MS1502 -> SgwPlatform.ELEKTRONIKA_MS1502
-        WINDOWS_NT -> SgwPlatform.WINDOWS_NT
-        WINDOWS_2000 -> SgwPlatform.WINDOWS_2000
-        WINDOWS_XP -> SgwPlatform.WINDOWS_XP
-        IBM_OS2 -> SgwPlatform.IBM_OS2
-        DAEWOO_ZEMMIX -> SgwPlatform.DAEWOO_ZEMMIX
         SPECTRAVIDEO_SV318 -> SgwPlatform.SPECTRAVIDEO_SV318
-        SPECTRAVIDEO_SV328 -> SgwPlatform.SPECTRAVIDEO_SV328
         TRANSLATIONS, UPDATES -> null
     }
 }
@@ -147,11 +125,12 @@ class StormGamesWorldViewModel(application: Application) : AndroidViewModel(appl
                             val gamesMap = linkedMapOf<SgwPlatform, List<SgwGameEntry>>()
                             var firstError: String? = null
                             for ((plat, res) in platformResults) {
-                                res.onSuccess { list -> gamesMap[plat] = list }
-                                    .onFailure { err ->
-                                        gamesMap[plat] = emptyList()
-                                        if (firstError == null) firstError = err.message
-                                    }
+                                res.onSuccess { list ->
+                                    gamesMap[plat] = com.stormwindos.emulator.sgw.SgwCatalogRepository.deduplicateCatalogEntries(list)
+                                }.onFailure { err ->
+                                    gamesMap[plat] = emptyList()
+                                    if (firstError == null) firstError = err.message
+                                }
                             }
 
                             var translations = overviewTask.await().getOrElse { emptyList() }

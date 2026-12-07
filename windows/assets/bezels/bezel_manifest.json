@@ -7,8 +7,7 @@
       "source": "TheBezelProject",
       "category": "DOS & IBM PC",
       "systems": [
-        "MS_DOS",
-        "IBM_PC"
+        "MS_DOS"
       ],
       "assetFile": "bp_msdos_artwork.webp",
       "portraitAssetFile": "",
@@ -30,8 +29,7 @@
       "source": "TheBezelProject SA",
       "category": "DOS & IBM PC",
       "systems": [
-        "MS_DOS",
-        "IBM_PC"
+        "MS_DOS"
       ],
       "assetFile": "bpsa_msdos_console.webp",
       "portraitAssetFile": "",
@@ -54,7 +52,6 @@
       "category": "DOS & IBM PC",
       "systems": [
         "MS_DOS",
-        "IBM_PC",
         "WINDOWS_3X"
       ],
       "assetFile": "nosh_msdos_retro.webp",
@@ -125,9 +122,7 @@
       "source": "Duimon",
       "category": "DOS & IBM PC",
       "systems": [
-        "IBM_PC",
-        "MS_DOS",
-        "ISKRA_1030"
+        "MS_DOS"
       ],
       "assetFile": "duimon_ibm_5151.webp",
       "portraitAssetFile": "",
@@ -149,9 +144,8 @@
       "source": "Duimon",
       "category": "DOS & IBM PC",
       "systems": [
-        "IBM_PC",
-        "IBM_PCJR",
-        "MS_DOS"
+        "MS_DOS",
+        "IBM_PCJR"
       ],
       "assetFile": "duimon_ibm_5153.webp",
       "portraitAssetFile": "",
@@ -173,7 +167,6 @@
       "source": "Duimon",
       "category": "DOS & IBM PC",
       "systems": [
-        "IBM_PC",
         "MS_DOS",
         "WINDOWS_3X"
       ],
@@ -220,8 +213,7 @@
       "category": "MSX Family",
       "systems": [
         "MSX",
-        "SPECTRAVIDEO_SV318",
-        "SPECTRAVIDEO_SV328"
+        "SPECTRAVIDEO_SV318"
       ],
       "assetFile": "bp_msx_artwork.webp",
       "portraitAssetFile": "",
@@ -244,7 +236,7 @@
       "category": "MSX Family",
       "systems": [
         "MSX",
-        "DAEWOO_ZEMMIX"
+        "MSX2"
       ],
       "assetFile": "duimon_msx_day.webp",
       "portraitAssetFile": "",
@@ -267,7 +259,7 @@
       "category": "MSX Family",
       "systems": [
         "MSX",
-        "DAEWOO_ZEMMIX"
+        "MSX2"
       ],
       "assetFile": "duimon_msx_night.webp",
       "portraitAssetFile": "",
@@ -427,8 +419,7 @@
       "source": "STORM Studio",
       "category": "DOS & IBM PC",
       "systems": [
-        "MS_DOS",
-        "IBM_PC"
+        "MS_DOS"
       ],
       "assetFile": "storm_msdos_cyber.webp",
       "portraitAssetFile": "",
@@ -447,7 +438,7 @@
       "category": "DOS & IBM PC",
       "systems": [
         "IBM_PCJR",
-        "IBM_PC"
+        "MS_DOS"
       ],
       "assetFile": "storm_ibm_pcjr_home.webp",
       "portraitAssetFile": "",
@@ -501,7 +492,7 @@
       "source": "STORM Studio",
       "category": "DOS & IBM PC",
       "systems": [
-        "FORTE_VFX1"
+        "MS_DOS"
       ],
       "assetFile": "storm_vfx1_cybergear.webp",
       "portraitAssetFile": "",
@@ -519,7 +510,7 @@
       "source": "STORM Studio",
       "category": "DOS & IBM PC",
       "systems": [
-        "FORTE_VFX1"
+        "MS_DOS"
       ],
       "assetFile": "storm_vfx1_grid.webp",
       "portraitAssetFile": "",
@@ -535,11 +526,9 @@
       "id": "storm_soviet_iskra",
       "name": "Iskra-1030M Engineering Bezel",
       "source": "STORM Studio",
-      "category": "Soviet PC",
+      "category": "DOS & IBM PC",
       "systems": [
-        "ISKRA_1030",
-        "POISK",
-        "ELEKTRONIKA_MS1502"
+        "MS_DOS"
       ],
       "assetFile": "storm_soviet_iskra.webp",
       "portraitAssetFile": "",
@@ -555,10 +544,9 @@
       "id": "storm_soviet_poisk",
       "name": "Poisk-1 Kiev Hardware Art",
       "source": "STORM Studio",
-      "category": "Soviet PC",
+      "category": "DOS & IBM PC",
       "systems": [
-        "POISK",
-        "ISKRA_1030"
+        "MS_DOS"
       ],
       "assetFile": "storm_soviet_poisk.webp",
       "portraitAssetFile": "",
@@ -574,9 +562,9 @@
       "id": "storm_soviet_ms1502",
       "name": "Elektronika MS 1502 Classic",
       "source": "STORM Studio",
-      "category": "Soviet PC",
+      "category": "DOS & IBM PC",
       "systems": [
-        "ELEKTRONIKA_MS1502"
+        "MS_DOS"
       ],
       "assetFile": "storm_soviet_ms1502.webp",
       "portraitAssetFile": "",
@@ -630,9 +618,9 @@
       "id": "storm_zemmix_v",
       "name": "Daewoo Zemmix Super V Arcade",
       "source": "STORM Studio",
-      "category": "Zemmix & SVI",
+      "category": "MSX Family",
       "systems": [
-        "DAEWOO_ZEMMIX"
+        "MSX2"
       ],
       "assetFile": "storm_zemmix_v.webp",
       "portraitAssetFile": "",
@@ -648,9 +636,9 @@
       "id": "storm_zemmix_white",
       "name": "Daewoo Zemmix CPC-51 Studio",
       "source": "STORM Studio",
-      "category": "Zemmix & SVI",
+      "category": "MSX Family",
       "systems": [
-        "DAEWOO_ZEMMIX"
+        "MSX2"
       ],
       "assetFile": "storm_zemmix_white.webp",
       "portraitAssetFile": "",
@@ -666,10 +654,9 @@
       "id": "storm_svi_318",
       "name": "SpectraVideo SVI-318 Dark Red",
       "source": "STORM Studio",
-      "category": "Zemmix & SVI",
+      "category": "MSX Family",
       "systems": [
-        "SPECTRAVIDEO_SV318",
-        "SPECTRAVIDEO_SV328"
+        "SPECTRAVIDEO_SV318"
       ],
       "assetFile": "storm_svi_318.webp",
       "portraitAssetFile": "",
@@ -685,9 +672,8 @@
       "id": "storm_svi_328",
       "name": "SpectraVideo SVI-328 MKII Pro",
       "source": "STORM Studio",
-      "category": "Zemmix & SVI",
+      "category": "MSX Family",
       "systems": [
-        "SPECTRAVIDEO_SV328",
         "SPECTRAVIDEO_SV318"
       ],
       "assetFile": "storm_svi_328.webp",
@@ -725,7 +711,7 @@
       "category": "Workstation & Windows",
       "systems": [
         "WINDOWS_3X",
-        "IBM_PC"
+        "MS_DOS"
       ],
       "assetFile": "storm_win3x_thinkpad.webp",
       "portraitAssetFile": "",
@@ -779,7 +765,7 @@
       "source": "STORM Studio",
       "category": "Workstation & Windows",
       "systems": [
-        "WINDOWS_NT"
+        "WINDOWS_9X"
       ],
       "assetFile": "storm_win_nt.webp",
       "portraitAssetFile": "",
@@ -797,8 +783,7 @@
       "source": "STORM Studio",
       "category": "Workstation & Windows",
       "systems": [
-        "WINDOWS_2000",
-        "WINDOWS_NT"
+        "WINDOWS_9X"
       ],
       "assetFile": "storm_win_2000.webp",
       "portraitAssetFile": "",
@@ -816,7 +801,7 @@
       "source": "STORM Studio",
       "category": "Workstation & Windows",
       "systems": [
-        "WINDOWS_XP"
+        "WINDOWS_9X"
       ],
       "assetFile": "storm_win_xp_luna.webp",
       "portraitAssetFile": "",
@@ -834,7 +819,7 @@
       "source": "STORM Studio",
       "category": "Workstation & Windows",
       "systems": [
-        "IBM_OS2"
+        "WINDOWS_9X"
       ],
       "assetFile": "storm_ibm_os2.webp",
       "portraitAssetFile": "",
@@ -882,7 +867,6 @@
       "name": "Duimon IBM 5151 Green (Night)",
       "source": "Duimon",
       "systems": [
-        "IBM_PC",
         "MS_DOS"
       ],
       "url": "https://raw.githubusercontent.com/Duimon/Retroarch-Overlays/master/Logo/IBM_5150/5151_Night.png",
@@ -893,7 +877,7 @@
       "name": "Duimon IBM 5153 CGA (Night)",
       "source": "Duimon",
       "systems": [
-        "IBM_PC",
+        "MS_DOS",
         "IBM_PCJR"
       ],
       "url": "https://raw.githubusercontent.com/Duimon/Retroarch-Overlays/master/Logo/IBM_5150/5153_Night.png",
@@ -904,7 +888,6 @@
       "name": "Duimon IBM 5154 EGA (Night)",
       "source": "Duimon",
       "systems": [
-        "IBM_PC",
         "MS_DOS"
       ],
       "url": "https://raw.githubusercontent.com/Duimon/Retroarch-Overlays/master/Logo/IBM_5150/5154_Night.png",
@@ -915,7 +898,6 @@
       "name": "Duimon IBM 5175 VGA Display",
       "source": "Duimon",
       "systems": [
-        "IBM_PC",
         "MS_DOS",
         "WINDOWS_3X"
       ],
@@ -927,7 +909,6 @@
       "name": "Duimon IBM 5175 VGA (Night)",
       "source": "Duimon",
       "systems": [
-        "IBM_PC",
         "MS_DOS",
         "WINDOWS_3X"
       ],
@@ -1102,8 +1083,7 @@
       "name": "nosh01 MS-DOS Classic 16:9",
       "source": "nosh01",
       "systems": [
-        "MS_DOS",
-        "IBM_PC"
+        "MS_DOS"
       ],
       "url": "https://raw.githubusercontent.com/nosh01/retroarch-overlays/master/MS-DOS-Bezel-16x9-2560x1440.png",
       "portrait": false

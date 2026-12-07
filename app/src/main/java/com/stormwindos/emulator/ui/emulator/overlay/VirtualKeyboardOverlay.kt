@@ -41,23 +41,12 @@ private const val KEY_ACTION_HIDE = -1
 private const val KEY_ACTION_LANG = -2
 private const val KEY_ACTION_SPECIAL = -3
 
-private fun isSovietSystem(system: ConsoleSystem): Boolean =
-    system == ConsoleSystem.ISKRA_1030 ||
-        system == ConsoleSystem.POISK ||
-        system == ConsoleSystem.ELEKTRONIKA_MS1502
+private fun isSovietSystem(system: ConsoleSystem): Boolean = false
 
-private fun isWorkstationSystem(system: ConsoleSystem): Boolean =
-    system.isWindows ||
-        system == ConsoleSystem.WINDOWS_NT ||
-        system == ConsoleSystem.WINDOWS_2000 ||
-        system == ConsoleSystem.WINDOWS_XP ||
-        system == ConsoleSystem.IBM_OS2
+private fun isWorkstationSystem(system: ConsoleSystem): Boolean = system.isWindows
 
 private fun isMsxLikeSystem(system: ConsoleSystem): Boolean =
-    system.isMsx ||
-        system == ConsoleSystem.DAEWOO_ZEMMIX ||
-        system == ConsoleSystem.SPECTRAVIDEO_SV318 ||
-        system == ConsoleSystem.SPECTRAVIDEO_SV328
+    system.isMsx || system == ConsoleSystem.SPECTRAVIDEO_SV318
 
 @Composable
 fun VirtualKeyboardOverlay(

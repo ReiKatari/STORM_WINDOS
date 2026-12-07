@@ -113,10 +113,8 @@ private enum class LayoutEditorCategory(
         R.string.skin_category_ibm_pc,
         listOf(
             ConsoleSystem.MS_DOS,
-            ConsoleSystem.IBM_PC,
             ConsoleSystem.IBM_PCJR,
             ConsoleSystem.TANDY_VIS,
-            ConsoleSystem.FORTE_VFX1,
         ),
     ),
     MSX_FAMILY(
@@ -126,6 +124,7 @@ private enum class LayoutEditorCategory(
             ConsoleSystem.MSX2,
             ConsoleSystem.MSX2_PLUS,
             ConsoleSystem.MSX_TURBO_R,
+            ConsoleSystem.SPECTRAVIDEO_SV318,
         ),
     ),
     WORKSTATION(
@@ -133,26 +132,6 @@ private enum class LayoutEditorCategory(
         listOf(
             ConsoleSystem.WINDOWS_3X,
             ConsoleSystem.WINDOWS_9X,
-            ConsoleSystem.WINDOWS_NT,
-            ConsoleSystem.WINDOWS_2000,
-            ConsoleSystem.WINDOWS_XP,
-            ConsoleSystem.IBM_OS2,
-        ),
-    ),
-    SOVIET_PC(
-        R.string.skin_category_soviet,
-        listOf(
-            ConsoleSystem.ISKRA_1030,
-            ConsoleSystem.POISK,
-            ConsoleSystem.ELEKTRONIKA_MS1502,
-        ),
-    ),
-    ZEMMIX_SVI(
-        R.string.skin_category_zemmix_svi,
-        listOf(
-            ConsoleSystem.DAEWOO_ZEMMIX,
-            ConsoleSystem.SPECTRAVIDEO_SV318,
-            ConsoleSystem.SPECTRAVIDEO_SV328,
         ),
     ),
 }
@@ -677,11 +656,8 @@ private fun LayoutEditorScreen(
                 )
 
                 val actionClusterLabel = when (activeSystem) {
-                    ConsoleSystem.FORTE_VFX1 -> "PUCK / VR"
                     ConsoleSystem.TANDY_VIS -> "VIS A/B/C"
-                    ConsoleSystem.DAEWOO_ZEMMIX -> "TRG 1/2"
-                    ConsoleSystem.SPECTRAVIDEO_SV318, ConsoleSystem.SPECTRAVIDEO_SV328 -> "FIRE 1/2"
-                    ConsoleSystem.WINDOWS_NT, ConsoleSystem.WINDOWS_2000, ConsoleSystem.WINDOWS_XP, ConsoleSystem.IBM_OS2 -> "LMB / CAD"
+                    ConsoleSystem.SPECTRAVIDEO_SV318 -> "FIRE 1/2"
                     else -> if (activeSystem.isWindows) "LMB / RMB" else if (activeSystem.isMsx) "TRG A/B" else "ABXY"
                 }
 

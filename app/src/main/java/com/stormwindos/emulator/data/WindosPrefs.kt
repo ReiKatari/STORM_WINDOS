@@ -61,7 +61,7 @@ object WindosPrefs {
     val showHardwareBadgeState = mutableStateOf(true)
     val showRaBadgeState = mutableStateOf(true)
 
-    // Per-system 3D skins, overlays & backend overrides (21 independent profiles)
+    // Per-system 3D skins, overlays & backend overrides (10 independent profiles)
     private val systemSkinStates = ConsoleSystem.entries.associateWith {
         mutableStateOf(defaultSkinKeyFor(it))
     }
@@ -75,13 +75,9 @@ object WindosPrefs {
         mutableIntStateOf(NativeCore.CORE_AUTO)
     }
 
-    // OS Disk images for Windows 3x, 9x, NT, 2000, XP & IBM OS/2
+    // OS Disk images for Windows 3x & 9x
     val win3xDiskPathState = mutableStateOf("")
     val win9xDiskPathState = mutableStateOf("")
-    val winNtDiskPathState = mutableStateOf("")
-    val win2000DiskPathState = mutableStateOf("")
-    val winXpDiskPathState = mutableStateOf("")
-    val os2DiskPathState = mutableStateOf("")
     val customSystemBiosDirState = mutableStateOf("")
 
     // Library & SGW
@@ -108,25 +104,13 @@ object WindosPrefs {
         ConsoleSystem.MSX_TURBO_R -> "tr_panasonic_gt"
         ConsoleSystem.WINDOWS_3X -> "win3x_progman"
         ConsoleSystem.WINDOWS_9X -> "win9x_storm_aurora"
-        ConsoleSystem.IBM_PC -> "ibm_pc_5150"
         ConsoleSystem.IBM_PCJR -> "ibm_pcjr_home"
         ConsoleSystem.TANDY_VIS -> "tandy_vis_deck"
-        ConsoleSystem.FORTE_VFX1 -> "forte_vfx1_visor"
-        ConsoleSystem.ISKRA_1030 -> "iskra_1030"
-        ConsoleSystem.POISK -> "poisk_1"
-        ConsoleSystem.ELEKTRONIKA_MS1502 -> "elektronika_ms1502"
-        ConsoleSystem.WINDOWS_NT -> "win_nt_workstation"
-        ConsoleSystem.WINDOWS_2000 -> "win_2000_pro"
-        ConsoleSystem.WINDOWS_XP -> "win_xp_luna"
-        ConsoleSystem.IBM_OS2 -> "ibm_os2_warp"
-        ConsoleSystem.DAEWOO_ZEMMIX -> "zemmix_super_v"
         ConsoleSystem.SPECTRAVIDEO_SV318 -> "svi_318_classic"
-        ConsoleSystem.SPECTRAVIDEO_SV328 -> "svi_328_pro"
     }
 
     fun defaultOverlayFor(system: ConsoleSystem): SystemOverlayProfile = when (system) {
         ConsoleSystem.MS_DOS,
-        ConsoleSystem.IBM_PC,
         ConsoleSystem.IBM_PCJR,
         -> SystemOverlayProfile(
             layoutPreset = OverlayLayoutPreset.PC_GAMEPAD.key,
@@ -141,21 +125,6 @@ object WindosPrefs {
             defaultSkinKey = defaultSkinKeyFor(system),
             directTouchMouse = true,
         )
-        ConsoleSystem.FORTE_VFX1 -> SystemOverlayProfile(
-            layoutPreset = OverlayLayoutPreset.FORTE_VFX1_PUCK.key,
-            buttonStyle = "vfx1_puck",
-            shaderOverlay = NativeCore.FILTER_SHARP_BILINEAR,
-            defaultSkinKey = defaultSkinKeyFor(system),
-        )
-        ConsoleSystem.ISKRA_1030,
-        ConsoleSystem.POISK,
-        ConsoleSystem.ELEKTRONIKA_MS1502,
-        -> SystemOverlayProfile(
-            layoutPreset = OverlayLayoutPreset.SOVIET_CYRILLIC.key,
-            buttonStyle = "soviet_cyrillic",
-            shaderOverlay = NativeCore.FILTER_CRT_SCANLINES,
-            defaultSkinKey = defaultSkinKeyFor(system),
-        )
         ConsoleSystem.MSX,
         ConsoleSystem.MSX2,
         ConsoleSystem.MSX2_PLUS,
@@ -166,15 +135,7 @@ object WindosPrefs {
             shaderOverlay = NativeCore.FILTER_CRT_SCANLINES,
             defaultSkinKey = defaultSkinKeyFor(system),
         )
-        ConsoleSystem.DAEWOO_ZEMMIX -> SystemOverlayProfile(
-            layoutPreset = OverlayLayoutPreset.ZEMMIX_CONSOLE.key,
-            buttonStyle = "zemmix_svi",
-            shaderOverlay = NativeCore.FILTER_CRT_SCANLINES,
-            defaultSkinKey = defaultSkinKeyFor(system),
-        )
-        ConsoleSystem.SPECTRAVIDEO_SV318,
-        ConsoleSystem.SPECTRAVIDEO_SV328,
-        -> SystemOverlayProfile(
+        ConsoleSystem.SPECTRAVIDEO_SV318 -> SystemOverlayProfile(
             layoutPreset = OverlayLayoutPreset.SVI_JOYSTICK.key,
             buttonStyle = "zemmix_svi",
             shaderOverlay = NativeCore.FILTER_CRT_SCANLINES,
@@ -185,29 +146,6 @@ object WindosPrefs {
         -> SystemOverlayProfile(
             layoutPreset = OverlayLayoutPreset.WINDOWS_MOUSE.key,
             buttonStyle = "win_glass",
-            shaderOverlay = NativeCore.FILTER_SHARP_BILINEAR,
-            defaultSkinKey = defaultSkinKeyFor(system),
-            directTouchMouse = true,
-        )
-        ConsoleSystem.WINDOWS_NT,
-        ConsoleSystem.WINDOWS_2000,
-        -> SystemOverlayProfile(
-            layoutPreset = OverlayLayoutPreset.WORKSTATION_NT.key,
-            buttonStyle = "win_nt",
-            shaderOverlay = NativeCore.FILTER_SHARP_BILINEAR,
-            defaultSkinKey = defaultSkinKeyFor(system),
-            directTouchMouse = true,
-        )
-        ConsoleSystem.WINDOWS_XP -> SystemOverlayProfile(
-            layoutPreset = OverlayLayoutPreset.WORKSTATION_NT.key,
-            buttonStyle = "win_xp_luna",
-            shaderOverlay = NativeCore.FILTER_SHARP_BILINEAR,
-            defaultSkinKey = defaultSkinKeyFor(system),
-            directTouchMouse = true,
-        )
-        ConsoleSystem.IBM_OS2 -> SystemOverlayProfile(
-            layoutPreset = OverlayLayoutPreset.WORKSTATION_NT.key,
-            buttonStyle = "os2_warp",
             shaderOverlay = NativeCore.FILTER_SHARP_BILINEAR,
             defaultSkinKey = defaultSkinKeyFor(system),
             directTouchMouse = true,
@@ -281,10 +219,6 @@ object WindosPrefs {
 
         win3xDiskPathState.value = prefs.getString("win3x_disk_path", "") ?: ""
         win9xDiskPathState.value = prefs.getString("win9x_disk_path", "") ?: ""
-        winNtDiskPathState.value = prefs.getString("win_nt_disk_path", "") ?: ""
-        win2000DiskPathState.value = prefs.getString("win_2000_disk_path", "") ?: ""
-        winXpDiskPathState.value = prefs.getString("win_xp_disk_path", "") ?: ""
-        os2DiskPathState.value = prefs.getString("os2_disk_path", "") ?: ""
         customSystemBiosDirState.value = prefs.getString("custom_system_bios_dir", "") ?: ""
 
         for (sys in ConsoleSystem.entries) {
@@ -413,10 +347,6 @@ object WindosPrefs {
     fun getOsDiskPathFor(system: ConsoleSystem): String = when (system) {
         ConsoleSystem.WINDOWS_3X -> win3xDiskPathState.value
         ConsoleSystem.WINDOWS_9X -> win9xDiskPathState.value
-        ConsoleSystem.WINDOWS_NT -> winNtDiskPathState.value
-        ConsoleSystem.WINDOWS_2000 -> win2000DiskPathState.value
-        ConsoleSystem.WINDOWS_XP -> winXpDiskPathState.value
-        ConsoleSystem.IBM_OS2 -> os2DiskPathState.value
         else -> ""
     }
 
@@ -430,22 +360,6 @@ object WindosPrefs {
             ConsoleSystem.WINDOWS_9X -> {
                 win9xDiskPathState.value = clean
                 "win9x_disk_path"
-            }
-            ConsoleSystem.WINDOWS_NT -> {
-                winNtDiskPathState.value = clean
-                "win_nt_disk_path"
-            }
-            ConsoleSystem.WINDOWS_2000 -> {
-                win2000DiskPathState.value = clean
-                "win_2000_disk_path"
-            }
-            ConsoleSystem.WINDOWS_XP -> {
-                winXpDiskPathState.value = clean
-                "win_xp_disk_path"
-            }
-            ConsoleSystem.IBM_OS2 -> {
-                os2DiskPathState.value = clean
-                "os2_disk_path"
             }
             else -> return
         }

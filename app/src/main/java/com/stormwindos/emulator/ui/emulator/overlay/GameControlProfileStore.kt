@@ -153,7 +153,7 @@ object GameControlProfileStore {
         getBoundProfileForGame(context, gameKey)?.let { return it }
 
         val template = when {
-            rom.system.isWindows || rom.system == com.stormwindos.emulator.model.ConsoleSystem.IBM_OS2 ->
+            rom.system.isWindows ->
                 GameProfileTemplateId.POINT_CLICK
             rom.system.isMsx -> GameProfileTemplateId.ARCADE_MSX
             else -> GameProfileTemplateId.RPG_CLASSIC

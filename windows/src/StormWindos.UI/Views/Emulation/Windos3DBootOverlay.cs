@@ -172,26 +172,15 @@ public class Windos3DBootOverlay : Border
         => platform switch
         {
             WindosPlatform.MsDos => ("MICROSOFT MS-DOS", "80486DX2  |  640 KB BASE RAM OK  |  SOUND BLASTER 16", Color.Parse("#F59E0B"), false, AuroraIconKind.SoftwareCpu),
-            WindosPlatform.IbmPc => ("IBM PERSONAL COMPUTER 5150", "INTEL 8088 4.77 MHz  |  640 KB PARITY CHECK OK", Color.Parse("#22C55E"), false, AuroraIconKind.SoftwareCpu),
             WindosPlatform.IbmPcJr => ("IBM PCjr 4860", "8088 + TANDY 3-VOICE AUDIO  |  CARTRIDGE BUS OK", Color.Parse("#FB923C"), false, AuroraIconKind.GamepadController),
             WindosPlatform.TandyVis => ("TANDY VIDEO INFORMATION SYSTEM", "MODULAR MPC CD-ROM  |  16-BIT AUDIO READY", Color.Parse("#FBBF24"), false, AuroraIconKind.RomCartridge),
-            WindosPlatform.ForteVfx1 => ("FORTE VFX1 CYBERPUCK VR", "STEREO HMD OPTICS + HEAD TRACKING ONLINE", Color.Parse("#00E5FF"), false, AuroraIconKind.ShaderPrism),
-            WindosPlatform.Iskra1030 => ("ИСКРА-1030М (ПЭВМ СССР)", "КР1810ВМ86  |  ОЗУ 640 КБ ПРОВЕРЕНО  |  АЦП/VGA OK", Color.Parse("#22C55E"), false, AuroraIconKind.MemoryRam),
-            WindosPlatform.Poisk => ("ПОИСК-1 (К1810ВМ88)", "МОДУЛЬНАЯ ПЭВМ  |  РАСШИРЕНИЕ ОЗУ В107 OK", Color.Parse("#84CC16"), false, AuroraIconKind.MemoryRam),
-            WindosPlatform.ElektronikaMs1502 => ("ЭЛЕКТРОНИКА МС 1502", "КМ1810ВМ88  |  МОНИТОР P31 ЗЕЛЁНЫЙ ФОСФОР OK", Color.Parse("#4ADE80"), false, AuroraIconKind.MemoryRam),
             WindosPlatform.Msx => ("MICROSOFT MSX", "Z80A 3.58 MHz  |  TMS9918A VDP + AY-3-8910 PSG", Color.Parse("#3B82F6"), false, AuroraIconKind.RomCartridge),
             WindosPlatform.Msx2 => ("MICROSOFT MSX2", "Z80A  |  YAMAHA V9938 VDP 128 KB VRAM OK", Color.Parse("#6366F1"), false, AuroraIconKind.RomCartridge),
             WindosPlatform.Msx2Plus => ("MICROSOFT MSX2+", "V9958 19268 COLORS  |  MSX-MUSIC FM-PAC OK", Color.Parse("#8B5CF6"), false, AuroraIconKind.RomCartridge),
             WindosPlatform.MsxTurboR => ("PANASONIC MSX TURBO R", "ASCII R800 28.6 MHz  |  PCM + MIDI READY", Color.Parse("#EC4899"), false, AuroraIconKind.SpeedGauge),
-            WindosPlatform.DaewooZemmix => ("DAEWOO ZEMMIX MSX CONSOLE", "ZEMMIX CARTRIDGE SLOT + PSG/FM READY", Color.Parse("#EF4444"), false, AuroraIconKind.GamepadController),
-            WindosPlatform.SpectraVideoSv318 => ("SPECTRAVIDEO SV-318", "Z80A + TMS9918  |  SVI-BASIC 32 KB ROM OK", Color.Parse("#EA580C"), false, AuroraIconKind.GamepadController),
-            WindosPlatform.SpectraVideoSv328 => ("SPECTRAVIDEO SV-328", "Z80A 64 KB RAM  |  CP/M + SVI DISK READY", Color.Parse("#F97316"), false, AuroraIconKind.GamepadController),
+            WindosPlatform.SpectraVideoSv318 => ("SPECTRAVIDEO SV-318/328", "Z80A + TMS9918  |  SVI-BASIC / SVI DISK READY", Color.Parse("#EA580C"), false, AuroraIconKind.GamepadController),
             WindosPlatform.Windows3x => ("MICROSOFT WINDOWS 3.11", "386 ENHANCED MODE  |  S3 SVGA DRIVER READY", Color.Parse("#06B6D4"), true, AuroraIconKind.LibraryGrid),
             WindosPlatform.Windows9x => ("MICROSOFT WINDOWS 95 / 98", "PROTECTED MODE KERNEL  |  3DFX VOODOO READY", Color.Parse("#10B981"), true, AuroraIconKind.LibraryGrid),
-            WindosPlatform.WindowsNt => ("MICROSOFT WINDOWS NT 4.0", "NT WORKSTATION KERNEL  |  HAL SMP READY", Color.Parse("#2563EB"), true, AuroraIconKind.ShieldVerified),
-            WindosPlatform.Windows2000 => ("MICROSOFT WINDOWS 2000 PRO", "NT 5.0 PROFESSIONAL  |  DIRECTX + NTFS OK", Color.Parse("#0D9488"), true, AuroraIconKind.ShieldVerified),
-            WindosPlatform.WindowsXp => ("MICROSOFT WINDOWS XP", "NT 5.1 LUNA WORKSTATION  |  3D ACCEL OK", Color.Parse("#3B82F6"), true, AuroraIconKind.LibraryGrid),
-            WindosPlatform.IbmOs2 => ("IBM OS-2 WARP 4", "32-BIT WORKPLACE SHELL  |  PM + DOS VDM OK", Color.Parse("#E11D48"), true, AuroraIconKind.LibraryGrid),
             _ => ("STORM WINDOS", "PC / MSX / WORKSTATION VIRTUALIZATION READY", Color.Parse("#38BDF8"), false, AuroraIconKind.SoftwareCpu),
         };
 

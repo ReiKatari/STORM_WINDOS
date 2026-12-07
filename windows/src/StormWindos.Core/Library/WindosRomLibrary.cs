@@ -25,20 +25,9 @@ public enum GbcaPlatformFilter
     Windows3x = 6,
     Windows9x = 7,
     Favorites = 8,
-    IbmPc = 9,
     IbmPcJr = 10,
     TandyVis = 11,
-    ForteVfx1 = 12,
-    Iskra1030 = 13,
-    Poisk = 14,
-    ElektronikaMs1502 = 15,
-    WindowsNt = 16,
-    Windows2000 = 17,
-    WindowsXp = 18,
-    IbmOs2 = 19,
-    DaewooZemmix = 20,
     SpectraVideoSv318 = 21,
-    SpectraVideoSv328 = 22,
 }
 
 public enum GbcaSortMode
@@ -380,17 +369,14 @@ public sealed partial class WindosRomLibrary
             }
         }
 
-        bool isMsx = detected is WindosPlatform.Msx or WindosPlatform.Msx2 or WindosPlatform.Msx2Plus or WindosPlatform.MsxTurboR or WindosPlatform.DaewooZemmix or WindosPlatform.SpectraVideoSv318 or WindosPlatform.SpectraVideoSv328;
-        bool isPc86 = detected is WindosPlatform.IbmPc or WindosPlatform.IbmPcJr or WindosPlatform.TandyVis or WindosPlatform.ForteVfx1 or WindosPlatform.Iskra1030 or WindosPlatform.Poisk or WindosPlatform.ElektronikaMs1502 or WindosPlatform.WindowsNt or WindosPlatform.Windows2000 or WindosPlatform.WindowsXp or WindosPlatform.IbmOs2;
+        bool isMsx = detected is WindosPlatform.Msx or WindosPlatform.Msx2 or WindosPlatform.Msx2Plus or WindosPlatform.MsxTurboR or WindosPlatform.SpectraVideoSv318;
+        bool isPc86 = false;
         string maker = detected switch
         {
             WindosPlatform.Msx or WindosPlatform.Msx2 or WindosPlatform.Msx2Plus or WindosPlatform.MsxTurboR => "MSX",
-            WindosPlatform.DaewooZemmix => "Daewoo",
-            WindosPlatform.SpectraVideoSv318 or WindosPlatform.SpectraVideoSv328 => "SpectraVideo",
+            WindosPlatform.SpectraVideoSv318 => "SpectraVideo",
             WindosPlatform.TandyVis => "Tandy / Memorex",
-            WindosPlatform.ForteVfx1 => "Forte",
-            WindosPlatform.Iskra1030 or WindosPlatform.Poisk or WindosPlatform.ElektronikaMs1502 => "USSR PC",
-            WindosPlatform.Windows3x or WindosPlatform.Windows9x or WindosPlatform.WindowsNt or WindosPlatform.Windows2000 or WindosPlatform.WindowsXp => "Microsoft",
+            WindosPlatform.Windows3x or WindosPlatform.Windows9x => "Microsoft",
             _ => "IBM PC",
         };
         string coreHint = "STORM CORE";
@@ -449,41 +435,27 @@ public sealed partial class WindosRomLibrary
         if (lower.Contains("exodos", StringComparison.Ordinal) || lower.Contains("!dos", StringComparison.Ordinal) || ext == ".exo")
             return WindosPlatform.MsDos;
 
-        // Specialized PC86 / Workstation / Soviet / VIS / VFX1 / Zemmix / SVI detection
-        if (lower.Contains("windows nt") || lower.Contains("winnt") || lower.Contains("nt4") || lower.Contains("nt 4") || lower.Contains("nt35") || lower.Contains("nt 3.5"))
-            return WindosPlatform.WindowsNt;
-        if (lower.Contains("windows 2000") || lower.Contains("win2000") || lower.Contains("win2k") || lower.Contains("w2k"))
-            return WindosPlatform.Windows2000;
-        if (lower.Contains("windows xp") || lower.Contains("winxp") || lower.Contains("wxp"))
-            return WindosPlatform.WindowsXp;
-        if (lower.Contains("os-2") || lower.Contains("os/2") || lower.Contains("ibm os2") || lower.Contains("os2 warp") || lower.Contains("warp 4") || lower.Contains("warp4"))
-            return WindosPlatform.IbmOs2;
+        // Unsupported workstation OSes
+        if (lower.Contains("windows nt") || lower.Contains("winnt") || lower.Contains("nt4") || lower.Contains("nt 4") || lower.Contains("nt35") || lower.Contains("nt 3.5") ||
+            lower.Contains("windows 2000") || lower.Contains("win2000") || lower.Contains("win2k") || lower.Contains("w2k") ||
+            lower.Contains("windows xp") || lower.Contains("winxp") || lower.Contains("wxp") ||
+            lower.Contains("os-2") || lower.Contains("os/2") || lower.Contains("ibm os2") || lower.Contains("os2 warp") || lower.Contains("warp 4") || lower.Contains("warp4"))
+            return WindosPlatform.None;
         if (lower.Contains("pcjr") || lower.Contains("pc-jr") || lower.Contains("pc jr") || ext == ".jrc")
             return WindosPlatform.IbmPcJr;
         if (lower.Contains("memorex vis") || lower.Contains("tandy vis") || lower.Contains("modular windows") || lower.Contains("[vis]"))
             return WindosPlatform.TandyVis;
-        if (lower.Contains("vfx1") || lower.Contains("forte vfx") || lower.Contains("[vfx1]"))
-            return WindosPlatform.ForteVfx1;
-        if (lower.Contains("iskra-1030") || lower.Contains("iskra 1030") || lower.Contains("iskra1030"))
-            return WindosPlatform.Iskra1030;
-        if (lower.Contains("poisk") || lower.Contains("\u043f\u043e\u0438\u0441\u043a"))
-            return WindosPlatform.Poisk;
-        if (lower.Contains("ms 1502") || lower.Contains("ms-1502") || lower.Contains("ms1502") || lower.Contains("mc 1502") || lower.Contains("\u043c\u0441 1502"))
-            return WindosPlatform.ElektronikaMs1502;
-        if (lower.Contains("ibm pc") || lower.Contains("ibm-pc") || lower.Contains("ibm_pc") || lower.Contains("5150") || lower.Contains("5160") || lower.Contains("[ibmpc]"))
-            return WindosPlatform.IbmPc;
         if (lower.Contains("zemmix") || lower.Contains("daewoo") || lower.Contains("cpc-50") || lower.Contains("cpc-300") || lower.Contains("cpc-400") || lower.Contains("dpc-100") || lower.Contains("dpc-200"))
-            return WindosPlatform.DaewooZemmix;
-        if (lower.Contains("svi-318") || lower.Contains("svi 318") || lower.Contains("sv-318") || lower.Contains("sv318"))
+            return WindosPlatform.Msx2;
+        if (lower.Contains("svi-318") || lower.Contains("svi 318") || lower.Contains("sv-318") || lower.Contains("sv318") ||
+            lower.Contains("svi-328") || lower.Contains("svi 328") || lower.Contains("sv-328") || lower.Contains("sv328"))
             return WindosPlatform.SpectraVideoSv318;
-        if (lower.Contains("svi-328") || lower.Contains("svi 328") || lower.Contains("sv-328") || lower.Contains("sv328"))
-            return WindosPlatform.SpectraVideoSv328;
 
         return ext switch
         {
             ".mx1" => WindosPlatform.Msx,
             ".mx2" => lower.Contains("2+") || lower.Contains("msx2+") ? WindosPlatform.Msx2Plus : WindosPlatform.Msx2,
-            ".ri" => WindosPlatform.SpectraVideoSv328,
+            ".ri" => WindosPlatform.SpectraVideoSv318,
             ".rom" or ".dsk" or ".cas" => lower.Contains("turbo") ? WindosPlatform.MsxTurboR
                                        : lower.Contains("2+") ? WindosPlatform.Msx2Plus
                                        : lower.Contains("msx2") ? WindosPlatform.Msx2
@@ -578,20 +550,9 @@ public sealed partial class WindosRomLibrary
             GbcaPlatformFilter.MsxTurboR => q.Where(r => r.Platform == WindosPlatform.MsxTurboR),
             GbcaPlatformFilter.Windows3x => q.Where(r => r.Platform == WindosPlatform.Windows3x),
             GbcaPlatformFilter.Windows9x => q.Where(r => r.Platform == WindosPlatform.Windows9x),
-            GbcaPlatformFilter.IbmPc => q.Where(r => r.Platform == WindosPlatform.IbmPc),
             GbcaPlatformFilter.IbmPcJr => q.Where(r => r.Platform == WindosPlatform.IbmPcJr),
             GbcaPlatformFilter.TandyVis => q.Where(r => r.Platform == WindosPlatform.TandyVis),
-            GbcaPlatformFilter.ForteVfx1 => q.Where(r => r.Platform == WindosPlatform.ForteVfx1),
-            GbcaPlatformFilter.Iskra1030 => q.Where(r => r.Platform == WindosPlatform.Iskra1030),
-            GbcaPlatformFilter.Poisk => q.Where(r => r.Platform == WindosPlatform.Poisk),
-            GbcaPlatformFilter.ElektronikaMs1502 => q.Where(r => r.Platform == WindosPlatform.ElektronikaMs1502),
-            GbcaPlatformFilter.WindowsNt => q.Where(r => r.Platform == WindosPlatform.WindowsNt),
-            GbcaPlatformFilter.Windows2000 => q.Where(r => r.Platform == WindosPlatform.Windows2000),
-            GbcaPlatformFilter.WindowsXp => q.Where(r => r.Platform == WindosPlatform.WindowsXp),
-            GbcaPlatformFilter.IbmOs2 => q.Where(r => r.Platform == WindosPlatform.IbmOs2),
-            GbcaPlatformFilter.DaewooZemmix => q.Where(r => r.Platform == WindosPlatform.DaewooZemmix),
             GbcaPlatformFilter.SpectraVideoSv318 => q.Where(r => r.Platform == WindosPlatform.SpectraVideoSv318),
-            GbcaPlatformFilter.SpectraVideoSv328 => q.Where(r => r.Platform == WindosPlatform.SpectraVideoSv328),
             GbcaPlatformFilter.Favorites => q.Where(r => r.IsFavorite),
             _ => q,
         };
@@ -767,9 +728,9 @@ public sealed partial class WindosRomLibrary
         {
             var systemsToTry = rom.Platform switch
             {
-                WindosPlatform.Msx or WindosPlatform.DaewooZemmix => new[] { "msx", "msx2" },
+                WindosPlatform.Msx => new[] { "msx", "msx2" },
                 WindosPlatform.Msx2 or WindosPlatform.Msx2Plus or WindosPlatform.MsxTurboR => new[] { "msx2", "msx" },
-                WindosPlatform.SpectraVideoSv318 or WindosPlatform.SpectraVideoSv328 => new[] { "svi", "msx" },
+                WindosPlatform.SpectraVideoSv318 => new[] { "svi", "msx" },
                 _ => new[] { "dos" },
             };
 
@@ -1006,9 +967,9 @@ public sealed partial class WindosRomLibrary
     {
         var systemsToTry = platform switch
         {
-            WindosPlatform.Msx or WindosPlatform.DaewooZemmix => new[] { "msx", "msx2" },
+            WindosPlatform.Msx => new[] { "msx", "msx2" },
             WindosPlatform.Msx2 or WindosPlatform.Msx2Plus or WindosPlatform.MsxTurboR => new[] { "msx2", "msx" },
-            WindosPlatform.SpectraVideoSv318 or WindosPlatform.SpectraVideoSv328 => new[] { "svi", "msx" },
+            WindosPlatform.SpectraVideoSv318 => new[] { "svi", "msx" },
             _ => new[] { "dos" },
         };
 

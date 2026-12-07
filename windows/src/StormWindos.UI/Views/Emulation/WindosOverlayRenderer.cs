@@ -138,9 +138,8 @@ public static class WindosOverlayRenderer
         double y = height - pillH - 10;
         double centerX = width * 0.5;
 
-        bool isVr = platform == WindosPlatform.ForteVfx1 || profile.ButtonStyle == OverlayButtonStyle.Vfx1CyberPuck;
-        bool isWorkstation = platform is WindosPlatform.Windows3x or WindosPlatform.Windows9x or WindosPlatform.WindowsNt
-            or WindosPlatform.Windows2000 or WindosPlatform.WindowsXp or WindosPlatform.IbmOs2
+        bool isVr = profile.ButtonStyle == OverlayButtonStyle.Vfx1CyberPuck;
+        bool isWorkstation = platform is WindosPlatform.Windows3x or WindosPlatform.Windows9x
             || profile.ButtonStyle is OverlayButtonStyle.WinNtWorkstation or OverlayButtonStyle.WinXpLuna or OverlayButtonStyle.IbmOs2Warp;
         bool isVis = platform == WindosPlatform.TandyVis || profile.ButtonStyle == OverlayButtonStyle.TandyVisRemote;
 
@@ -159,7 +158,7 @@ public static class WindosOverlayRenderer
                 double total = pw * 3 + gap * 2;
                 double x0 = centerX - total * 0.5;
                 list.Add(new(OverlaySpecialAction.CtrlAltDel, "C+A+DEL", new Rect(x0, y, pw, pillH)));
-                list.Add(new(OverlaySpecialAction.WinKey, platform == WindosPlatform.IbmOs2 ? "OS/2" : "WIN", new Rect(x0 + pw + gap, y, pw, pillH)));
+                list.Add(new(OverlaySpecialAction.WinKey, "WIN", new Rect(x0 + pw + gap, y, pw, pillH)));
                 list.Add(new(OverlaySpecialAction.SwapDisk, "DISK", new Rect(x0 + (pw + gap) * 2, y, pw, pillH)));
             }
             else if (isVis)
@@ -419,9 +418,9 @@ public static class WindosOverlayRenderer
             canvas.DrawRoundRect(new SKRoundRect(deckRect, 14f), rim);
         }
 
-        // Draw SVI / Zemmix joystick base ring if applicable
+        // Draw SVI joystick base ring if applicable
         if (profile.ButtonStyle == OverlayButtonStyle.ZemmixSpectraPad ||
-            platform is WindosPlatform.DaewooZemmix or WindosPlatform.SpectraVideoSv318 or WindosPlatform.SpectraVideoSv328)
+            platform == WindosPlatform.SpectraVideoSv318)
         {
             var up = hitboxes.FirstOrDefault(b => b.Key == StormKeyMask.Up);
             var down = hitboxes.FirstOrDefault(b => b.Key == StormKeyMask.Down);
@@ -482,19 +481,17 @@ public static class WindosOverlayRenderer
         if (style == OverlayButtonStyle.TandyVisRemote || platform == WindosPlatform.TandyVis)
             return ("1", "2", "PREV", "NEXT", "PLAY", "MENU");
 
-        if (style == OverlayButtonStyle.Vfx1CyberPuck || platform == WindosPlatform.ForteVfx1)
+        if (style == OverlayButtonStyle.Vfx1CyberPuck)
             return ("FIRE", "ALT", "SL", "SR", "MENU", "CNTR");
 
-        if (style == OverlayButtonStyle.SovietCyrillicKeys ||
-            platform is WindosPlatform.Iskra1030 or WindosPlatform.Poisk or WindosPlatform.ElektronikaMs1502)
+        if (style == OverlayButtonStyle.SovietCyrillicKeys)
             return ("А", "Б", "F1", "F2", "ВВОД", "ПРБ");
 
         if (style == OverlayButtonStyle.ZemmixSpectraPad ||
-            platform is WindosPlatform.DaewooZemmix or WindosPlatform.SpectraVideoSv318 or WindosPlatform.SpectraVideoSv328)
+            platform == WindosPlatform.SpectraVideoSv318)
             return ("T1", "T2", "F1", "F2", "RUN", "MODE");
 
-        if (style is OverlayButtonStyle.WinNtWorkstation or OverlayButtonStyle.WinXpLuna or OverlayButtonStyle.IbmOs2Warp ||
-            platform is WindosPlatform.WindowsNt or WindosPlatform.Windows2000 or WindosPlatform.WindowsXp or WindosPlatform.IbmOs2)
+        if (style is OverlayButtonStyle.WinNtWorkstation or OverlayButtonStyle.WinXpLuna or OverlayButtonStyle.IbmOs2Warp)
             return ("LMB", "RMB", "ALT", "TAB", "ENTER", "ESC");
 
         return ("A", "B", "L", "R", "START", "SELECT");

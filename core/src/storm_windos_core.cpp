@@ -269,16 +269,12 @@ bool is_msx_family(int32_t plat) {
            plat == STORM_PLATFORM_MSX2 ||
            plat == STORM_PLATFORM_MSX2_PLUS ||
            plat == STORM_PLATFORM_MSX_TURBO_R ||
-           plat == STORM_PLATFORM_DAEWOO_ZEMMIX ||
-           plat == STORM_PLATFORM_SPECTRAVIDEO_SV318 ||
-           plat == STORM_PLATFORM_SPECTRAVIDEO_SV328;
+           plat == STORM_PLATFORM_SPECTRAVIDEO_SV318;
 }
 
 bool is_pc86_default_platform(int32_t plat) {
-    return plat == STORM_PLATFORM_WINDOWS_NT ||
-           plat == STORM_PLATFORM_WINDOWS_2000 ||
-           plat == STORM_PLATFORM_WINDOWS_XP ||
-           plat == STORM_PLATFORM_IBM_OS2;
+    (void)plat;
+    return false;
 }
 
 bool exists_case_insensitive_in_dir(const fs::path& dir, const std::string& filename_lower) {
@@ -641,7 +637,7 @@ static int16_t RETRO_CALLCONV storm_input_state_cb(unsigned port, unsigned devic
     return 0;
 }
 
-static std::string select_msx_machine(const std::string& sys_dir, int32_t plat) {
+static std::string select_msx_machine(const std::string& sys_dir, int32_t plat, const std::string& loaded_path) {
     fs::path sys_p = fs::u8path(sys_dir);
     fs::path shared_dir = sys_p / "Machines" / "Shared Roms";
     auto has_dir = [&](const char* name) {
@@ -651,24 +647,18 @@ static std::string select_msx_machine(const std::string& sys_dir, int32_t plat) 
     auto has_shared_rom = [&](const char* lower_name) {
         return !sys_dir.empty() && exists_case_insensitive_in_dir(shared_dir, lower_name);
     };
-    auto has_machine_rom = [&](const char* machine, const char* lower_name) {
-        return !sys_dir.empty() && exists_case_insensitive_in_dir(sys_p / "Machines" / machine, lower_name);
-    };
 
     switch (plat) {
-        case STORM_PLATFORM_SPECTRAVIDEO_SV318:
-            return has_dir("SVI - Spectravideo SVI-318") ? "SVI - Spectravideo SVI-318" : "MSX - C-BIOS";
-        case STORM_PLATFORM_SPECTRAVIDEO_SV328:
-            return has_dir("SVI - Spectravideo SVI-328") ? "SVI - Spectravideo SVI-328" : "MSX - C-BIOS";
-        case STORM_PLATFORM_DAEWOO_ZEMMIX:
-            if (has_dir("MSX2 - Daewoo CPC-300") && has_machine_rom("MSX2 - Daewoo CPC-300", "300bios.rom")) {
-                return "MSX2 - Daewoo CPC-300";
+        case STORM_PLATFORM_SPECTRAVIDEO_SV318: {
+            std::string low_path = to_lower_ascii(loaded_path);
+            if (contains_any(low_path, {"svi-328", "svi 328", "sv-328", "sv328"}) &&
+                has_dir("SVI - Spectravideo SVI-328")) {
+                return "SVI - Spectravideo SVI-328";
             }
-            if (has_dir("MSX - Daewoo DPC-200") && has_machine_rom("MSX - Daewoo DPC-200", "200bios.rom")) {
-                return "MSX - Daewoo DPC-200";
-            }
-            if (has_shared_rom("msx2.rom") && has_dir("MSX2")) return "MSX2";
-            return "MSX2 - C-BIOS";
+            if (has_dir("SVI - Spectravideo SVI-318")) return "SVI - Spectravideo SVI-318";
+            if (has_dir("SVI - Spectravideo SVI-328")) return "SVI - Spectravideo SVI-328";
+            return "MSX - C-BIOS";
+        }
         case STORM_PLATFORM_MSX_TURBO_R:
             if (has_shared_rom("msxtr.rom") && has_dir("MSXturboR")) return "MSXturboR";
             if (has_shared_rom("msx2p.rom") && has_dir("MSX2+")) return "MSX2+";
@@ -705,12 +695,8 @@ static void configure_backend_options(StormWindosContext* ctx) {
     int32_t cmode = storm_compiler_get_mode();
 
     if (ctx->backend == STORM_CORE_BLUEMSX) {
-        std::string mname = select_msx_machine(ctx->system_dir, ctx->platform);
-        if (ctx->platform == STORM_PLATFORM_DAEWOO_ZEMMIX && mname.find("Daewoo") == std::string::npos) {
-            ctx->machine_name = "Daewoo Zemmix (" + mname + ")";
-        } else {
-            ctx->machine_name = mname;
-        }
+        std::string mname = select_msx_machine(ctx->system_dir, ctx->platform, ctx->loaded_path);
+        ctx->machine_name = mname;
         ctx->active_options["bluemsx_msxtype"] = mname;
         ctx->active_options["bluemsx_vdp_synctype"] = "Auto";
         ctx->active_options["bluemsx_ym2413_enable"] = "enabled";
@@ -758,17 +744,6 @@ static void configure_backend_options(StormWindosContext* ctx) {
             ctx->active_options["dosbox_pure_cpu_type"] = "486_slow";
             ctx->active_options["dosbox_pure_cycles"] = (cmode >= STORM_COMPILER_TURBO) ? "max" : "auto";
             break;
-        case STORM_PLATFORM_IBM_PC:
-            ctx->machine_name = "IBM PC 5150 / XT (4.77MHz CGA)";
-            ctx->active_options["dosbox_pure_machine"] = "cga";
-            ctx->active_options["dosbox_pure_cga"] = "early_auto";
-            ctx->active_options["dosbox_pure_voodoo"] = "off";
-            ctx->active_options["dosbox_pure_memory_size"] = "none";
-            ctx->active_options["dosbox_pure_cpu_type"] = "386_slow";
-            ctx->active_options["dosbox_pure_cycles"] = "315";
-            ctx->active_options["dosbox_pure_sblaster_type"] = "none";
-            ctx->active_options["dosbox_pure_gus"] = "false";
-            break;
         case STORM_PLATFORM_IBM_PCJR:
             ctx->machine_name = "IBM PCjr (8088 + Tandy 3-Voice + PCjr Video)";
             ctx->active_options["dosbox_pure_machine"] = "pcjr";
@@ -787,43 +762,6 @@ static void configure_backend_options(StormWindosContext* ctx) {
             ctx->active_options["dosbox_pure_memory_size"] = "4";
             ctx->active_options["dosbox_pure_cpu_type"] = "386_slow";
             ctx->active_options["dosbox_pure_cycles"] = "2750";
-            break;
-        case STORM_PLATFORM_FORTE_VFX1:
-            ctx->machine_name = "Forte VFX1 Cyberpuck VR (Pentium + SVGA + 3D)";
-            ctx->active_options["dosbox_pure_machine"] = "svga";
-            ctx->active_options["dosbox_pure_svga"] = "svga_s3";
-            ctx->active_options["dosbox_pure_svgamem"] = "4";
-            ctx->active_options["dosbox_pure_voodoo"] = "4mb";
-            ctx->active_options["dosbox_pure_memory_size"] = "16";
-            ctx->active_options["dosbox_pure_cpu_type"] = "pentium_slow";
-            ctx->active_options["dosbox_pure_cycles"] = (cmode >= STORM_COMPILER_TURBO) ? "max" : "auto";
-            break;
-        case STORM_PLATFORM_ISKRA_1030:
-            ctx->machine_name = "Iskra-1030 (KR1810VM86 + CGA)";
-            ctx->active_options["dosbox_pure_machine"] = "cga";
-            ctx->active_options["dosbox_pure_cga"] = "early_auto";
-            ctx->active_options["dosbox_pure_voodoo"] = "off";
-            ctx->active_options["dosbox_pure_memory_size"] = "none";
-            ctx->active_options["dosbox_pure_cpu_type"] = "386_slow";
-            ctx->active_options["dosbox_pure_cycles"] = "315";
-            break;
-        case STORM_PLATFORM_POISK:
-            ctx->machine_name = "Poisk (KR1810VM88 5MHz + CGA)";
-            ctx->active_options["dosbox_pure_machine"] = "cga";
-            ctx->active_options["dosbox_pure_cga"] = "early_auto";
-            ctx->active_options["dosbox_pure_voodoo"] = "off";
-            ctx->active_options["dosbox_pure_memory_size"] = "none";
-            ctx->active_options["dosbox_pure_cpu_type"] = "386_slow";
-            ctx->active_options["dosbox_pure_cycles"] = "315";
-            break;
-        case STORM_PLATFORM_ELEKTRONIKA_MS1502:
-            ctx->machine_name = "Elektronika MS 1502 (KR1810VM88 + CGA)";
-            ctx->active_options["dosbox_pure_machine"] = "cga";
-            ctx->active_options["dosbox_pure_cga"] = "early_auto";
-            ctx->active_options["dosbox_pure_voodoo"] = "off";
-            ctx->active_options["dosbox_pure_memory_size"] = "none";
-            ctx->active_options["dosbox_pure_cpu_type"] = "386_slow";
-            ctx->active_options["dosbox_pure_cycles"] = "350";
             break;
         default:
             ctx->machine_name = "MS-DOS PC (SVGA + SB16 + GUS + 3dfx)";
@@ -1046,9 +984,15 @@ STORM_WINDOS_API int32_t storm_windos_detect_platform_file(const char* path) {
     if (!path || !*path) return STORM_PLATFORM_NONE;
     std::string low = to_lower_ascii(path);
 
-    /* Explicit exclusions: ColecoVision & Sega SG-1000/SC-3000/SF-7000 + modern Windows 7-11 */
+    /* Explicit exclusions: ColecoVision, Sega SG-1000/SC-3000/SF-7000, unbundled NT/2000/XP/OS-2 & Windows 7-11 */
     if (is_rejected_system_file(low)) return STORM_PLATFORM_NONE;
-    if (contains_any(low, {"windows 7", "windows 8", "windows 10", "windows 11", "win10", "win11"})) {
+    if (contains_any(low, {
+            "windows nt", "winnt", "nt4", "nt 4", "nt35", "nt 3.5",
+            "windows 2000", "win2000", "win2k", "w2k",
+            "windows xp", "winxp", "wxp",
+            "os-2", "os/2", "ibm os2", "os2 warp", "warp 4", "warp4",
+            "windows 7", "windows 8", "windows 10", "windows 11", "win10", "win11"
+        })) {
         return STORM_PLATFORM_NONE;
     }
 
@@ -1066,25 +1010,13 @@ STORM_WINDOS_API int32_t storm_windos_detect_platform_file(const char* path) {
     if (contains_any(low, {"exowin3x", "exo_win3x", "!win3x"})) return STORM_PLATFORM_WINDOWS_3X;
     if (contains_any(low, {"exodos", "!dos"})) return STORM_PLATFORM_MS_DOS;
 
-    /* New x86 Workstation / PC86 systems */
-    if (contains_any(low, {"windows nt", "winnt", "nt4", "nt 4", "nt35", "nt 3.5"})) return STORM_PLATFORM_WINDOWS_NT;
-    if (contains_any(low, {"windows 2000", "win2000", "win2k", "w2k"})) return STORM_PLATFORM_WINDOWS_2000;
-    if (contains_any(low, {"windows xp", "winxp", "wxp"})) return STORM_PLATFORM_WINDOWS_XP;
-    if (contains_any(low, {"os-2", "os/2", "ibm os2", "os2 warp", "warp 4", "warp4"})) return STORM_PLATFORM_IBM_OS2;
-
-    /* Specialized x86 & Soviet XT systems */
+    /* Specialized x86 systems */
     if (contains_any(low, {"pcjr", "pc-jr", "pc jr", ".jrc"})) return STORM_PLATFORM_IBM_PCJR;
     if (contains_any(low, {"memorex vis", "tandy vis", "modular windows", "[vis]"})) return STORM_PLATFORM_TANDY_VIS;
-    if (contains_any(low, {"vfx1", "forte vfx", "[vfx1]"})) return STORM_PLATFORM_FORTE_VFX1;
-    if (contains_any(low, {"iskra-1030", "iskra 1030", "iskra1030", "искра-1030", "искра 1030", "искра1030"})) return STORM_PLATFORM_ISKRA_1030;
-    if (contains_any(low, {"poisk", "поиск"})) return STORM_PLATFORM_POISK;
-    if (contains_any(low, {"ms 1502", "ms-1502", "ms1502", "mc 1502", "мс 1502", "мс-1502", "elektronika ms 1502", "электроника мс 1502"})) return STORM_PLATFORM_ELEKTRONIKA_MS1502;
-    if (contains_any(low, {"ibm pc", "ibm-pc", "ibm_pc", "ibm5150", "ibm5160", "[ibmpc]"})) return STORM_PLATFORM_IBM_PC;
 
-    /* MSX branch */
-    if (contains_any(low, {"zemmix", "daewoo", "cpc-50", "cpc-300", "cpc-400", "dpc-100", "dpc-200"})) return STORM_PLATFORM_DAEWOO_ZEMMIX;
-    if (contains_any(low, {"svi-318", "svi 318", "sv-318", "sv318"})) return STORM_PLATFORM_SPECTRAVIDEO_SV318;
-    if (contains_any(low, {"svi-328", "svi 328", "sv-328", "sv328"})) return STORM_PLATFORM_SPECTRAVIDEO_SV328;
+    /* MSX branch (Zemmix folded into MSX2; SV-328 merged into SV-318/328) */
+    if (contains_any(low, {"zemmix", "daewoo", "cpc-50", "cpc-300", "cpc-400", "dpc-100", "dpc-200"})) return STORM_PLATFORM_MSX2;
+    if (contains_any(low, {"svi-318", "svi 318", "sv-318", "sv318", "svi-328", "svi 328", "sv-328", "sv328"})) return STORM_PLATFORM_SPECTRAVIDEO_SV318;
     if (low.find("turbo r") != std::string::npos || low.find("turbor") != std::string::npos) return STORM_PLATFORM_MSX_TURBO_R;
     if (low.find("msx2+") != std::string::npos || low.find("msx 2+") != std::string::npos) return STORM_PLATFORM_MSX2_PLUS;
     if (low.find("msx2") != std::string::npos || low.find("msx 2") != std::string::npos || ends_with(inner_low, ".mx2")) return STORM_PLATFORM_MSX2;
@@ -1122,11 +1054,11 @@ STORM_WINDOS_API int32_t storm_windos_detect_platform_file(const char* path) {
             std::streamsize n = f.gcount();
             std::string view(buf.data(), static_cast<size_t>(n));
             if (view.find("WINNT") != std::string::npos || view.find("NTLDR") != std::string::npos ||
-                view.find("WIN2000") != std::string::npos || view.find("W2K") != std::string::npos) {
-                return STORM_PLATFORM_WINDOWS_NT;
+                view.find("WIN2000") != std::string::npos || view.find("W2K") != std::string::npos ||
+                view.find("WINXP") != std::string::npos ||
+                view.find("OS2BOOT") != std::string::npos || view.find("OS2LDR") != std::string::npos) {
+                return STORM_PLATFORM_NONE;
             }
-            if (view.find("WINXP") != std::string::npos) return STORM_PLATFORM_WINDOWS_XP;
-            if (view.find("OS2BOOT") != std::string::npos || view.find("OS2LDR") != std::string::npos) return STORM_PLATFORM_IBM_OS2;
             if (view.find("WIN98") != std::string::npos || view.find("WIN95") != std::string::npos ||
                 view.find("VMM32") != std::string::npos || view.find("FAT32") != std::string::npos) {
                 return STORM_PLATFORM_WINDOWS_9X;
@@ -1169,7 +1101,7 @@ STORM_WINDOS_API int32_t storm_windos_load_game(StormWindosContext* ctx, const c
 
     ctx->loaded_path = path;
     ctx->effective_launch_path = path;
-    ctx->vr_mode.store(plat == STORM_PLATFORM_FORTE_VFX1 ? 1 : 0, std::memory_order_release);
+    ctx->vr_mode.store(0, std::memory_order_release);
     ctx->vr_has_prev = false;
 
     configure_backend_options(ctx);

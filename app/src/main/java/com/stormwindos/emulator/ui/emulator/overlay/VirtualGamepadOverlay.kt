@@ -78,11 +78,7 @@ private fun resolveEffectivePreset(system: ConsoleSystem, presetKey: String): Ov
     if (parsed != OverlayLayoutPreset.CUSTOM) return parsed
     return when (system) {
         ConsoleSystem.TANDY_VIS -> OverlayLayoutPreset.TANDY_VIS_REMOTE
-        ConsoleSystem.FORTE_VFX1 -> OverlayLayoutPreset.FORTE_VFX1_PUCK
-        ConsoleSystem.DAEWOO_ZEMMIX -> OverlayLayoutPreset.ZEMMIX_CONSOLE
-        ConsoleSystem.SPECTRAVIDEO_SV318, ConsoleSystem.SPECTRAVIDEO_SV328 -> OverlayLayoutPreset.SVI_JOYSTICK
-        ConsoleSystem.ISKRA_1030, ConsoleSystem.POISK, ConsoleSystem.ELEKTRONIKA_MS1502 -> OverlayLayoutPreset.SOVIET_CYRILLIC
-        ConsoleSystem.WINDOWS_NT, ConsoleSystem.WINDOWS_2000, ConsoleSystem.WINDOWS_XP, ConsoleSystem.IBM_OS2 -> OverlayLayoutPreset.WORKSTATION_NT
+        ConsoleSystem.SPECTRAVIDEO_SV318 -> OverlayLayoutPreset.SVI_JOYSTICK
         ConsoleSystem.WINDOWS_3X, ConsoleSystem.WINDOWS_9X -> OverlayLayoutPreset.WINDOWS_MOUSE
         ConsoleSystem.MSX, ConsoleSystem.MSX2, ConsoleSystem.MSX2_PLUS, ConsoleSystem.MSX_TURBO_R -> OverlayLayoutPreset.MSX_COMPUTER
         else -> OverlayLayoutPreset.PC_GAMEPAD

@@ -189,7 +189,7 @@ public sealed class SgwCatalogService
     public const string PrimaryHost = "https://stormgamesworld.ru";
     public const string SgwHostname = "stormgamesworld.ru";
     public const string SgwFallbackIp = "87.255.6.63";
-    public const string UserAgentHeader = "STORM-WINDOS/1.4.0 (Windows)";
+    public const string UserAgentHeader = "STORM-WINDOS/1.6.4 (Windows)";
     public const int FallbackMsDosPlatformId = 136;
     public const int FallbackMsxPlatformId = 712;
     public const int FallbackMsx2PlatformId = 713;
@@ -197,18 +197,8 @@ public sealed class SgwCatalogService
     public const int FallbackMsxTurboRPlatformId = 715;
     public const int FallbackWin3xPlatformId = 137;
     public const int FallbackWin9xPlatformId = 138;
-    public const int FallbackIbmPcPlatformId = 109;
     public const int FallbackIbmPcJrPlatformId = 110;
     public const int FallbackTandyVisPlatformId = 596;
-    public const int FallbackForteVfx1PlatformId = 808;
-    public const int FallbackIskra1030PlatformId = 760;
-    public const int FallbackPoiskPlatformId = 757;
-    public const int FallbackElektronikaMs1502PlatformId = 759;
-    public const int FallbackWinNtPlatformId = 694;
-    public const int FallbackWin2000PlatformId = 695;
-    public const int FallbackWinXpPlatformId = 696;
-    public const int FallbackIbmOs2PlatformId = 705;
-    public const int FallbackDaewooZemmixPlatformId = 81;
     public const int FallbackSv318PlatformId = 279;
     public const int FallbackSv328PlatformId = 280;
 
@@ -447,10 +437,16 @@ public sealed class SgwCatalogService
 
     private async Task<List<SgwCatalogGame>> FetchFromHostAsync(string host, CancellationToken ct)
     {
-        var platMap = await ResolvePlatformIdsAsync(host, ct).ConfigureAwait(false);
+        var (platMap, sv328Id) = await ResolvePlatformIdsAsync(host, ct).ConfigureAwait(false);
 
-        var mainTasks = platMap.Select(kv => FetchGamesForPlatformAsync(host, kv.Value, kv.Key, PlatformLabel(kv.Key), ct)).ToList();
-        var transTasks = platMap.Select(kv => FetchTranslatedGamesForPlatformAsync(host, kv.Value, kv.Key, PlatformLabel(kv.Key), ct)).ToList();
+        var queryPairs = platMap.Select(kv => (Platform: kv.Key, PlatformId: kv.Value)).ToList();
+        if (sv328Id > 0 && !queryPairs.Any(p => p.PlatformId == sv328Id))
+        {
+            queryPairs.Add((WindosPlatform.SpectraVideoSv318, sv328Id));
+        }
+
+        var mainTasks = queryPairs.Select(q => FetchGamesForPlatformAsync(host, q.PlatformId, q.Platform, PlatformLabel(q.Platform), ct)).ToList();
+        var transTasks = queryPairs.Select(q => FetchTranslatedGamesForPlatformAsync(host, q.PlatformId, q.Platform, PlatformLabel(q.Platform), ct)).ToList();
 
         await Task.WhenAll(mainTasks.Concat(transTasks)).ConfigureAwait(false);
 
@@ -468,7 +464,7 @@ public sealed class SgwCatalogService
 
         if (rawTranslations.Count == 0)
         {
-            rawTranslations = await FetchTranslationsOverviewAsync(host, platMap, ct).ConfigureAwait(false);
+            rawTranslations = await FetchTranslationsOverviewAsync(host, platMap, sv328Id, ct).ConfigureAwait(false);
         }
 
         var transByPlatId = rawTranslations.ToDictionary(t => (t.Platform, t.GameId));
@@ -629,24 +625,13 @@ public sealed class SgwCatalogService
         WindosPlatform.MsxTurboR => "Microsoft MSX Turbo R",
         WindosPlatform.Windows3x => "Microsoft Windows 3x",
         WindosPlatform.Windows9x => "Microsoft Windows 9x",
-        WindosPlatform.IbmPc => "IBM PC",
         WindosPlatform.IbmPcJr => "IBM PCjr",
         WindosPlatform.TandyVis => "Tandy Memorex VIS",
-        WindosPlatform.ForteVfx1 => "Forte VFX1",
-        WindosPlatform.Iskra1030 => "Искра-1030",
-        WindosPlatform.Poisk => "Поиск",
-        WindosPlatform.ElektronikaMs1502 => "Электроника МС 1502",
-        WindosPlatform.WindowsNt => "Microsoft Windows NT",
-        WindosPlatform.Windows2000 => "Microsoft Windows 2000",
-        WindosPlatform.WindowsXp => "Microsoft Windows XP",
-        WindosPlatform.IbmOs2 => "IBM OS-2",
-        WindosPlatform.DaewooZemmix => "Daewoo Zemmix",
-        WindosPlatform.SpectraVideoSv318 => "SpectraVideo SV-318",
-        WindosPlatform.SpectraVideoSv328 => "SpectraVideo SV-328",
+        WindosPlatform.SpectraVideoSv318 => "SpectraVideo SV-318/328",
         _ => "Microsoft MS-DOS",
     };
 
-    private async Task<Dictionary<WindosPlatform, int>> ResolvePlatformIdsAsync(string host, CancellationToken ct)
+    private async Task<(Dictionary<WindosPlatform, int> Map, int Sv328Id)> ResolvePlatformIdsAsync(string host, CancellationToken ct)
     {
         var map = new Dictionary<WindosPlatform, int>
         {
@@ -657,33 +642,23 @@ public sealed class SgwCatalogService
             [WindosPlatform.MsxTurboR] = FallbackMsxTurboRPlatformId,
             [WindosPlatform.Windows3x] = FallbackWin3xPlatformId,
             [WindosPlatform.Windows9x] = FallbackWin9xPlatformId,
-            [WindosPlatform.IbmPc] = FallbackIbmPcPlatformId,
             [WindosPlatform.IbmPcJr] = FallbackIbmPcJrPlatformId,
             [WindosPlatform.TandyVis] = FallbackTandyVisPlatformId,
-            [WindosPlatform.ForteVfx1] = FallbackForteVfx1PlatformId,
-            [WindosPlatform.Iskra1030] = FallbackIskra1030PlatformId,
-            [WindosPlatform.Poisk] = FallbackPoiskPlatformId,
-            [WindosPlatform.ElektronikaMs1502] = FallbackElektronikaMs1502PlatformId,
-            [WindosPlatform.WindowsNt] = FallbackWinNtPlatformId,
-            [WindosPlatform.Windows2000] = FallbackWin2000PlatformId,
-            [WindosPlatform.WindowsXp] = FallbackWinXpPlatformId,
-            [WindosPlatform.IbmOs2] = FallbackIbmOs2PlatformId,
-            [WindosPlatform.DaewooZemmix] = FallbackDaewooZemmixPlatformId,
             [WindosPlatform.SpectraVideoSv318] = FallbackSv318PlatformId,
-            [WindosPlatform.SpectraVideoSv328] = FallbackSv328PlatformId,
         };
+        int sv328Id = FallbackSv328PlatformId;
 
         try
         {
             using var req = CreateJsonRequest($"{host}/api/platforms?all=1");
             using var resp = await _jsonHttp.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false);
-            if (!resp.IsSuccessStatusCode) return map;
+            if (!resp.IsSuccessStatusCode) return (map, sv328Id);
 
             await using var stream = await resp.Content.ReadAsStreamAsync(ct).ConfigureAwait(false);
             using var doc = await JsonDocument.ParseAsync(stream, cancellationToken: ct).ConfigureAwait(false);
 
             JsonElement arr = UnwrapArray(doc.RootElement, "platforms", "data");
-            if (arr.ValueKind != JsonValueKind.Array) return map;
+            if (arr.ValueKind != JsonValueKind.Array) return (map, sv328Id);
 
             foreach (var item in arr.EnumerateArray())
             {
@@ -698,20 +673,10 @@ public sealed class SgwCatalogService
                 else if (string.Equals(name, "Microsoft MSX Turbo R", StringComparison.OrdinalIgnoreCase)) map[WindosPlatform.MsxTurboR] = id;
                 else if (string.Equals(name, "Microsoft Windows 3x", StringComparison.OrdinalIgnoreCase)) map[WindosPlatform.Windows3x] = id;
                 else if (string.Equals(name, "Microsoft Windows 9x", StringComparison.OrdinalIgnoreCase)) map[WindosPlatform.Windows9x] = id;
-                else if (string.Equals(name, "IBM PC", StringComparison.OrdinalIgnoreCase)) map[WindosPlatform.IbmPc] = id;
                 else if (string.Equals(name, "IBM PCjr", StringComparison.OrdinalIgnoreCase)) map[WindosPlatform.IbmPcJr] = id;
                 else if (string.Equals(name, "Tandy Memorex VIS", StringComparison.OrdinalIgnoreCase)) map[WindosPlatform.TandyVis] = id;
-                else if (string.Equals(name, "Forte VFX1", StringComparison.OrdinalIgnoreCase)) map[WindosPlatform.ForteVfx1] = id;
-                else if (string.Equals(name, "Искра-1030", StringComparison.OrdinalIgnoreCase) || string.Equals(name, "Iskra-1030", StringComparison.OrdinalIgnoreCase)) map[WindosPlatform.Iskra1030] = id;
-                else if (string.Equals(name, "Поиск", StringComparison.OrdinalIgnoreCase) || string.Equals(name, "Poisk", StringComparison.OrdinalIgnoreCase)) map[WindosPlatform.Poisk] = id;
-                else if (string.Equals(name, "Электроника МС 1502", StringComparison.OrdinalIgnoreCase) || string.Equals(name, "Elektronika MS 1502", StringComparison.OrdinalIgnoreCase)) map[WindosPlatform.ElektronikaMs1502] = id;
-                else if (string.Equals(name, "Microsoft Windows NT", StringComparison.OrdinalIgnoreCase)) map[WindosPlatform.WindowsNt] = id;
-                else if (string.Equals(name, "Microsoft Windows 2000", StringComparison.OrdinalIgnoreCase)) map[WindosPlatform.Windows2000] = id;
-                else if (string.Equals(name, "Microsoft Windows XP", StringComparison.OrdinalIgnoreCase)) map[WindosPlatform.WindowsXp] = id;
-                else if (string.Equals(name, "IBM OS-2", StringComparison.OrdinalIgnoreCase) || string.Equals(name, "IBM OS/2", StringComparison.OrdinalIgnoreCase)) map[WindosPlatform.IbmOs2] = id;
-                else if (string.Equals(name, "Daewoo Zemmix", StringComparison.OrdinalIgnoreCase)) map[WindosPlatform.DaewooZemmix] = id;
                 else if (string.Equals(name, "SpectraVideo SV-318", StringComparison.OrdinalIgnoreCase)) map[WindosPlatform.SpectraVideoSv318] = id;
-                else if (string.Equals(name, "SpectraVideo SV-328", StringComparison.OrdinalIgnoreCase)) map[WindosPlatform.SpectraVideoSv328] = id;
+                else if (string.Equals(name, "SpectraVideo SV-328", StringComparison.OrdinalIgnoreCase)) sv328Id = id;
             }
         }
         catch (OperationCanceledException)
@@ -720,10 +685,10 @@ public sealed class SgwCatalogService
         }
         catch
         {
-            // Keep verified fallback IDs for all 21 platforms
+            // Keep verified fallback IDs for all 10 platforms (+ SV-328 merge ID 280)
         }
 
-        return map;
+        return (map, sv328Id);
     }
 
     private async Task<List<SgwCatalogGame>> FetchGamesForPlatformAsync(
@@ -813,10 +778,12 @@ public sealed class SgwCatalogService
     private async Task<List<SgwCatalogGame>> FetchTranslationsOverviewAsync(
         string host,
         Dictionary<WindosPlatform, int> platMap,
+        int sv328Id,
         CancellationToken ct)
     {
         var idToPlatform = new Dictionary<int, WindosPlatform>();
         foreach (var kv in platMap) idToPlatform[kv.Value] = kv.Key;
+        if (sv328Id > 0) idToPlatform[sv328Id] = WindosPlatform.SpectraVideoSv318;
 
         var list = new List<SgwCatalogGame>();
         try
@@ -2903,7 +2870,7 @@ public sealed class SgwCatalogService
 
     private static string DefaultExtensionForPlatform(WindosPlatform platform) => platform switch
     {
-        WindosPlatform.Msx or WindosPlatform.DaewooZemmix or WindosPlatform.SpectraVideoSv318 or WindosPlatform.SpectraVideoSv328 => ".rom",
+        WindosPlatform.Msx or WindosPlatform.SpectraVideoSv318 => ".rom",
         WindosPlatform.Msx2 => ".mx2",
         WindosPlatform.Msx2Plus => ".mx2",
         WindosPlatform.MsxTurboR => ".dsk",

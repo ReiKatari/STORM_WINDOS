@@ -17,51 +17,31 @@ enum class ConsoleSystem(
     MSX_TURBO_R(NativeCore.PLATFORM_MSX_TURBO_R, "Microsoft MSX Turbo R", "Microsoft MSX Turbo R", 715, 0xFFF59E0B),
     WINDOWS_3X(NativeCore.PLATFORM_WINDOWS_3X, "Microsoft Windows 3x", "Microsoft Windows 3x", 137, 0xFF14B8A6),
     WINDOWS_9X(NativeCore.PLATFORM_WINDOWS_9X, "Microsoft Windows 9x", "Microsoft Windows 9x", 138, 0xFF3B82F6),
-    IBM_PC(NativeCore.PLATFORM_IBM_PC, "IBM PC", "IBM PC", 109, 0xFF0EA5E9),
     IBM_PCJR(NativeCore.PLATFORM_IBM_PCJR, "IBM PCjr", "IBM PCjr", 110, 0xFF0284C7),
     TANDY_VIS(NativeCore.PLATFORM_TANDY_VIS, "Tandy Memorex VIS", "Tandy Memorex VIS", 596, 0xFFEC4899),
-    FORTE_VFX1(NativeCore.PLATFORM_FORTE_VFX1, "Forte VFX1", "Forte VFX1", 808, 0xFF22D3EE),
-    ISKRA_1030(NativeCore.PLATFORM_ISKRA_1030, "Искра-1030", "Искра-1030", 760, 0xFFEF4444),
-    POISK(NativeCore.PLATFORM_POISK, "Поиск", "Поиск", 757, 0xFFF97316),
-    ELEKTRONIKA_MS1502(NativeCore.PLATFORM_ELEKTRONIKA_MS1502, "Электроника МС 1502", "Электроника МС 1502", 759, 0xFFEAB308),
-    WINDOWS_NT(NativeCore.PLATFORM_WINDOWS_NT, "Microsoft Windows NT", "Microsoft Windows NT", 694, 0xFF2563EB),
-    WINDOWS_2000(NativeCore.PLATFORM_WINDOWS_2000, "Microsoft Windows 2000", "Microsoft Windows 2000", 695, 0xFF1D4ED8),
-    WINDOWS_XP(NativeCore.PLATFORM_WINDOWS_XP, "Microsoft Windows XP", "Microsoft Windows XP", 696, 0xFF10B981),
-    IBM_OS2(NativeCore.PLATFORM_IBM_OS2, "IBM OS-2", "IBM OS-2", 705, 0xFF0D9488),
-    DAEWOO_ZEMMIX(NativeCore.PLATFORM_DAEWOO_ZEMMIX, "Daewoo Zemmix", "Daewoo Zemmix", 81, 0xFFA855F7),
-    SPECTRAVIDEO_SV318(NativeCore.PLATFORM_SPECTRAVIDEO_SV318, "SpectraVideo SV-318", "SpectraVideo SV-318", 279, 0xFF7C3AED),
-    SPECTRAVIDEO_SV328(NativeCore.PLATFORM_SPECTRAVIDEO_SV328, "SpectraVideo SV-328", "SpectraVideo SV-328", 280, 0xFF6D28D9);
+    SPECTRAVIDEO_SV318(NativeCore.PLATFORM_SPECTRAVIDEO_SV318, "SpectraVideo SV-318/328", "SpectraVideo SV-318/328", 279, 0xFF7C3AED);
 
     val isMsx: Boolean
         get() = this == MSX ||
             this == MSX2 ||
             this == MSX2_PLUS ||
             this == MSX_TURBO_R ||
-            this == DAEWOO_ZEMMIX ||
-            this == SPECTRAVIDEO_SV318 ||
-            this == SPECTRAVIDEO_SV328
+            this == SPECTRAVIDEO_SV318
 
     val isWindows: Boolean
-        get() = this == WINDOWS_3X ||
-            this == WINDOWS_9X ||
-            this == WINDOWS_NT ||
-            this == WINDOWS_2000 ||
-            this == WINDOWS_XP
-
-    val isSovietPc: Boolean
-        get() = this == ISKRA_1030 || this == POISK || this == ELEKTRONIKA_MS1502
+        get() = this == WINDOWS_3X || this == WINDOWS_9X
 
     val isPc86Default: Boolean
-        get() = this == WINDOWS_NT ||
-            this == WINDOWS_2000 ||
-            this == WINDOWS_XP ||
-            this == IBM_OS2
+        get() = false
 
     companion object {
         fun fromPlatform(platform: Int): ConsoleSystem =
             entries.firstOrNull { it.platformId == platform } ?: MS_DOS
 
-        fun fromSgwId(sgwId: Int): ConsoleSystem? = entries.firstOrNull { it.sgwPlatformId == sgwId }
+        fun fromSgwId(sgwId: Int): ConsoleSystem? = when (sgwId) {
+            280 -> SPECTRAVIDEO_SV318
+            else -> entries.firstOrNull { it.sgwPlatformId == sgwId }
+        }
     }
 }
 
@@ -79,20 +59,9 @@ enum class RomFilter {
     MSX_TURBO_R,
     WINDOWS_3X,
     WINDOWS_9X,
-    IBM_PC,
     IBM_PCJR,
     TANDY_VIS,
-    FORTE_VFX1,
-    ISKRA_1030,
-    POISK,
-    ELEKTRONIKA_MS1502,
-    WINDOWS_NT,
-    WINDOWS_2000,
-    WINDOWS_XP,
-    IBM_OS2,
-    DAEWOO_ZEMMIX,
     SPECTRAVIDEO_SV318,
-    SPECTRAVIDEO_SV328,
     RUS_TRANSLATIONS,
     WITH_RETRO_ACHIEVEMENTS,
 }

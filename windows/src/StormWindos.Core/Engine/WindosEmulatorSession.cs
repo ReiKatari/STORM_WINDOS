@@ -166,16 +166,12 @@ public sealed unsafe partial class WindosEmulatorSession : IDisposable
             NativeCoreBindings.storm_windos_set_save_dir(_ctx, StormWindosPaths.SavesDirectory);
             NativeCoreBindings.storm_windos_set_compiler_mode(_ctx, settings.EnableStormCompiler ? (int)settings.CompilerMode : 0);
             NativeCoreBindings.storm_windos_set_backend_override(_ctx, (int)resolvedBackend);
-            NativeCoreBindings.storm_windos_set_vr_mode(_ctx, ActivePlatform == WindosPlatform.ForteVfx1 ? 1 : (settings.Depth3dMode == 3 ? 2 : 0));
+            NativeCoreBindings.storm_windos_set_vr_mode(_ctx, settings.Depth3dMode == 3 ? 2 : 0);
 
             string osDisk = ActivePlatform switch
             {
                 WindosPlatform.Windows9x => settings.Win9xOsDiskPath,
                 WindosPlatform.Windows3x => settings.Win3xOsDiskPath,
-                WindosPlatform.WindowsNt => settings.WinNtOsDiskPath,
-                WindosPlatform.Windows2000 => settings.Win2000OsDiskPath,
-                WindosPlatform.WindowsXp => settings.WinXpOsDiskPath,
-                WindosPlatform.IbmOs2 => settings.Os2OsDiskPath,
                 _ => string.Empty,
             };
             NativeCoreBindings.storm_windos_set_os_disk_image(_ctx, osDisk ?? string.Empty);
@@ -191,22 +187,9 @@ public sealed unsafe partial class WindosEmulatorSession : IDisposable
         WindosPlatform.Msx2 or
         WindosPlatform.Msx2Plus or
         WindosPlatform.MsxTurboR or
-        WindosPlatform.DaewooZemmix or
-        WindosPlatform.SpectraVideoSv318 or
-        WindosPlatform.SpectraVideoSv328;
+        WindosPlatform.SpectraVideoSv318;
 
-    private static bool IsPc86FamilyPlatform(WindosPlatform platform) => platform is
-        WindosPlatform.IbmPc or
-        WindosPlatform.IbmPcJr or
-        WindosPlatform.TandyVis or
-        WindosPlatform.ForteVfx1 or
-        WindosPlatform.Iskra1030 or
-        WindosPlatform.Poisk or
-        WindosPlatform.ElektronikaMs1502 or
-        WindosPlatform.WindowsNt or
-        WindosPlatform.Windows2000 or
-        WindosPlatform.WindowsXp or
-        WindosPlatform.IbmOs2;
+    private static bool IsPc86FamilyPlatform(WindosPlatform platform) => false;
 
     private static StormCoreBackend ResolveBackendForPlatform(WindosPlatform platform, GbcaAppSettings settings)
     {

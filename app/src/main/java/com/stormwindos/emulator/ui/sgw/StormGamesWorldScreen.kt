@@ -499,7 +499,7 @@ fun StormGamesWorldScreen(
                 }
             }
 
-            // Platform Tabs (All + ALL 21 supported systems with full names) + Translations + Updates
+            // Platform Tabs (All + ALL 10 supported systems with full names) + Translations + Updates
             val platformTabs = SgwStoreTab.entries.mapNotNull { tab ->
                 tab.toSgwPlatform()?.let { plat ->
                     tab to "${plat.label} (${snapshot.gamesByPlatform[plat].orEmpty().size})"

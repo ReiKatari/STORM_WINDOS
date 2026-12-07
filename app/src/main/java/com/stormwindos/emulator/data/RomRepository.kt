@@ -27,20 +27,9 @@ object RomRepository {
         "PERSONAL COMPUTERS/Microsoft MSX Turbo R",
         "PERSONAL COMPUTERS/Microsoft Windows 3x",
         "PERSONAL COMPUTERS/Microsoft Windows 9x",
-        "PERSONAL COMPUTERS/Microsoft Windows NT",
-        "PERSONAL COMPUTERS/Microsoft Windows 2000",
-        "PERSONAL COMPUTERS/Microsoft Windows XP",
-        "PERSONAL COMPUTERS/IBM PC",
         "PERSONAL COMPUTERS/IBM PCjr",
-        "PERSONAL COMPUTERS/IBM OS-2",
-        "PERSONAL COMPUTERS/Искра-1030",
-        "PERSONAL COMPUTERS/Поиск",
-        "PERSONAL COMPUTERS/Электроника МС 1502",
-        "PERSONAL COMPUTERS/SpectraVideo SV-318",
-        "PERSONAL COMPUTERS/SpectraVideo SV-328",
-        "CONSOLES/Daewoo Zemmix",
         "CONSOLES/Tandy Memorex VIS",
-        "VR AR HEADSETS/Forte VFX1",
+        "PERSONAL COMPUTERS/SpectraVideo SV-318",
     )
 
     val SUPPORTED_EXTENSIONS: Set<String> = ArchivePayloadHelper.SUPPORTED_ROM_EXTENSIONS
@@ -51,6 +40,8 @@ object RomRepository {
 
     private val REJECTED_KEYWORDS = listOf(
         "colecovision", "sg-1000", "sg1000", "sc-3000", "sc3000", "sf-7000", "sf7000",
+        "windows nt", "winnt", "windows 2000", "win2000", "win2k",
+        "windows xp", "winxp", "ibm os-2", "ibm os/2", "os2 warp",
         "windows 7", "windows_7", "win 7", "win7",
         "windows 8", "windows_8", "win 8", "win8",
         "windows 10", "windows_10", "win 10", "win10",

@@ -73,10 +73,8 @@ private enum class SkinSystemCategory(
         R.string.skin_category_ibm_pc,
         listOf(
             ConsoleSystem.MS_DOS,
-            ConsoleSystem.IBM_PC,
             ConsoleSystem.IBM_PCJR,
             ConsoleSystem.TANDY_VIS,
-            ConsoleSystem.FORTE_VFX1,
         ),
     ),
     MSX_FAMILY(
@@ -86,6 +84,7 @@ private enum class SkinSystemCategory(
             ConsoleSystem.MSX2,
             ConsoleSystem.MSX2_PLUS,
             ConsoleSystem.MSX_TURBO_R,
+            ConsoleSystem.SPECTRAVIDEO_SV318,
         ),
     ),
     WORKSTATION(
@@ -93,26 +92,6 @@ private enum class SkinSystemCategory(
         listOf(
             ConsoleSystem.WINDOWS_3X,
             ConsoleSystem.WINDOWS_9X,
-            ConsoleSystem.WINDOWS_NT,
-            ConsoleSystem.WINDOWS_2000,
-            ConsoleSystem.WINDOWS_XP,
-            ConsoleSystem.IBM_OS2,
-        ),
-    ),
-    SOVIET_PC(
-        R.string.skin_category_soviet,
-        listOf(
-            ConsoleSystem.ISKRA_1030,
-            ConsoleSystem.POISK,
-            ConsoleSystem.ELEKTRONIKA_MS1502,
-        ),
-    ),
-    ZEMMIX_SVI(
-        R.string.skin_category_zemmix_svi,
-        listOf(
-            ConsoleSystem.DAEWOO_ZEMMIX,
-            ConsoleSystem.SPECTRAVIDEO_SV318,
-            ConsoleSystem.SPECTRAVIDEO_SV328,
         ),
     );
 
@@ -217,7 +196,7 @@ fun ConsoleSkinPickerDialog(
 
                 Spacer(Modifier.height(8.dp))
 
-                // 5 Hardware Category Tabs (21 Systems total, zero horizontal scrolling)
+                // 3 Hardware Category Tabs (10 Systems total)
                 Column(
                     verticalArrangement = Arrangement.spacedBy(5.dp),
                     modifier = Modifier

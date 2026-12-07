@@ -325,9 +325,9 @@ fun PauseMenuOverlay(
     val compilerBadge = compilerModeBadgeLabel(compilerMode)
     val vrBadge = vrModeShortBadge(vfx1VrMode)
     val activeBadgeText = stringResource(R.string.vk_mgr_active_badge)
-    val showPc86Primary = system.isPc86Default || system.isWindows || system == ConsoleSystem.IBM_OS2
+    val showPc86Primary = system.isPc86Default || system.isWindows
     val showDiskSwapPrimary = diskCount > 1 || system.isPc86Default || system == ConsoleSystem.TANDY_VIS
-    val showVfx1Primary = system == ConsoleSystem.FORTE_VFX1
+    val showVfx1Primary = false
     val curProf = WindosPrefs.getOverlayProfile(system)
 
     // Exact STORM DS flat tile order (12 crisp tiles in standard mode, expandable via switch)
@@ -360,7 +360,7 @@ fun PauseMenuOverlay(
         },
         PauseTileItem(
             key = "keyboard",
-            label = if (system.isSovietPc) "ЙЦУКЕН / QWERTY" else "QWERTY",
+            label = "QWERTY",
             icon = Icons.Filled.Keyboard,
             badge = if (showVirtualKeyboard) activeBadgeText else null,
             highlighted = showVirtualKeyboard,

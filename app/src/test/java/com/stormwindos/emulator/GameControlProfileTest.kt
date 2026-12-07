@@ -119,9 +119,9 @@ class GameControlProfileTest {
     }
 
     @Test
-    fun all21PlatformsHaveFullOfficialNamesWithoutAbbreviations() {
-        assertEquals(21, ConsoleSystem.entries.size)
-        assertEquals(21, SgwPlatform.entries.size)
+    fun all10PlatformsHaveFullOfficialNamesWithoutAbbreviations() {
+        assertEquals(10, ConsoleSystem.entries.size)
+        assertEquals(10, SgwPlatform.entries.size)
 
         val expectedFull = setOf(
             "Microsoft MS-DOS",
@@ -131,20 +131,9 @@ class GameControlProfileTest {
             "Microsoft MSX Turbo R",
             "Microsoft Windows 3x",
             "Microsoft Windows 9x",
-            "Microsoft Windows NT",
-            "Microsoft Windows 2000",
-            "Microsoft Windows XP",
-            "IBM PC",
             "IBM PCjr",
-            "IBM OS-2",
             "Tandy Memorex VIS",
-            "Forte VFX1",
-            "Искра-1030",
-            "Поиск",
-            "Электроника МС 1502",
-            "Daewoo Zemmix",
-            "SpectraVideo SV-318",
-            "SpectraVideo SV-328",
+            "SpectraVideo SV-318/328",
         )
         assertEquals(expectedFull, ConsoleSystem.entries.map { it.fullName }.toSet())
         assertEquals(expectedFull, ConsoleSystem.entries.map { it.label }.toSet())

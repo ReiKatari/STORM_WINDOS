@@ -299,20 +299,9 @@ class MainActivity : AppCompatActivity() {
                                 RomFilter.MSX_TURBO_R -> rom.system == ConsoleSystem.MSX_TURBO_R
                                 RomFilter.WINDOWS_3X -> rom.system == ConsoleSystem.WINDOWS_3X
                                 RomFilter.WINDOWS_9X -> rom.system == ConsoleSystem.WINDOWS_9X
-                                RomFilter.IBM_PC -> rom.system == ConsoleSystem.IBM_PC
                                 RomFilter.IBM_PCJR -> rom.system == ConsoleSystem.IBM_PCJR
                                 RomFilter.TANDY_VIS -> rom.system == ConsoleSystem.TANDY_VIS
-                                RomFilter.FORTE_VFX1 -> rom.system == ConsoleSystem.FORTE_VFX1
-                                RomFilter.ISKRA_1030 -> rom.system == ConsoleSystem.ISKRA_1030
-                                RomFilter.POISK -> rom.system == ConsoleSystem.POISK
-                                RomFilter.ELEKTRONIKA_MS1502 -> rom.system == ConsoleSystem.ELEKTRONIKA_MS1502
-                                RomFilter.WINDOWS_NT -> rom.system == ConsoleSystem.WINDOWS_NT
-                                RomFilter.WINDOWS_2000 -> rom.system == ConsoleSystem.WINDOWS_2000
-                                RomFilter.WINDOWS_XP -> rom.system == ConsoleSystem.WINDOWS_XP
-                                RomFilter.IBM_OS2 -> rom.system == ConsoleSystem.IBM_OS2
-                                RomFilter.DAEWOO_ZEMMIX -> rom.system == ConsoleSystem.DAEWOO_ZEMMIX
                                 RomFilter.SPECTRAVIDEO_SV318 -> rom.system == ConsoleSystem.SPECTRAVIDEO_SV318
-                                RomFilter.SPECTRAVIDEO_SV328 -> rom.system == ConsoleSystem.SPECTRAVIDEO_SV328
                                 RomFilter.RUS_TRANSLATIONS -> {
                                     val meta = installedMetaByPathState.value[rom.path]
                                     SgwVersionMatcher.hasTranslationMarker(rom.fileName) ||

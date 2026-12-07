@@ -669,32 +669,16 @@ void pc86_worker_main() {
             const char* vga_ext = "cirrus";
             uint32_t ips = 25000000;
 
-            if (plat == STORM_PLATFORM_WINDOWS_2000) {
-                guest_mb = (g_pc86.config_copy.memory_mb_override > 0) ? g_pc86.config_copy.memory_mb_override : 256;
-                cpu_model = "p3_katmai";
+            if (plat == STORM_PLATFORM_WINDOWS_9X) {
+                guest_mb = (g_pc86.config_copy.memory_mb_override > 0) ? g_pc86.config_copy.memory_mb_override : 128;
+                cpu_model = "p2_klamath";
                 vga_ext = "cirrus";
                 ips = 20000000;
-            } else if (plat == STORM_PLATFORM_WINDOWS_XP) {
-                guest_mb = (g_pc86.config_copy.memory_mb_override > 0) ? g_pc86.config_copy.memory_mb_override : 512;
-                cpu_model = "p4_willamette";
-                vga_ext = "cirrus";
-                ips = 25000000;
-            } else if (plat == STORM_PLATFORM_IBM_OS2) {
+            } else if (plat == STORM_PLATFORM_WINDOWS_3X) {
                 guest_mb = (g_pc86.config_copy.memory_mb_override > 0) ? g_pc86.config_copy.memory_mb_override : 64;
                 cpu_model = "pentium";
                 vga_ext = "cirrus";
                 ips = 15000000;
-            } else if (plat == STORM_PLATFORM_WINDOWS_NT) {
-                guest_mb = (g_pc86.config_copy.memory_mb_override > 0) ? g_pc86.config_copy.memory_mb_override : 128;
-                cpu_model = "p2_klamath";
-                vga_ext = "cirrus";
-                ips = 15000000;
-            } else if (plat == STORM_PLATFORM_IBM_PC || plat == STORM_PLATFORM_ISKRA_1030 ||
-                       plat == STORM_PLATFORM_POISK || plat == STORM_PLATFORM_ELEKTRONIKA_MS1502) {
-                guest_mb = 4;
-                cpu_model = "bx_generic";
-                vga_ext = "none";
-                ips = 4000000;
             } else {
                 guest_mb = (g_pc86.config_copy.memory_mb_override > 0) ? g_pc86.config_copy.memory_mb_override : 64;
                 cpu_model = "p2_klamath";
@@ -814,11 +798,9 @@ bool storm_pc86_load(const StormPc86Config& cfg, std::string& out_machine_name) 
     g_pc86.save_dir_str = cfg.save_dir ? cfg.save_dir : "";
 
     switch (cfg.platform) {
-        case STORM_PLATFORM_WINDOWS_2000: out_machine_name = "STORM CORE (Pentium III + 256MB + Cirrus SVGA)"; break;
-        case STORM_PLATFORM_WINDOWS_XP:   out_machine_name = "STORM CORE (Pentium 4 + 512MB + Cirrus SVGA)"; break;
-        case STORM_PLATFORM_IBM_OS2:      out_machine_name = "STORM CORE (Pentium + 64MB + Cirrus SVGA)"; break;
-        case STORM_PLATFORM_WINDOWS_NT:   out_machine_name = "STORM CORE (Pentium II + 128MB + Cirrus SVGA)"; break;
-        default:                          out_machine_name = "STORM CORE Workstation (x86 + Cirrus SVGA)"; break;
+        case STORM_PLATFORM_WINDOWS_9X: out_machine_name = "STORM CORE (Pentium II + 128MB + Cirrus SVGA)"; break;
+        case STORM_PLATFORM_WINDOWS_3X: out_machine_name = "STORM CORE (Pentium + 64MB + Cirrus SVGA)"; break;
+        default:                        out_machine_name = "STORM CORE Workstation (x86 + Cirrus SVGA)"; break;
     }
 
     {

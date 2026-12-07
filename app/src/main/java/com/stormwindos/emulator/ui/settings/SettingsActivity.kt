@@ -199,10 +199,6 @@ private data class SettingsSearchItem(
 private val OS_DISK_TARGETS = listOf(
     ConsoleSystem.WINDOWS_3X to R.string.sys_os_disk_win3x,
     ConsoleSystem.WINDOWS_9X to R.string.sys_os_disk_win9x,
-    ConsoleSystem.WINDOWS_NT to R.string.sys_os_disk_winnt,
-    ConsoleSystem.WINDOWS_2000 to R.string.sys_os_disk_win2000,
-    ConsoleSystem.WINDOWS_XP to R.string.sys_os_disk_winxp,
-    ConsoleSystem.IBM_OS2 to R.string.sys_os_disk_os2,
 )
 
 private val PHOSPHOR_PROFILES = listOf(
@@ -2670,8 +2666,8 @@ private fun SettingsScreen(
                     WatermelonRowSeparator()
                     val creditLines = listOf(
                         "- DOSBox-Pure (schellingb & DOSBox Team - MS-DOS / Windows 3x & 9x)",
-                        "- blueMSX & C-BIOS (MSX / MSX2 / MSX2+ / Turbo R / Zemmix / SVI)",
-                        "- Bochs PC86 Engine (Windows NT / 2000 / XP & IBM OS-2)",
+                        "- blueMSX & C-BIOS (MSX / MSX2 / MSX2+ / Turbo R / SVI)",
+                        "- Bochs PC86 Engine (Hardware x86 PC)",
                         "- STORM COMPILER (x86 / Z80 / R800 Dynamic Recompiler)",
                         "- Khronos Vulkan, OpenGL ES 3.2 & SPIR-V",
                         "- Mesa Freedreno / Turnip & libadrenotools (bylaws)",

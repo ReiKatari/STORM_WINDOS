@@ -93,20 +93,9 @@ private fun systemMiniMonogram(system: ConsoleSystem): String = when (system) {
     ConsoleSystem.MSX_TURBO_R -> "TR"
     ConsoleSystem.WINDOWS_3X -> "3x"
     ConsoleSystem.WINDOWS_9X -> "9x"
-    ConsoleSystem.IBM_PC -> "PC"
     ConsoleSystem.IBM_PCJR -> "JR"
     ConsoleSystem.TANDY_VIS -> "VIS"
-    ConsoleSystem.FORTE_VFX1 -> "VR"
-    ConsoleSystem.ISKRA_1030 -> "ISK"
-    ConsoleSystem.POISK -> "PSK"
-    ConsoleSystem.ELEKTRONIKA_MS1502 -> "MS"
-    ConsoleSystem.WINDOWS_NT -> "NT"
-    ConsoleSystem.WINDOWS_2000 -> "2K"
-    ConsoleSystem.WINDOWS_XP -> "XP"
-    ConsoleSystem.IBM_OS2 -> "OS2"
-    ConsoleSystem.DAEWOO_ZEMMIX -> "ZMX"
-    ConsoleSystem.SPECTRAVIDEO_SV318 -> "318"
-    ConsoleSystem.SPECTRAVIDEO_SV328 -> "328"
+    ConsoleSystem.SPECTRAVIDEO_SV318 -> "SVI"
 }
 
 @Composable

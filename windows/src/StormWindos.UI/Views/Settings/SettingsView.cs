@@ -623,8 +623,7 @@ public class SettingsView : Grid
 
         int CountConfiguredDisks() => new[]
         {
-            s.Win3xOsDiskPath, s.Win9xOsDiskPath, s.WinNtOsDiskPath,
-            s.Win2000OsDiskPath, s.WinXpOsDiskPath, s.Os2OsDiskPath
+            s.Win3xOsDiskPath, s.Win9xOsDiskPath
         }.Count(path => !string.IsNullOrWhiteSpace(path));
 
         var diskBadgeText = new TextBlock
@@ -680,10 +679,6 @@ public class SettingsView : Grid
         var osDisksBody = new StackPanel { Spacing = 6, Margin = new Thickness(0, 6, 0, 2) };
         osDisksBody.Children.Add(CreatePathRow(WindosUiLoc.T("OsDiskWin3x"), s.Win3xOsDiskPath, diskPatterns, t => { s.Win3xOsDiskPath = t; UpdateDiskBadge(); ScheduleDebouncedSave(); }, tImmediate => { s.Win3xOsDiskPath = tImmediate; UpdateDiskBadge(); CommitSave(); }));
         osDisksBody.Children.Add(CreatePathRow(WindosUiLoc.T("OsDiskWin9x"), s.Win9xOsDiskPath, diskPatterns, t => { s.Win9xOsDiskPath = t; UpdateDiskBadge(); ScheduleDebouncedSave(); }, tImmediate => { s.Win9xOsDiskPath = tImmediate; UpdateDiskBadge(); CommitSave(); }));
-        osDisksBody.Children.Add(CreatePathRow(WindosUiLoc.T("OsDiskWinNt"), s.WinNtOsDiskPath, diskPatterns, t => { s.WinNtOsDiskPath = t; UpdateDiskBadge(); ScheduleDebouncedSave(); }, tImmediate => { s.WinNtOsDiskPath = tImmediate; UpdateDiskBadge(); CommitSave(); }));
-        osDisksBody.Children.Add(CreatePathRow(WindosUiLoc.T("OsDiskWin2000"), s.Win2000OsDiskPath, diskPatterns, t => { s.Win2000OsDiskPath = t; UpdateDiskBadge(); ScheduleDebouncedSave(); }, tImmediate => { s.Win2000OsDiskPath = tImmediate; UpdateDiskBadge(); CommitSave(); }));
-        osDisksBody.Children.Add(CreatePathRow(WindosUiLoc.T("OsDiskWinXp"), s.WinXpOsDiskPath, diskPatterns, t => { s.WinXpOsDiskPath = t; UpdateDiskBadge(); ScheduleDebouncedSave(); }, tImmediate => { s.WinXpOsDiskPath = tImmediate; UpdateDiskBadge(); CommitSave(); }));
-        osDisksBody.Children.Add(CreatePathRow(WindosUiLoc.T("OsDiskOs2"), s.Os2OsDiskPath, diskPatterns, t => { s.Os2OsDiskPath = t; UpdateDiskBadge(); ScheduleDebouncedSave(); }, tImmediate => { s.Os2OsDiskPath = tImmediate; UpdateDiskBadge(); CommitSave(); }));
 
         var osDisksExpander = new Expander
         {

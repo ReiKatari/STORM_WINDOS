@@ -37,20 +37,9 @@ public enum WindosPlatform : int
     MsxTurboR = 5,
     Windows3x = 6,
     Windows9x = 7,
-    IbmPc = 8,
     IbmPcJr = 9,
     TandyVis = 10,
-    ForteVfx1 = 11,
-    Iskra1030 = 12,
-    Poisk = 13,
-    ElektronikaMs1502 = 14,
-    WindowsNt = 15,
-    Windows2000 = 16,
-    WindowsXp = 17,
-    IbmOs2 = 18,
-    DaewooZemmix = 19,
     SpectraVideoSv318 = 20,
-    SpectraVideoSv328 = 21,
 }
 
 public enum StormCoreBackend : int

@@ -33,8 +33,7 @@ public static class WindosArchiveHelper
 
     public static bool IsMsxPlatform(WindosPlatform platform) =>
         platform is WindosPlatform.Msx or WindosPlatform.Msx2 or WindosPlatform.Msx2Plus
-            or WindosPlatform.MsxTurboR or WindosPlatform.DaewooZemmix
-            or WindosPlatform.SpectraVideoSv318 or WindosPlatform.SpectraVideoSv328;
+            or WindosPlatform.MsxTurboR or WindosPlatform.SpectraVideoSv318;
 
     public static bool IsZipMagic(string filePath) => HasMagic(filePath, [0x50, 0x4B, 0x03, 0x04]) || HasMagic(filePath, [0x50, 0x4B, 0x05, 0x06]);
     public static bool IsSevenZMagic(string filePath) => HasMagic(filePath, [0x37, 0x7A, 0xBC, 0xAF, 0x27, 0x1C]);

@@ -66,17 +66,17 @@ enum class WindosSkinId(
     DOS_VOODOO_OBSIDIAN("dos_voodoo_obsidian", ConsoleSystem.MS_DOS, "3dfx Voodoo Obsidian", 0xFF14151D, 0xFF0A0B10, 0xFF8B5CF6, 0x00000000, "3DFX VOODOO", SkinChassisStyle.CYBER_CRT),
     DOS_STORM_CYBER("dos_storm_cyber", ConsoleSystem.MS_DOS, "STORM MIDNIGHT CYBER CRT", 0xFF141026, 0xFF0B0818, 0xFF06B6D4, 0x0A06B6D4, "STORM DOS", SkinChassisStyle.CYBER_CRT),
 
-    // IBM PC / PCjr / Tandy VIS / Forte VFX1 (4)
-    IBM_PC_5150("ibm_pc_5150", ConsoleSystem.IBM_PC, "IBM PC 5150 Classic", 0xFFD5CEBE, 0xFF9A9282, 0xFF16A34A, 0x0E16A34A, "IBM PC 5150", SkinChassisStyle.IBM_5150),
+    // IBM PC / PCjr / Tandy VIS / VFX1 (remapped to kept canonical systems)
+    IBM_PC_5150("ibm_pc_5150", ConsoleSystem.MS_DOS, "IBM PC 5150 Classic", 0xFFD5CEBE, 0xFF9A9282, 0xFF16A34A, 0x0E16A34A, "IBM PC 5150", SkinChassisStyle.IBM_5150),
     IBM_PCJR_HOME("ibm_pcjr_home", ConsoleSystem.IBM_PCJR, "IBM PCjr 4860 Home", 0xFFE2DDD2, 0xFF5A5854, 0xFFDC2626, 0x00000000, "IBM PCjr", SkinChassisStyle.IBM_PCJR),
     TANDY_VIS_DECK("tandy_vis_deck", ConsoleSystem.TANDY_VIS, "Tandy VIS CD-ROM Deck", 0xFF23262E, 0xFF12141A, 0xFFF59E0B, 0x00000000, "TANDY VIS", SkinChassisStyle.VIS_SETTOP),
-    FORTE_VFX1_VISOR("forte_vfx1_visor", ConsoleSystem.FORTE_VFX1, "Forte VFX1 CyberGear", 0xFF151923, 0xFF090B11, 0xFF00E5FF, 0x0800E5FF, "FORTE VFX1 VR", SkinChassisStyle.VFX1_VR_VISOR),
+    FORTE_VFX1_VISOR("forte_vfx1_visor", ConsoleSystem.MS_DOS, "Forte VFX1 CyberGear", 0xFF151923, 0xFF090B11, 0xFF00E5FF, 0x0800E5FF, "FORTE VFX1 VR", SkinChassisStyle.VFX1_VR_VISOR),
 
-    // Soviet PC/XT (4)
-    ISKRA_1030("iskra_1030", ConsoleSystem.ISKRA_1030, "Iskra-1030M", 0xFFCFC8B4, 0xFF7B7668, 0xFF22C55E, 0x1022C55E, "ISKRA-1030", SkinChassisStyle.SOVIET_PC),
-    POISK_1("poisk_1", ConsoleSystem.POISK, "Poisk-1", 0xFF31353C, 0xFF1B1E24, 0xFFF59E0B, 0x0A000000, "POISK-1", SkinChassisStyle.SOVIET_PC),
-    ELEKTRONIKA_MS1502("elektronika_ms1502", ConsoleSystem.ELEKTRONIKA_MS1502, "Elektronika MS 1502", 0xFFB8B3A6, 0xFF6B675E, 0xFFEF4444, 0x00000000, "ELEKTRONIKA 1502", SkinChassisStyle.SOVIET_PC),
-    STORM_RUSSIAN_RETRO("storm_russian_retro", ConsoleSystem.POISK, "STORM RUSSIAN RETRO", 0xFF26181A, 0xFF140B0D, 0xFFF59E0B, 0x08F59E0B, "STORM RETRO PC", SkinChassisStyle.SOVIET_PC),
+    // Soviet PC/XT (remapped to MS-DOS)
+    ISKRA_1030("iskra_1030", ConsoleSystem.MS_DOS, "Iskra-1030M", 0xFFCFC8B4, 0xFF7B7668, 0xFF22C55E, 0x1022C55E, "ISKRA-1030", SkinChassisStyle.SOVIET_PC),
+    POISK_1("poisk_1", ConsoleSystem.MS_DOS, "Poisk-1", 0xFF31353C, 0xFF1B1E24, 0xFFF59E0B, 0x0A000000, "POISK-1", SkinChassisStyle.SOVIET_PC),
+    ELEKTRONIKA_MS1502("elektronika_ms1502", ConsoleSystem.MS_DOS, "Elektronika MS 1502", 0xFFB8B3A6, 0xFF6B675E, 0xFFEF4444, 0x00000000, "ELEKTRONIKA 1502", SkinChassisStyle.SOVIET_PC),
+    STORM_RUSSIAN_RETRO("storm_russian_retro", ConsoleSystem.MS_DOS, "STORM RUSSIAN RETRO", 0xFF26181A, 0xFF140B0D, 0xFFF59E0B, 0x08F59E0B, "STORM RETRO PC", SkinChassisStyle.SOVIET_PC),
 
     // MSX (4)
     MSX_SONY_HB75("msx_sony_hb75", ConsoleSystem.MSX, "Sony HitBit HB-75", 0xFF262932, 0xFF14171D, 0xFFEF4444, 0x00000000, "SONY HITBIT MSX", SkinChassisStyle.MSX_DECK),
@@ -102,12 +102,12 @@ enum class WindosSkinId(
     TR_R800_CARBON("tr_r800_carbon", ConsoleSystem.MSX_TURBO_R, "R800 Carbon Edition", 0xFF1E1F24, 0xFF111216, 0xFFFB923C, 0x00000000, "R800 28.6 MHZ", SkinChassisStyle.MSX_DECK),
     TR_STORM_VIOLET("tr_storm_violet", ConsoleSystem.MSX_TURBO_R, "STORM TURBO R VIOLET", 0xFF1A1230, 0xFF0F0A1F, 0xFFF59E0B, 0x00000000, "STORM TURBO R", SkinChassisStyle.CYBER_CRT),
 
-    // Daewoo Zemmix & Spectravideo SVI (5)
-    ZEMMIX_V("zemmix_v", ConsoleSystem.DAEWOO_ZEMMIX, "Daewoo Zemmix V", 0xFF2A2D36, 0xFF171920, 0xFFEF4444, 0x00000000, "ZEMMIX CPC-51", SkinChassisStyle.ZEMMIX_DECK),
-    ZEMMIX_SUPER_V("zemmix_super_v", ConsoleSystem.DAEWOO_ZEMMIX, "Daewoo Zemmix Super V", 0xFFD6D3CB, 0xFF7E7B74, 0xFF2563EB, 0x00000000, "ZEMMIX SUPER V", SkinChassisStyle.ZEMMIX_DECK),
-    ZEMMIX_TURBO("zemmix_turbo", ConsoleSystem.DAEWOO_ZEMMIX, "Daewoo Zemmix Turbo", 0xFF1F222A, 0xFF111319, 0xFFF59E0B, 0x00000000, "ZEMMIX TURBO", SkinChassisStyle.ZEMMIX_DECK),
+    // Daewoo Zemmix (remapped to MSX2) & Spectravideo SV-318/328 (5)
+    ZEMMIX_V("zemmix_v", ConsoleSystem.MSX2, "Daewoo Zemmix V", 0xFF2A2D36, 0xFF171920, 0xFFEF4444, 0x00000000, "ZEMMIX CPC-51", SkinChassisStyle.ZEMMIX_DECK),
+    ZEMMIX_SUPER_V("zemmix_super_v", ConsoleSystem.MSX2, "Daewoo Zemmix Super V", 0xFFD6D3CB, 0xFF7E7B74, 0xFF2563EB, 0x00000000, "ZEMMIX SUPER V", SkinChassisStyle.ZEMMIX_DECK),
+    ZEMMIX_TURBO("zemmix_turbo", ConsoleSystem.MSX2, "Daewoo Zemmix Turbo", 0xFF1F222A, 0xFF111319, 0xFFF59E0B, 0x00000000, "ZEMMIX TURBO", SkinChassisStyle.ZEMMIX_DECK),
     SVI_318_CLASSIC("svi_318_classic", ConsoleSystem.SPECTRAVIDEO_SV318, "Spectravideo SVI-318", 0xFF1F2127, 0xFF111317, 0xFFDC2626, 0x00000000, "SVI-318", SkinChassisStyle.SVI_WEDGE),
-    SVI_328_PRO("svi_328_pro", ConsoleSystem.SPECTRAVIDEO_SV328, "Spectravideo SVI-328 Pro", 0xFF282C34, 0xFF16191F, 0xFF06B6D4, 0x00000000, "SVI-328 MKII", SkinChassisStyle.SVI_WEDGE),
+    SVI_328_PRO("svi_328_pro", ConsoleSystem.SPECTRAVIDEO_SV318, "Spectravideo SVI-328 Pro", 0xFF282C34, 0xFF16191F, 0xFF06B6D4, 0x00000000, "SVI-328 MKII", SkinChassisStyle.SVI_WEDGE),
 
     // Windows 3x (4)
     WIN3X_BEIGE("win3x_beige", ConsoleSystem.WINDOWS_3X, "Windows 3.11 Beige CRT", 0xFFD6CFC0, 0xFFA8A090, 0xFF14B8A6, 0x00000000, "WINDOWS 3.11", SkinChassisStyle.CRT_BEIGE),
@@ -122,13 +122,13 @@ enum class WindosSkinId(
     WIN9X_TRINITRON("win9x_trinitron", ConsoleSystem.WINDOWS_9X, "Sony Trinitron FD Silver", 0xFF8E959E, 0xFF535860, 0xFF2563EB, 0x00000000, "SONY TRINITRON", SkinChassisStyle.WIN_BEZEL),
     WIN9X_STORM_AURORA("win9x_storm_aurora", ConsoleSystem.WINDOWS_9X, "STORM WIN9X AURORA GLASS", 0xFF141026, 0xFF0B0818, 0xFF8B5CF6, 0x00000000, "STORM WIN 9X", SkinChassisStyle.CYBER_CRT),
 
-    // Workstation NT / 2000 / XP / OS/2 / Quantum PC86 (6)
-    WIN_NT_WORKSTATION("win_nt_workstation", ConsoleSystem.WINDOWS_NT, "Windows NT 4.0 Workstation", 0xFF2C3947, 0xFF19222C, 0xFF14B8A6, 0x00000000, "WINDOWS NT 4.0", SkinChassisStyle.WORKSTATION_NT),
-    WIN_2000_PRO("win_2000_pro", ConsoleSystem.WINDOWS_2000, "Windows 2000 Professional", 0xFF424B59, 0xFF232833, 0xFF3B82F6, 0x00000000, "WINDOWS 2000", SkinChassisStyle.WORKSTATION_NT),
-    WIN_XP_LUNA("win_xp_luna", ConsoleSystem.WINDOWS_XP, "Windows XP Luna", 0xFF1E4F9A, 0xFF132D5E, 0xFF22C55E, 0x00000000, "WINDOWS XP LUNA", SkinChassisStyle.XP_LUNA),
-    WIN_XP_ROYALE("win_xp_royale", ConsoleSystem.WINDOWS_XP, "Windows XP Royale", 0xFF182542, 0xFF0D1426, 0xFF38BDF8, 0x00000000, "XP ROYALE MCE", SkinChassisStyle.XP_LUNA),
-    IBM_OS2_WARP("ibm_os2_warp", ConsoleSystem.IBM_OS2, "IBM OS/2 Warp 4", 0xFF23222A, 0xFF121118, 0xFFEC4899, 0x00000000, "IBM OS/2 WARP", SkinChassisStyle.WORKSTATION_NT),
-    STORM_QUANTUM_PC86("storm_quantum_pc86", ConsoleSystem.WINDOWS_NT, "STORM QUANTUM PC86", 0xFF10131F, 0xFF070910, 0xFF00E5FF, 0x0800E5FF, "QUANTUM PC86", SkinChassisStyle.QUANTUM_PC86);
+    // Workstation skins (remapped to Windows 9x)
+    WIN_NT_WORKSTATION("win_nt_workstation", ConsoleSystem.WINDOWS_9X, "Windows NT 4.0 Workstation", 0xFF2C3947, 0xFF19222C, 0xFF14B8A6, 0x00000000, "WINDOWS NT 4.0", SkinChassisStyle.WORKSTATION_NT),
+    WIN_2000_PRO("win_2000_pro", ConsoleSystem.WINDOWS_9X, "Windows 2000 Professional", 0xFF424B59, 0xFF232833, 0xFF3B82F6, 0x00000000, "WINDOWS 2000", SkinChassisStyle.WORKSTATION_NT),
+    WIN_XP_LUNA("win_xp_luna", ConsoleSystem.WINDOWS_9X, "Windows XP Luna", 0xFF1E4F9A, 0xFF132D5E, 0xFF22C55E, 0x00000000, "WINDOWS XP LUNA", SkinChassisStyle.XP_LUNA),
+    WIN_XP_ROYALE("win_xp_royale", ConsoleSystem.WINDOWS_9X, "Windows XP Royale", 0xFF182542, 0xFF0D1426, 0xFF38BDF8, 0x00000000, "XP ROYALE MCE", SkinChassisStyle.XP_LUNA),
+    IBM_OS2_WARP("ibm_os2_warp", ConsoleSystem.WINDOWS_9X, "IBM OS/2 Warp 4", 0xFF23222A, 0xFF121118, 0xFFEC4899, 0x00000000, "IBM OS/2 WARP", SkinChassisStyle.WORKSTATION_NT),
+    STORM_QUANTUM_PC86("storm_quantum_pc86", ConsoleSystem.WINDOWS_9X, "STORM QUANTUM PC86", 0xFF10131F, 0xFF070910, 0xFF00E5FF, 0x0800E5FF, "QUANTUM PC86", SkinChassisStyle.QUANTUM_PC86);
 
     fun localizedLabel(context: Context): String =
         if (this == NONE) context.getString(R.string.skin_none) else displayTitle
@@ -144,22 +144,10 @@ enum class WindosSkinId(
         fun skinsForSystem(system: ConsoleSystem): List<WindosSkinId> {
             val primary = entries.filter { it.system == system }
             val extra = when (system) {
-                ConsoleSystem.IBM_PC,
                 ConsoleSystem.IBM_PCJR,
-                ConsoleSystem.TANDY_VIS,
-                ConsoleSystem.FORTE_VFX1 -> listOf(STORM_QUANTUM_PC86, DOS_STORM_CYBER)
+                ConsoleSystem.TANDY_VIS -> listOf(STORM_QUANTUM_PC86, DOS_STORM_CYBER)
 
-                ConsoleSystem.WINDOWS_NT,
-                ConsoleSystem.WINDOWS_2000,
-                ConsoleSystem.WINDOWS_XP,
-                ConsoleSystem.IBM_OS2 -> listOf(STORM_QUANTUM_PC86)
-
-                ConsoleSystem.ISKRA_1030,
-                ConsoleSystem.POISK,
-                ConsoleSystem.ELEKTRONIKA_MS1502 -> listOf(STORM_RUSSIAN_RETRO)
-
-                ConsoleSystem.SPECTRAVIDEO_SV318,
-                ConsoleSystem.SPECTRAVIDEO_SV328 -> listOf(MSX_SONY_HB75)
+                ConsoleSystem.SPECTRAVIDEO_SV318 -> listOf(MSX_SONY_HB75)
 
                 else -> emptyList()
             }

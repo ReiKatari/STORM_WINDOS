@@ -120,10 +120,6 @@ private enum class RomConfigCategory(@StringRes val titleRes: Int) {
 private val OS_DISK_SYSTEMS = setOf(
     ConsoleSystem.WINDOWS_3X,
     ConsoleSystem.WINDOWS_9X,
-    ConsoleSystem.WINDOWS_NT,
-    ConsoleSystem.WINDOWS_2000,
-    ConsoleSystem.WINDOWS_XP,
-    ConsoleSystem.IBM_OS2,
 )
 
 @Composable

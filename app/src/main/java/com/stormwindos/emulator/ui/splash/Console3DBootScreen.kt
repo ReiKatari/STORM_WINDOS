@@ -97,19 +97,6 @@ private fun resolveSystemBootSpec(system: ConsoleSystem): SystemBootSpec = when 
         chassisTop = Color(0xFF1E293B),
         chassisBottom = Color(0xFF090D16),
     )
-    ConsoleSystem.IBM_PC -> SystemBootSpec(
-        title = "IBM PC / XT 5150",
-        subtitle = "Intel 8088 | CGA / EGA | PC Speaker",
-        archBadge = "x86 8088",
-        bayLabel = "DUAL 5.25\" FDD",
-        statusChip = "640K OK",
-        chassisKind = BootChassisKind.CRT_DESKTOP,
-        primaryColor = Color(0xFF0EA5E9),
-        secondaryColor = Color(0xFF38BDF8),
-        screenTint = Color(0xFF061928),
-        chassisTop = Color(0xFF243040),
-        chassisBottom = Color(0xFF0D131D),
-    )
     ConsoleSystem.IBM_PCJR -> SystemBootSpec(
         title = "IBM PCjr 4860",
         subtitle = "16-Color TGA | SN76496 3-Voice",
@@ -135,58 +122,6 @@ private fun resolveSystemBootSpec(system: ConsoleSystem): SystemBootSpec = when 
         screenTint = Color(0xFF1E0B1B),
         chassisTop = Color(0xFF26172A),
         chassisBottom = Color(0xFF0F0912),
-    )
-    ConsoleSystem.FORTE_VFX1 -> SystemBootSpec(
-        title = "Forte VFX1 VR",
-        subtitle = "Head-Mounted Stereo HMD | CyberPuck",
-        archBadge = "VR 3DOF IMU",
-        bayLabel = "STEREO OPTICS",
-        statusChip = "HMD LIVE",
-        chassisKind = BootChassisKind.VFX1_VR_VISOR,
-        primaryColor = Color(0xFF22D3EE),
-        secondaryColor = Color(0xFFA855F7),
-        screenTint = Color(0xFF051829),
-        chassisTop = Color(0xFF172338),
-        chassisBottom = Color(0xFF080D18),
-    )
-    ConsoleSystem.ISKRA_1030 -> SystemBootSpec(
-        title = "Iskra-1030",
-        subtitle = "KR1810VM86 | Cyrillic CGA / EGA",
-        archBadge = "1810VM86",
-        bayLabel = "FDD 5.25\" x2",
-        statusChip = "ISKRA",
-        chassisKind = BootChassisKind.SOVIET_CRT,
-        primaryColor = Color(0xFFEF4444),
-        secondaryColor = Color(0xFFF59E0B),
-        screenTint = Color(0xFF1C0C09),
-        chassisTop = Color(0xFF2D1E1D),
-        chassisBottom = Color(0xFF120B0B),
-    )
-    ConsoleSystem.POISK -> SystemBootSpec(
-        title = "Poisk-1",
-        subtitle = "KM1810VM88 | Tape & Floppy PC",
-        archBadge = "1810VM88",
-        bayLabel = "POISK EXP BUS",
-        statusChip = "POISK",
-        chassisKind = BootChassisKind.SOVIET_CRT,
-        primaryColor = Color(0xFFF97316),
-        secondaryColor = Color(0xFFFBBF24),
-        screenTint = Color(0xFF1C1007),
-        chassisTop = Color(0xFF2D2218),
-        chassisBottom = Color(0xFF120D09),
-    )
-    ConsoleSystem.ELEKTRONIKA_MS1502 -> SystemBootSpec(
-        title = "Elektronika MS 1502",
-        subtitle = "KM1810VM88 | Soviet PCjr Architecture",
-        archBadge = "MS 1502",
-        bayLabel = "ROM + TAPE I/O",
-        statusChip = "1502",
-        chassisKind = BootChassisKind.SOVIET_CRT,
-        primaryColor = Color(0xFFEAB308),
-        secondaryColor = Color(0xFF84CC16),
-        screenTint = Color(0xFF171606),
-        chassisTop = Color(0xFF282716),
-        chassisBottom = Color(0xFF101009),
     )
     ConsoleSystem.MSX -> SystemBootSpec(
         title = "Microsoft MSX",
@@ -240,44 +175,18 @@ private fun resolveSystemBootSpec(system: ConsoleSystem): SystemBootSpec = when 
         chassisTop = Color(0xFF302415),
         chassisBottom = Color(0xFF120E08),
     )
-    ConsoleSystem.DAEWOO_ZEMMIX -> SystemBootSpec(
-        title = "Daewoo Zemmix",
-        subtitle = "MSX / MSX2 Home Console | Super V",
-        archBadge = "Z80 ZEMMIX",
-        bayLabel = "TOP CART SLOT",
-        statusChip = "SUPER V",
-        chassisKind = BootChassisKind.ZEMMIX_CONSOLE,
-        primaryColor = Color(0xFFA855F7),
-        secondaryColor = Color(0xFFEC4899),
-        screenTint = Color(0xFF190A2B),
-        chassisTop = Color(0xFF2B1A3D),
-        chassisBottom = Color(0xFF10091A),
-    )
     ConsoleSystem.SPECTRAVIDEO_SV318 -> SystemBootSpec(
-        title = "SpectraVideo SV-318",
+        title = "SpectraVideo SV-318/328",
         subtitle = "Z80A | TMS9918A | AY-3-8910 PSG",
-        archBadge = "Z80A SV-318",
+        archBadge = "Z80A SVI",
         bayLabel = "SVI CART + CAS",
-        statusChip = "SV-318",
+        statusChip = "SVI",
         chassisKind = BootChassisKind.SVI_COMPUTER,
         primaryColor = Color(0xFF7C3AED),
         secondaryColor = Color(0xFF06B6D4),
         screenTint = Color(0xFF110C29),
         chassisTop = Color(0xFF231D3A),
         chassisBottom = Color(0xFF0C0A17),
-    )
-    ConsoleSystem.SPECTRAVIDEO_SV328 -> SystemBootSpec(
-        title = "SpectraVideo SV-328",
-        subtitle = "Z80A 64KB | Full Mechanical Deck",
-        archBadge = "Z80A SV-328",
-        bayLabel = "SVI 64K EXP BAY",
-        statusChip = "SV-328",
-        chassisKind = BootChassisKind.SVI_COMPUTER,
-        primaryColor = Color(0xFF6D28D9),
-        secondaryColor = Color(0xFF38BDF8),
-        screenTint = Color(0xFF0E0B26),
-        chassisTop = Color(0xFF1E1A38),
-        chassisBottom = Color(0xFF0A0915),
     )
     ConsoleSystem.WINDOWS_3X -> SystemBootSpec(
         title = "Microsoft Windows 3x",
@@ -304,59 +213,6 @@ private fun resolveSystemBootSpec(system: ConsoleSystem): SystemBootSpec = when 
         screenTint = Color(0xFF07162E),
         chassisTop = Color(0xFF1A2842),
         chassisBottom = Color(0xFF080E1C),
-    )
-    ConsoleSystem.WINDOWS_NT -> SystemBootSpec(
-        title = "Microsoft Windows NT",
-        subtitle = "NT Workstation | STORM CORE",
-        archBadge = "x86 WIN NT",
-        bayLabel = "SCSI / IDE BAY",
-        statusChip = "NT 4.0",
-        chassisKind = BootChassisKind.WINDOWS_WORKSTATION,
-        primaryColor = Color(0xFF2563EB),
-        secondaryColor = Color(0xFF93C5FD),
-        screenTint = Color(0xFF07132B),
-        chassisTop = Color(0xFF19243D),
-        chassisBottom = Color(0xFF080D19),
-    )
-    ConsoleSystem.WINDOWS_2000 -> SystemBootSpec(
-        title = "Microsoft Windows 2000",
-        subtitle = "NT 5.0 Professional | STORM CORE",
-        archBadge = "x86 WIN 2000",
-        bayLabel = "DVD / IDE BAY",
-        statusChip = "NT 5.0",
-        chassisKind = BootChassisKind.WINDOWS_WORKSTATION,
-        primaryColor = Color(0xFF1D4ED8),
-        secondaryColor = Color(0xFF38BDF8),
-        screenTint = Color(0xFF061128),
-        chassisTop = Color(0xFF17223B),
-        chassisBottom = Color(0xFF070C17),
-    )
-    ConsoleSystem.WINDOWS_XP -> SystemBootSpec(
-        title = "Microsoft Windows XP",
-        subtitle = "NT 5.1 Luna | STORM CORE",
-        archBadge = "x86 WIN XP",
-        bayLabel = "CD-RW / IDE BAY",
-        statusChip = "XP PRO",
-        chassisKind = BootChassisKind.WINDOWS_WORKSTATION,
-        primaryColor = Color(0xFF10B981),
-        secondaryColor = Color(0xFF3B82F6),
-        screenTint = Color(0xFF061C19),
-        chassisTop = Color(0xFF172E2C),
-        chassisBottom = Color(0xFF071313),
-    )
-    ConsoleSystem.IBM_OS2 -> SystemBootSpec(
-        title = "IBM OS-2 Warp",
-        subtitle = "32-Bit Multitasking | Workplace Shell",
-        archBadge = "x86 OS-2",
-        bayLabel = "WARP CD + HDD",
-        statusChip = "WARP 4",
-        chassisKind = BootChassisKind.WINDOWS_WORKSTATION,
-        primaryColor = Color(0xFF0D9488),
-        secondaryColor = Color(0xFF22D3EE),
-        screenTint = Color(0xFF051C1E),
-        chassisTop = Color(0xFF162C31),
-        chassisBottom = Color(0xFF071115),
-        isOs2Motif = true,
     )
 }
 
