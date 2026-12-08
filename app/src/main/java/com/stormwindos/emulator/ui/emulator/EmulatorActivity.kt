@@ -1456,10 +1456,15 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
             var frameDurationNs = FRAME_DURATION_NS
             var fpsFrames = 0
             var fpsWindowStart = System.currentTimeMillis()
+            var lastSentFastForwardMult = -1f
             val wh = IntArray(2)
 
             while (isRunning.get()) {
                 if (isPaused.get() || nativeHandle == 0L) {
+                    if (lastSentFastForwardMult != 1.0f) {
+                        lastSentFastForwardMult = 1.0f
+                        NativeCore.nativeAudioSetFastForward(1.0f)
+                    }
                     if (nativeHandle != 0L && useVulkanState.value && pendingVkRender.compareAndSet(true, false)) {
                         renderVulkanFrame()
                     }
@@ -1475,6 +1480,11 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                 var shouldRender = false
                 val ff = fastForwardState.value
                 val ffSteps = if (ff) WindosPrefs.fastForwardSpeedState.intValue.coerceIn(2, 8) else 1
+                val fastForwardMult = if (ff) ffSteps.toFloat() else 1.0f
+                if (fastForwardMult != lastSentFastForwardMult) {
+                    lastSentFastForwardMult = fastForwardMult
+                    NativeCore.nativeAudioSetFastForward(fastForwardMult)
+                }
                 coreLock.withLock {
                     if (nativeHandle != 0L) {
                         repeat(ffSteps) {
@@ -1784,6 +1794,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
         isActivityResumed = false
         isPaused.set(true)
         NativeCore.nativeAudioPause(true)
+        NativeCore.nativeAudioSetFastForward(1.0f)
         updatePlayTimeStats()
         sensorManager?.unregisterListener(this)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {

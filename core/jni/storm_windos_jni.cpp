@@ -12,17 +12,13 @@
 #include <vector>
 
 #include "storm_windos_core.h"
+#include "storm_audio_oboe.h"
 #include "storm_postprocess.hpp"
 
 #define LOGI(...) __android_log_print(ANDROID_LOG_INFO, "StormWindosJNI", __VA_ARGS__)
 #define LOGE(...) __android_log_print(ANDROID_LOG_ERROR, "StormWindosJNI", __VA_ARGS__)
 
 namespace storm {
-    bool android_audio_start(int sample_rate);
-    void android_audio_push(const int16_t* stereo_frames, int frame_count);
-    void android_audio_pause(bool paused);
-    void android_audio_stop();
-
     bool gles_init(const std::string& custom_shader_source);
     void gles_resize(int width, int height);
     void gles_render(const uint32_t* rgba, int w, int h, int vp_x, int vp_y, int vp_w, int vp_h,
@@ -226,10 +222,13 @@ Java_ru_stormgames_windos_NativeCore_nativeRunFrame(JNIEnv*, jclass, jlong handl
     if (!ctx) return;
     storm_windos_run_frame(ctx);
     int16_t audio_tmp[4096 * 2];
-    int32_t frames = storm_windos_read_audio(ctx, audio_tmp, 4096);
-    if (frames > 0) {
-        storm::android_audio_push(audio_tmp, frames);
-    }
+    int32_t frames = 0;
+    do {
+        frames = storm_windos_read_audio(ctx, audio_tmp, 4096);
+        if (frames > 0) {
+            storm::android_audio_push(audio_tmp, frames);
+        }
+    } while (frames == 4096);
 }
 
 JNIEXPORT jfloat JNICALL
@@ -330,6 +329,21 @@ Java_ru_stormgames_windos_NativeCore_nativeAudioPause(JNIEnv*, jclass, jboolean 
 JNIEXPORT void JNICALL
 Java_ru_stormgames_windos_NativeCore_nativeAudioStop(JNIEnv*, jclass) {
     storm::android_audio_stop();
+}
+
+JNIEXPORT void JNICALL
+Java_ru_stormgames_windos_NativeCore_nativeAudioSetFastForward(JNIEnv*, jclass, jfloat mult) {
+    storm::android_audio_set_fast_forward(static_cast<float>(mult));
+}
+
+JNIEXPORT void JNICALL
+Java_ru_stormgames_windos_NativeCore_nativeAudioSetRewindMute(JNIEnv*, jclass, jboolean muted) {
+    storm::android_audio_set_rewind_mute(muted == JNI_TRUE);
+}
+
+JNIEXPORT void JNICALL
+Java_ru_stormgames_windos_NativeCore_nativeAudioClearRing(JNIEnv*, jclass) {
+    storm::android_audio_clear_ring();
 }
 
 /* GLES3 */

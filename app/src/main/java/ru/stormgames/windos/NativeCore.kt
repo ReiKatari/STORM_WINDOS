@@ -162,6 +162,9 @@ object NativeCore {
     @JvmStatic external fun nativeAudioStart(sampleRate: Int): Boolean
     @JvmStatic external fun nativeAudioPause(paused: Boolean)
     @JvmStatic external fun nativeAudioStop()
+    @JvmStatic external fun nativeAudioSetFastForward(mult: Float)
+    @JvmStatic external fun nativeAudioSetRewindMute(muted: Boolean)
+    @JvmStatic external fun nativeAudioClearRing()
 
     @JvmStatic external fun nativeGlesSetCacheDir(cacheDir: String)
     @JvmStatic external fun nativeGlesInit(shaderSource: String): Boolean

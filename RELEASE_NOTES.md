@@ -1,52 +1,52 @@
-# STORM WINDOS 1.6.4
+# STORM WINDOS 1.6.5
 
 ## Русский (RU)
-- **100% локализация обновлений (12 языков):** окно проверки обновлений, статусы загрузки и примечания к выпуску полностью переведены на все 12 поддерживаемых языков без пропусков и англицизмов.
-- **Улучшения платформы и каталога SGW:** автораспознавание 10 платформ с полной поддержкой кириллицы/URI и синхронизацией каталога SGW.
+- **Плавный WSOLA-звук при ускорении (E242):** добавлено стерео сжатие времени WSOLA с окном Ханна и поиском фазовой корреляции для сохранения высоты тона на скоростях 1.03x-4.0x, плавное затухание за 128 отсчетов при >4.0x и чистый сброс/приглушение буфера Oboe.
+- **100% локализация обновлений (12 языков):** окно проверки обновлений, статусы загрузки и примечания к выпуску полностью переведены на все 12 поддерживаемых языков.
 
 ## English (EN)
+- **Smooth WSOLA Fast-Forward Audio (E242):** added pitch-preserving stereo WSOLA time-compression with Hann crossfade and phase correlation search for 1.03x-4.0x fast-forward, smooth 128-frame gain ramp to zero above 4.0x, and clean Oboe ring flush/mute helpers.
 - **100% Update UI & Release Notes Localization (12 Languages):** update checker dialogs, channel/mirror labels, and release notes are fully localized across all 12 supported languages.
-- **Platform & SGW Store Enhancements:** 10-platform auto-discovery with full UTF-8 Cyrillic/URI path decoding and SGW catalog sync.
 
 ## Español (ES)
+- **Audio fluido WSOLA en avance rápido (E242):** compresión temporal estéreo WSOLA con ventana Hann para 1.03x-4.0x sin alterar el tono, atenuación suave por encima de 4.0x y limpieza de anillo en Oboe.
 - **Localización completa de actualizaciones (12 idiomas):** el cuadro de diálogo de actualizaciones, las fuentes de descarga y las notas de la versión están traducidos a los 12 idiomas compatibles.
-- **Estabilidad y catálogo STORM GAMES WORLD:** mejoras en la detección automática de plataformas, actualización de contadores y coherencia visual.
 
 ## Français (FR)
+- **Audio fluide WSOLA en avance rapide (E242) :** étirement temporel stéréo WSOLA avec fenêtre de Hann pour 1.03x-4.0x sans changement de hauteur, fondu doux au-delà de 4.0x et purge propre du tampon Oboe.
 - **Localisation complète des mises à jour (12 langues) :** la fenêtre de mise à jour, les sources de téléchargement et les notes de version couvrent désormais les 12 langues prises en charge.
-- **Améliorations système et catalogue SGW :** détection automatique des plateformes et synchronisation fiable avec STORM GAMES WORLD.
 
 ## Deutsch (DE)
+- **Flüssiges WSOLA-Audio bei Schnellvorlauf (E242):** tonhöhenerhaltende Stereo-WSOLA-Zeitkompression mit Hann-Überblendung für 1.03x-4.0x, weiche 128-Frame-Abblendung über 4.0x und saubere Oboe-Puffersteuerung.
 - **100 % Lokalisierung des Update-Dialogs (12 Sprachen):** Update-Prüfung, Download-Quellen und Versionshinweise sind vollständig in alle 12 unterstützten Sprachen übersetzt.
-- **Plattform- und SGW-Katalogverbesserungen:** optimierte automatische Plattform-Erkennung und einheitliche UI-Darstellung.
 
 ## Italiano (IT)
+- **Audio fluido WSOLA in avanzamento rapido (E242):** compressione temporale stereo WSOLA con finestra di Hann per 1.03x-4.0x a intonazione invariata, dissolvenza morbida oltre 4.0x e gestione pulita del buffer Oboe.
 - **Localizzazione completa degli aggiornamenti (12 lingue):** finestra di aggiornamento, selettori sorgente e note di rilascio tradotti in tutte le 12 lingue supportate.
-- **Miglioramenti piattaforma e catalogo SGW:** rilevamento automatico migliorato e contatori sincronizzati con STORM GAMES WORLD.
 
 ## Português (Brasil) (PT-BR)
+- **Áudio suave WSOLA em avanço rápido (E242):** compressão temporal estéreo WSOLA com janela de Hann para 1.03x-4.0x preservando o tom, atenuação suave acima de 4.0x e limpeza silenciosa do buffer Oboe.
 - **Localização total de atualizações (12 idiomas):** diálogo de atualização, canais e notas de lançamento completamente traduzidos nos 12 idiomas suportados.
-- **Melhorias de plataforma e catálogo SGW:** detecção automática aprimorada e interface unificada no padrão STORM.
 
 ## Bahasa Indonesia (ID)
+- **Audio WSOLA halus saat percepatan (E242):** kompresi waktu stereo WSOLA dengan jendela Hann untuk 1.03x-4.0x tanpa mengubah nada, redup halus di atas 4.0x, serta pembilasan buffer Oboe yang bersih.
 - **Lokalisasi penuh jendela pembaruan (12 bahasa):** dialog pemeriksaan pembaruan, sumber unduhan, dan catatan rilis diterjemahkan penuh untuk seluruh 12 bahasa.
-- **Peningkatan platform & katalog SGW:** deteksi platform otomatis yang lebih akurat serta sinkronisasi katalog STORM GAMES WORLD.
 
 ## 日本語 (JA)
+- **早送り時の滑らかなWSOLA音声 (E242):** 1.03x-4.0xで音程を保つステレオWSOLA時間圧縮、4.0x超の128フレーム滑らかフェードアウト、クリーンなOboeリング制御を実装しました。
 - **アップデート画面とリリースノートの12言語完全対応:** アプリ内更新ダイアログ、更新通知、リリースノートを対応する全12言語へ完全に翻訳しました。
-- **プラットフォーム検出とSGWストア改善:** 自動プラットフォーム検出とSTORM GAMES WORLD連携の安定性を強化しました。
 
 ## 한국어 (KO)
+- **빨리감기 부드러운 WSOLA 오디오 (E242):** 1.03x-4.0x 배속에서 음높이를 유지하는 스테레오 WSOLA 시간 압축, 4.0x 초과 시 128프레임 페이드아웃 및 깔끔한 Oboe 버퍼 제어를 구현했습니다.
 - **업데이트 화면 및 릴리스 노트 12개 언어 100% 현지화:** 앱 내 업데이트 대화상자, 다운로드 소스 및 버전 안내를 지원되는 12개 언어 전체로 번역했습니다.
-- **플랫폼 자동 감지 및 SGW 카탈로그 개선:** 자동 인식 정확도와 STORM GAMES WORLD 동기화 일관성을 강화했습니다.
 
 ## 简体中文 (ZH-Hans)
+- **快进平滑 WSOLA 音频 (E242):** 在 1.03x-4.0x 快进下采用带汉宁窗的立体声 WSOLA 保调时间压缩，超过 4.0x 时 128 帧平滑淡出，并完善 Oboe 环形缓冲清理与静音。
 - **更新界面与发布说明 12 种语言 100% 本地化:** 应用内更新弹窗、更新源选择及版本说明已完整翻译并覆盖全部 12 种支持语言。
-- **平台识别与 SGW 商店改进:** 优化自动平台识别与 STORM GAMES WORLD 目录计数同步。
 
 ## हिन्दी (HI)
+- **फास्ट-फॉरवर्ड स्मूथ WSOLA ऑडियो (E242):** 1.03x-4.0x गति पर पिच सुरक्षित रखने के लिए हैन क्रॉसफ़ेड के साथ स्टीरियो WSOLA टाइम-कम्प्रेशन, 4.0x से ऊपर 128-फ्रेम स्मूथ फ़ेड-आउट और साफ Oboe बफर नियंत्रण जोड़ा गया।
 - **अपडेट विंडो और रिलीज नोट्स का 12 भाषाओं में 100% अनुवाद:** ऐप अपडेट संवाद, स्रोत चयन और संस्करण विवरण सभी 12 समर्थित भाषाओं में पूरी तरह अनूदित किए गए हैं।
-- **प्लेटफ़ॉर्म पहचान और SGW सुधार:** ऑटो-डिटेक्शन और STORM GAMES WORLD कैटलॉग सिंक को और बेहतर बनाया गया है।
 ---
 
 <!-- lang:ru -->

@@ -32,12 +32,12 @@ class StormWindosCoreAndVulkanTest {
         val repoRoot = resolveRepoRoot()
 
         val gradleText = File(repoRoot, "app/build.gradle.kts").readText(Charsets.UTF_8)
-        assertTrue(gradleText.contains("versionCode = 10604"))
-        assertTrue(gradleText.contains("versionName = \"1.6.4\""))
+        assertTrue(gradleText.contains("versionCode = 10605"))
+        assertTrue(gradleText.contains("versionName = \"1.6.5\""))
         assertTrue(gradleText.contains("targets(\"storm_windos_core\")"))
 
         val headerText = File(repoRoot, "core/include/storm_windos_core.h").readText(Charsets.UTF_8)
-        assertTrue(headerText.contains("STORM_WINDOS_VERSION_STRING \"1.6.4\""))
+        assertTrue(headerText.contains("STORM_WINDOS_VERSION_STRING \"1.6.5\""))
 
         val dynCacheH = File(repoRoot, "core/third_party/dosbox-pure/src/cpu/dyn_cache.h").readText(Charsets.UTF_8)
         assertTrue(dynCacheH.contains("sysconf(_SC_PAGESIZE)"))
@@ -55,9 +55,34 @@ class StormWindosCoreAndVulkanTest {
         assertTrue(librashaderCpp.contains("vk_src_w_ != src_w"))
 
         val vulkanCpp = File(repoRoot, "core/jni/storm_vulkan_renderer.cpp").readText(Charsets.UTF_8)
-        assertTrue(vulkanCpp.contains("VK_MAKE_VERSION(1, 6, 4)"))
+        assertTrue(vulkanCpp.contains("VK_MAKE_VERSION(1, 6, 5)"))
         assertTrue(vulkanCpp.contains("VK_KHR_portability_subset"))
         assertTrue(vulkanCpp.contains("VK_API_VERSION_1_0"))
+    }
+
+    @Test
+    fun e242WsolaFastForwardAudioAndCleanRingHelpersExist() {
+        val repoRoot = resolveRepoRoot()
+
+        val oboeH = File(repoRoot, "core/jni/storm_audio_oboe.h").readText(Charsets.UTF_8)
+        assertTrue(oboeH.contains("android_audio_set_fast_forward"))
+        assertTrue(oboeH.contains("android_audio_set_rewind_mute"))
+        assertTrue(oboeH.contains("android_audio_clear_ring"))
+
+        val oboeCpp = File(repoRoot, "core/jni/storm_audio_oboe.cpp").readText(Charsets.UTF_8)
+        assertTrue(oboeCpp.contains("void wsola("))
+        assertTrue(oboeCpp.contains("void clear_ring()"))
+        assertTrue(oboeCpp.contains("void setRewindMute(bool muted)"))
+        assertTrue(oboeCpp.contains("ff_mult > 4.0f"))
+
+        val jniCpp = File(repoRoot, "core/jni/storm_windos_jni.cpp").readText(Charsets.UTF_8)
+        assertTrue(jniCpp.contains("nativeAudioSetFastForward"))
+
+        val nativeCore = File(repoRoot, "app/src/main/java/ru/stormgames/windos/NativeCore.kt").readText(Charsets.UTF_8)
+        assertTrue(nativeCore.contains("nativeAudioSetFastForward(mult: Float)"))
+
+        val emuAct = File(repoRoot, "app/src/main/java/com/stormwindos/emulator/ui/emulator/EmulatorActivity.kt").readText(Charsets.UTF_8)
+        assertTrue(emuAct.contains("NativeCore.nativeAudioSetFastForward(fastForwardMult)"))
     }
 
     @Test

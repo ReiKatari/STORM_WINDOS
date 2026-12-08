@@ -702,9 +702,9 @@ public:
         VkApplicationInfo app{};
         app.sType = VK_STRUCTURE_TYPE_APPLICATION_INFO;
         app.pApplicationName = "STORM WINDOS";
-        app.applicationVersion = VK_MAKE_VERSION(1, 6, 4);
+        app.applicationVersion = VK_MAKE_VERSION(1, 6, 5);
         app.pEngineName = "STORM WINDOS";
-        app.engineVersion = VK_MAKE_VERSION(1, 6, 4);
+        app.engineVersion = VK_MAKE_VERSION(1, 6, 5);
         app.apiVersion = req_api;
         const char* exts[] = { VK_KHR_SURFACE_EXTENSION_NAME, VK_KHR_ANDROID_SURFACE_EXTENSION_NAME };
         VkInstanceCreateInfo ci{};
@@ -782,9 +782,9 @@ public:
         VkApplicationInfo app{};
         app.sType = VK_STRUCTURE_TYPE_APPLICATION_INFO;
         app.pApplicationName = "STORM WINDOS";
-        app.applicationVersion = VK_MAKE_VERSION(1, 6, 4);
+        app.applicationVersion = VK_MAKE_VERSION(1, 6, 5);
         app.pEngineName = "STORM WINDOS";
-        app.engineVersion = VK_MAKE_VERSION(1, 6, 4);
+        app.engineVersion = VK_MAKE_VERSION(1, 6, 5);
         app.apiVersion = req_api;
 
         const char* inst_exts[] = { VK_KHR_SURFACE_EXTENSION_NAME, VK_KHR_ANDROID_SURFACE_EXTENSION_NAME };

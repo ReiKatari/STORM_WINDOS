@@ -1,9 +1,12 @@
 #ifdef ANDROID
 
 #include <oboe/Oboe.h>
+#include "storm_audio_oboe.h"
 #include "storm_windos_core.h"
 #include <algorithm>
 #include <atomic>
+#include <cmath>
+#include <cstddef>
 #include <cstdint>
 #include <cstring>
 #include <mutex>
@@ -11,41 +14,279 @@
 
 namespace storm {
 
+namespace {
+
+constexpr float kPiF = 3.14159265358979323846f;
+
+inline int16_t clamp_s16(float v) {
+    const float clamped = (v > -32768.0f)
+        ? ((v < 32767.0f) ? v : 32767.0f)
+        : ((v <= -32768.0f) ? -32768.0f : 0.0f);
+    const float rounded = clamped + (clamped >= 0.0f ? 0.5f : -0.5f);
+    return static_cast<int16_t>(rounded);
+}
+
+inline float step_gain(float cur, float target, float step) {
+    if (cur < target) {
+        cur += step;
+        return (cur > target) ? target : cur;
+    }
+    if (cur > target) {
+        cur -= step;
+        return (cur < target) ? target : cur;
+    }
+    return cur;
+}
+
+} // namespace
+
 class OboeAudioEngine : public oboe::AudioStreamDataCallback, public oboe::AudioStreamErrorCallback {
 public:
     static constexpr size_t kRingCapacityFrames = 16384;
+    static constexpr size_t kWsolaWindow = 1024;
+    static constexpr size_t kWsolaHopSyn = kWsolaWindow / 2;
+    static constexpr size_t kWsolaSearch = 192;
+    static constexpr size_t kWsolaCorrLen = 256;
+    static constexpr int kFadeFrames = 128;
 
     bool start(int sample_rate = 44100) {
         std::lock_guard<std::mutex> lock(mu_);
         stop_locked();
         sample_rate_ = std::clamp(sample_rate, 8000, 96000);
-        ring_.assign(kRingCapacityFrames * 2, 0);
-        ring_read_ = 0;
-        ring_write_ = 0;
-        ring_count_ = 0;
+        {
+            std::lock_guard<std::mutex> rlock(ring_mu_);
+            ring_.assign(kRingCapacityFrames * 2, 0);
+            reset_ring_and_wsola_locked(1.0f);
+        }
+        rewind_mute_.store(false, std::memory_order_release);
+        output_gain_ = 1.0f;
         return open_and_start_locked();
+    }
+
+    void set_fast_forward_mult(float mult) {
+        ff_mult_.store(std::clamp(mult, 0.25f, 16.0f), std::memory_order_relaxed);
+    }
+
+    void setRewindMute(bool muted) {
+        rewind_mute_.store(muted, std::memory_order_release);
+    }
+
+    void clear_ring() {
+        std::lock_guard<std::mutex> rlock(ring_mu_);
+        if (!ring_.empty()) {
+            std::fill(ring_.begin(), ring_.end(), int16_t(0));
+        }
+        reset_ring_and_wsola_locked(0.0f);
+        clear_seq_.fetch_add(1u, std::memory_order_release);
+    }
+
+    void wsola(const int16_t* stereo_frames, int frame_count, float speed, float target_gain) {
+        if (!stereo_frames || frame_count <= 0) return;
+
+        if (wsola_hann_in_.size() != kWsolaHopSyn) {
+            wsola_hann_in_.resize(kWsolaHopSyn);
+            for (size_t i = 0; i < kWsolaHopSyn; ++i) {
+                wsola_hann_in_[i] = 0.5f * (1.0f - std::cos(kPiF * static_cast<float>(i) / static_cast<float>(kWsolaHopSyn)));
+            }
+        }
+        if (wsola_prev_tail_.size() != kWsolaHopSyn * 2u) {
+            wsola_prev_tail_.assign(kWsolaHopSyn * 2u, 0.0f);
+        }
+
+        wsola_active_ = true;
+        exit_fade_pos_ = 0;
+        exit_fade_len_ = 0;
+
+        const size_t old_sz = wsola_in_.size();
+        wsola_in_.resize(old_sz + static_cast<size_t>(frame_count) * 2u);
+        for (int i = 0; i < frame_count; ++i) {
+            wsola_in_[old_sz + static_cast<size_t>(i) * 2u + 0] = static_cast<float>(stereo_frames[i * 2 + 0]);
+            wsola_in_[old_sz + static_cast<size_t>(i) * 2u + 1] = static_cast<float>(stereo_frames[i * 2 + 1]);
+        }
+
+        constexpr float kFadeStep = 1.0f / static_cast<float>(kFadeFrames);
+        auto emit_frame = [&](float l, float r_ch) {
+            push_gain_ = step_gain(push_gain_, target_gain, kFadeStep);
+            write_ring_frame_locked(clamp_s16(l * push_gain_), clamp_s16(r_ch * push_gain_));
+        };
+
+        if (!wsola_primed_) {
+            if (wsola_in_.size() / 2u < kWsolaWindow) {
+                return;
+            }
+            for (size_t i = 0; i < kWsolaHopSyn; ++i) {
+                emit_frame(wsola_in_[i * 2u + 0], wsola_in_[i * 2u + 1]);
+            }
+            std::memcpy(wsola_prev_tail_.data(),
+                        wsola_in_.data() + kWsolaHopSyn * 2u,
+                        kWsolaHopSyn * 2u * sizeof(float));
+            wsola_ana_pos_ = static_cast<double>(kWsolaHopSyn) * static_cast<double>(speed);
+            wsola_primed_ = true;
+        }
+
+        for (;;) {
+            const size_t avail_in = wsola_in_.size() / 2u;
+            ptrdiff_t nominal = static_cast<ptrdiff_t>(std::llround(wsola_ana_pos_));
+            if (nominal < 0) nominal = 0;
+            const size_t need = static_cast<size_t>(nominal) + kWsolaSearch + kWsolaWindow;
+            if (avail_in < need) {
+                break;
+            }
+
+            // Phase correlation search (normalized stereo cross-correlation)
+            float ref_energy = 0.0f;
+            for (size_t j = 0; j < kWsolaCorrLen; ++j) {
+                const float rl = wsola_prev_tail_[j * 2u + 0];
+                const float rr = wsola_prev_tail_[j * 2u + 1];
+                ref_energy += rl * rl + rr * rr;
+            }
+
+            ptrdiff_t best_delta = 0;
+            if (ref_energy > 1e-3f) {
+                const ptrdiff_t min_delta = -std::min<ptrdiff_t>(static_cast<ptrdiff_t>(kWsolaSearch), nominal);
+                const ptrdiff_t max_delta = static_cast<ptrdiff_t>(kWsolaSearch);
+
+                auto eval_corr = [&](ptrdiff_t delta, size_t stride) -> float {
+                    const float* cand = wsola_in_.data() + static_cast<size_t>(nominal + delta) * 2u;
+                    float dot = 0.0f;
+                    float cand_e = 0.0f;
+                    for (size_t j = 0; j < kWsolaCorrLen; j += stride) {
+                        const float rl = wsola_prev_tail_[j * 2u + 0];
+                        const float rr = wsola_prev_tail_[j * 2u + 1];
+                        const float cl = cand[j * 2u + 0];
+                        const float cr = cand[j * 2u + 1];
+                        dot += rl * cl + rr * cr;
+                        cand_e += cl * cl + cr * cr;
+                    }
+                    return dot / std::sqrt(cand_e + 1e-6f);
+                };
+
+                ptrdiff_t coarse_best = 0;
+                float best_score = -1e30f;
+                for (ptrdiff_t d = min_delta; d <= max_delta; d += 4) {
+                    const float s = eval_corr(d, 2);
+                    if (s > best_score) {
+                        best_score = s;
+                        coarse_best = d;
+                    }
+                }
+
+                best_delta = coarse_best;
+                best_score = -1e30f;
+                const ptrdiff_t f_lo = std::max(min_delta, coarse_best - 3);
+                const ptrdiff_t f_hi = std::min(max_delta, coarse_best + 3);
+                for (ptrdiff_t d = f_lo; d <= f_hi; ++d) {
+                    const float s = eval_corr(d, 1);
+                    if (s > best_score) {
+                        best_score = s;
+                        best_delta = d;
+                    }
+                }
+            }
+
+            const size_t best_idx = static_cast<size_t>(nominal + best_delta);
+            const float* grain = wsola_in_.data() + best_idx * 2u;
+
+            // Hann 50% overlap-add synthesis
+            for (size_t j = 0; j < kWsolaHopSyn; ++j) {
+                const float win_in = wsola_hann_in_[j];
+                const float win_out = 1.0f - win_in;
+                const float out_l = wsola_prev_tail_[j * 2u + 0] * win_out + grain[j * 2u + 0] * win_in;
+                const float out_r = wsola_prev_tail_[j * 2u + 1] * win_out + grain[j * 2u + 1] * win_in;
+                emit_frame(out_l, out_r);
+            }
+
+            std::memcpy(wsola_prev_tail_.data(),
+                        grain + kWsolaHopSyn * 2u,
+                        kWsolaHopSyn * 2u * sizeof(float));
+
+            float eff_speed = speed;
+            if (ring_count_ > 6144u) {
+                const float excess = std::clamp(static_cast<float>(ring_count_ - 4096u) / 4096.0f, 0.0f, 1.0f);
+                eff_speed = std::min(4.25f, speed * (1.0f + 0.15f * excess));
+            }
+            wsola_ana_pos_ += static_cast<double>(kWsolaHopSyn) * static_cast<double>(eff_speed);
+
+            if (wsola_ana_pos_ > static_cast<double>(kWsolaSearch + 1024u)) {
+                const size_t drop = static_cast<size_t>(std::floor(wsola_ana_pos_)) - kWsolaSearch;
+                if (drop > 0 && drop * 2u <= wsola_in_.size()) {
+                    wsola_in_.erase(wsola_in_.begin(), wsola_in_.begin() + static_cast<ptrdiff_t>(drop * 2u));
+                    wsola_ana_pos_ -= static_cast<double>(drop);
+                }
+            }
+        }
+
+        constexpr size_t kMaxWsolaInFrames = 32768;
+        if (wsola_in_.size() / 2u > kMaxWsolaInFrames) {
+            const size_t trim = (wsola_in_.size() / 2u) - (kWsolaWindow + kWsolaSearch * 2u);
+            wsola_in_.erase(wsola_in_.begin(), wsola_in_.begin() + static_cast<ptrdiff_t>(trim * 2u));
+            wsola_ana_pos_ = std::max(0.0, wsola_ana_pos_ - static_cast<double>(trim));
+        }
     }
 
     void push(const int16_t* stereo_frames, int frame_count) {
         if (!stereo_frames || frame_count <= 0) return;
         std::lock_guard<std::mutex> lock(ring_mu_);
         if (ring_.empty()) return;
-        size_t n = static_cast<size_t>(frame_count);
-        if (n >= kRingCapacityFrames) {
-            stereo_frames += (n - kRingCapacityFrames) * 2;
-            n = kRingCapacityFrames;
+
+        const float ff_mult = ff_mult_.load(std::memory_order_relaxed);
+        const bool muted = rewind_mute_.load(std::memory_order_acquire) ||
+                           paused_.load(std::memory_order_acquire);
+        const bool should_mute = muted || (ff_mult > 4.0f);
+        constexpr float kFadeStep = 1.0f / static_cast<float>(kFadeFrames);
+
+        if (should_mute) {
+            if (push_gain_ <= 0.0001f) {
+                push_gain_ = 0.0f;
+                reset_wsola_only_locked();
+                if (ring_count_ > 4096u) {
+                    const size_t drop = ring_count_ - 2048u;
+                    ring_read_ = (ring_read_ + drop) % kRingCapacityFrames;
+                    ring_count_ -= drop;
+                }
+                return;
+            }
+            const int n = std::min(frame_count, kFadeFrames);
+            for (int i = 0; i < n && push_gain_ > 0.0001f; ++i) {
+                push_gain_ = step_gain(push_gain_, 0.0f, kFadeStep);
+                const int16_t l = clamp_s16(static_cast<float>(stereo_frames[i * 2 + 0]) * push_gain_);
+                const int16_t r = clamp_s16(static_cast<float>(stereo_frames[i * 2 + 1]) * push_gain_);
+                write_ring_frame_locked(l, r);
+            }
+            if (push_gain_ <= 0.0001f) {
+                push_gain_ = 0.0f;
+                reset_wsola_only_locked();
+            }
+            return;
         }
-        while (ring_count_ + n > kRingCapacityFrames) {
-            size_t drop = (ring_count_ + n) - kRingCapacityFrames;
-            ring_read_ = (ring_read_ + drop) % kRingCapacityFrames;
-            ring_count_ -= drop;
+
+        if (ff_mult >= 1.03f && ff_mult <= 4.0f) {
+            wsola(stereo_frames, frame_count, ff_mult, 1.0f);
+            return;
         }
-        for (size_t i = 0; i < n; ++i) {
-            ring_[ring_write_ * 2] = stereo_frames[i * 2];
-            ring_[ring_write_ * 2 + 1] = stereo_frames[i * 2 + 1];
-            ring_write_ = (ring_write_ + 1) % kRingCapacityFrames;
+
+        if (wsola_active_) {
+            if (wsola_primed_ && wsola_prev_tail_.size() == kWsolaHopSyn * 2u) {
+                exit_fade_pos_ = 0;
+                exit_fade_len_ = std::min<int>(kFadeFrames, static_cast<int>(kWsolaHopSyn));
+            }
+            reset_wsola_only_locked();
         }
-        ring_count_ += n;
+
+        for (int i = 0; i < frame_count; ++i) {
+            float l = static_cast<float>(stereo_frames[i * 2 + 0]);
+            float r = static_cast<float>(stereo_frames[i * 2 + 1]);
+            if (exit_fade_pos_ < exit_fade_len_) {
+                const float alpha = static_cast<float>(exit_fade_pos_ + 1) / static_cast<float>(exit_fade_len_);
+                const float tl = wsola_prev_tail_[static_cast<size_t>(exit_fade_pos_) * 2u + 0];
+                const float tr = wsola_prev_tail_[static_cast<size_t>(exit_fade_pos_) * 2u + 1];
+                l = tl * (1.0f - alpha) + l * alpha;
+                r = tr * (1.0f - alpha) + r * alpha;
+                ++exit_fade_pos_;
+            }
+            push_gain_ = step_gain(push_gain_, 1.0f, kFadeStep);
+            write_ring_frame_locked(clamp_s16(l * push_gain_), clamp_s16(r * push_gain_));
+        }
     }
 
     void stop() {
@@ -58,27 +299,80 @@ public:
     }
 
     oboe::DataCallbackResult onAudioReady(oboe::AudioStream* stream, void* audioData, int32_t numFrames) override {
-        (void)stream;
-        auto* dst = static_cast<int16_t*>(audioData);
-        if (!running_.load(std::memory_order_acquire) || paused_.load(std::memory_order_acquire) || numFrames <= 0) {
-            if (numFrames > 0) std::fill_n(dst, numFrames * 2, int16_t(0));
+        if (!audioData || numFrames <= 0) {
             return oboe::DataCallbackResult::Continue;
         }
+        const bool is_float = stream && (stream->getFormat() == oboe::AudioFormat::Float);
+        const bool stopped = !running_.load(std::memory_order_acquire);
+        const bool muted = paused_.load(std::memory_order_acquire) ||
+                           rewind_mute_.load(std::memory_order_acquire);
+
+        const uint32_t cseq = clear_seq_.load(std::memory_order_acquire);
+        if (cseq != consumer_clear_seq_) {
+            consumer_clear_seq_ = cseq;
+            output_gain_ = 0.0f;
+        }
+
+        const float target_gain = muted ? 0.0f : 1.0f;
+        constexpr float kFadeStep = 1.0f / static_cast<float>(kFadeFrames);
+
+        auto write_silence = [&]() {
+            if (is_float) {
+                std::fill_n(static_cast<float*>(audioData), numFrames * 2, 0.0f);
+            } else {
+                std::fill_n(static_cast<int16_t*>(audioData), numFrames * 2, int16_t(0));
+            }
+        };
+
+        if (stopped || (muted && output_gain_ <= 0.0001f)) {
+            if (muted) output_gain_ = 0.0f;
+            write_silence();
+            return oboe::DataCallbackResult::Continue;
+        }
+
+        if (scratch_.size() < static_cast<size_t>(numFrames) * 2u) {
+            scratch_.resize(static_cast<size_t>(numFrames) * 2u);
+        }
+
         size_t got = 0;
         {
             std::lock_guard<std::mutex> lock(ring_mu_);
-            size_t want = static_cast<size_t>(numFrames);
+            const size_t want = static_cast<size_t>(numFrames);
             got = std::min(want, ring_count_);
             for (size_t i = 0; i < got; ++i) {
-                dst[i * 2] = ring_[ring_read_ * 2];
-                dst[i * 2 + 1] = ring_[ring_read_ * 2 + 1];
+                scratch_[i * 2 + 0] = ring_[ring_read_ * 2 + 0];
+                scratch_[i * 2 + 1] = ring_[ring_read_ * 2 + 1];
                 ring_read_ = (ring_read_ + 1) % kRingCapacityFrames;
             }
             ring_count_ -= got;
         }
-        if (static_cast<int32_t>(got) < numFrames) {
-            std::fill(dst + got * 2, dst + numFrames * 2, int16_t(0));
+
+        if (is_float) {
+            auto* fdst = static_cast<float*>(audioData);
+            constexpr float kScale = 1.0f / 32768.0f;
+            for (size_t i = 0; i < got; ++i) {
+                output_gain_ = step_gain(output_gain_, target_gain, kFadeStep);
+                const float g = kScale * output_gain_;
+                fdst[i * 2 + 0] = static_cast<float>(scratch_[i * 2 + 0]) * g;
+                fdst[i * 2 + 1] = static_cast<float>(scratch_[i * 2 + 1]) * g;
+            }
+            if (static_cast<int32_t>(got) < numFrames) {
+                if (muted) output_gain_ = 0.0f;
+                std::fill(fdst + got * 2, fdst + numFrames * 2, 0.0f);
+            }
+        } else {
+            auto* dst = static_cast<int16_t*>(audioData);
+            for (size_t i = 0; i < got; ++i) {
+                output_gain_ = step_gain(output_gain_, target_gain, kFadeStep);
+                dst[i * 2 + 0] = clamp_s16(static_cast<float>(scratch_[i * 2 + 0]) * output_gain_);
+                dst[i * 2 + 1] = clamp_s16(static_cast<float>(scratch_[i * 2 + 1]) * output_gain_);
+            }
+            if (static_cast<int32_t>(got) < numFrames) {
+                if (muted) output_gain_ = 0.0f;
+                std::fill(dst + got * 2, dst + numFrames * 2, int16_t(0));
+            }
         }
+
         return oboe::DataCallbackResult::Continue;
     }
 
@@ -92,6 +386,39 @@ public:
     }
 
 private:
+    void write_ring_frame_locked(int16_t l, int16_t r) {
+        if (ring_count_ >= kRingCapacityFrames) {
+            ring_read_ = (ring_read_ + 1) % kRingCapacityFrames;
+            --ring_count_;
+        }
+        ring_[ring_write_ * 2 + 0] = l;
+        ring_[ring_write_ * 2 + 1] = r;
+        ring_write_ = (ring_write_ + 1) % kRingCapacityFrames;
+        ++ring_count_;
+    }
+
+    void reset_wsola_only_locked() {
+        wsola_in_.clear();
+        wsola_ana_pos_ = 0.0;
+        wsola_primed_ = false;
+        wsola_active_ = false;
+    }
+
+    void reset_ring_and_wsola_locked(float gain) {
+        ring_read_ = 0;
+        ring_write_ = 0;
+        ring_count_ = 0;
+        reset_wsola_only_locked();
+        if (wsola_prev_tail_.size() != kWsolaHopSyn * 2u) {
+            wsola_prev_tail_.assign(kWsolaHopSyn * 2u, 0.0f);
+        } else {
+            std::fill(wsola_prev_tail_.begin(), wsola_prev_tail_.end(), 0.0f);
+        }
+        exit_fade_pos_ = 0;
+        exit_fade_len_ = 0;
+        push_gain_ = gain;
+    }
+
     bool open_and_start_locked() {
         oboe::AudioStreamBuilder builder;
         builder.setDirection(oboe::Direction::Output)
@@ -128,21 +455,36 @@ private:
             stream_.reset();
         }
         std::lock_guard<std::mutex> rlock(ring_mu_);
-        ring_read_ = 0;
-        ring_write_ = 0;
-        ring_count_ = 0;
+        reset_ring_and_wsola_locked(1.0f);
     }
 
     std::mutex mu_;
     std::mutex ring_mu_;
     std::shared_ptr<oboe::AudioStream> stream_;
     std::vector<int16_t> ring_;
+    std::vector<int16_t> scratch_;
     size_t ring_read_ = 0;
     size_t ring_write_ = 0;
     size_t ring_count_ = 0;
     int sample_rate_ = 44100;
+
+    std::vector<float> wsola_in_;
+    std::vector<float> wsola_prev_tail_ = std::vector<float>(kWsolaHopSyn * 2u, 0.0f);
+    std::vector<float> wsola_hann_in_;
+    double wsola_ana_pos_ = 0.0;
+    bool wsola_primed_ = false;
+    bool wsola_active_ = false;
+    int exit_fade_pos_ = 0;
+    int exit_fade_len_ = 0;
+    float push_gain_ = 1.0f;
+    float output_gain_ = 1.0f;
+
+    std::atomic<float> ff_mult_{1.0f};
     std::atomic<bool> running_{false};
     std::atomic<bool> paused_{false};
+    std::atomic<bool> rewind_mute_{false};
+    std::atomic<uint32_t> clear_seq_{0};
+    uint32_t consumer_clear_seq_ = 0;
 };
 
 static OboeAudioEngine g_oboe;
@@ -151,6 +493,9 @@ bool android_audio_start(int sample_rate) { return g_oboe.start(sample_rate); }
 void android_audio_push(const int16_t* stereo_frames, int frame_count) { g_oboe.push(stereo_frames, frame_count); }
 void android_audio_pause(bool paused) { g_oboe.set_paused(paused); }
 void android_audio_stop() { g_oboe.stop(); }
+void android_audio_set_fast_forward(float mult) { g_oboe.set_fast_forward_mult(mult); }
+void android_audio_set_rewind_mute(bool muted) { g_oboe.setRewindMute(muted); }
+void android_audio_clear_ring() { g_oboe.clear_ring(); }
 
 } // namespace storm
 
