@@ -959,8 +959,13 @@ public:
 
     void resize(int w, int h) {
         std::lock_guard<std::mutex> lock(mu_);
-        if (!ready_ || w <= 0 || h <= 0) return;
-        need_recreate_ = true;
+        if (w <= 0 || h <= 0) return;
+        surface_w_ = w;
+        surface_h_ = h;
+        if (!ready_) return;
+        if (static_cast<uint32_t>(w) != swap_extent_.width || static_cast<uint32_t>(h) != swap_extent_.height) {
+            need_recreate_ = true;
+        }
     }
 
     bool render(const uint32_t* rgba, int w, int h,
@@ -1443,8 +1448,20 @@ public:
             LOGE("vkQueuePresentKHR fatal error (%d)", static_cast<int>(pr));
             return false;
         }
-        if (pr == VK_ERROR_OUT_OF_DATE_KHR || pr == VK_SUBOPTIMAL_KHR || acq_suboptimal) {
+        if (pr == VK_ERROR_OUT_OF_DATE_KHR) {
             need_recreate_ = true;
+        } else if (pr == VK_SUBOPTIMAL_KHR || acq_suboptimal) {
+            if (swap_pre_transform_ == surface_current_transform_) {
+                need_recreate_ = true;
+            } else {
+                const int aw = window_ ? ANativeWindow_getWidth(window_) : surface_w_;
+                const int ah = window_ ? ANativeWindow_getHeight(window_) : surface_h_;
+                if (aw > 0 && ah > 0 &&
+                    (static_cast<uint32_t>(aw) != swap_extent_.width ||
+                     static_cast<uint32_t>(ah) != swap_extent_.height)) {
+                    need_recreate_ = true;
+                }
+            }
         } else if (pr != VK_SUCCESS) {
             return false;
         }
@@ -2018,16 +2035,28 @@ private:
             return false;
         }
 
-        // Safely resolve 0x0 or UINT32_MAX extents
+        const VkSurfaceTransformFlagBitsKHR pre_transform =
+            (caps.supportedTransforms & VK_SURFACE_TRANSFORM_IDENTITY_BIT_KHR)
+                ? VK_SURFACE_TRANSFORM_IDENTITY_BIT_KHR : caps.currentTransform;
+        swap_pre_transform_ = pre_transform;
+        surface_current_transform_ = caps.currentTransform;
+
+        // Safely resolve 0x0, UINT32_MAX, or rotated preTransform extents using ANativeWindow
         VkExtent2D extent = caps.currentExtent;
-        if (extent.width == UINT32_MAX || extent.height == UINT32_MAX || extent.width == 0 || extent.height == 0) {
+        if (pre_transform != caps.currentTransform ||
+            extent.width == UINT32_MAX || extent.height == UINT32_MAX || extent.width == 0 || extent.height == 0) {
             int nw = window_ ? ANativeWindow_getWidth(window_) : 0;
             int nh = window_ ? ANativeWindow_getHeight(window_) : 0;
-            if (nw <= 0 || nh <= 0) {
+            if ((nw <= 0 || nh <= 0) && surface_w_ > 0 && surface_h_ > 0) {
+                nw = surface_w_;
+                nh = surface_h_;
+            }
+            if (nw > 0 && nh > 0) {
+                extent.width = static_cast<uint32_t>(nw);
+                extent.height = static_cast<uint32_t>(nh);
+            } else if (extent.width == UINT32_MAX || extent.height == UINT32_MAX || extent.width == 0 || extent.height == 0) {
                 return false;
             }
-            extent.width = static_cast<uint32_t>(nw);
-            extent.height = static_cast<uint32_t>(nh);
         }
         if (caps.maxImageExtent.width > 0) {
             extent.width = std::clamp(extent.width, std::max(1u, caps.minImageExtent.width), caps.maxImageExtent.width);
@@ -2123,8 +2152,7 @@ private:
                 sci.imageArrayLayers = 1;
                 sci.imageUsage = usage;
                 sci.imageSharingMode = VK_SHARING_MODE_EXCLUSIVE;
-                sci.preTransform = (caps.supportedTransforms & VK_SURFACE_TRANSFORM_IDENTITY_BIT_KHR)
-                                       ? VK_SURFACE_TRANSFORM_IDENTITY_BIT_KHR : caps.currentTransform;
+                sci.preTransform = pre_transform;
                 sci.compositeAlpha = comp_alpha;
                 sci.presentMode = pm;
                 sci.clipped = VK_TRUE;
@@ -2358,6 +2386,10 @@ private:
 
     bool ready_ = false;
     bool need_recreate_ = false;
+    int surface_w_ = 0;
+    int surface_h_ = 0;
+    VkSurfaceTransformFlagBitsKHR swap_pre_transform_ = VK_SURFACE_TRANSFORM_IDENTITY_BIT_KHR;
+    VkSurfaceTransformFlagBitsKHR surface_current_transform_ = VK_SURFACE_TRANSFORM_IDENTITY_BIT_KHR;
     bool fatal_surface_error_ = false;
     bool probed_once_ = false;
     bool probe_ok_ = false;

@@ -3,6 +3,7 @@ package com.stormwindos.emulator.ui.emulator.overlay
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateOffsetAsState
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -86,6 +87,7 @@ import kotlinx.coroutines.launch
 import ru.stormgames.windos.NativeCore
 import kotlin.math.hypot
 import kotlin.math.roundToInt
+import androidx.compose.animation.core.animateFloatAsState
 
 private fun resolveEffectivePreset(system: ConsoleSystem, presetKey: String): OverlayLayoutPreset {
     val parsed = OverlayLayoutPreset.fromKey(presetKey)
@@ -594,8 +596,16 @@ fun VirtualGamepadOverlay(
             )
         }
 
+        val gameplayAlpha by animateFloatAsState(
+            targetValue = if (hotkeysOnly) 0f else 1f,
+            animationSpec = tween(200),
+            label = "windosGameplayFade",
+        )
         if (profile.showVirtualControls && !showVirtualKeyboard) {
-            if (!hotkeysOnly && "dpad" !in profile.hiddenControls) {
+            val showGameplayCluster = gameplayAlpha > 0.01f
+            if (showGameplayCluster) {
+            Box(modifier = Modifier.fillMaxSize().alpha(gameplayAlpha)) {
+            if ("dpad" !in profile.hiddenControls) {
                 // Left Stick (animated ModernAnalogStick) or Classic D-Pad
                 val dpadScale = layout.dpadPos.scale.coerceIn(0.6f, 1.6f)
                 val dpadSizeDp = (132f * profile.overlayScale * dpadScale).dp
@@ -652,7 +662,7 @@ fun VirtualGamepadOverlay(
             }
 
             // Optional Animated Right Stick (Mouse Look / Arrows / Numpad / WASD / Custom Keys)
-            if (!hotkeysOnly && profile.showRightStick && "rightStick" !in profile.hiddenControls) {
+            if (profile.showRightStick && "rightStick" !in profile.hiddenControls) {
                 val rScale = layout.rightStickPos.scale.coerceIn(0.6f, 1.6f)
                 val rSizeDp = (116f * profile.overlayScale * rScale).dp
                 val rPx = with(density) { rSizeDp.toPx() }
@@ -692,7 +702,7 @@ fun VirtualGamepadOverlay(
             }
 
             // Right Action Cluster clamped strictly inside safe screen margins (zero clipped B button)
-            if (!hotkeysOnly && "abxy" !in profile.hiddenControls) {
+            if ("abxy" !in profile.hiddenControls) {
                 val abxyScale = layout.abxyPos.scale.coerceIn(0.6f, 1.6f)
                 val clusterSizeDp = (152f * profile.overlayScale * abxyScale).dp
                 val clusterPx = with(density) { clusterSizeDp.toPx() }
@@ -887,17 +897,17 @@ fun VirtualGamepadOverlay(
 
                         else -> {
                             Box(modifier = Modifier.fillMaxSize()) {
-                                HoldActionButton("Y", Color(0xFFF59E0B), 52, Modifier.align(Alignment.TopCenter)) { setBit(NativeCore.KEY_Y, it) }
-                                HoldActionButton("X", Color(0xFF3B82F6), 52, Modifier.align(Alignment.CenterStart)) { setBit(NativeCore.KEY_X, it) }
-                                HoldActionButton("B", buttonStyle.btnBTop, 52, Modifier.align(Alignment.CenterEnd)) { setBit(NativeCore.KEY_B, it) }
-                                HoldActionButton("A", buttonStyle.btnATop, 52, Modifier.align(Alignment.BottomCenter)) { setBit(NativeCore.KEY_A, it) }
+                                HoldActionButton("Y", Color(0xFFF59E0B), 56, Modifier.align(Alignment.TopCenter)) { setBit(NativeCore.KEY_Y, it) }
+                                HoldActionButton("X", Color(0xFF3B82F6), 56, Modifier.align(Alignment.CenterStart)) { setBit(NativeCore.KEY_X, it) }
+                                HoldActionButton("B", buttonStyle.btnBTop, 56, Modifier.align(Alignment.CenterEnd)) { setBit(NativeCore.KEY_B, it) }
+                                HoldActionButton("A", buttonStyle.btnATop, 56, Modifier.align(Alignment.BottomCenter)) { setBit(NativeCore.KEY_A, it) }
                             }
                         }
                     }
             }
             }
 
-            if (!hotkeysOnly && activePreset != OverlayLayoutPreset.COMPACT_MINIMAL) {
+            if (activePreset != OverlayLayoutPreset.COMPACT_MINIMAL) {
                 if ("select" !in profile.hiddenControls) {
                     val sScale = layout.selectPos.scale.coerceIn(0.6f, 1.6f)
                     val sW = (62f * profile.overlayScale * sScale).dp
@@ -954,8 +964,11 @@ fun VirtualGamepadOverlay(
                 }
             }
 
+            }
+            }
+
             // Bottom System Keys Strip (kept visible in hotkeysOnly mode when keepHotkeys is enabled)
-            if (profile.showQuickKeysBar && activePreset != OverlayLayoutPreset.COMPACT_MINIMAL && "hotkeys" !in profile.hiddenControls) {
+            if ((hotkeysOnly || (profile.showQuickKeysBar && activePreset != OverlayLayoutPreset.COMPACT_MINIMAL)) && "hotkeys" !in profile.hiddenControls) {
                 Row(
                     modifier = Modifier
                         .align(Alignment.BottomCenter)

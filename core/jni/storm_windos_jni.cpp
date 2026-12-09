@@ -60,7 +60,7 @@ jstring safe_new_string_utf(JNIEnv* env, const char* str) {
     return env->NewStringUTF(str ? str : "");
 }
 
-std::vector<uint32_t> g_render_scratch(1920 * 1200, 0xFF000000u);
+std::vector<uint32_t> g_render_scratch(2560 * 1600, 0xFF000000u);
 std::mutex g_render_mu;
 
 } // namespace
@@ -363,12 +363,21 @@ Java_ru_stormgames_windos_NativeCore_nativeGlesResize(JNIEnv*, jclass, jint widt
 }
 
 JNIEXPORT void JNICALL
+Java_ru_stormgames_windos_NativeCore_nativeSetUpscale(JNIEnv*, jclass, jlong handle, jint scale, jint mode) {
+    auto* ctx = reinterpret_cast<StormWindosContext*>(handle);
+    if (ctx) storm_windos_set_upscale(ctx, scale, mode);
+}
+
+JNIEXPORT void JNICALL
 Java_ru_stormgames_windos_NativeCore_nativeGlesRender(JNIEnv*, jclass, jlong handle, jint vpX, jint vpY, jint vpW, jint vpH, jint displayMode) {
     auto* ctx = reinterpret_cast<StormWindosContext*>(handle);
     if (!ctx) return;
     std::lock_guard<std::mutex> lock(g_render_mu);
+    const bool bypass_cpu = (storm::pp_get_fsr_mode() != 0) || storm::pp_get_frame_gen();
     int32_t w = 0, h = 0;
-    int32_t n = storm_windos_copy_frame(ctx, g_render_scratch.data(), static_cast<int32_t>(g_render_scratch.size()), STORM_PIXEL_FORMAT_RGBA8888, &w, &h);
+    int32_t n = bypass_cpu
+        ? storm_windos_copy_frame(ctx, g_render_scratch.data(), static_cast<int32_t>(g_render_scratch.size()), STORM_PIXEL_FORMAT_RGBA8888, &w, &h)
+        : storm_windos_copy_upscaled_frame(ctx, g_render_scratch.data(), static_cast<int32_t>(g_render_scratch.size()), STORM_PIXEL_FORMAT_RGBA8888, &w, &h);
     if (n > 0 && w > 0 && h > 0) {
         storm::gles_render(g_render_scratch.data(), w, h, vpX, vpY, vpW, vpH, displayMode, 0.0f, 1.0f, false, false);
     }
@@ -484,8 +493,11 @@ Java_ru_stormgames_windos_NativeCore_nativeVkRender(JNIEnv*, jclass, jlong handl
     auto* ctx = reinterpret_cast<StormWindosContext*>(handle);
     if (!ctx) return JNI_FALSE;
     std::lock_guard<std::mutex> lock(g_render_mu);
+    const bool bypass_cpu = (storm::pp_get_fsr_mode() != 0) || storm::pp_get_frame_gen();
     int32_t w = 0, h = 0;
-    int32_t n = storm_windos_copy_frame(ctx, g_render_scratch.data(), static_cast<int32_t>(g_render_scratch.size()), STORM_PIXEL_FORMAT_RGBA8888, &w, &h);
+    int32_t n = bypass_cpu
+        ? storm_windos_copy_frame(ctx, g_render_scratch.data(), static_cast<int32_t>(g_render_scratch.size()), STORM_PIXEL_FORMAT_RGBA8888, &w, &h)
+        : storm_windos_copy_upscaled_frame(ctx, g_render_scratch.data(), static_cast<int32_t>(g_render_scratch.size()), STORM_PIXEL_FORMAT_RGBA8888, &w, &h);
     if (n > 0 && w > 0 && h > 0) {
         return storm::vk_render(g_render_scratch.data(), w, h, vpX, vpY, vpW, vpH, displayMode, rotDeg) ? JNI_TRUE : JNI_FALSE;
     }

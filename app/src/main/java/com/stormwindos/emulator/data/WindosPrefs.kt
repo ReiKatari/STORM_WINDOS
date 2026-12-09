@@ -45,6 +45,7 @@ object WindosPrefs {
     // Graphics & Renderer (1=Vulkan default with safe OpenGL fallback, 2=OpenGL)
     val rendererBackendState = mutableIntStateOf(1)
     val preferredX86BackendState = mutableIntStateOf(NativeCore.CORE_AUTO)
+    val resolutionScaleState = mutableIntStateOf(1) // 1..4x
     val fsrModeState = mutableIntStateOf(0) // 0=Off, 1=FSR1, 2=FSR3
     val fsrQualityState = mutableIntStateOf(1) // 0..3
     val rcasSharpnessState = mutableStateOf(0.35f)
@@ -204,6 +205,7 @@ object WindosPrefs {
         val rawBackend = prefs.getInt("renderer_backend", 1)
         rendererBackendState.intValue = if (rawBackend == 2) 2 else 1
         preferredX86BackendState.intValue = prefs.getInt("preferred_x86_backend", NativeCore.CORE_AUTO)
+        resolutionScaleState.intValue = prefs.getInt("resolution_scale", 1).coerceIn(1, 4)
         fsrModeState.intValue = prefs.getInt("fsr_mode", 0)
         fsrQualityState.intValue = prefs.getInt("fsr_quality", 1)
         rcasSharpnessState.value = prefs.getFloat("rcas_sharpness", 0.35f)
@@ -319,6 +321,12 @@ object WindosPrefs {
         val clamped = speed.coerceIn(2, 8)
         fastForwardSpeedState.intValue = clamped
         if (::prefs.isInitialized) prefs.edit().putInt("fast_forward_speed", clamped).apply()
+    }
+
+    fun setResolutionScale(scale: Int) {
+        val clamped = scale.coerceIn(1, 4)
+        resolutionScaleState.intValue = clamped
+        if (::prefs.isInitialized) prefs.edit().putInt("resolution_scale", clamped).apply()
     }
 
     fun setScreenViewLocked(locked: Boolean) {

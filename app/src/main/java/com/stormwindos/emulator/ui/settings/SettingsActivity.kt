@@ -1595,6 +1595,22 @@ private fun SettingsScreen(
                         }
                     }
 
+                    // Internal Resolution Scale (1x..4x)
+                    val resScale = WindosPrefs.resolutionScaleState.intValue
+                    WatermelonSectionLabel(stringResource(R.string.vid_scale))
+                    WatermelonCard {
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            modifier = Modifier.fillMaxWidth().padding(14.dp),
+                        ) {
+                            listOf(1, 2, 3, 4).forEach { sc ->
+                                GridSelectChip("${sc}x", resScale == sc, Modifier.weight(1f)) {
+                                    WindosPrefs.setResolutionScale(sc)
+                                }
+                            }
+                        }
+                    }
+
                     // AMD FSR 1 / FSR 3 & RCAS Sharpness
                     val fsrMode = WindosPrefs.fsrModeState.intValue
                     val fsrQ = WindosPrefs.fsrQualityState.intValue

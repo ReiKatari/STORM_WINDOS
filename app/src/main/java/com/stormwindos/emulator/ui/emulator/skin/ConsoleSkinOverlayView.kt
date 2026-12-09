@@ -5,6 +5,8 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
@@ -13,15 +15,24 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Canvas as ComposeCanvas
 import androidx.compose.ui.graphics.ClipOp
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.ImageBitmapConfig
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 import com.stormwindos.emulator.R
 import com.stormwindos.emulator.data.WindosPrefs
 import com.stormwindos.emulator.model.ConsoleSystem
@@ -209,9 +220,15 @@ fun ConsoleSkinOverlayView(
     val alpha = (dimmingPct.coerceIn(20, 100) / 100f)
     val phosphorMode = WindosPrefs.monitorPhosphorState.value
 
+    val density = LocalDensity.current
+    val layoutDirection = LocalLayoutDirection.current
+
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
-        val w = constraints.maxWidth.toFloat().coerceAtLeast(1f)
-        val h = constraints.maxHeight.toFloat().coerceAtLeast(1f)
+        val wInt = constraints.maxWidth
+        val hInt = constraints.maxHeight
+        if (wInt <= 1 || hInt <= 1) return@BoxWithConstraints
+        val w = wInt.toFloat()
+        val h = hInt.toFloat()
 
         val holeRect = remember(w, h, screenRect, isLandscape) {
             val hw = w * screenRect.widthFraction.coerceIn(0.3f, 0.98f)
@@ -220,72 +237,96 @@ fun ConsoleSkinOverlayView(
             val cy = h * screenRect.centerY
             Rect(cx - hw / 2f, cy - hh / 2f, cx + hw / 2f, cy + hh / 2f)
         }
+        val cornerR = when (skin.chassisStyle) {
+            SkinChassisStyle.VFX1_VR_VISOR -> 34f
+            SkinChassisStyle.SOVIET_PC, SkinChassisStyle.IBM_5150 -> 10f
+            else -> 18f
+        }
 
-        Canvas(modifier = Modifier.fillMaxSize()) {
-            val outerCol = Color(skin.bezelOuterColor).copy(alpha = alpha)
-            val innerCol = Color(skin.bezelInnerColor).copy(alpha = alpha)
-            val accentCol = Color(skin.accentColor).copy(alpha = alpha)
-            val cornerR = when (skin.chassisStyle) {
-                SkinChassisStyle.VFX1_VR_VISOR -> 34f
-                SkinChassisStyle.SOVIET_PC, SkinChassisStyle.IBM_5150 -> 10f
-                else -> 18f
-            }
+        val cachedChassisBitmap by produceState<ImageBitmap?>(
+            initialValue = null,
+            skin, wInt, hInt, holeRect, dimmingPct,
+        ) {
+            delay(48L)
+            val rendered = withContext(Dispatchers.Default) {
+                val bmp = ImageBitmap(wInt, hInt, ImageBitmapConfig.Argb8888)
+                val offCanvas = ComposeCanvas(bmp)
+                val drawScope = CanvasDrawScope()
+                drawScope.draw(
+                    density = density,
+                    layoutDirection = layoutDirection,
+                    canvas = offCanvas,
+                    size = Size(w, h),
+                ) {
+                    val outerCol = Color(skin.bezelOuterColor).copy(alpha = alpha)
+                    val innerCol = Color(skin.bezelInnerColor).copy(alpha = alpha)
+                    val accentCol = Color(skin.accentColor).copy(alpha = alpha)
+                    val holePath = Path().apply {
+                        addRoundRect(RoundRect(holeRect, CornerRadius(cornerR, cornerR)))
+                    }
+                    clipPath(holePath, clipOp = ClipOp.Difference) {
+                        drawRect(
+                            brush = Brush.verticalGradient(
+                                colors = listOf(outerCol, innerCol, outerCol.copy(alpha = alpha * 0.95f)),
+                            ),
+                            size = size,
+                        )
 
-            val holePath = Path().apply {
-                addRoundRect(RoundRect(holeRect, CornerRadius(cornerR, cornerR)))
-            }
+                        drawChassisDetails(
+                            style = skin.chassisStyle,
+                            holeRect = holeRect,
+                            accentCol = accentCol,
+                            innerCol = innerCol,
+                            alpha = alpha,
+                        )
 
-            clipPath(holePath, clipOp = ClipOp.Difference) {
-                drawRect(
-                    brush = Brush.verticalGradient(
-                        colors = listOf(outerCol, innerCol, outerCol.copy(alpha = alpha * 0.95f)),
-                    ),
-                    size = size,
-                )
-
-                drawChassisDetails(
-                    style = skin.chassisStyle,
-                    holeRect = holeRect,
-                    accentCol = accentCol,
-                    innerCol = innerCol,
-                    alpha = alpha,
-                )
-
-                // Engraved system nameplate below screen (only when bezel has clean clearance)
-                if (skin.badgeText.isNotBlank() && holeRect.bottom + 28f < size.height) {
-                    drawIntoCanvas { canvas ->
-                        val paint = android.graphics.Paint().apply {
-                            isAntiAlias = true
-                            color = accentCol.toArgb()
-                            textSize = 16f
-                            textAlign = android.graphics.Paint.Align.LEFT
-                            typeface = android.graphics.Typeface.create(android.graphics.Typeface.MONOSPACE, android.graphics.Typeface.BOLD)
+                        // Engraved system nameplate below screen (only when bezel has clean clearance)
+                        if (skin.badgeText.isNotBlank() && holeRect.bottom + 28f < size.height) {
+                            drawIntoCanvas { canvas ->
+                                val paint = android.graphics.Paint().apply {
+                                    isAntiAlias = true
+                                    color = accentCol.toArgb()
+                                    textSize = 16f
+                                    textAlign = android.graphics.Paint.Align.LEFT
+                                    typeface = android.graphics.Typeface.create(
+                                        android.graphics.Typeface.MONOSPACE,
+                                        android.graphics.Typeface.BOLD,
+                                    )
+                                }
+                                canvas.nativeCanvas.drawText(
+                                    skin.badgeText,
+                                    holeRect.left + 10f,
+                                    (holeRect.bottom + 24f).coerceAtMost(size.height - 8f),
+                                    paint,
+                                )
+                            }
                         }
-                        canvas.nativeCanvas.drawText(
-                            skin.badgeText,
-                            holeRect.left + 10f,
-                            (holeRect.bottom + 24f).coerceAtMost(size.height - 8f),
-                            paint,
+
+                        // Inner monitor glass bevel
+                        drawRoundRect(
+                            color = innerCol,
+                            topLeft = Offset(holeRect.left - 5f, holeRect.top - 5f),
+                            size = Size(holeRect.width + 10f, holeRect.height + 10f),
+                            cornerRadius = CornerRadius(cornerR + 2f, cornerR + 2f),
+                            style = Stroke(width = 7f),
+                        )
+                        drawRoundRect(
+                            color = accentCol.copy(alpha = 0.50f * alpha),
+                            topLeft = Offset(holeRect.left - 8f, holeRect.top - 8f),
+                            size = Size(holeRect.width + 16f, holeRect.height + 16f),
+                            cornerRadius = CornerRadius(cornerR + 4f, cornerR + 4f),
+                            style = Stroke(width = 2f),
                         )
                     }
                 }
+                bmp.prepareToDraw()
+                bmp
             }
+            value = rendered
+        }
 
-            // Inner monitor glass bevel
-            drawRoundRect(
-                color = innerCol,
-                topLeft = Offset(holeRect.left - 5f, holeRect.top - 5f),
-                size = Size(holeRect.width + 10f, holeRect.height + 10f),
-                cornerRadius = CornerRadius(cornerR + 2f, cornerR + 2f),
-                style = Stroke(width = 7f),
-            )
-            drawRoundRect(
-                color = accentCol.copy(alpha = 0.50f * alpha),
-                topLeft = Offset(holeRect.left - 8f, holeRect.top - 8f),
-                size = Size(holeRect.width + 16f, holeRect.height + 16f),
-                cornerRadius = CornerRadius(cornerR + 4f, cornerR + 4f),
-                style = Stroke(width = 2f),
-            )
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            cachedChassisBitmap?.let { drawImage(it) }
 
             // Phosphor glass tint (skin tint or user monitorPhosphorState)
             val pLower = phosphorMode.lowercase()

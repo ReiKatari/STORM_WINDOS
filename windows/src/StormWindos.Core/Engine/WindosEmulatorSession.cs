@@ -65,7 +65,7 @@ public readonly record struct GbcaFrameMetrics(
 public sealed unsafe partial class WindosEmulatorSession : IDisposable
 {
     public const int SavestateSlotCount = 10;
-    private const int MaxPixels = 1920 * 1200;
+    private const int MaxPixels = 2560 * 1600;
 
     [LibraryImport("winmm.dll")]
     private static partial uint timeBeginPeriod(uint uPeriod);
@@ -167,6 +167,7 @@ public sealed unsafe partial class WindosEmulatorSession : IDisposable
             NativeCoreBindings.storm_windos_set_compiler_mode(_ctx, (int)GbcaAppSettings.ProfileToMode(settings.GetEffectiveCompilerProfile()));
             NativeCoreBindings.storm_windos_set_backend_override(_ctx, (int)resolvedBackend);
             NativeCoreBindings.storm_windos_set_vr_mode(_ctx, settings.Depth3dMode == 3 ? 2 : 0);
+            NativeCoreBindings.storm_windos_set_upscale(_ctx, Math.Clamp(settings.ResolutionScale, 1, 4), (int)settings.UpscaleMode);
 
             string osDisk = ActivePlatform switch
             {
@@ -636,7 +637,7 @@ public sealed unsafe partial class WindosEmulatorSession : IDisposable
 
         fixed (uint* pPix = _stagingPixels)
         {
-            int count = NativeCoreBindings.storm_windos_copy_frame(
+            int count = NativeCoreBindings.storm_windos_copy_upscaled_frame(
                 _ctx, pPix, MaxPixels, (int)StormPixelFormat.Bgra8888, out outW, out outH
             );
             if (count > 0 && outW > 0 && outH > 0)

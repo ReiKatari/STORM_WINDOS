@@ -426,6 +426,8 @@ struct StormWindosContext {
     std::mutex video_mutex; /* Lightweight dimensions/metadata guard */
     int32_t frame_w = 320;
     int32_t frame_h = 240;
+    int32_t upscale_scale = 1;
+    int32_t upscale_mode = 0;
     uint32_t frame_pixel_format = RETRO_PIXEL_FORMAT_XRGB8888;
     double fps = 60.0;
     float aspect_ratio = 4.0f / 3.0f;
@@ -1554,6 +1556,80 @@ STORM_WINDOS_API int32_t storm_windos_copy_frame(const StormWindosContext* cctx,
         std::memcpy(dst, slot.pixels.data(), static_cast<size_t>(count) * sizeof(uint32_t));
     }
     return count;
+}
+
+STORM_WINDOS_API void storm_windos_set_upscale(StormWindosContext* ctx, int32_t scale_1_to_4, int32_t upscale_mode) {
+    if (!ctx) return;
+    ctx->upscale_scale = std::clamp(scale_1_to_4, 1, 4);
+    ctx->upscale_mode = std::clamp(upscale_mode, 0, 5);
+    ctx->frame_seq.fetch_add(1, std::memory_order_release);
+    storm::pp_bump_frame_seq();
+}
+
+STORM_WINDOS_API int32_t storm_windos_copy_upscaled_frame(const StormWindosContext* cctx, uint32_t* dst, int32_t max_pixels, int32_t pixel_format, int32_t* out_w, int32_t* out_h) {
+    if (!cctx || !dst || max_pixels <= 0) return 0;
+    int32_t req_scale = std::clamp(cctx->upscale_scale, 1, 4);
+    if (req_scale <= 1) {
+        return storm_windos_copy_frame(cctx, dst, max_pixels, pixel_format, out_w, out_h);
+    }
+    auto* ctx = const_cast<StormWindosContext*>(cctx);
+    if (ctx->has_new_ready.exchange(false, std::memory_order_acq_rel)) {
+        int fi = ctx->front_idx.load(std::memory_order_relaxed);
+        int new_front = ctx->ready_idx.exchange(fi, std::memory_order_acq_rel);
+        ctx->front_idx.store(new_front, std::memory_order_release);
+    }
+    const auto& slot = ctx->frame_slots[ctx->front_idx.load(std::memory_order_acquire)];
+    int32_t sw = slot.w;
+    int32_t sh = slot.h;
+    int32_t scount = sw * sh;
+    if (sw <= 0 || sh <= 0 || scount <= 0 || static_cast<size_t>(scount) > slot.pixels.size()) return 0;
+
+    int32_t eff_scale = req_scale;
+    while (eff_scale > 1 && ((sw * eff_scale) * (sh * eff_scale) > max_pixels || (sw * eff_scale) > 2560 || (sh * eff_scale) > 1600)) {
+        eff_scale--;
+    }
+    if (eff_scale <= 1) {
+        if (scount > max_pixels) return 0;
+        if (out_w) *out_w = sw;
+        if (out_h) *out_h = sh;
+        if (pixel_format == STORM_PIXEL_FORMAT_BGRA8888) {
+            storm_compiler_copy_swizzle_bgra(slot.pixels.data(), dst, scount);
+        } else {
+            std::memcpy(dst, slot.pixels.data(), static_cast<size_t>(scount) * sizeof(uint32_t));
+        }
+        return scount;
+    }
+
+    static thread_local std::vector<uint32_t> tmp_src;
+    const uint32_t* src_ptr = slot.pixels.data();
+    int32_t vr = ctx->vr_mode.load(std::memory_order_acquire);
+    if (vr != 0) {
+        tmp_src.resize(static_cast<size_t>(scount));
+        std::memcpy(tmp_src.data(), src_ptr, static_cast<size_t>(scount) * sizeof(uint32_t));
+        apply_vr_postprocess(tmp_src.data(), sw, sh, vr);
+        src_ptr = tmp_src.data();
+    }
+
+    int32_t dw = sw * eff_scale;
+    int32_t dh = sh * eff_scale;
+    if (out_w) *out_w = dw;
+    if (out_h) *out_h = dh;
+
+    for (int32_t y = 0; y < dh; ++y) {
+        const uint32_t* srow = src_ptr + static_cast<size_t>(y / eff_scale) * static_cast<size_t>(sw);
+        uint32_t* drow = dst + static_cast<size_t>(y) * static_cast<size_t>(dw);
+        for (int32_t sx = 0; sx < sw; ++sx) {
+            uint32_t px = srow[sx];
+            if (pixel_format == STORM_PIXEL_FORMAT_BGRA8888) {
+                px = (px & 0xFF00FF00u) | ((px & 0x00FF0000u) >> 16) | ((px & 0x000000FFu) << 16);
+            }
+            int32_t base = sx * eff_scale;
+            for (int32_t kx = 0; kx < eff_scale; ++kx) {
+                drow[base + kx] = px;
+            }
+        }
+    }
+    return dw * dh;
 }
 
 STORM_WINDOS_API void storm_windos_get_audio_info(const StormWindosContext* ctx, StormWindosAudioInfo* out_info) {

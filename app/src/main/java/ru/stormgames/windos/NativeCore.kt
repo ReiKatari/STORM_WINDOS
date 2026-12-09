@@ -211,6 +211,7 @@ object NativeCore {
     @JvmStatic external fun nativeGetLibrashaderStatus(): String
     @JvmStatic external fun nativeSetRetroArchShader(presetPath: String)
     @JvmStatic external fun nativeSetPostProcess(fsrMode: Int, rcasSharpness: Float, fsrQuality: Int, frameGenEnabled: Boolean)
+    @JvmStatic external fun nativeSetUpscale(handle: Long, scale: Int, mode: Int)
     @JvmStatic external fun nativeSetDepth3d(mode: Int, strength: Float)
     @JvmStatic external fun nativeSetDepth3dTilt(tiltX: Float, tiltY: Float)
 

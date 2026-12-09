@@ -295,6 +295,12 @@ public static partial class NativeCoreBindings
     [LibraryImport(DllName)]
     public static unsafe partial int storm_windos_copy_frame(IntPtr ctx, uint* dst, int maxPixels, int pixelFormat, out int outW, out int outH);
 
+    [LibraryImport(DllName)]
+    public static partial void storm_windos_set_upscale(IntPtr ctx, int scale, int mode);
+
+    [LibraryImport(DllName)]
+    public static unsafe partial int storm_windos_copy_upscaled_frame(IntPtr ctx, uint* dst, int maxPixels, int pixelFormat, out int outW, out int outH);
+
     [DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
     public static extern void storm_windos_get_audio_info(IntPtr ctx, out StormWindosAudioInfo outInfo);
 

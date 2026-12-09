@@ -2060,6 +2060,29 @@ private fun VideoSettingsDialog(
                 }
             }
 
+            Text(stringResource(R.string.vid_scale), color = colors.text, fontFamily = WatermelonMono, fontSize = 11.5.sp)
+            val resScaleNow = WindosPrefs.resolutionScaleState.intValue
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
+                listOf(1, 2, 3, 4).forEach { sc ->
+                    val sel = resScaleNow == sc
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(9.dp))
+                            .background(if (sel) colors.green else colors.surface2)
+                            .border(1.dp, if (sel) colors.green else colors.line, RoundedCornerShape(9.dp))
+                            .clickable {
+                                WindosPrefs.setResolutionScale(sc)
+                                onConfigApplied()
+                            }
+                            .padding(vertical = 8.dp),
+                    ) {
+                        Text("${sc}x", color = if (sel) Color(0xFF05060A) else colors.text, fontFamily = WatermelonMono, fontSize = 11.5.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
+
             // AMD FSR 1 / FSR 3 selector with mode description
             Text(stringResource(R.string.vid_fsr_section), color = colors.text, fontFamily = WatermelonMono, fontSize = 11.5.sp)
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
