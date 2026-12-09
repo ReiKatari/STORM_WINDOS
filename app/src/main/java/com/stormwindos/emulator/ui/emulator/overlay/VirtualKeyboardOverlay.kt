@@ -15,6 +15,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -205,9 +206,20 @@ fun VirtualKeyboardOverlay(
         modifier = modifier
             .background(Color(0xEC100C20))
             .border(1.dp, accent.copy(alpha = 0.55f), RoundedCornerShape(topStart = 14.dp, topEnd = 14.dp))
+            .pointerInput(Unit) {
+                awaitPointerEventScope {
+                    while (true) {
+                        val ev = awaitPointerEvent()
+                        ev.changes.forEach { it.consume() }
+                    }
+                }
+            }
             .padding(horizontal = 6.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(5.dp),
     ) {
+        val latestOnSendRetroKey by rememberUpdatedState(onSendRetroKey)
+        val latestOnSendSpecialKey by rememberUpdatedState(onSendSpecialKey)
+        val latestOnClose by rememberUpdatedState(onClose)
         for (row in rows) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -222,7 +234,7 @@ fun VirtualKeyboardOverlay(
                                     .clip(RoundedCornerShape(7.dp))
                                     .background(Color(0xFF7F1D1D))
                                     .border(1.dp, Color(0xFFEF4444), RoundedCornerShape(7.dp))
-                                    .clickable(onClick = onClose)
+                                    .clickable { latestOnClose() }
                                     .padding(vertical = 8.dp),
                                 contentAlignment = Alignment.Center,
                             ) {
@@ -252,7 +264,7 @@ fun VirtualKeyboardOverlay(
                                     .clip(RoundedCornerShape(7.dp))
                                     .background(Color(0xFF1E293B))
                                     .border(1.dp, Color(0xFF38BDF8), RoundedCornerShape(7.dp))
-                                    .clickable { onSendSpecialKey(key.specialCode) }
+                                    .clickable { latestOnSendSpecialKey(key.specialCode) }
                                     .padding(vertical = 8.dp),
                                 contentAlignment = Alignment.Center,
                             ) {
@@ -275,8 +287,9 @@ fun VirtualKeyboardOverlay(
                                                 val isPressed = ev.changes.any { it.pressed }
                                                 if (isPressed != down) {
                                                     down = isPressed
-                                                    onSendRetroKey(key.retroKey, isPressed, key.unicodeChar)
+                                                    latestOnSendRetroKey(key.retroKey, isPressed, key.unicodeChar)
                                                 }
+                                                ev.changes.forEach { it.consume() }
                                             }
                                         }
                                     }

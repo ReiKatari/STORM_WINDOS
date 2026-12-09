@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string-array name="storm_compiler_profile_entries">
+        <item>Otomatis</item>
+        <item>Kompatibilitas</item>
+        <item>Seimbang</item>
+        <item>Performa</item>
+        <item>Ultra</item>
+    </string-array>
+    <string-array name="storm_compiler_profile_descriptions">
+        <item>Menyesuaikan dynarec x86, ukuran cache, dan SIMD secara otomatis ke perangkat</item>
+        <item>Inti x86 normal aman dan cache 8 MB untuk stabilitas maksimal</item>
+        <item>Rekompilator dinamis dengan cache 32 MB, fast dispatch, dan SIMD</item>
+        <item>Dynarec cepat dengan cache 64 MB, superblock, dan siklus maksimal</item>
+        <item>Chaining agresif maksimal, cache 128 MB, MRU, dan boost siklus 1.2x</item>
+    </string-array>
+</resources>

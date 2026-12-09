@@ -9,10 +9,14 @@ extern "C" {
 #endif
 
 typedef enum StormCompilerMode {
-    STORM_COMPILER_OFF      = 0, /* Interpreter / Safe */
-    STORM_COMPILER_BALANCED = 1, /* Dynrec + 32MB cache + fast dispatch */
-    STORM_COMPILER_TURBO    = 2, /* Dynrec + 64MB cache + Voodoo threaded + superblock */
-    STORM_COMPILER_MAX      = 3  /* Dynrec + 128MB cache + full aggressive chaining + MRU */
+    STORM_COMPILER_OFF           = 0, /* Compatibility: Safe Interpreter / Normal x86 Core */
+    STORM_COMPILER_COMPATIBILITY = 0, /* Alias for Compatibility profile */
+    STORM_COMPILER_BALANCED      = 1, /* Balanced: Dynrec + 32MB cache + fast dispatch + SIMD */
+    STORM_COMPILER_TURBO         = 2, /* Legacy alias for Performance */
+    STORM_COMPILER_PERFORMANCE   = 2, /* Performance: Dynrec + 64MB cache + superblock + max cycles */
+    STORM_COMPILER_MAX           = 3, /* Legacy alias for Ultra */
+    STORM_COMPILER_ULTRA         = 3, /* Ultra: Dynrec + 128MB cache + aggressive chaining + MRU + 1.2x boost */
+    STORM_COMPILER_AUTO          = 4  /* Auto: Dynamic hardware-adaptive profile */
 } StormCompilerMode;
 
 typedef struct StormWindosCompilerStats {
@@ -31,6 +35,7 @@ typedef struct StormWindosCompilerStats {
 
 void storm_compiler_set_mode(int32_t mode);
 int32_t storm_compiler_get_mode(void);
+int32_t storm_compiler_get_effective_mode(void);
 void storm_compiler_reset_stats(const char* backend_label);
 void storm_compiler_get_stats(StormWindosCompilerStats* out_stats);
 

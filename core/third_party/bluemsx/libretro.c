@@ -1365,7 +1365,7 @@ bool retro_load_game(const struct retro_game_info *info)
             && !machineIsValid(properties->emulation.machineName, 1))
       {
          static const char* const cbios[] = {
-            "MSX2+ - C-BIOS", "MSX2 - C-BIOS", "MSX - C-BIOS"
+            "MSXturboR - C-BIOS", "MSX2+ - C-BIOS", "MSX2 - C-BIOS", "MSX - C-BIOS"
          };
          unsigned n;
 
@@ -1396,6 +1396,8 @@ bool retro_load_game(const struct retro_game_info *info)
    boardSetVideoAutodetect(properties->video.detectActiveMonitor);
 
    emulatorStart(NULL);
+   if (emulatorGetState() == EMU_STOPPED)
+      return false;
    return true;
 }
 

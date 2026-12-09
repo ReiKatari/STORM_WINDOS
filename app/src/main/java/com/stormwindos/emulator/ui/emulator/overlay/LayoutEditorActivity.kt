@@ -16,6 +16,8 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -23,6 +25,8 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -35,10 +39,13 @@ import androidx.compose.material.Surface
 import androidx.compose.material.Text
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.RotateRight
+import androidx.compose.material.icons.filled.Album
 import androidx.compose.material.icons.filled.AspectRatio
+import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.CenterFocusStrong
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material.icons.filled.FastForward
 import androidx.compose.material.icons.filled.Fullscreen
 import androidx.compose.material.icons.filled.Gamepad
 import androidx.compose.material.icons.filled.Keyboard
@@ -49,6 +56,10 @@ import androidx.compose.material.icons.filled.RestartAlt
 import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.Upload
+import androidx.compose.material.icons.filled.Visibility
+import androidx.compose.material.icons.filled.VisibilityOff
+import androidx.compose.ui.platform.LocalLayoutDirection
+import com.stormwindos.emulator.ui.emulator.bezel.BezelLayoutMath
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -188,22 +199,45 @@ private fun computeEditorViewportRect(
     containerW: Float,
     containerH: Float,
     cfg: ScreenRectConfig,
+    layout: OrientationControlsLayout,
+    overlayScale: Float,
+    hiddenControls: Set<String>,
+    showRightStick: Boolean,
+    showControls: Boolean,
+    showHotkeys: Boolean,
+    safeLeftPx: Float,
+    safeTopPx: Float,
+    safeRightPx: Float,
+    safeBottomPx: Float,
+    densityPxPerDp: Float,
 ): Rect {
-    val wf = when (cfg.screenPreset) {
-        1, 2 -> 1.0f
-        else -> cfg.widthFraction.coerceIn(0.20f, 1.0f)
-    }
-    val hf = when (cfg.screenPreset) {
-        1, 2 -> 1.0f
-        else -> cfg.heightFraction.coerceIn(0.20f, 1.0f)
-    }
-    val cx = containerW * if (cfg.screenPreset == 1 || cfg.screenPreset == 2) 0.50f else cfg.centerX
-    val cy = containerH * if (cfg.screenPreset == 1 || cfg.screenPreset == 2) 0.50f else cfg.centerY
-    val hw = (containerW * wf).coerceAtLeast(64f)
-    val hh = (containerH * hf).coerceAtLeast(64f)
-    val left = (cx - hw / 2f).coerceIn(0f, (containerW - hw).coerceAtLeast(0f))
-    val top = (cy - hh / 2f).coerceIn(0f, (containerH - hh).coerceAtLeast(0f))
-    return Rect(left, top, left + hw, top + hh)
+    val (lRes, rRes, portTop) = BezelLayoutMath.computeControlReserveBounds(
+        containerW = containerW,
+        containerH = containerH,
+        layout = layout,
+        overlayScale = overlayScale,
+        hiddenControls = hiddenControls,
+        showRightStick = showRightStick,
+        densityPxPerDp = densityPxPerDp,
+    )
+    return BezelLayoutMath.computeSafeViewportRect(
+        containerW = containerW,
+        containerH = containerH,
+        cfg = cfg,
+        nativeW = 640,
+        nativeH = 480,
+        safeLeftPx = safeLeftPx,
+        safeTopPx = safeTopPx,
+        safeRightPx = safeRightPx,
+        safeBottomPx = safeBottomPx,
+        controlsVisible = showControls,
+        hotkeysVisible = showHotkeys,
+        topBarReservePx = 50f * densityPxPerDp,
+        bottomHotkeysReservePx = 44f * densityPxPerDp,
+        leftControlReservePx = lRes,
+        rightControlReservePx = rRes,
+        portraitControlsTopPx = portTop,
+    )
 }
 
 @Composable
@@ -217,6 +251,7 @@ private fun LayoutEditorScreen(
     var editTarget by remember { mutableStateOf(LayoutEditTarget.SCREEN) }
     var showPlatformPicker by remember { mutableStateOf(false) }
     var showScreenSettingsModal by remember { mutableStateOf(false) }
+    var showElementsModal by remember { mutableStateOf(false) }
     var orientationOverride by remember { mutableStateOf<Boolean?>(null) }
     var selectedControlKey by remember { mutableStateOf<String?>(null) }
 
@@ -233,6 +268,7 @@ private fun LayoutEditorScreen(
         when {
             showPlatformPicker -> showPlatformPicker = false
             showScreenSettingsModal -> showScreenSettingsModal = false
+            showElementsModal -> showElementsModal = false
             else -> saveAndDone()
         }
     }
@@ -290,18 +326,26 @@ private fun LayoutEditorScreen(
                     .clip(RoundedCornerShape(10.dp))
                     .background(colors.surface2)
                     .border(1.dp, colors.line, RoundedCornerShape(10.dp))
-                    .clickable { showScreenSettingsModal = true }
+                    .clickable {
+                        if (editTarget == LayoutEditTarget.CONTROLS) {
+                            showElementsModal = true
+                        } else {
+                            showScreenSettingsModal = true
+                        }
+                    }
                     .padding(horizontal = 10.dp, vertical = 6.dp),
             ) {
                 Icon(
-                    imageVector = Icons.Filled.Tune,
+                    imageVector = if (editTarget == LayoutEditTarget.CONTROLS) Icons.Filled.Visibility else Icons.Filled.Tune,
                     contentDescription = null,
                     tint = colors.green,
                     modifier = Modifier.size(15.dp),
                 )
                 Spacer(Modifier.width(5.dp))
                 Text(
-                    text = stringResource(R.string.layout_screen_btn),
+                    text = stringResource(
+                        if (editTarget == LayoutEditTarget.CONTROLS) R.string.layout_elements_title else R.string.layout_screen_btn,
+                    ),
                     color = colors.text,
                     fontSize = 11.5.sp,
                     fontWeight = FontWeight.SemiBold,
@@ -441,7 +485,13 @@ private fun LayoutEditorScreen(
             val h = constraints.maxHeight.toFloat().coerceAtLeast(1f)
             val isLandscape = editIsLandscape
             val density = LocalDensity.current
+            val layoutDirection = LocalLayoutDirection.current
+            val safeInsets = WindowInsets.systemBars.union(WindowInsets.displayCutout)
+            val safeLeftPx = safeInsets.getLeft(density, layoutDirection).toFloat()
+            val safeRightPx = safeInsets.getRight(density, layoutDirection).toFloat()
             val nodeMarginPx = with(density) { 6.dp.toPx() }
+            val minCanvasXMargin = safeLeftPx + nodeMarginPx
+            val maxCanvasMargin = maxOf(minCanvasXMargin, safeRightPx + nodeMarginPx)
 
             val currentScreenCfg = if (isLandscape) profile.landscapeScreen else profile.portraitScreen
             val currentControls = if (isLandscape) profile.landscapeLayout else profile.portraitLayout
@@ -458,15 +508,30 @@ private fun LayoutEditorScreen(
             fun updateControls(transform: (OrientationControlsLayout) -> OrientationControlsLayout) {
                 val nextCtrl = transform(currentControls)
                 profile = if (isLandscape) {
-                    profile.copy(layoutPreset = OverlayLayoutPreset.CUSTOM.key, landscapeLayout = nextCtrl)
+                    profile.copy(landscapeLayout = nextCtrl)
                 } else {
-                    profile.copy(layoutPreset = OverlayLayoutPreset.CUSTOM.key, portraitLayout = nextCtrl)
+                    profile.copy(portraitLayout = nextCtrl)
                 }
             }
 
             val chassisEnabled = WindosPrefs.enable3dChassisState.value
             val activeSkin = WindosSkinId.fromKey(WindosPrefs.getSkinKey(activeSystem), activeSystem)
-            val viewportRect = computeEditorViewportRect(w, h, currentScreenCfg)
+            val viewportRect = computeEditorViewportRect(
+                containerW = w,
+                containerH = h,
+                cfg = currentScreenCfg,
+                layout = currentControls,
+                overlayScale = profile.overlayScale,
+                hiddenControls = profile.hiddenControls,
+                showRightStick = profile.showRightStick,
+                showControls = profile.showVirtualControls,
+                showHotkeys = profile.showVirtualControls && profile.showQuickKeysBar,
+                safeLeftPx = safeLeftPx,
+                safeTopPx = 0f,
+                safeRightPx = safeRightPx,
+                safeBottomPx = 0f,
+                densityPxPerDp = density.density,
+            )
 
             val hideSkinNow = !chassisEnabled || (
                 currentScreenCfg.hideSkinInFullscreen && (
@@ -759,8 +824,11 @@ private fun LayoutEditorScreen(
                     pos = currentControls.kbdTogglePos,
                     containerW = w,
                     containerH = h,
-                    marginPx = nodeMarginPx,
-                    accent = Color(0xFF06B6D4),
+                    marginPx = maxCanvasMargin,
+                    accent = if ("kbd" in profile.hiddenControls) colors.text3 else Color(0xFF06B6D4),
+                    selected = selectedControlKey == "kbd",
+                    hidden = "kbd" in profile.hiddenControls,
+                    onSelect = { selectedControlKey = "kbd" },
                     onMove = { next -> updateControls { it.copy(kbdTogglePos = next) } },
                 )
                 DraggableIconNode(
@@ -768,17 +836,35 @@ private fun LayoutEditorScreen(
                     pos = currentControls.mouseTogglePos,
                     containerW = w,
                     containerH = h,
-                    marginPx = nodeMarginPx,
-                    accent = Color(0xFF22C55E),
+                    marginPx = maxCanvasMargin,
+                    accent = if ("mouse" in profile.hiddenControls) colors.text3 else Color(0xFF22C55E),
+                    selected = selectedControlKey == "mouse",
+                    hidden = "mouse" in profile.hiddenControls,
+                    onSelect = { selectedControlKey = "mouse" },
                     onMove = { next -> updateControls { it.copy(mouseTogglePos = next) } },
+                )
+                DraggableIconNode(
+                    icon = Icons.Filled.Album,
+                    pos = currentControls.diskBtnPos,
+                    containerW = w,
+                    containerH = h,
+                    marginPx = maxCanvasMargin,
+                    accent = if ("disk" in profile.hiddenControls) colors.text3 else Color(0xFFF59E0B),
+                    selected = selectedControlKey == "disk",
+                    hidden = "disk" in profile.hiddenControls,
+                    onSelect = { selectedControlKey = "disk" },
+                    onMove = { next -> updateControls { it.copy(diskBtnPos = next) } },
                 )
                 DraggableIconNode(
                     icon = Icons.Filled.Menu,
                     pos = currentControls.menuBtnPos,
                     containerW = w,
                     containerH = h,
-                    marginPx = nodeMarginPx,
-                    accent = Color.White,
+                    marginPx = maxCanvasMargin,
+                    accent = if ("menu" in profile.hiddenControls) colors.text3 else Color.White,
+                    selected = selectedControlKey == "menu",
+                    hidden = "menu" in profile.hiddenControls,
+                    onSelect = { selectedControlKey = "menu" },
                     onMove = { next -> updateControls { it.copy(menuBtnPos = next) } },
                 )
                 DraggableIconNode(
@@ -786,8 +872,11 @@ private fun LayoutEditorScreen(
                     pos = currentControls.quickSaveBtnPos,
                     containerW = w,
                     containerH = h,
-                    marginPx = nodeMarginPx,
-                    accent = Color(0xFF38BDF8),
+                    marginPx = maxCanvasMargin,
+                    accent = if ("qsave" in profile.hiddenControls) colors.text3 else Color(0xFF38BDF8),
+                    selected = selectedControlKey == "qsave",
+                    hidden = "qsave" in profile.hiddenControls,
+                    onSelect = { selectedControlKey = "qsave" },
                     onMove = { next -> updateControls { it.copy(quickSaveBtnPos = next) } },
                 )
                 DraggableIconNode(
@@ -795,9 +884,36 @@ private fun LayoutEditorScreen(
                     pos = currentControls.quickLoadBtnPos,
                     containerW = w,
                     containerH = h,
-                    marginPx = nodeMarginPx,
-                    accent = Color(0xFFA855F7),
+                    marginPx = maxCanvasMargin,
+                    accent = if ("qload" in profile.hiddenControls) colors.text3 else Color(0xFFA855F7),
+                    selected = selectedControlKey == "qload",
+                    hidden = "qload" in profile.hiddenControls,
+                    onSelect = { selectedControlKey = "qload" },
                     onMove = { next -> updateControls { it.copy(quickLoadBtnPos = next) } },
+                )
+                DraggableIconNode(
+                    icon = Icons.Filled.FastForward,
+                    pos = currentControls.fastForwardBtnPos,
+                    containerW = w,
+                    containerH = h,
+                    marginPx = maxCanvasMargin,
+                    accent = if ("ff" in profile.hiddenControls) colors.text3 else Color(0xFF22C55E),
+                    selected = selectedControlKey == "ff",
+                    hidden = "ff" in profile.hiddenControls,
+                    onSelect = { selectedControlKey = "ff" },
+                    onMove = { next -> updateControls { it.copy(fastForwardBtnPos = next) } },
+                )
+                DraggableIconNode(
+                    icon = Icons.Filled.CameraAlt,
+                    pos = currentControls.screenshotBtnPos,
+                    containerW = w,
+                    containerH = h,
+                    marginPx = maxCanvasMargin,
+                    accent = if ("screenshot" in profile.hiddenControls) colors.text3 else Color(0xFF00E5FF),
+                    selected = selectedControlKey == "screenshot",
+                    hidden = "screenshot" in profile.hiddenControls,
+                    onSelect = { selectedControlKey = "screenshot" },
+                    onMove = { next -> updateControls { it.copy(screenshotBtnPos = next) } },
                 )
 
                 // Floating Stick & Selected Control Inspector Strip
@@ -879,10 +995,40 @@ private fun LayoutEditorScreen(
                             "start" -> currentControls.startPos
                             "esc" -> currentControls.escKeyPos
                             "enter" -> currentControls.enterKeyPos
+                            "kbd" -> currentControls.kbdTogglePos
+                            "mouse" -> currentControls.mouseTogglePos
+                            "disk" -> currentControls.diskBtnPos
+                            "menu" -> currentControls.menuBtnPos
+                            "qsave" -> currentControls.quickSaveBtnPos
+                            "qload" -> currentControls.quickLoadBtnPos
+                            "ff" -> currentControls.fastForwardBtnPos
+                            "screenshot" -> currentControls.screenshotBtnPos
                             else -> null
                         }
                         if (selPos != null) {
                             val isHidden = selKey in profile.hiddenControls
+                            fun applySelTransform(fn: (CustomControlPos) -> CustomControlPos) {
+                                updateControls { cur ->
+                                    when (selKey) {
+                                        "dpad" -> cur.copy(dpadPos = fn(cur.dpadPos))
+                                        "rightStick" -> cur.copy(rightStickPos = fn(cur.rightStickPos))
+                                        "abxy" -> cur.copy(abxyPos = fn(cur.abxyPos))
+                                        "select" -> cur.copy(selectPos = fn(cur.selectPos))
+                                        "start" -> cur.copy(startPos = fn(cur.startPos))
+                                        "esc" -> cur.copy(escKeyPos = fn(cur.escKeyPos))
+                                        "enter" -> cur.copy(enterKeyPos = fn(cur.enterKeyPos))
+                                        "kbd" -> cur.copy(kbdTogglePos = fn(cur.kbdTogglePos))
+                                        "mouse" -> cur.copy(mouseTogglePos = fn(cur.mouseTogglePos))
+                                        "disk" -> cur.copy(diskBtnPos = fn(cur.diskBtnPos))
+                                        "menu" -> cur.copy(menuBtnPos = fn(cur.menuBtnPos))
+                                        "qsave" -> cur.copy(quickSaveBtnPos = fn(cur.quickSaveBtnPos))
+                                        "qload" -> cur.copy(quickLoadBtnPos = fn(cur.quickLoadBtnPos))
+                                        "ff" -> cur.copy(fastForwardBtnPos = fn(cur.fastForwardBtnPos))
+                                        "screenshot" -> cur.copy(screenshotBtnPos = fn(cur.screenshotBtnPos))
+                                        else -> cur
+                                    }
+                                }
+                            }
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -896,18 +1042,7 @@ private fun LayoutEditorScreen(
                                 Slider(
                                     value = selPos.scale.coerceIn(0.6f, 1.6f),
                                     onValueChange = { nextScale ->
-                                        updateControls { cur ->
-                                            when (selKey) {
-                                                "dpad" -> cur.copy(dpadPos = cur.dpadPos.copy(scale = nextScale))
-                                                "rightStick" -> cur.copy(rightStickPos = cur.rightStickPos.copy(scale = nextScale))
-                                                "abxy" -> cur.copy(abxyPos = cur.abxyPos.copy(scale = nextScale))
-                                                "select" -> cur.copy(selectPos = cur.selectPos.copy(scale = nextScale))
-                                                "start" -> cur.copy(startPos = cur.startPos.copy(scale = nextScale))
-                                                "esc" -> cur.copy(escKeyPos = cur.escKeyPos.copy(scale = nextScale))
-                                                "enter" -> cur.copy(enterKeyPos = cur.enterKeyPos.copy(scale = nextScale))
-                                                else -> cur
-                                            }
-                                        }
+                                        applySelTransform { it.copy(scale = nextScale.coerceIn(0.6f, 1.6f)) }
                                     },
                                     valueRange = 0.6f..1.6f,
                                     colors = SliderDefaults.colors(thumbColor = colors.green, activeTrackColor = colors.green),
@@ -925,12 +1060,32 @@ private fun LayoutEditorScreen(
                                         .padding(horizontal = 8.dp, vertical = 4.dp),
                                 ) {
                                     Text(
-                                        text = if (isHidden) "Hidden" else "Visible",
+                                        text = stringResource(if (isHidden) R.string.layout_hidden_label else R.string.layout_visible_label),
                                         color = if (isHidden) Color.White else colors.text,
                                         fontSize = 10.sp,
                                         fontWeight = FontWeight.Bold,
                                     )
                                 }
+                            }
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                Text(
+                                    text = "${stringResource(R.string.layout_opacity)} ${((selPos.alpha * 100f).roundToInt())}%",
+                                    color = Color(0xFF38BDF8),
+                                    fontFamily = WatermelonMono,
+                                    fontSize = 10.sp,
+                                )
+                                Slider(
+                                    value = selPos.alpha.coerceIn(0.2f, 1.0f),
+                                    onValueChange = { nextAlpha ->
+                                        applySelTransform { it.copy(alpha = nextAlpha.coerceIn(0.2f, 1.0f)) }
+                                    },
+                                    valueRange = 0.2f..1.0f,
+                                    colors = SliderDefaults.colors(thumbColor = Color(0xFF38BDF8), activeTrackColor = Color(0xFF38BDF8)),
+                                    modifier = Modifier.weight(1f),
+                                )
                             }
                         }
                     }
@@ -955,6 +1110,117 @@ private fun LayoutEditorScreen(
             contentAlignment = Alignment.Center,
         ) {
             UnifiedBackButton(onClick = saveAndDone)
+        }
+    }
+
+    // Modal C: Per-Button Visibility & Opacity Controls Dialog
+    if (showElementsModal) {
+        val toggleEntries: List<Triple<String, Int, Boolean>> = listOf(
+            Triple("dpad", R.string.layout_dpad, "dpad" !in profile.hiddenControls),
+            Triple("abxy", R.string.layout_mode_controls, "abxy" !in profile.hiddenControls),
+            Triple("select", R.string.layout_select, "select" !in profile.hiddenControls),
+            Triple("start", R.string.layout_start, "start" !in profile.hiddenControls),
+            Triple("esc", R.string.layout_esc, "esc" !in profile.hiddenControls),
+            Triple("enter", R.string.layout_enter, "enter" !in profile.hiddenControls),
+            Triple("menu", R.string.qbtn_menu, "menu" !in profile.hiddenControls),
+            Triple("qsave", R.string.qbtn_qsave, "qsave" !in profile.hiddenControls),
+            Triple("qload", R.string.qbtn_qload, "qload" !in profile.hiddenControls),
+            Triple("ff", R.string.qbtn_ff, "ff" !in profile.hiddenControls),
+            Triple("screenshot", R.string.qbtn_screenshot, "screenshot" !in profile.hiddenControls),
+            Triple("kbd", R.string.qbtn_kbd, "kbd" !in profile.hiddenControls),
+            Triple("mouse", R.string.qbtn_mouse, "mouse" !in profile.hiddenControls),
+            Triple("disk", R.string.qbtn_disk, "disk" !in profile.hiddenControls),
+        )
+        StormModalDialog(
+            onDismissRequest = { showElementsModal = false },
+            showBottomBackButton = true,
+            maxWidth = 520.dp,
+        ) {
+            Surface(
+                shape = RoundedCornerShape(18.dp),
+                color = colors.surface,
+                elevation = 20.dp,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .border(1.dp, colors.line, RoundedCornerShape(18.dp)),
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .verticalScroll(rememberScrollState())
+                        .padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                        Icon(Icons.Filled.Visibility, contentDescription = null, tint = colors.green, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            text = stringResource(R.string.overlay_section_visibility),
+                            color = colors.text,
+                            fontFamily = SpaceGrotesk,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 14.5.sp,
+                            modifier = Modifier.weight(1f),
+                        )
+                        Box(
+                            modifier = Modifier
+                                .size(30.dp)
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(colors.surface2)
+                                .clickable { showElementsModal = false },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(Icons.Filled.Close, contentDescription = null, tint = colors.text2, modifier = Modifier.size(16.dp))
+                        }
+                    }
+
+                    ScreenSliderRow(
+                        label = stringResource(R.string.overlay_opacity),
+                        valueText = "${(profile.overlayAlpha * 100f).roundToInt()}%",
+                        value = profile.overlayAlpha.coerceIn(0.2f, 1.0f),
+                        range = 0.2f..1.0f,
+                    ) { v ->
+                        profile = profile.copy(overlayAlpha = v.coerceIn(0.2f, 1.0f))
+                    }
+
+                    toggleEntries.chunked(2).forEach { pair ->
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                            pair.forEach { (key, labelRes, visible) ->
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .clip(RoundedCornerShape(10.dp))
+                                        .background(if (visible) colors.greenDim else colors.surface2)
+                                        .border(1.dp, if (visible) colors.green else colors.line, RoundedCornerShape(10.dp))
+                                        .clickable {
+                                            val next = if (visible) profile.hiddenControls + key else profile.hiddenControls - key
+                                            profile = profile.copy(hiddenControls = next)
+                                        }
+                                        .padding(horizontal = 10.dp, vertical = 8.dp),
+                                ) {
+                                    Icon(
+                                        imageVector = if (visible) Icons.Filled.Visibility else Icons.Filled.VisibilityOff,
+                                        contentDescription = null,
+                                        tint = if (visible) colors.green else colors.text3,
+                                        modifier = Modifier.size(15.dp),
+                                    )
+                                    Spacer(Modifier.width(6.dp))
+                                    Text(
+                                        text = stringResource(labelRes),
+                                        color = if (visible) colors.green else colors.text2,
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                }
+                            }
+                            if (pair.size == 1) Spacer(Modifier.weight(1f))
+                        }
+                    }
+                }
+            }
         }
     }
 
@@ -1454,7 +1720,7 @@ private fun DraggableNode(
         modifier = Modifier
             .offset { IntOffset((xPx - sizePx / 2f).roundToInt(), (yPx - sizePx / 2f).roundToInt()) }
             .size(clampedSize.dp)
-            .alpha(if (hidden) 0.32f else 1f)
+            .alpha(if (hidden) 0.28f else pos.alpha.coerceIn(0.2f, 1.0f))
             .clip(CircleShape)
             .background(accent.copy(alpha = if (selected) 0.42f else 0.28f))
             .border(if (selected) 3.dp else 2.dp, if (selected) Color.White else accent, CircleShape)
@@ -1497,10 +1763,13 @@ private fun DraggableIconNode(
     containerH: Float,
     marginPx: Float,
     accent: Color,
+    selected: Boolean = false,
+    hidden: Boolean = false,
+    onSelect: () -> Unit = {},
     onMove: (CustomControlPos) -> Unit,
 ) {
     val density = LocalDensity.current
-    val sizeDp = 44
+    val sizeDp = (44f * pos.scale.coerceIn(0.6f, 1.6f)).roundToInt().coerceIn(32, 76)
     val sizePx = with(density) { sizeDp.dp.toPx() }
     val xPx = clampEditorCenterPx(pos.xFraction * containerW, sizePx, containerW, marginPx)
     val yPx = clampEditorCenterPx(pos.yFraction * containerH, sizePx, containerH, marginPx)
@@ -1513,11 +1782,15 @@ private fun DraggableIconNode(
         modifier = Modifier
             .offset { IntOffset((xPx - sizePx / 2f).roundToInt(), (yPx - sizePx / 2f).roundToInt()) }
             .size(sizeDp.dp)
+            .alpha(if (hidden) 0.28f else pos.alpha.coerceIn(0.2f, 1.0f))
             .clip(CircleShape)
-            .background(Color(0xCC0D1220))
-            .border(1.8.dp, accent, CircleShape)
+            .background(if (selected) accent.copy(alpha = 0.28f) else Color(0xCC0D1220))
+            .border(if (selected) 2.5.dp else 1.8.dp, if (selected) Color.White else accent, CircleShape)
+            .clickable { onSelect() }
             .pointerInput(icon.name) {
-                detectDragGestures { change, dragAmount ->
+                detectDragGestures(
+                    onDragStart = { onSelect() },
+                ) { change, dragAmount ->
                     change.consume()
                     val cw = latestW
                     val ch = latestH
@@ -1529,6 +1802,6 @@ private fun DraggableIconNode(
             },
         contentAlignment = Alignment.Center,
     ) {
-        Icon(icon, contentDescription = null, tint = accent, modifier = Modifier.size(20.dp))
+        Icon(icon, contentDescription = null, tint = accent, modifier = Modifier.size((sizeDp * 0.45f).dp))
     }
 }

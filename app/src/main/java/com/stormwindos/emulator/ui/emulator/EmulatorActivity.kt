@@ -29,8 +29,12 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.Text
 import androidx.compose.runtime.LaunchedEffect
@@ -45,6 +49,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -186,7 +191,12 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
 
     private val showBootSplashState = mutableStateOf(false)
     private val showPauseMenuState = mutableStateOf(false)
+    private val rewindActiveState = mutableStateOf(false)
     private val fastForwardState = mutableStateOf(false)
+    private val rewindLock = Any()
+    private val rewindRing = ArrayDeque<ByteArray>()
+    private var rewindCaptureCounter = 0
+    private var rewindPopTick = 0
     private val isGamepadConnectedState = mutableStateOf(false)
     private var inputManager: InputManager? = null
     private val inputDeviceListener = object : InputManager.InputDeviceListener {
@@ -379,6 +389,33 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                     val hPx = with(density) { maxHeight.toPx() }.roundToInt().coerceAtLeast(1)
                     val isLandscape = wPx > hPx
                     val activeScreenCfg = if (isLandscape) overlayProfile.landscapeScreen else overlayProfile.portraitScreen
+                    val layoutDirection = LocalLayoutDirection.current
+                    val safeInsets = WindowInsets.systemBars.union(WindowInsets.displayCutout)
+                    val safeLeftPx = safeInsets.getLeft(density, layoutDirection).toFloat()
+                    val safeTopPx = safeInsets.getTop(density).toFloat()
+                    val safeRightPx = safeInsets.getRight(density, layoutDirection).toFloat()
+                    val safeBottomPx = safeInsets.getBottom(density).toFloat()
+
+                    val hideGameplayForGamepad = WindosPrefs.hideTouchOnGamepadState.value && isGamepadConnectedState.value
+                    val showGameplayTouch = WindosPrefs.showTouchControlsState.value && !hideGameplayForGamepad
+                    val showHotkeyBarTouch = WindosPrefs.showTouchControlsState.value &&
+                        (!hideGameplayForGamepad || WindosPrefs.keepHotkeysOnGamepadState.value)
+
+                    val activeLayout = if (isLandscape) overlayProfile.landscapeLayout else overlayProfile.portraitLayout
+                    val (leftCtrlReserve, rightCtrlReserve, portraitCtrlTop) = remember(
+                        wPx, hPx, activeLayout, overlayProfile.overlayScale,
+                        overlayProfile.hiddenControls, overlayProfile.showRightStick, density.density,
+                    ) {
+                        BezelLayoutMath.computeControlReserveBounds(
+                            containerW = wPx.toFloat(),
+                            containerH = hPx.toFloat(),
+                            layout = activeLayout,
+                            overlayScale = overlayProfile.overlayScale,
+                            hiddenControls = overlayProfile.hiddenControls,
+                            showRightStick = overlayProfile.showRightStick,
+                            densityPxPerDp = density.density,
+                        )
+                    }
 
                     LaunchedEffect(activeScreenCfg.rotationDeg) {
                         activeRotationDeg = activeScreenCfg.rotationDeg
@@ -396,6 +433,10 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                         activeScreenCfg.aspectMode,
                         videoWidthState.intValue,
                         videoHeightState.intValue,
+                        safeLeftPx,
+                        safeTopPx,
+                        safeRightPx,
+                        safeBottomPx,
                     ) {
                         val bez = activeBezel ?: return@remember null
                         val isPort = hPx > wPx
@@ -410,18 +451,25 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                             cutout = cut,
                             hasDedicatedPortrait = usePortImg,
                             portraitAutoAdapt = overlayProfile.bezelPortraitAutoAdapt,
-                            showVirtualControls = overlayProfile.showVirtualControls,
+                            showVirtualControls = overlayProfile.showVirtualControls && showGameplayTouch,
                             nativeW = videoWidthState.intValue,
                             nativeH = videoHeightState.intValue,
                             aspectMode = activeScreenCfg.aspectMode,
                             leftPillarColorArgb = bez.leftPillarColorArgb,
                             rightPillarColorArgb = bez.rightPillarColorArgb,
+                            safeLeftPx = safeLeftPx,
+                            safeTopPx = safeTopPx,
+                            safeRightPx = safeRightPx,
+                            safeBottomPx = safeBottomPx,
                         )
                     }
 
                     val screenRect = remember(
                         wPx, hPx, activeScreenCfg, bezelPlan, overlayProfile.bezelAutoFitScreen,
                         videoWidthState.intValue, videoHeightState.intValue,
+                        safeLeftPx, safeTopPx, safeRightPx, safeBottomPx,
+                        overlayProfile.showVirtualControls, showGameplayTouch, showHotkeyBarTouch,
+                        leftCtrlReserve, rightCtrlReserve, portraitCtrlTop,
                     ) {
                         if (bezelPlan != null && overlayProfile.bezelAutoFitScreen) {
                             bezelPlan.viewportRect
@@ -432,6 +480,17 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                                 cfg = activeScreenCfg,
                                 nativeW = videoWidthState.intValue,
                                 nativeH = videoHeightState.intValue,
+                                safeLeftPx = safeLeftPx,
+                                safeTopPx = safeTopPx,
+                                safeRightPx = safeRightPx,
+                                safeBottomPx = safeBottomPx,
+                                controlsVisible = overlayProfile.showVirtualControls && showGameplayTouch && !showKbd,
+                                hotkeysVisible = overlayProfile.showVirtualControls && showHotkeyBarTouch,
+                                topBarReservePx = with(density) { 50.dp.toPx() },
+                                bottomHotkeysReservePx = with(density) { 44.dp.toPx() },
+                                leftControlReservePx = leftCtrlReserve,
+                                rightControlReservePx = rightCtrlReserve,
+                                portraitControlsTopPx = portraitCtrlTop,
                             )
                         }
                     }
@@ -506,10 +565,14 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                         }
                     }
 
-                    val hideGameplayForGamepad = WindosPrefs.hideTouchOnGamepadState.value && isGamepadConnectedState.value
-                    val showGameplayTouch = WindosPrefs.showTouchControlsState.value && !hideGameplayForGamepad
-                    val showHotkeyBarTouch = WindosPrefs.showTouchControlsState.value &&
-                        (!hideGameplayForGamepad || WindosPrefs.keepHotkeysOnGamepadState.value)
+                    val onToggleMouseModeAction: () -> Unit = {
+                        val nextAbs = !overlayProfile.mouseAbsoluteMode
+                        val nextProfile = overlayProfile.copy(mouseAbsoluteMode = nextAbs)
+                        WindosPrefs.saveOverlayProfile(activeSystem, nextProfile)
+                        val modeText = if (nextAbs) "ABS" else "REL"
+                        showToast("${getString(R.string.ctrl_icon_mouse)}: $modeText")
+                    }
+
                     if (!showProfileEditor && (showGameplayTouch || showHotkeyBarTouch)) {
                         if (useCustomOverlay && activeGameProfile != null) {
                             CustomGameControlOverlay(
@@ -519,6 +582,8 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                                 showVirtualKeyboard = showKbd,
                                 touchMouseEnabled = touchMouse,
                                 mouseSensitivity = overlayProfile.mouseSensitivity,
+                                mouseAbsoluteMode = overlayProfile.mouseAbsoluteMode,
+                                screenRect = screenRect,
                                 hotkeysOnly = hideGameplayForGamepad,
                                 onToggleKeyboard = { showVirtualKeyboardState.value = !showVirtualKeyboardState.value },
                                 onToggleMouse = {
@@ -527,6 +592,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                                     val stateLabel = getString(if (next) R.string.enabled else R.string.disabled)
                                     showToast("${getString(R.string.ctrl_direct_touch_mouse)}: $stateLabel")
                                 },
+                                onToggleMouseMode = onToggleMouseModeAction,
                                 onGamepadMaskChanged = { mask ->
                                     touchKeyMask.set(mask)
                                     pushCombinedKeys()
@@ -545,12 +611,17 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                                 },
                                 onSendMouseDelta = { dx, dy, buttonsMask ->
                                     if (nativeHandle != 0L) {
-                                        NativeCore.nativeSendMouseEvent(nativeHandle, dx, dy, 0, 0, false, buttonsMask, 0)
+                                        NativeCore.nativeSendMouseEvent(nativeHandle, dx, dy, 0, 0, overlayProfile.mouseAbsoluteMode, buttonsMask, 0)
+                                    }
+                                },
+                                onSendMouseAbs = { absX, absY, buttonsMask ->
+                                    if (nativeHandle != 0L) {
+                                        NativeCore.nativeSendMouseEvent(nativeHandle, 0, 0, absX, absY, true, buttonsMask, 0)
                                     }
                                 },
                                 onSendMouseWheel = { wheelDelta ->
                                     if (nativeHandle != 0L) {
-                                        NativeCore.nativeSendMouseEvent(nativeHandle, 0, 0, 0, 0, false, 0, wheelDelta)
+                                        NativeCore.nativeSendMouseEvent(nativeHandle, 0, 0, 0, 0, overlayProfile.mouseAbsoluteMode, 0, wheelDelta)
                                     }
                                 },
                                 onQuickSave = { saveStateSlot(1) },
@@ -568,6 +639,8 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                                 isLandscape = isLandscape,
                                 showVirtualKeyboard = showKbd,
                                 touchMouseEnabled = touchMouse,
+                                mouseAbsoluteMode = overlayProfile.mouseAbsoluteMode,
+                                screenRect = screenRect,
                                 hotkeysOnly = hideGameplayForGamepad,
                                 onToggleKeyboard = { showVirtualKeyboardState.value = !showVirtualKeyboardState.value },
                                 onToggleMouse = {
@@ -576,6 +649,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                                     val stateLabel = getString(if (next) R.string.enabled else R.string.disabled)
                                     showToast("${getString(R.string.ctrl_direct_touch_mouse)}: $stateLabel")
                                 },
+                                onToggleMouseMode = onToggleMouseModeAction,
                                 onGamepadMaskChanged = { mask ->
                                     touchKeyMask.set(mask)
                                     pushCombinedKeys()
@@ -594,7 +668,12 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                                 },
                                 onSendMouseDelta = { dx, dy, buttonsMask ->
                                     if (nativeHandle != 0L) {
-                                        NativeCore.nativeSendMouseEvent(nativeHandle, dx, dy, 0, 0, false, buttonsMask, 0)
+                                        NativeCore.nativeSendMouseEvent(nativeHandle, dx, dy, 0, 0, overlayProfile.mouseAbsoluteMode, buttonsMask, 0)
+                                    }
+                                },
+                                onSendMouseAbs = { absX, absY, buttonsMask ->
+                                    if (nativeHandle != 0L) {
+                                        NativeCore.nativeSendMouseEvent(nativeHandle, 0, 0, absX, absY, true, buttonsMask, 0)
                                     }
                                 },
                                 onOpenMenu = { togglePauseMenu() },
@@ -631,12 +710,39 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                                     showControlProfileManagerState.value = true
                                 },
                                 onEditCustomProfile = {
-                                    val prof = activeGameProfileState.value
+                                    val ensured = activeGameProfileState.value
                                         ?: GameControlProfileStore.getOrCreateDefaultProfileForGame(this@EmulatorActivity, rom)
-                                    activeGameProfileState.value = prof
+                                    activeGameProfileState.value = ensured
+                                    useCustomOverlayState.value = true
+                                    GameControlProfileStore.bindProfileToGame(this@EmulatorActivity, gameKey, ensured.id)
+                                    GameControlProfileStore.setCustomOverlayEnabledForGame(this@EmulatorActivity, gameKey, true)
                                     showCustomProfileEditorState.value = true
                                 },
                                 modifier = Modifier.align(Alignment.TopCenter),
+                                profile = overlayProfile,
+                                rewindActive = rewindActiveState.value,
+                                fastForwardActive = fastForwardState.value,
+                                diskCount = diskCountState.intValue,
+                                onRewindChange = { down ->
+                                    if (down) {
+                                        if (RaPrefs.isRaHardcore() && raSessionState.value != null) {
+                                            showToast(getString(R.string.ra_hardcore_blocked_rewind))
+                                        } else {
+                                            val hasFrames = synchronized(rewindLock) { rewindRing.isNotEmpty() }
+                                            if (!hasFrames) {
+                                                showToast(getString(R.string.toast_rewind_empty))
+                                            }
+                                            rewindActiveState.value = true
+                                            NativeCore.nativeAudioSetRewindMute(true)
+                                        }
+                                    } else {
+                                        rewindActiveState.value = false
+                                        NativeCore.nativeAudioSetRewindMute(false)
+                                    }
+                                },
+                                onToggleFastForward = { fastForwardState.value = !fastForwardState.value },
+                                onTakeScreenshot = { captureScreenshot() },
+                                onSwapDisk = { swapNextDisk() },
                             )
                         }
                     }
@@ -685,10 +791,11 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                             }
                             if (WindosPrefs.showCompilerTelemetryState.value) {
                                 val modeName = when (WindosPrefs.getEffectiveCompilerMode()) {
-                                    NativeCore.COMPILER_OFF -> stringResource(R.string.off_label)
-                                    NativeCore.COMPILER_BALANCED -> "JIT"
-                                    NativeCore.COMPILER_TURBO -> stringResource(R.string.compiler_mode_turbo)
-                                    else -> stringResource(R.string.compiler_mode_max)
+                                    NativeCore.COMPILER_COMPATIBILITY -> stringResource(R.string.compiler_profile_compatibility)
+                                    NativeCore.COMPILER_BALANCED -> stringResource(R.string.compiler_profile_balanced)
+                                    NativeCore.COMPILER_PERFORMANCE -> stringResource(R.string.compiler_profile_performance)
+                                    NativeCore.COMPILER_ULTRA -> stringResource(R.string.compiler_profile_ultra)
+                                    else -> stringResource(R.string.compiler_profile_auto)
                                 }
                                 Text(
                                     text = "JIT:$modeName ${String.format(Locale.US, "%.1f", stats.speedMhz)}MHz B:${stats.x86Blocks + stats.msxBlocks}",
@@ -1027,31 +1134,35 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
         cfg: ScreenRectConfig,
         nativeW: Int,
         nativeH: Int,
-    ): Rect {
-        val wf = if (cfg.screenPreset == 1 || cfg.screenPreset == 2) 1.0f else cfg.widthFraction.coerceIn(0.25f, 1.0f)
-        val hf = if (cfg.screenPreset == 1 || cfg.screenPreset == 2) 1.0f else cfg.heightFraction.coerceIn(0.25f, 1.0f)
-        val maxW = containerW * wf
-        val maxH = containerH * hf
-        val cx = containerW * if (cfg.screenPreset == 1 || cfg.screenPreset == 2) 0.50f else cfg.centerX
-        val cy = containerH * if (cfg.screenPreset == 1 || cfg.screenPreset == 2) 0.50f else cfg.centerY
-
-        val nw = nativeW.coerceAtLeast(1).toFloat()
-        val nh = nativeH.coerceAtLeast(1).toFloat()
-        val (outW, outH) = when (cfg.aspectMode) {
-            2, 3 -> maxW to maxH
-            1 -> {
-                val scale = min(maxW / nw, maxH / nh).toInt().coerceAtLeast(1).toFloat()
-                (nw * scale).coerceAtMost(maxW) to (nh * scale).coerceAtMost(maxH)
-            }
-            else -> {
-                val aspect = nw / nh
-                if (maxW / maxH > aspect) (maxH * aspect) to maxH else maxW to (maxW / aspect)
-            }
-        }
-        val left = (cx - outW / 2f).coerceIn(0f, (containerW - outW).coerceAtLeast(0f))
-        val top = (cy - outH / 2f).coerceIn(0f, (containerH - outH).coerceAtLeast(0f))
-        return Rect(left, top, left + outW, top + outH)
-    }
+        safeLeftPx: Float = 0f,
+        safeTopPx: Float = 0f,
+        safeRightPx: Float = 0f,
+        safeBottomPx: Float = 0f,
+        controlsVisible: Boolean = true,
+        hotkeysVisible: Boolean = true,
+        topBarReservePx: Float = 52f,
+        bottomHotkeysReservePx: Float = 44f,
+        leftControlReservePx: Float = 0f,
+        rightControlReservePx: Float = 0f,
+        portraitControlsTopPx: Float = containerH * 0.50f,
+    ): Rect = BezelLayoutMath.computeSafeViewportRect(
+        containerW = containerW,
+        containerH = containerH,
+        cfg = cfg,
+        nativeW = nativeW,
+        nativeH = nativeH,
+        safeLeftPx = safeLeftPx,
+        safeTopPx = safeTopPx,
+        safeRightPx = safeRightPx,
+        safeBottomPx = safeBottomPx,
+        controlsVisible = controlsVisible,
+        hotkeysVisible = hotkeysVisible,
+        topBarReservePx = topBarReservePx,
+        bottomHotkeysReservePx = bottomHotkeysReservePx,
+        leftControlReservePx = leftControlReservePx,
+        rightControlReservePx = rightControlReservePx,
+        portraitControlsTopPx = portraitControlsTopPx,
+    )
 
     private fun createGlSurfaceView(): GLSurfaceView = GLSurfaceView(this).apply {
         setEGLContextClientVersion(3)
@@ -1327,16 +1438,21 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
     }
 
     private fun applyCoreOptionsLocked(h: Long) {
+        val sys = romEntry?.system
         val prefs = PreferenceManager.getDefaultSharedPreferences(applicationContext)
-        prefs.getString("dosbox_pure_cycles", null)?.takeIf { it.isNotBlank() }?.let {
-            NativeCore.nativeSetCoreOption(h, "dosbox_pure_cycles", it)
-        }
-        (prefs.getString("dosbox_pure_cpu_type", null) ?: prefs.getString("dosbox_pure_cputype", null))
-            ?.takeIf { it.isNotBlank() }?.let {
-                NativeCore.nativeSetCoreOption(h, "dosbox_pure_cpu_type", it)
+        if (sys != ConsoleSystem.IBM_PCJR) {
+            prefs.getString("dosbox_pure_cycles", null)?.takeIf { it.isNotBlank() }?.let {
+                NativeCore.nativeSetCoreOption(h, "dosbox_pure_cycles", it)
             }
-        prefs.getString("bluemsx_msxtype", null)?.takeIf { it.isNotBlank() }?.let {
-            NativeCore.nativeSetCoreOption(h, "bluemsx_msxtype", it)
+            (prefs.getString("dosbox_pure_cpu_type", null) ?: prefs.getString("dosbox_pure_cputype", null))
+                ?.takeIf { it.isNotBlank() }?.let {
+                    NativeCore.nativeSetCoreOption(h, "dosbox_pure_cpu_type", it)
+                }
+        }
+        if (sys != ConsoleSystem.MSX_TURBO_R && sys != ConsoleSystem.SPECTRAVIDEO_SV318) {
+            prefs.getString("bluemsx_msxtype", null)?.takeIf { it.isNotBlank() }?.let {
+                NativeCore.nativeSetCoreOption(h, "bluemsx_msxtype", it)
+            }
         }
     }
 
@@ -1487,8 +1603,31 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                 }
                 coreLock.withLock {
                     if (nativeHandle != 0L) {
-                        repeat(ffSteps) {
-                            NativeCore.nativeRunFrame(nativeHandle)
+                        if (rewindActiveState.value) {
+                            NativeCore.nativeAudioSetRewindMute(true)
+                            if ((++rewindPopTick % 3) == 1) {
+                                val snap = synchronized(rewindLock) { rewindRing.removeLastOrNull() }
+                                if (snap != null) {
+                                    NativeCore.nativeLoadState(nativeHandle, snap)
+                                } else {
+                                    rewindActiveState.value = false
+                                    NativeCore.nativeAudioSetRewindMute(false)
+                                }
+                            }
+                        } else {
+                            repeat(ffSteps) {
+                                NativeCore.nativeRunFrame(nativeHandle)
+                            }
+                            if (!ff && (++rewindCaptureCounter >= 12)) {
+                                rewindCaptureCounter = 0
+                                val snap = NativeCore.nativeSaveState(nativeHandle)
+                                if (snap != null && snap.isNotEmpty() && snap.size <= 4 * 1024 * 1024) {
+                                    synchronized(rewindLock) {
+                                        if (rewindRing.size >= 36) rewindRing.removeFirstOrNull()
+                                        rewindRing.addLast(snap)
+                                    }
+                                }
+                            }
                         }
                         val fps = NativeCore.nativeGetVideoInfo(nativeHandle, wh)
                         if (fps in 24f..120f) {

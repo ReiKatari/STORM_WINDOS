@@ -431,7 +431,7 @@
     <string name="about_privacy_policy">Privacy Policy</string>
     <string name="about_privacy_policy_sub">View STORM WINDOS privacy policy on GitHub</string>
     <string name="about_third_party_licenses">Third-Party Licenses (FOSS)</string>
-    <string name="about_third_party_licenses_sub">DOSBox-Pure, blueMSX, Bochs, C-BIOS, SeaBIOS, rcheevos, librashader, Oboe and open-source licenses</string>
+    <string name="about_third_party_licenses_sub">rcheevos, librashader, Oboe and open-source licenses</string>
     <string name="shader_desc_fsr1">AMD FidelityFX Super Resolution 1 (EASU + RCAS)</string>
     <string name="shader_desc_fsr3">AMD FidelityFX Super Resolution 3 (Temporal + RCAS)</string>
     <string name="filter_fsr1">AMD FSR 1 (EASU + RCAS)</string>
@@ -1149,8 +1149,8 @@
     <string name="v780_diagnostics_vulkan_supported">Supported</string>
     <string name="v780_diagnostics_vulkan_unsupported">Unsupported</string>
     <string name="about_credits_libraries_title">Open source libraries and tools</string>
-    <string name="about_credits_libraries_sub">DOSBox-Pure, blueMSX, Bochs PC86, C-BIOS, librashader, Oboe, rcheevos</string>
-    <string name="about_core_engines_subtitle">DOSBox-Pure, blueMSX, Bochs, C-BIOS, SeaBIOS + librashader + Oboe + Vulkan</string>
+    <string name="about_credits_libraries_sub">librashader, Oboe, rcheevos</string>
+    <string name="about_core_engines_subtitle">STORM CORE + STORM COMPILER + librashader + Oboe + Vulkan</string>
     <string name="set_system_summary_fmt">STORM CORE • 10 Systems • STORM COMPILER: %1$s</string>
     <string name="set_video_summary_fmt">%1$s • FSR: %2$s • Phosphor: %3$s</string>
     <string name="set_controls_summary_fmt">10 Systems • Skin: %1$s • Direct Touch: %2$s</string>
@@ -1164,7 +1164,7 @@
     <string name="sys_core_mode_title">STORM CORE Execution Mode</string>
     <string name="core_mode_auto_desc">Automatic per-system routing (Recommended)</string>
     <string name="core_mode_fast_x86_desc">High-speed x86/DOS runtime with STORM COMPILER</string>
-    <string name="core_mode_hardware_pc_desc">Full hardware PC emulation via Bochs PC86</string>
+    <string name="core_mode_hardware_pc_desc">Full hardware PC emulation via STORM CORE</string>
     <string name="sys_os_disks_summary_fmt">%1$d/2 configured • Win 3x/9x</string>
     <string name="sys_memory_rewind_section">Memory, Run-Ahead &amp; Rewind</string>
     <string name="sys_rewind_sub">Buffer gameplay frames for instant time rewind</string>
@@ -1382,4 +1382,24 @@
     <string name="layout_select">Select</string>
     <string name="layout_start">Start</string>
     <string name="layout_enter">Enter</string>
+    <string name="layout_esc">Esc</string>
+    <string name="compiler_profile_auto">Auto</string>
+    <string name="compiler_profile_auto_desc">Automatically adapts x86 dynarec, cache size and SIMD tuning to device hardware</string>
+    <string name="compiler_profile_compatibility">Compatibility</string>
+    <string name="compiler_profile_compatibility_desc">Safe normal x86 core and minimal 8 MB cache for maximum stability</string>
+    <string name="compiler_profile_balanced">Balanced</string>
+    <string name="compiler_profile_balanced_desc">Dynamic recompiler with 32 MB cache, fast dispatch and SIMD optimization</string>
+    <string name="compiler_profile_performance">Performance</string>
+    <string name="compiler_profile_performance_desc">High-speed dynarec with 64 MB cache, superblocks and max cycles</string>
+    <string name="compiler_profile_ultra">Ultra</string>
+    <string name="compiler_profile_ultra_desc">Peak aggressive chaining, 128 MB cache, MRU dispatch and 1.2x cycle boost</string>
+    <string name="qbtn_screenshot">Screenshot</string>
+    <string name="qbtn_disk">Disk / CD</string>
+    <string name="qbtn_kbd">Keyboard</string>
+    <string name="qbtn_mouse">Mouse</string>
+    <string name="layout_opacity">Opacity</string>
+    <string name="overlay_section_visibility">Control &amp; Hotkey Visibility</string>
+    <string name="layout_elements_title">Controls &amp; Hotkeys</string>
+    <string name="layout_visible_label">Visible</string>
+    <string name="layout_hidden_label">Hidden</string>
 </resources>

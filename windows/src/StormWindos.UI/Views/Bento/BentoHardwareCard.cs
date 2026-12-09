@@ -131,8 +131,16 @@ public class BentoHardwareCard : AuroraGlassCard
     private void RefreshStats()
     {
         var s = StormWindosUiState.Instance.Settings;
-        bool compilerActive = s.EnableStormCompiler && s.CompilerMode != StormCompilerMode.Off;
-        _coreVal.Text = compilerActive ? $"STORM COMPILER ({s.CompilerMode})" : "STORM CORE";
+        string prof = s.GetEffectiveCompilerProfile();
+        string profLabel = prof switch
+        {
+            "compatibility" => WindosUiLoc.T("CompilerProfileCompatibility"),
+            "balanced" => WindosUiLoc.T("CompilerProfileBalanced"),
+            "performance" => WindosUiLoc.T("CompilerProfilePerformance"),
+            "ultra" => WindosUiLoc.T("CompilerProfileUltra"),
+            _ => WindosUiLoc.T("CompilerProfileAuto"),
+        };
+        _coreVal.Text = $"STORM COMPILER ({profLabel})";
         _pcSkinVal.Text = FormatSkinShortName(s.DosConsoleSkin);
         _msxSkinVal.Text = FormatSkinShortName(s.MsxConsoleSkin);
         _winSkinVal.Text = FormatSkinShortName(s.Win9xConsoleSkin);

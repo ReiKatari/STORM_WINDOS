@@ -246,12 +246,13 @@ public class WindosSkinAndOverlayViews : Grid
         };
         skinStack.Children.Add(enableChassisCheck);
 
+        var platformSkins = WindosConsoleSkinRenderer.GetSkinsForPlatform(plat);
         var allSkins = Enum.GetValues<WindosHardwareSkin>();
         var catWrap = new WrapPanel { Orientation = Orientation.Horizontal };
         foreach (var cat in Enum.GetValues<HardwareSkinCategory>())
         {
             int catCount = cat == HardwareSkinCategory.All
-                ? allSkins.Length
+                ? platformSkins.Count
                 : allSkins.Count(sk => sk == WindosHardwareSkin.None || WindosConsoleSkinRenderer.GetCategory(sk) == cat);
             bool activeCat = _selectedSkinCategory == cat;
             var cBtn = new AuroraVolumetricButton
@@ -280,7 +281,10 @@ public class WindosSkinAndOverlayViews : Grid
 
         var skinsWrap = new WrapPanel { Orientation = Orientation.Horizontal };
         var currentSkin = s.GetSkinForPlatform(plat);
-        foreach (var skin in allSkins)
+        IEnumerable<WindosHardwareSkin> displaySkins = _selectedSkinCategory == HardwareSkinCategory.All
+            ? platformSkins
+            : allSkins;
+        foreach (var skin in displaySkins)
         {
             if (_selectedSkinCategory != HardwareSkinCategory.All &&
                 skin != WindosHardwareSkin.None &&

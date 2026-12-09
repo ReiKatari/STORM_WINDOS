@@ -174,17 +174,18 @@ object ArchivePayloadHelper {
                 val (rel, singleFile) = extracted[0]
                 val leafName = rel.substringAfterLast('/')
                 val ext = leafName.substringAfterLast('.', "").lowercase(Locale.ROOT)
+                val safeStem = sanitizeLeaf(leafName.substringBeforeLast('.').ifBlank { fallbackTitle })
                 if (ext in DOS_SELF_CONTAINED_IMAGE_EXTENSIONS) {
-                    val outTemp = File(partFile.parentFile, "extracted_${stageKey}.$ext")
+                    val outTemp = File(partFile.parentFile, "${safeStem}_${stageKey.take(8)}.$ext")
                     singleFile.copyTo(outTemp, overwrite = true)
                     return outTemp to normalizeTargetFilename(leafName, ext, DOS_PLAYABLE_EXTENSIONS)
                 }
             }
 
-            // Multi-file DOS/Windows game archive (.7z/.rar/.tar.*): repack full tree into clean .zip for DOSBox-Pure
+            // Multi-file DOS/Windows/VIS archive: repack full tree into uniquely named .zip so companion discs/bins/setup files are never dropped or collide
             val baseStem = stripArchiveExtensionForZip(rawNameHint).ifBlank { fallbackTitle }
             val cleanZipName = "${sanitizeLeaf(baseStem)}.zip"
-            val outZip = File(partFile.parentFile, "repacked_${stageKey}.zip")
+            val outZip = File(partFile.parentFile, "${sanitizeLeaf(baseStem)}_${stageKey.take(8)}.zip")
             repackDirectoryAsZip(extractDir, extracted, outZip)
             return outZip to cleanZipName
         } finally {
@@ -205,7 +206,9 @@ object ArchivePayloadHelper {
         val kind = detectContainerKind(sourceFile, sourceFile.name)
         val isMsx = system.isMsx
         if (kind == ContainerKind.NONE) return localSource
-        if (!isMsx && kind == ContainerKind.ZIP) return localSource
+        if (!isMsx && kind == ContainerKind.ZIP && !zipContainsNestedDiskOrArchiveWithoutDosExec(sourceFile)) {
+            return localSource
+        }
 
         val cacheKey = sha1Hex("${sourceFile.absolutePath}:${sourceFile.length()}:${sourceFile.lastModified()}:${system.name}")
         val cachedMarker = File(stageDir, "$cacheKey.path")
@@ -228,7 +231,8 @@ object ArchivePayloadHelper {
                 stageKey = cacheKey,
             )
             val ext = cleanName.substringAfterLast('.', fallbackExt).lowercase(Locale.ROOT)
-            val finalCached = File(stageDir, "${cacheKey}_playable.$ext")
+            val safeFinalStem = sanitizeLeaf(cleanName.substringBeforeLast('.').ifBlank { sourceFile.nameWithoutExtension.ifBlank { "game" } })
+            val finalCached = File(stageDir, "${safeFinalStem}_${cacheKey.take(10)}.$ext")
             if (prepared.absolutePath != sourceFile.absolutePath && prepared.absolutePath != finalCached.absolutePath) {
                 prepared.copyTo(finalCached, overwrite = true)
                 prepared.delete()
@@ -280,6 +284,25 @@ object ArchivePayloadHelper {
         }.getOrDefault(false)
         return if (ok) stagedFile.absolutePath else null
     }
+
+    private fun zipContainsNestedDiskOrArchiveWithoutDosExec(zipFile: File): Boolean = runCatching {
+        var hasDosExec = false
+        var hasNestedDiskOrArchive = false
+        val nestedExts = setOf("vhd", "vhdx", "img", "ima", "flp", "iso", "chd", "zip", "7z", "rar")
+        ZipInputStream(BufferedInputStream(FileInputStream(zipFile), IO_BUF)).use { zis ->
+            var entry: ZipEntry? = zis.nextEntry
+            while (entry != null) {
+                if (!entry.isDirectory) {
+                    val ext = entry.name.substringAfterLast('.', "").lowercase(Locale.ROOT)
+                    if (ext in setOf("exe", "com", "bat", "conf")) hasDosExec = true
+                    if (ext in nestedExts) hasNestedDiskOrArchive = true
+                }
+                zis.closeEntry()
+                entry = zis.nextEntry
+            }
+        }
+        !hasDosExec && hasNestedDiskOrArchive
+    }.getOrDefault(false)
 
     private fun extractAllSafe(
         archiveFile: File,

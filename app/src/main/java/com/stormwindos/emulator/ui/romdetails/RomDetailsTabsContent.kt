@@ -147,11 +147,11 @@ private fun localizedCoreBackendName(backend: Int): String = when (backend) {
 
 @Composable
 private fun localizedCompilerModeName(mode: Int): String = when (mode) {
-    NativeCore.COMPILER_OFF -> stringResource(R.string.off_label)
-    NativeCore.COMPILER_BALANCED -> stringResource(R.string.opt_balanced)
-    NativeCore.COMPILER_TURBO -> stringResource(R.string.compiler_mode_turbo)
-    NativeCore.COMPILER_MAX -> stringResource(R.string.compiler_mode_max)
-    else -> stringResource(R.string.compiler_mode_turbo)
+    NativeCore.COMPILER_COMPATIBILITY -> stringResource(R.string.compiler_profile_compatibility)
+    NativeCore.COMPILER_BALANCED -> stringResource(R.string.compiler_profile_balanced)
+    NativeCore.COMPILER_PERFORMANCE -> stringResource(R.string.compiler_profile_performance)
+    NativeCore.COMPILER_ULTRA -> stringResource(R.string.compiler_profile_ultra)
+    else -> stringResource(R.string.compiler_profile_auto)
 }
 
 @Composable
@@ -760,10 +760,11 @@ fun RomConfigTab(
     if (showCompilerDialog) {
         val modes = listOf(
             -1 to StormChoiceOption(stringResource(R.string.use_global_preference_with_value, globalCompilerLabel)),
-            NativeCore.COMPILER_OFF to StormChoiceOption(stringResource(R.string.off_label), stringResource(R.string.compiler_mode_off_desc)),
-            NativeCore.COMPILER_BALANCED to StormChoiceOption(stringResource(R.string.opt_balanced), stringResource(R.string.compiler_mode_balanced_desc)),
-            NativeCore.COMPILER_TURBO to StormChoiceOption(stringResource(R.string.compiler_mode_turbo), stringResource(R.string.compiler_mode_turbo_desc)),
-            NativeCore.COMPILER_MAX to StormChoiceOption(stringResource(R.string.compiler_mode_max), stringResource(R.string.compiler_mode_max_desc)),
+            NativeCore.COMPILER_AUTO to StormChoiceOption(stringResource(R.string.compiler_profile_auto), stringResource(R.string.compiler_profile_auto_desc)),
+            NativeCore.COMPILER_COMPATIBILITY to StormChoiceOption(stringResource(R.string.compiler_profile_compatibility), stringResource(R.string.compiler_profile_compatibility_desc)),
+            NativeCore.COMPILER_BALANCED to StormChoiceOption(stringResource(R.string.compiler_profile_balanced), stringResource(R.string.compiler_profile_balanced_desc)),
+            NativeCore.COMPILER_PERFORMANCE to StormChoiceOption(stringResource(R.string.compiler_profile_performance), stringResource(R.string.compiler_profile_performance_desc)),
+            NativeCore.COMPILER_ULTRA to StormChoiceOption(stringResource(R.string.compiler_profile_ultra), stringResource(R.string.compiler_profile_ultra_desc)),
         )
         StormSettingsChoiceDialog(
             title = stringResource(R.string.compiler_dialog_title),

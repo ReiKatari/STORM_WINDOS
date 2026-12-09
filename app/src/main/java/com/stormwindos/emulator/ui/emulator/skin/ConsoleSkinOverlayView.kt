@@ -58,71 +58,122 @@ enum class WindosSkinId(
 ) {
     NONE("none", null, "No Frame (Borderless)", 0xFF000000, 0xFF000000, 0xFF8B5CF6, 0x00000000, "", SkinChassisStyle.NONE),
 
-    // MS-DOS (6)
+    // MS-DOS (12)
     DOS_IBM_5151("dos_ibm_5151", ConsoleSystem.MS_DOS, "IBM 5151 Green Phosphor", 0xFF2B2E28, 0xFF1A1D18, 0xFF22C55E, 0x1622C55E, "IBM PC 5151", SkinChassisStyle.IBM_5150),
     DOS_IBM_5153("dos_ibm_5153", ConsoleSystem.MS_DOS, "IBM 5153 Beige VGA", 0xFFD2CAB8, 0xFF9C9380, 0xFF0EA5E9, 0x00000000, "IBM VGA CRT", SkinChassisStyle.CRT_BEIGE),
     DOS_COMPAQ_AMBER("dos_compaq_amber", ConsoleSystem.MS_DOS, "Compaq Amber Plasma", 0xFF3E3A33, 0xFF23201B, 0xFFF59E0B, 0x18F59E0B, "COMPAQ PORTABLE", SkinChassisStyle.CRT_BEIGE),
     DOS_SB16_GRAPHITE("dos_sb16_graphite", ConsoleSystem.MS_DOS, "Sound Blaster 16 Graphite", 0xFF22252D, 0xFF13151B, 0xFF06B6D4, 0x00000000, "SB16 MULTIMEDIA", SkinChassisStyle.CYBER_CRT),
     DOS_VOODOO_OBSIDIAN("dos_voodoo_obsidian", ConsoleSystem.MS_DOS, "3dfx Voodoo Obsidian", 0xFF14151D, 0xFF0A0B10, 0xFF8B5CF6, 0x00000000, "3DFX VOODOO", SkinChassisStyle.CYBER_CRT),
     DOS_STORM_CYBER("dos_storm_cyber", ConsoleSystem.MS_DOS, "STORM MIDNIGHT CYBER CRT", 0xFF141026, 0xFF0B0818, 0xFF06B6D4, 0x0A06B6D4, "STORM DOS", SkinChassisStyle.CYBER_CRT),
-
-    // IBM PC / PCjr / Tandy VIS / VFX1 (remapped to kept canonical systems)
     IBM_PC_5150("ibm_pc_5150", ConsoleSystem.MS_DOS, "IBM PC 5150 Classic", 0xFFD5CEBE, 0xFF9A9282, 0xFF16A34A, 0x0E16A34A, "IBM PC 5150", SkinChassisStyle.IBM_5150),
-    IBM_PCJR_HOME("ibm_pcjr_home", ConsoleSystem.IBM_PCJR, "IBM PCjr 4860 Home", 0xFFE2DDD2, 0xFF5A5854, 0xFFDC2626, 0x00000000, "IBM PCjr", SkinChassisStyle.IBM_PCJR),
-    TANDY_VIS_DECK("tandy_vis_deck", ConsoleSystem.TANDY_VIS, "Tandy VIS CD-ROM Deck", 0xFF23262E, 0xFF12141A, 0xFFF59E0B, 0x00000000, "TANDY VIS", SkinChassisStyle.VIS_SETTOP),
     FORTE_VFX1_VISOR("forte_vfx1_visor", ConsoleSystem.MS_DOS, "Forte VFX1 CyberGear", 0xFF151923, 0xFF090B11, 0xFF00E5FF, 0x0800E5FF, "FORTE VFX1 VR", SkinChassisStyle.VFX1_VR_VISOR),
-
-    // Soviet PC/XT (remapped to MS-DOS)
     ISKRA_1030("iskra_1030", ConsoleSystem.MS_DOS, "Iskra-1030M", 0xFFCFC8B4, 0xFF7B7668, 0xFF22C55E, 0x1022C55E, "ISKRA-1030", SkinChassisStyle.SOVIET_PC),
     POISK_1("poisk_1", ConsoleSystem.MS_DOS, "Poisk-1", 0xFF31353C, 0xFF1B1E24, 0xFFF59E0B, 0x0A000000, "POISK-1", SkinChassisStyle.SOVIET_PC),
     ELEKTRONIKA_MS1502("elektronika_ms1502", ConsoleSystem.MS_DOS, "Elektronika MS 1502", 0xFFB8B3A6, 0xFF6B675E, 0xFFEF4444, 0x00000000, "ELEKTRONIKA 1502", SkinChassisStyle.SOVIET_PC),
     STORM_RUSSIAN_RETRO("storm_russian_retro", ConsoleSystem.MS_DOS, "STORM RUSSIAN RETRO", 0xFF26181A, 0xFF140B0D, 0xFFF59E0B, 0x08F59E0B, "STORM RETRO PC", SkinChassisStyle.SOVIET_PC),
 
-    // MSX (4)
+    // IBM PCjr (10)
+    IBM_PCJR_HOME("ibm_pcjr_home", ConsoleSystem.IBM_PCJR, "IBM PCjr 4860 Home", 0xFFE2DDD2, 0xFF5A5854, 0xFFDC2626, 0x00000000, "IBM PCjr", SkinChassisStyle.IBM_PCJR),
+    PCJR_CHICLET_CREAM("pcjr_chiclet_cream", ConsoleSystem.IBM_PCJR, "IBM PCjr Chiclet Cream", 0xFFE8E2D4, 0xFFA29B8B, 0xFFEA580C, 0x00000000, "PCjr CHICLET", SkinChassisStyle.IBM_PCJR),
+    PCJR_4863_RGB("pcjr_4863_rgb", ConsoleSystem.IBM_PCJR, "IBM 4863 Color RGB", 0xFFD6CFC0, 0xFF7A7467, 0xFF0284C7, 0x00000000, "IBM 4863 RGB", SkinChassisStyle.CRT_BEIGE),
+    PCJR_TANDY_1000("pcjr_tandy_1000", ConsoleSystem.IBM_PCJR, "Tandy 1000 3-Voice Cream", 0xFFDAD3C2, 0xFF8C8576, 0xFF16A34A, 0x00000000, "TANDY 3-VOICE", SkinChassisStyle.IBM_PCJR),
+    PCJR_TWIN_CART("pcjr_twin_cart", ConsoleSystem.IBM_PCJR, "PCjr Twin-Cartridge Slate", 0xFF343842, 0xFF1A1D24, 0xFFF97316, 0x00000000, "PCjr DUAL SLOT", SkinChassisStyle.IBM_PCJR),
+    PCJR_SIERRA_IVORY("pcjr_sierra_ivory", ConsoleSystem.IBM_PCJR, "Sierra 16-Color Ivory", 0xFFE6DFCF, 0xFF9C9484, 0xFF2563EB, 0x00000000, "PCjr 16-COLOR", SkinChassisStyle.CRT_BEIGE),
+    PCJR_IR_STEALTH("pcjr_ir_stealth", ConsoleSystem.IBM_PCJR, "PCjr Infrared Stealth", 0xFF1E212B, 0xFF0F1117, 0xFFEF4444, 0x00000000, "PCjr IR LINK", SkinChassisStyle.IBM_PCJR),
+    PCJR_COBALT_8088("pcjr_cobalt_8088", ConsoleSystem.IBM_PCJR, "IBM Cobalt 8088", 0xFF1A2842, 0xFF0E1626, 0xFF38BDF8, 0x00000000, "IBM 8088 PCjr", SkinChassisStyle.IBM_PCJR),
+    PCJR_STORM_AMBER("pcjr_storm_amber", ConsoleSystem.IBM_PCJR, "STORM PCjr AmberCRT", 0xFF302418, 0xFF18110B, 0xFFF59E0B, 0x12F59E0B, "STORM PCjr AMBER", SkinChassisStyle.IBM_PCJR),
+    PCJR_STORM_NEON("pcjr_storm_neon", ConsoleSystem.IBM_PCJR, "STORM PCjr CYBER", 0xFF121528, 0xFF080A16, 0xFF00E5FF, 0x0800E5FF, "STORM PCjr NEON", SkinChassisStyle.CYBER_CRT),
+
+    // Tandy Memorex VIS (10)
+    TANDY_VIS_DECK("tandy_vis_deck", ConsoleSystem.TANDY_VIS, "Tandy VIS CD-ROM Deck", 0xFF23262E, 0xFF12141A, 0xFFF59E0B, 0x00000000, "TANDY VIS", SkinChassisStyle.VIS_SETTOP),
+    VIS_MEMOREX_MD2500("vis_memorex_md2500", ConsoleSystem.TANDY_VIS, "Memorex MD-2500 Graphite", 0xFF2C303A, 0xFF151820, 0xFF38BDF8, 0x00000000, "MEMOREX MD-2500", SkinChassisStyle.VIS_SETTOP),
+    VIS_RADIOSHACK_AV("vis_radioshack_av", ConsoleSystem.TANDY_VIS, "RadioShack Hi-Fi Black", 0xFF181A20, 0xFF0B0C10, 0xFFEF4444, 0x00000000, "RADIOSHACK VIS", SkinChassisStyle.VIS_SETTOP),
+    VIS_LASER_EMERALD("vis_laser_emerald", ConsoleSystem.TANDY_VIS, "Tandy VIS Laser Emerald", 0xFF142A26, 0xFF0A1614, 0xFF10B981, 0x00000000, "VIS OPTICAL CD", SkinChassisStyle.VIS_SETTOP),
+    VIS_ZENITH_SLATE("vis_zenith_slate", ConsoleSystem.TANDY_VIS, "Zenith Modular Slate", 0xFF383E4B, 0xFF1D2129, 0xFFFBBF24, 0x00000000, "ZENITH VIS", SkinChassisStyle.VIS_SETTOP),
+    VIS_LIVINGROOM_SILVER("vis_livingroom_silver", ConsoleSystem.TANDY_VIS, "VIS Living Room Silver", 0xFF949CA8, 0xFF4F5560, 0xFF0EA5E9, 0x00000000, "VIS TV SILVER", SkinChassisStyle.VIS_SETTOP),
+    VIS_MEMOREX_BRONZE("vis_memorex_bronze", ConsoleSystem.TANDY_VIS, "Memorex Walnut & Bronze", 0xFF4A3122, 0xFF24160F, 0xFFF59E0B, 0x00000000, "MEMOREX BRONZE", SkinChassisStyle.VIS_SETTOP),
+    VIS_MIDNIGHT_IR("vis_midnight_ir", ConsoleSystem.TANDY_VIS, "Tandy VIS Infrared Pro", 0xFF161926, 0xFF0B0D14, 0xFF8B5CF6, 0x00000000, "VIS IR REMOTE", SkinChassisStyle.VIS_SETTOP),
+    VIS_STORM_GOLD("vis_storm_gold", ConsoleSystem.TANDY_VIS, "STORM VIS GOLD EDITION", 0xFF241D12, 0xFF120D07, 0xFFF59E0B, 0x08F59E0B, "STORM VIS GOLD", SkinChassisStyle.VIS_SETTOP),
+    VIS_STORM_AURORA("vis_storm_aurora", ConsoleSystem.TANDY_VIS, "STORM VIS CYBER DECK", 0xFF111428, 0xFF070914, 0xFF00E5FF, 0x0800E5FF, "STORM VIS CYBER", SkinChassisStyle.CYBER_CRT),
+
+    // MSX (10)
     MSX_SONY_HB75("msx_sony_hb75", ConsoleSystem.MSX, "Sony HitBit HB-75", 0xFF262932, 0xFF14171D, 0xFFEF4444, 0x00000000, "SONY HITBIT MSX", SkinChassisStyle.MSX_DECK),
     MSX_PHILIPS_VG8020("msx_philips_vg8020", ConsoleSystem.MSX, "Philips VG-8020", 0xFF303238, 0xFF1A1B20, 0xFF6366F1, 0x00000000, "PHILIPS MSX", SkinChassisStyle.MSX_DECK),
     MSX_YAMAHA_CX5M("msx_yamaha_cx5m", ConsoleSystem.MSX, "Yamaha CX5M Studio", 0xFF1B1C22, 0xFF101116, 0xFF10B981, 0x00000000, "YAMAHA CX5M", SkinChassisStyle.MSX_DECK),
     MSX_PANASONIC_CF2700("msx_panasonic_cf2700", ConsoleSystem.MSX, "Panasonic CF-2700", 0xFF35383E, 0xFF1E2025, 0xFF38BDF8, 0x00000000, "PANASONIC MSX", SkinChassisStyle.MSX_DECK),
+    MSX_CANON_V20("msx_canon_v20", ConsoleSystem.MSX, "Canon V-20 Classic", 0xFF282D38, 0xFF151820, 0xFFEF4444, 0x00000000, "CANON V-20 MSX", SkinChassisStyle.MSX_DECK),
+    MSX_TOSHIBA_HX10("msx_toshiba_hx10", ConsoleSystem.MSX, "Toshiba HX-10 Slate", 0xFF373D48, 0xFF1A1E26, 0xFF10B981, 0x00000000, "TOSHIBA HX-10", SkinChassisStyle.MSX_DECK),
+    MSX_CASIO_PV7("msx_casio_pv7", ConsoleSystem.MSX, "Casio PV-7 Crimson", 0xFF881B1B, 0xFF3C0A0A, 0xFFFCA5A5, 0x00000000, "CASIO PV-7 MSX", SkinChassisStyle.MSX_DECK),
+    MSX_SANYO_MPC100("msx_sanyo_mpc100", ConsoleSystem.MSX, "Sanyo MPC-100 Ivory", 0xFFD4CEC0, 0xFF888276, 0xFF2563EB, 0x00000000, "SANYO MPC-100", SkinChassisStyle.CRT_BEIGE),
+    MSX_MITSUBISHI_MLF80("msx_mitsubishi_mlf80", ConsoleSystem.MSX, "Mitsubishi ML-F80 Silver", 0xFF7B8391, 0xFF414752, 0xFFF59E0B, 0x00000000, "MITSUBISHI MSX", SkinChassisStyle.MSX_DECK),
+    MSX_STORM_CYBER("msx_storm_cyber", ConsoleSystem.MSX, "STORM MSX1 NEON DECK", 0xFF14112B, 0xFF090717, 0xFF00E5FF, 0x0800E5FF, "STORM MSX1", SkinChassisStyle.CYBER_CRT),
 
-    // MSX2 (4)
+    // MSX2 (10)
     MSX2_SONY_HBF1XD("msx2_sony_hbf1xd", ConsoleSystem.MSX2, "Sony HB-F1XD", 0xFF242731, 0xFF13151C, 0xFF8B5CF6, 0x00000000, "SONY MSX2", SkinChassisStyle.MSX_DECK),
     MSX2_PHILIPS_8250("msx2_philips_8250", ConsoleSystem.MSX2, "Philips NMS 8250", 0xFF3C3B38, 0xFF22211E, 0xFFA855F7, 0x00000000, "NMS 8250 MSX2", SkinChassisStyle.MSX_DECK),
     MSX2_PANASONIC_FSA1("msx2_panasonic_fsa1", ConsoleSystem.MSX2, "Panasonic FS-A1", 0xFF2B2834, 0xFF17151E, 0xFFEC4899, 0x00000000, "NATIONAL FS-A1", SkinChassisStyle.MSX_DECK),
     MSX2_SANYO_WAVY23("msx2_sanyo_wavy23", ConsoleSystem.MSX2, "Sanyo Wavy 23", 0xFF31353D, 0xFF1B1E24, 0xFF22D3EE, 0x00000000, "SANYO MSX2", SkinChassisStyle.MSX_DECK),
+    ZEMMIX_V("zemmix_v", ConsoleSystem.MSX2, "Daewoo Zemmix V", 0xFF2A2D36, 0xFF171920, 0xFFEF4444, 0x00000000, "ZEMMIX CPC-51", SkinChassisStyle.ZEMMIX_DECK),
+    ZEMMIX_SUPER_V("zemmix_super_v", ConsoleSystem.MSX2, "Daewoo Zemmix Super V", 0xFFD6D3CB, 0xFF7E7B74, 0xFF2563EB, 0x00000000, "ZEMMIX SUPER V", SkinChassisStyle.ZEMMIX_DECK),
+    ZEMMIX_TURBO("zemmix_turbo", ConsoleSystem.MSX2, "Daewoo Zemmix Turbo", 0xFF1F222A, 0xFF111319, 0xFFF59E0B, 0x00000000, "ZEMMIX TURBO", SkinChassisStyle.ZEMMIX_DECK),
+    MSX2_PHILIPS_8280("msx2_philips_8280", ConsoleSystem.MSX2, "Philips NMS 8280", 0xFF232734, 0xFF10131C, 0xFF38BDF8, 0x00000000, "NMS 8280 MSX2", SkinChassisStyle.MSX_DECK),
+    MSX2_SONY_HBF900("msx2_sony_hbf900", ConsoleSystem.MSX2, "Sony HB-F900 Video", 0xFF2D313B, 0xFF171A21, 0xFF60A5FA, 0x00000000, "SONY HB-F900", SkinChassisStyle.MSX_DECK),
+    MSX2_STORM_VIOLET("msx2_storm_violet", ConsoleSystem.MSX2, "STORM MSX2 ULTRA", 0xFF191230, 0xFF0C081A, 0xFFA855F7, 0x08A855F7, "STORM MSX2", SkinChassisStyle.CYBER_CRT),
 
-    // MSX2+ (4)
+    // MSX2+ (10)
     MSX2P_PANASONIC_WX("msx2p_panasonic_wx", ConsoleSystem.MSX2_PLUS, "Panasonic FS-A1WX", 0xFF21242D, 0xFF12141B, 0xFFD946EF, 0x00000000, "FS-A1WX MSX2+", SkinChassisStyle.MSX_DECK),
     MSX2P_SONY_XV("msx2p_sony_xv", ConsoleSystem.MSX2_PLUS, "Sony HB-F1XV", 0xFF1C1F28, 0xFF0E1016, 0xFFF43F5E, 0x00000000, "SONY HB-F1XV", SkinChassisStyle.MSX_DECK),
     MSX2P_SANYO_70FD("msx2p_sanyo_70fd", ConsoleSystem.MSX2_PLUS, "Sanyo PHC-70FD", 0xFF2B2E36, 0xFF181A20, 0xFFA78BFA, 0x00000000, "SANYO MSX2+", SkinChassisStyle.MSX_DECK),
     MSX2P_YJK_NEON("msx2p_yjk_neon", ConsoleSystem.MSX2_PLUS, "MSX2+ YJK Neon", 0xFF1A112B, 0xFF0E091A, 0xFFE879F9, 0x00000000, "V9958 YJK", SkinChassisStyle.CYBER_CRT),
+    MSX2P_PANASONIC_WSX("msx2p_panasonic_wsx", ConsoleSystem.MSX2_PLUS, "Panasonic FS-A1WSX", 0xFF272A36, 0xFF12141C, 0xFF38BDF8, 0x00000000, "FS-A1WSX MSX2+", SkinChassisStyle.MSX_DECK),
+    MSX2P_SONY_XDJ("msx2p_sony_xdj", ConsoleSystem.MSX2_PLUS, "Sony HB-F1XDJ", 0xFF1F1C2E, 0xFF0D0B17, 0xFF818CF8, 0x00000000, "SONY HB-F1XDJ", SkinChassisStyle.MSX_DECK),
+    MSX2P_PANASONIC_FX("msx2p_panasonic_fx", ConsoleSystem.MSX2_PLUS, "Panasonic FS-A1FX", 0xFF181B22, 0xFF0B0D12, 0xFF22C55E, 0x00000000, "FS-A1FX MSX2+", SkinChassisStyle.MSX_DECK),
+    MSX2P_SANYO_WAVY35("msx2p_sanyo_wavy35", ConsoleSystem.MSX2_PLUS, "Sanyo Wavy PHC-35J", 0xFF333642, 0xFF1A1C24, 0xFFFB7185, 0x00000000, "SANYO PHC-35J", SkinChassisStyle.MSX_DECK),
+    MSX2P_V9958_COBALT("msx2p_v9958_cobalt", ConsoleSystem.MSX2_PLUS, "V9958 Cobalt Studio", 0xFF172542, 0xFF0C1426, 0xFF60A5FA, 0x00000000, "V9958 STUDIO", SkinChassisStyle.MSX_DECK),
+    MSX2P_STORM_AURORA("msx2p_storm_aurora", ConsoleSystem.MSX2_PLUS, "STORM AURORA MSX2+", 0xFF120D29, 0xFF060414, 0xFF00E5FF, 0x0800E5FF, "STORM MSX2+", SkinChassisStyle.CYBER_CRT),
 
-    // MSX Turbo R (4)
+    // MSX Turbo R (10)
     TR_PANASONIC_ST("tr_panasonic_st", ConsoleSystem.MSX_TURBO_R, "Panasonic FS-A1ST", 0xFF2F333B, 0xFF1B1E24, 0xFFF59E0B, 0x00000000, "TURBO R A1ST", SkinChassisStyle.MSX_DECK),
     TR_PANASONIC_GT("tr_panasonic_gt", ConsoleSystem.MSX_TURBO_R, "Panasonic FS-A1GT", 0xFF191B20, 0xFF0D0E12, 0xFFFBBF24, 0x00000000, "TURBO R A1GT", SkinChassisStyle.MSX_DECK),
     TR_R800_CARBON("tr_r800_carbon", ConsoleSystem.MSX_TURBO_R, "R800 Carbon Edition", 0xFF1E1F24, 0xFF111216, 0xFFFB923C, 0x00000000, "R800 28.6 MHZ", SkinChassisStyle.MSX_DECK),
     TR_STORM_VIOLET("tr_storm_violet", ConsoleSystem.MSX_TURBO_R, "STORM TURBO R VIOLET", 0xFF1A1230, 0xFF0F0A1F, 0xFFF59E0B, 0x00000000, "STORM TURBO R", SkinChassisStyle.CYBER_CRT),
+    TR_A1GT_MIDI("tr_a1gt_midi", ConsoleSystem.MSX_TURBO_R, "FS-A1GT MIDI Champagne", 0xFF3E382E, 0xFF1F1C16, 0xFFEC4899, 0x00000000, "A1GT MIDI PRO", SkinChassisStyle.MSX_DECK),
+    TR_R800_TITANIUM("tr_r800_titanium", ConsoleSystem.MSX_TURBO_R, "R800 28MHz Titanium", 0xFF475569, 0xFF1E293B, 0xFF38BDF8, 0x00000000, "R800 TITANIUM", SkinChassisStyle.MSX_DECK),
+    TR_PCM_CRIMSON("tr_pcm_crimson", ConsoleSystem.MSX_TURBO_R, "Turbo R PCM Crimson", 0xFF3A1620, 0xFF1C090E, 0xFFF43F5E, 0x00000000, "TURBO R PCM", SkinChassisStyle.MSX_DECK),
+    TR_ASCII_OBSIDIAN("tr_ascii_obsidian", ConsoleSystem.MSX_TURBO_R, "ASCII R800 Obsidian", 0xFF15171E, 0xFF090A0F, 0xFFE879F9, 0x00000000, "ASCII R800", SkinChassisStyle.MSX_DECK),
+    TR_GUNMETAL_LAB("tr_gunmetal_lab", ConsoleSystem.MSX_TURBO_R, "Turbo R Gunmetal DevLab", 0xFF282D35, 0xFF14171D, 0xFF22C55E, 0x00000000, "TURBO R DEV", SkinChassisStyle.MSX_DECK),
+    TR_STORM_AURORA("tr_storm_aurora", ConsoleSystem.MSX_TURBO_R, "STORM TURBO R AURORA", 0xFF1A0A22, 0xFF08030E, 0xFFEC4899, 0x08EC4899, "STORM R800", SkinChassisStyle.CYBER_CRT),
 
-    // Daewoo Zemmix (remapped to MSX2) & Spectravideo SV-318/328 (5)
-    ZEMMIX_V("zemmix_v", ConsoleSystem.MSX2, "Daewoo Zemmix V", 0xFF2A2D36, 0xFF171920, 0xFFEF4444, 0x00000000, "ZEMMIX CPC-51", SkinChassisStyle.ZEMMIX_DECK),
-    ZEMMIX_SUPER_V("zemmix_super_v", ConsoleSystem.MSX2, "Daewoo Zemmix Super V", 0xFFD6D3CB, 0xFF7E7B74, 0xFF2563EB, 0x00000000, "ZEMMIX SUPER V", SkinChassisStyle.ZEMMIX_DECK),
-    ZEMMIX_TURBO("zemmix_turbo", ConsoleSystem.MSX2, "Daewoo Zemmix Turbo", 0xFF1F222A, 0xFF111319, 0xFFF59E0B, 0x00000000, "ZEMMIX TURBO", SkinChassisStyle.ZEMMIX_DECK),
+    // SpectraVideo SV-318/328 (10)
     SVI_318_CLASSIC("svi_318_classic", ConsoleSystem.SPECTRAVIDEO_SV318, "Spectravideo SVI-318", 0xFF1F2127, 0xFF111317, 0xFFDC2626, 0x00000000, "SVI-318", SkinChassisStyle.SVI_WEDGE),
     SVI_328_PRO("svi_328_pro", ConsoleSystem.SPECTRAVIDEO_SV318, "Spectravideo SVI-328 Pro", 0xFF282C34, 0xFF16191F, 0xFF06B6D4, 0x00000000, "SVI-328 MKII", SkinChassisStyle.SVI_WEDGE),
+    SVI_318_MK2("svi_318_mk2", ConsoleSystem.SPECTRAVIDEO_SV318, "SpectraVideo SVI-318 MKII", 0xFF272930, 0xFF131519, 0xFFF97316, 0x00000000, "SVI-318 MKII", SkinChassisStyle.SVI_WEDGE),
+    SVI_328_MK2("svi_328_mk2", ConsoleSystem.SPECTRAVIDEO_SV318, "SpectraVideo SVI-328 Black", 0xFF181A20, 0xFF0A0B0F, 0xFFF59E0B, 0x00000000, "SVI-328 PRO", SkinChassisStyle.SVI_WEDGE),
+    SVI_728_MSX("svi_728_msx", ConsoleSystem.SPECTRAVIDEO_SV318, "SpectraVideo SVI-728", 0xFF333742, 0xFF181A22, 0xFF38BDF8, 0x00000000, "SVI-728 SYSTEM", SkinChassisStyle.SVI_WEDGE),
+    SVI_738_XPRESS("svi_738_xpress", ConsoleSystem.SPECTRAVIDEO_SV318, "SVI-738 X'Press Portable", 0xFF3C3E45, 0xFF1E2026, 0xFF22C55E, 0x00000000, "SVI-738 XPRESS", SkinChassisStyle.SVI_WEDGE),
+    SVI_601_EXPANDER("svi_601_expander", ConsoleSystem.SPECTRAVIDEO_SV318, "SVI-601 Super Expander", 0xFF242833, 0xFF12151C, 0xFFA855F7, 0x00000000, "SVI-601 RIG", SkinChassisStyle.SVI_WEDGE),
+    SVI_NORDIC_AMBER("svi_nordic_amber", ConsoleSystem.SPECTRAVIDEO_SV318, "SVI Nordic Amber", 0xFF38291B, 0xFF1A130B, 0xFFF59E0B, 0x10F59E0B, "SVI NORDIC", SkinChassisStyle.SVI_WEDGE),
+    SVI_STORM_EMBER("svi_storm_ember", ConsoleSystem.SPECTRAVIDEO_SV318, "STORM SVI EMBER FORGE", 0xFF2B1410, 0xFF140907, 0xFFEA580C, 0x08EA580C, "STORM SVI EMBER", SkinChassisStyle.SVI_WEDGE),
+    SVI_STORM_CYBER("svi_storm_cyber", ConsoleSystem.SPECTRAVIDEO_SV318, "STORM SVI CYBER WEDGE", 0xFF121528, 0xFF070914, 0xFF00E5FF, 0x0800E5FF, "STORM SVI NEON", SkinChassisStyle.CYBER_CRT),
 
-    // Windows 3x (4)
+    // Windows 3x (10)
     WIN3X_BEIGE("win3x_beige", ConsoleSystem.WINDOWS_3X, "Windows 3.11 Beige CRT", 0xFFD6CFC0, 0xFFA8A090, 0xFF14B8A6, 0x00000000, "WINDOWS 3.11", SkinChassisStyle.CRT_BEIGE),
     WIN3X_PROGMAN("win3x_progman", ConsoleSystem.WINDOWS_3X, "Program Manager Teal", 0xFF1D3B3F, 0xFF102528, 0xFF2DD4BF, 0x00000000, "PROGMAN 3.1", SkinChassisStyle.WIN_BEZEL),
     WIN3X_THINKPAD("win3x_thinkpad", ConsoleSystem.WINDOWS_3X, "IBM ThinkPad 700C", 0xFF1A1C20, 0xFF0E1013, 0xFFEF4444, 0x00000000, "THINKPAD 700C", SkinChassisStyle.WIN_BEZEL),
     WIN3X_DESKPRO("win3x_deskpro", ConsoleSystem.WINDOWS_3X, "Compaq Deskpro 486", 0xFFC5BFB0, 0xFF8E887B, 0xFF0D9488, 0x00000000, "DESKPRO 486", SkinChassisStyle.CRT_BEIGE),
+    WIN3X_AST_BRAVO("win3x_ast_bravo", ConsoleSystem.WINDOWS_3X, "AST Bravo 486DX2", 0xFFCEC7B6, 0xFF918B7D, 0xFF0284C7, 0x00000000, "AST BRAVO 486", SkinChassisStyle.CRT_BEIGE),
+    WIN3X_DELL_486("win3x_dell_486", ConsoleSystem.WINDOWS_3X, "Dell Dimension 486", 0xFF334155, 0xFF182230, 0xFF38BDF8, 0x00000000, "DELL 486DX", SkinChassisStyle.WIN_BEZEL),
+    WIN3X_GATEWAY_2000("win3x_gateway_2000", ConsoleSystem.WINDOWS_3X, "Gateway 2000 CrystalScan", 0xFFDAD4C8, 0xFF948E82, 0xFF16A34A, 0x00000000, "GATEWAY 2000", SkinChassisStyle.CRT_BEIGE),
+    WIN3X_WORKGROUPS("win3x_workgroups", ConsoleSystem.WINDOWS_3X, "Workgroups 3.11 Slate", 0xFF263344, 0xFF121A24, 0xFF22D3EE, 0x00000000, "WFW 3.11", SkinChassisStyle.WIN_BEZEL),
+    WIN3X_HOTDOG("win3x_hotdog", ConsoleSystem.WINDOWS_3X, "Hotdog Stand Retro", 0xFF991B1B, 0xFF520A0A, 0xFFFACC15, 0x00000000, "WIN 3.1 RETRO", SkinChassisStyle.WIN_BEZEL),
+    WIN3X_STORM_TEAL("win3x_storm_teal", ConsoleSystem.WINDOWS_3X, "STORM WIN3X AURORA", 0xFF0D202A, 0xFF061017, 0xFF00E5FF, 0x0800E5FF, "STORM WIN 3X", SkinChassisStyle.CYBER_CRT),
 
-    // Windows 9x (5)
+    // Windows 9x (11)
     WIN9X_WIN95_CRT("win9x_win95_crt", ConsoleSystem.WINDOWS_9X, "Windows 95 Teal CRT", 0xFF1A3A3A, 0xFF0E2323, 0xFF38BDF8, 0x00000000, "WINDOWS 95", SkinChassisStyle.WIN_BEZEL),
     WIN9X_WIN98_SE("win9x_win98_se", ConsoleSystem.WINDOWS_9X, "Windows 98 SE Monitor", 0xFF243447, 0xFF131D29, 0xFF3B82F6, 0x00000000, "WINDOWS 98 SE", SkinChassisStyle.WIN_BEZEL),
     WIN9X_VOODOO2("win9x_voodoo2", ConsoleSystem.WINDOWS_9X, "Pentium II Voodoo2 Rig", 0xFF181A22, 0xFF0C0D12, 0xFF60A5FA, 0x00000000, "PENTIUM II 3DFX", SkinChassisStyle.WIN_BEZEL),
     WIN9X_TRINITRON("win9x_trinitron", ConsoleSystem.WINDOWS_9X, "Sony Trinitron FD Silver", 0xFF8E959E, 0xFF535860, 0xFF2563EB, 0x00000000, "SONY TRINITRON", SkinChassisStyle.WIN_BEZEL),
     WIN9X_STORM_AURORA("win9x_storm_aurora", ConsoleSystem.WINDOWS_9X, "STORM WIN9X AURORA GLASS", 0xFF141026, 0xFF0B0818, 0xFF8B5CF6, 0x00000000, "STORM WIN 9X", SkinChassisStyle.CYBER_CRT),
-
-    // Workstation skins (remapped to Windows 9x)
     WIN_NT_WORKSTATION("win_nt_workstation", ConsoleSystem.WINDOWS_9X, "Windows NT 4.0 Workstation", 0xFF2C3947, 0xFF19222C, 0xFF14B8A6, 0x00000000, "WINDOWS NT 4.0", SkinChassisStyle.WORKSTATION_NT),
     WIN_2000_PRO("win_2000_pro", ConsoleSystem.WINDOWS_9X, "Windows 2000 Professional", 0xFF424B59, 0xFF232833, 0xFF3B82F6, 0x00000000, "WINDOWS 2000", SkinChassisStyle.WORKSTATION_NT),
     WIN_XP_LUNA("win_xp_luna", ConsoleSystem.WINDOWS_9X, "Windows XP Luna", 0xFF1E4F9A, 0xFF132D5E, 0xFF22C55E, 0x00000000, "WINDOWS XP LUNA", SkinChassisStyle.XP_LUNA),
@@ -141,18 +192,8 @@ enum class WindosSkinId(
                 ?: DOS_STORM_CYBER
         }
 
-        fun skinsForSystem(system: ConsoleSystem): List<WindosSkinId> {
-            val primary = entries.filter { it.system == system }
-            val extra = when (system) {
-                ConsoleSystem.IBM_PCJR,
-                ConsoleSystem.TANDY_VIS -> listOf(STORM_QUANTUM_PC86, DOS_STORM_CYBER)
-
-                ConsoleSystem.SPECTRAVIDEO_SV318 -> listOf(MSX_SONY_HB75)
-
-                else -> emptyList()
-            }
-            return listOf(NONE) + (primary + extra).distinct()
-        }
+        fun skinsForSystem(system: ConsoleSystem): List<WindosSkinId> =
+            listOf(NONE) + entries.filter { it.system == system }
     }
 }
 

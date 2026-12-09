@@ -164,7 +164,7 @@ public sealed unsafe partial class WindosEmulatorSession : IDisposable
                     : StormWindosPaths.MsxSystemDirectory);
             NativeCoreBindings.storm_windos_set_system_dir(_ctx, sysDir);
             NativeCoreBindings.storm_windos_set_save_dir(_ctx, StormWindosPaths.SavesDirectory);
-            NativeCoreBindings.storm_windos_set_compiler_mode(_ctx, settings.EnableStormCompiler ? (int)settings.CompilerMode : 0);
+            NativeCoreBindings.storm_windos_set_compiler_mode(_ctx, (int)GbcaAppSettings.ProfileToMode(settings.GetEffectiveCompilerProfile()));
             NativeCoreBindings.storm_windos_set_backend_override(_ctx, (int)resolvedBackend);
             NativeCoreBindings.storm_windos_set_vr_mode(_ctx, settings.Depth3dMode == 3 ? 2 : 0);
 

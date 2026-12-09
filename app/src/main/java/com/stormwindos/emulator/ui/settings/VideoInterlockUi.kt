@@ -73,7 +73,7 @@ fun computeVideoInterlockState(
 ): VideoInterlockState {
     val hasSlangp = activeSlangpPath.isNotBlank()
     val slangpName = activeSlangpPath.substringAfterLast('/').substringAfterLast('\\').trim()
-    val isMax = WindosPrefs.getEffectiveCompilerMode() == NativeCore.COMPILER_MAX
+    val isMax = WindosPrefs.getEffectiveCompilerMode() == NativeCore.COMPILER_ULTRA
     return VideoInterlockState(
         hasActiveSlangp = hasSlangp,
         activeSlangpName = slangpName,
@@ -108,9 +108,10 @@ fun readDisplayRefreshHz(context: Context): Float = runCatching {
 }.getOrDefault(60f)
 
 fun applyBalancedCompilerProfile(context: Context) {
-    WindosPrefs.setStormCompilerMode(NativeCore.COMPILER_BALANCED)
+    WindosPrefs.setStormCompilerProfile(NativeCore.COMPILER_PROFILE_BALANCED)
     PreferenceManager.getDefaultSharedPreferences(context.applicationContext)
         .edit()
+        .putString("storm_compiler_profile", NativeCore.COMPILER_PROFILE_BALANCED)
         .putInt("storm_compiler_mode", NativeCore.COMPILER_BALANCED)
         .putBoolean("enable_storm_compiler", true)
         .apply()

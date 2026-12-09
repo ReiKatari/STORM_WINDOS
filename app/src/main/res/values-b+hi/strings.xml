@@ -431,7 +431,7 @@
     <string name="about_privacy_policy">गोपनीयता नीति</string>
     <string name="about_privacy_policy_sub">GitHub पर STORM WINDOS गोपनीयता नीति देखें</string>
     <string name="about_third_party_licenses">तृतीय-पक्ष लाइसेंस (FOSS)</string>
-    <string name="about_third_party_licenses_sub">DOSBox-Pure, blueMSX, Bochs, C-BIOS, SeaBIOS, rcheevos, librashader, Oboe और ओपन-सोर्स लाइसेंस</string>
+    <string name="about_third_party_licenses_sub">rcheevos, librashader, Oboe और ओपन-सोर्स लाइसेंस</string>
     <string name="shader_desc_fsr1">AMD FidelityFX Super Resolution 1 (EASU + RCAS)</string>
     <string name="shader_desc_fsr3">AMD FidelityFX Super Resolution 3 (Temporal + RCAS)</string>
     <string name="filter_fsr1">AMD FSR 1 (EASU + RCAS)</string>
@@ -1149,8 +1149,8 @@
     <string name="v780_diagnostics_vulkan_supported">समर्थित</string>
     <string name="v780_diagnostics_vulkan_unsupported">असमर्थित</string>
     <string name="about_credits_libraries_title">ओपन सोर्स लाइब्रेरी और टूल</string>
-    <string name="about_credits_libraries_sub">DOSBox-Pure, blueMSX, Bochs PC86, C-BIOS, librashader, Oboe, rcheevos</string>
-    <string name="about_core_engines_subtitle">DOSBox-Pure, blueMSX, Bochs, C-BIOS, SeaBIOS + librashader + Oboe + Vulkan</string>
+    <string name="about_credits_libraries_sub">librashader, Oboe, rcheevos</string>
+    <string name="about_core_engines_subtitle">STORM CORE + STORM COMPILER + librashader + Oboe + Vulkan</string>
     <string name="set_system_summary_fmt">STORM CORE • 10 सिस्टम • STORM COMPILER: %1$s</string>
     <string name="set_video_summary_fmt">%1$s • FSR: %2$s • फॉस्फ़र: %3$s</string>
     <string name="set_controls_summary_fmt">10 सिस्टम • स्किन: %1$s • टच: %2$s</string>
@@ -1164,7 +1164,7 @@
     <string name="sys_core_mode_title">STORM CORE निष्पादन मोड</string>
     <string name="core_mode_auto_desc">सिस्टम के अनुसार स्वचालित चयन (अनुशंसित)</string>
     <string name="core_mode_fast_x86_desc">STORM COMPILER के साथ तेज़ x86/DOS रनटाइम</string>
-    <string name="core_mode_hardware_pc_desc">Bochs PC86 के माध्यम से पूर्ण हार्डवेयर PC अनुकरण</string>
+    <string name="core_mode_hardware_pc_desc">STORM CORE के माध्यम से पूर्ण हार्डवेयर PC अनुकरण</string>
     <string name="sys_os_disks_summary_fmt">%1$d/2 कॉन्फ़िगर किए गए • Win 3x/9x</string>
     <string name="sys_memory_rewind_section">मेमोरी, रन-अहेड और रिवाइंड</string>
     <string name="sys_rewind_sub">तुरंत रिवाइंड के लिए गेमप्ले फ़्रेम बफ़र करें</string>
@@ -1382,4 +1382,24 @@
     <string name="layout_select">चुनें</string>
     <string name="layout_start">स्टार्ट</string>
     <string name="layout_enter">एंटर</string>
+    <string name="layout_esc">Esc</string>
+    <string name="compiler_profile_auto">स्वतः</string>
+    <string name="compiler_profile_auto_desc">डिवाइस हार्डवेयर के अनुसार x86 डायनारेक, कैश और SIMD को स्वतः अनुकूलित करता है</string>
+    <string name="compiler_profile_compatibility">संगतता</string>
+    <string name="compiler_profile_compatibility_desc">अधिकतम स्थिरता के लिए सुरक्षित सामान्य x86 कोर और 8 MB कैश</string>
+    <string name="compiler_profile_balanced">संतुलित</string>
+    <string name="compiler_profile_balanced_desc">32 MB कैश, तीव्र डिस्पैच और SIMD के साथ डायनामिक रीकम्पाइलर</string>
+    <string name="compiler_profile_performance">प्रदर्शन</string>
+    <string name="compiler_profile_performance_desc">64 MB कैश, सुपरब्लॉक और अधिकतम साइकल के साथ उच्च-गति डायनारेक</string>
+    <string name="compiler_profile_ultra">अल्ट्रा</string>
+    <string name="compiler_profile_ultra_desc">अधिकतम ब्लॉग चेनिंग, 128 MB कैश, MRU और 1.2x साइकल बूस्ट</string>
+    <string name="qbtn_screenshot">स्क्रीनशॉट</string>
+    <string name="qbtn_disk">डिस्क / CD</string>
+    <string name="qbtn_kbd">कीबोर्ड</string>
+    <string name="qbtn_mouse">माउस</string>
+    <string name="layout_opacity">अपारदर्शिता</string>
+    <string name="overlay_section_visibility">बटन और हॉटकी दृश्यता</string>
+    <string name="layout_elements_title">बटन और हॉटकी</string>
+    <string name="layout_visible_label">दृश्यमान</string>
+    <string name="layout_hidden_label">छिपा हुआ</string>
 </resources>

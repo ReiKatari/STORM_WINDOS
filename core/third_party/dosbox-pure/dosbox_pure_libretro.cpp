@@ -122,6 +122,7 @@ static const char* DBP_YMLKeyCommands[KBD_LAST+3] =
 static std::vector<DBP_InputBind> dbp_input_binds;
 static Bit8u dbp_port_mode[DBP_MAX_PORTS], dbp_binds_changed, dbp_actionwheel_inputs;
 static Bit16s dbp_mouse_x, dbp_mouse_y;
+extern "C" int storm_windos_mouse_is_absolute(void);
 static int dbp_joy_analog_deadzone = (int)(0.15f * (float)DBP_JOY_ANALOG_RANGE);
 #define DBP_GET_JOY_ANALOG_VALUE(V) ((V >= -dbp_joy_analog_deadzone && V <= dbp_joy_analog_deadzone) ? 0.0f : \
 	((float)((V > dbp_joy_analog_deadzone) ? (V - dbp_joy_analog_deadzone) : (V + dbp_joy_analog_deadzone)) / (float)(DBP_JOY_ANALOG_RANGE - dbp_joy_analog_deadzone)))
@@ -974,8 +975,10 @@ static DOS_Drive* DBP_Mount(unsigned image_index = 0, bool unmount_existing = tr
 		if (!letter) letter = (boot ? 'C' : 'D');
 		if (!unmount_existing && Drives[letter-'A']) return NULL;
 		std::string* ziperr = NULL;
+		const char* storm_solo = retro_get_variable("storm_enter_solo_root", NULL);
+		bool use_solo_root = dbp_legacy_save || (storm_solo && !strcmp(storm_solo, "true"));
 		if ((ext[3]|0x20) != 'c')
-			drive = zipDrive::MountWithDependencies(path, ziperr, dbp_strict_mode, dbp_legacy_save);
+			drive = zipDrive::MountWithDependencies(path, ziperr, dbp_strict_mode, use_solo_root);
 		else
 		{
 			// When loading a DOSC file, load the corresponding DOSZ file, but strip out a [VARIANT] specifier at the end.
@@ -1854,8 +1857,10 @@ void GFX_Events()
 				#ifdef DBP_STANDALONE
 				if (dbp_mouse_input != 'p') DBPS_GetMouse(dbp_mouse_x, dbp_mouse_y, false);
 				#endif
-				float mx = e.val*dbp_mouse_speed_x, my = e.val2*dbp_mouse_speed_y;
-				Mouse_CursorMoved(mx, my, (dbp_mouse_x+0x7fff)/(float)0xFFFE, (dbp_mouse_y+0x7fff)/(float)0xFFFE, (dbp_mouse_input != 'd'));
+				const bool abs_mode = (storm_windos_mouse_is_absolute() != 0);
+				float mx = abs_mode ? 0.0f : e.val * dbp_mouse_speed_x;
+				float my = abs_mode ? 0.0f : e.val2 * dbp_mouse_speed_y;
+				Mouse_CursorMoved(mx, my, (dbp_mouse_x+0x7fff)/(float)0xFFFE, (dbp_mouse_y+0x7fff)/(float)0xFFFE, !abs_mode && (dbp_mouse_input != 'd'));
 				break;
 			}
 			case DBPET_MOUSEDOWN: Mouse_ButtonPressed((Bit8u)e.val);  break;
@@ -2346,10 +2351,11 @@ static bool check_variables()
 	bool mem_changed = false;
 	const char* mem = DBP_Option::Get(DBP_Option::memory_size, &mem_changed);
 	if (dbp_reboot_set64mem) mem = "64";
-	bool mem_use_extended = (atoi(mem) > 0);
+	const bool is_pcjr_machine = (active_mchar == 'p' || cur_mchar == 'p');
+	bool mem_use_extended = (!is_pcjr_machine && atoi(mem) > 0);
 	DBP_Option::Apply(sec_dos, "xms", (mem_use_extended ? "true" : "false"), true);
 	DBP_Option::Apply(sec_dos, "ems", (mem_use_extended ? "true" : "false"), true);
-	DBP_Option::Apply(sec_dosbox, "memsize", (mem_use_extended ? mem : "16"), false, true, mem_changed);
+	DBP_Option::Apply(sec_dosbox, "memsize", (is_pcjr_machine ? "1" : (mem_use_extended ? mem : "16")), false, true, mem_changed);
 
 	bool audiorate_changed = false;
 	#ifndef DBP_STANDALONE
@@ -2497,10 +2503,15 @@ static bool check_variables()
 	DBP_Option::Apply(sec_midi, "midiconfig", (strcmp(midi, "system") ? midi : ""), false, false, midi_changed);
 	DBP_Option::Apply(sec_midi, "mpu401", (*midi ? "intelligent" : "none"), false, false, midi_changed);
 
-	DBP_Option::GetAndApply(sec_sblaster, "sbtype",  DBP_Option::sblaster_type);
-	DBP_Option::GetAndApply(sec_sblaster, "oplmode", DBP_Option::sblaster_adlib_mode);
-	DBP_Option::GetAndApply(sec_sblaster, "oplemu",  DBP_Option::sblaster_adlib_emu);
-	DBP_Option::GetAndApply(sec_gus,      "gus",     DBP_Option::gus);
+	if (active_mchar == 'p' || cur_mchar == 'p') {
+		DBP_Option::Apply(sec_sblaster, "sbtype", "none");
+		DBP_Option::Apply(sec_gus,      "gus",    "false");
+	} else {
+		DBP_Option::GetAndApply(sec_sblaster, "sbtype",  DBP_Option::sblaster_type);
+		DBP_Option::GetAndApply(sec_sblaster, "oplmode", DBP_Option::sblaster_adlib_mode);
+		DBP_Option::GetAndApply(sec_sblaster, "oplemu",  DBP_Option::sblaster_adlib_emu);
+		DBP_Option::GetAndApply(sec_gus,      "gus",     DBP_Option::gus);
+	}
 	DBP_Option::GetAndApply(sec_speaker,  "tandy",   DBP_Option::tandysound);
 	DBP_Option::GetAndApply(sec_joystick, "timed",   DBP_Option::joystick_timed);
 
@@ -2820,6 +2831,25 @@ static void init_dosbox(bool forcemenu = false, bool reinit = false, const std::
 	// Always start network again when it has been used once (or maybe we're restarting to start it up the first time)
 	if (dbp_use_network) { dbp_use_network = false; DBP_EnableNetwork(); }
 
+	// Mount zip CD/CDROM subdirectory on D: (with MSCDEX) when present and D: is free
+	if (path && !reinit && !Drives['D'-'A'])
+	{
+		const char* storm_cd_sub = retro_get_variable("storm_cd_subdir", NULL);
+		if (storm_cd_sub && *storm_cd_sub)
+		{
+			std::string* zerr = NULL;
+			DOS_Drive* cd_drv = zipDrive::MountSubdir(path, storm_cd_sub, zerr, dbp_strict_mode);
+			if (zerr) delete zerr;
+			if (cd_drv)
+			{
+				Drives['D'-'A'] = cd_drv;
+				mem_writeb(Real2Phys(dos.tables.mediaid) + ('D'-'A') * 9, 0xF8);
+				Bit8u subUnit = 0;
+				MSCDEX_AddDrive('D', "", subUnit);
+			}
+		}
+	}
+
 	// Always switch to the C: drive directly (for puremenu, to run DOSBOX.BAT and to run the autoexec of the dosbox conf)
 	// For DBP we modified init_line to always run Z:\AUTOEXEC.BAT and not just any AUTOEXEC.BAT of the current drive/directory
 	if (DOS_SetDrive('C'-'A') && autoexec) // SetDrive will fail if dbp_skip_c_mount
@@ -2917,6 +2947,60 @@ static void init_dosbox(bool forcemenu = false, bool reinit = false, const std::
 
 			std::string& data = static_cast<Section_line*>(autoexec)->data;
 			data += "echo off\nC:\n";
+			if (Drives['C'-'A'] && (Drives['C'-'A']->FileExists("WINDOWS\\WIN.COM") || Drives['C'-'A']->FileExists("WINDOWS\\SYSTEM\\WIN386.EXE"))) {
+				std::string win_extra_path;
+				// If WINDOWS\SYSTEM.INI sets a custom shell= (e.g. pawgold.exe on CD/C:), add its folder to PATH
+				DOS_File* sys_ini = FindAndOpenDosFile("$C:\\WINDOWS\\SYSTEM.INI");
+				std::string sys_ini_txt;
+				if (sys_ini && ReadAndClose(sys_ini, sys_ini_txt)) {
+					std::istringstream iss(sys_ini_txt);
+					std::string line, shell_exe;
+					while (std::getline(iss, line)) {
+						while (!line.empty() && (line.back() == '\r' || line.back() == ' ' || line.back() == '\t')) line.pop_back();
+						std::string llow = line;
+						for (char& ch : llow) ch = (char)tolower((unsigned char)ch);
+						if (llow.rfind("shell=", 0) == 0) {
+							shell_exe = line.substr(6);
+							break;
+						}
+					}
+					std::string slow = shell_exe;
+					for (char& ch : slow) ch = (char)tolower((unsigned char)ch);
+					if (!slow.empty() && slow != "progman.exe" && slow.find('\\') == std::string::npos) {
+						struct ShellFinder {
+							std::string target_base;
+							char drive_letter;
+							std::string& out_paths;
+							static void Iter(const char* path, bool is_dir, Bit32u size, Bit16u date, Bit16u time, Bit8u attr, Bitu data) {
+								(void)size; (void)date; (void)time; (void)attr;
+								if (is_dir || !path) return;
+								auto* f = (ShellFinder*)data;
+								std::string p(path);
+								size_t sl = p.find_last_of('\\');
+								std::string base = (sl == std::string::npos) ? p : p.substr(sl + 1);
+								for (char& ch : base) ch = (char)tolower((unsigned char)ch);
+								if (base == f->target_base) {
+									std::string dir; dir += f->drive_letter; dir += ':';
+									dir += (sl == std::string::npos || sl == 0) ? "\\" : ("\\" + p.substr(0, sl));
+									if (f->out_paths.find(dir) == std::string::npos) {
+										if (!f->out_paths.empty()) f->out_paths += ';';
+										f->out_paths += dir;
+									}
+								}
+							}
+						};
+						if (Drives['D'-'A']) {
+							ShellFinder fd{slow, 'D', win_extra_path};
+							DriveFileIterator(Drives['D'-'A'], ShellFinder::Iter, (Bitu)&fd, 2000);
+						}
+						ShellFinder fc{slow, 'C', win_extra_path};
+						DriveFileIterator(Drives['C'-'A'], ShellFinder::Iter, (Bitu)&fc, 2000);
+					}
+				}
+				data += "SET SOUND=C:\\SB16\nSET BLASTER=A220 I7 D1 H5 P330 T6\nSET MIDI=SYNTH:1 MAP:E\nSET TEMP=C:\\WINDOWS\\TEMP\nPATH ";
+				if (!win_extra_path.empty()) { data += win_extra_path; data += ";"; }
+				data += "C:\\WINDOWS;C:\\WINDOWS\\SYSTEM;C:\\DOS;C:\\;Z:\\\n";
+			}
 			size_t sl = target.find_last_of('\\');
 			std::string exe_name = (sl != std::string::npos) ? target.substr(sl + 1) : target;
 			if (sl != std::string::npos && sl > 0) {
@@ -3056,7 +3140,7 @@ void retro_init(void) //#3
 			}
 			else if (!down && (dbp_keys_down[val] & DBP_DOWN_BY_KEYBOARD))
 			{
-				dbp_keys_down[val] = 1;
+				dbp_keys_down[val] &= ~DBP_DOWN_BY_KEYBOARD;
 				DBP_QueueEvent(DBPET_KEYUP, DBP_KEYBOARD_PORT, val);
 			}
 		}
@@ -3189,8 +3273,42 @@ void retro_init(void) //#3
 	set_variables();
 }
 
+static void DBP_ResetSessionGlobals()
+{
+	dbp_wasloaded = false;
+	dbp_content_path.clear();
+	dbp_content_name.clear();
+	dbp_images.clear();
+	dbp_image_index = 0;
+	dbp_osimages.clear();
+	dbp_shellzips.clear();
+	dbp_vdisk_filter.Clear();
+	dbp_legacy_save = false;
+	dbp_save_name = false;
+	dbp_skip_c_mount = false;
+	dbp_conf_loading = 0;
+	dbp_reboot_machine = 0;
+	dbp_biospoweroff = false;
+	dbp_had_game_running = false;
+	dbp_game_running = false;
+	dbp_auto_mapping = NULL;
+	dbp_auto_mapping_names = NULL;
+	dbp_auto_mapping_title = NULL;
+	dbp_custom_mapping.clear();
+	dbp_content_year = 0;
+	dbp_biosreboot = false;
+	dbp_reboot_set64mem = false;
+	dbp_keys_down_count = 0;
+	memset(dbp_keys_down, 0, sizeof(dbp_keys_down));
+	dbp_event_queue_read_cursor = 0;
+	dbp_event_queue_write_cursor = 0;
+	dbp_mouse_x = 0;
+	dbp_mouse_y = 0;
+}
+
 bool retro_load_game(const struct retro_game_info *info) //#4
 {
+	DBP_ResetSessionGlobals();
 	#ifndef DBP_STANDALONE
 	enum retro_pixel_format pixel_format = RETRO_PIXEL_FORMAT_XRGB8888;
 	if (!environ_cb(RETRO_ENVIRONMENT_SET_PIXEL_FORMAT, &pixel_format))
@@ -3484,6 +3602,7 @@ void retro_get_system_av_info(struct retro_system_av_info *info) // #5
 void retro_unload_game(void)
 {
 	DBP_Shutdown();
+	DBP_ResetSessionGlobals();
 }
 
 void retro_set_controller_port_device(unsigned port, unsigned device) //#5
@@ -3598,26 +3717,19 @@ void retro_run(void)
 	// query mouse movement before querying mouse buttons
 	if (dbp_mouse_input != 'f')
 	{
+		const bool abs_mode = (storm_windos_mouse_is_absolute() != 0);
 		int16_t movx = input_state_cb(0, RETRO_DEVICE_MOUSE, 0, RETRO_DEVICE_ID_MOUSE_X);
 		int16_t movy = input_state_cb(0, RETRO_DEVICE_MOUSE, 0, RETRO_DEVICE_ID_MOUSE_Y);
 		int16_t absx = input_state_cb(0, RETRO_DEVICE_POINTER, 0, RETRO_DEVICE_ID_POINTER_X);
 		int16_t absy = input_state_cb(0, RETRO_DEVICE_POINTER, 0, RETRO_DEVICE_ID_POINTER_Y);
 		int16_t prss = input_state_cb(0, RETRO_DEVICE_POINTER, 0, RETRO_DEVICE_ID_POINTER_PRESSED);
-		//int16_t lgx = input_state_cb(0, RETRO_DEVICE_LIGHTGUN, 0, RETRO_DEVICE_ID_LIGHTGUN_SCREEN_X);
-		//int16_t lgy = input_state_cb(0, RETRO_DEVICE_LIGHTGUN, 0, RETRO_DEVICE_ID_LIGHTGUN_SCREEN_Y);
-		//int16_t screenmousex = input_state_cb(0, RETRO_DEVICE_MOUSE | 0x10000, 0, RETRO_DEVICE_ID_MOUSE_X);
-		//int16_t screenmousey = input_state_cb(0, RETRO_DEVICE_MOUSE | 0x10000, 0, RETRO_DEVICE_ID_MOUSE_Y);
-		//int16_t screenpointerx = input_state_cb(0, RETRO_DEVICE_POINTER | 0x10000, 0, RETRO_DEVICE_ID_POINTER_X);
-		//int16_t screenpointery = input_state_cb(0, RETRO_DEVICE_POINTER | 0x10000, 0, RETRO_DEVICE_ID_POINTER_Y);
-		//log_cb(RETRO_LOG_INFO, "[DOSBOX MOUSE] [%4d@%6d] Rel: %d,%d - Abs: %d,%d - LG: %d,%d - Press: %d - Count: %d - ScreenMouse: %d,%d - ScreenPointer: %d,%d\n", dbp_framecount, DBP_GetTicks(), movx, movy, absx, absy, lgx, lgy, prss, input_state_cb(0, RETRO_DEVICE_POINTER, 0, RETRO_DEVICE_ID_POINTER_COUNT), screenmousex,screenmousey,screenpointerx,screenpointery);
-		bool absvalid = (absx || absy || prss);
-		if (dbp_mouse_input == 'p')
+		bool absvalid = abs_mode ? true : (absx || absy || prss);
+		if (!abs_mode && dbp_mouse_input == 'p')
 			retro_run_touchpad(!!prss, absx, absy);
 		else if (movx || movy || (absvalid && (absx != dbp_mouse_x || absy != dbp_mouse_y)))
 		{
-			//log_cb(RETRO_LOG_INFO, "[DOSBOX MOUSE] [%4d@%6d] Rel: %d,%d - Abs: %d,%d - LG: %d,%d - Press: %d - Count: %d\n", dbp_framecount, DBP_GetTicks(), movx, movy, absx, absy, lgx, lgy, prss, input_state_cb(0, RETRO_DEVICE_POINTER, 0, RETRO_DEVICE_ID_POINTER_COUNT));
 			if (absvalid) dbp_mouse_x = absx, dbp_mouse_y = absy;
-			DBP_QueueEvent(DBPET_MOUSEMOVE, DBP_NO_PORT, movx, movy);
+			DBP_QueueEvent(DBPET_MOUSEMOVE, DBP_NO_PORT, abs_mode ? 0 : movx, abs_mode ? 0 : movy);
 		}
 	}
 

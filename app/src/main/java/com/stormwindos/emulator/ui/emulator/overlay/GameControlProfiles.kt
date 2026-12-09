@@ -33,6 +33,10 @@ import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material.icons.rounded.VpnKey
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.stormwindos.emulator.R
+import com.stormwindos.emulator.model.ConsoleSystem
+import com.stormwindos.emulator.model.OrientationControlsLayout
+import com.stormwindos.emulator.model.OverlayLayoutPreset
+import com.stormwindos.emulator.model.SystemOverlayProfile
 import com.stormwindos.emulator.model.RightStickMode
 import kotlinx.serialization.Serializable
 import ru.stormgames.windos.NativeCore
@@ -207,6 +211,14 @@ object GameControlCatalog {
         0xFF3B82F6, // Blue
         0xFFEC4899, // Pink
         0xFFE2E8F0, // Ice
+        0xFF10B981, // Emerald
+        0xFF06B6D4, // Teal
+        0xFFF97316, // Orange
+        0xFFEAB308, // Gold
+        0xFFD946EF, // Magenta
+        0xFF6366F1, // Indigo
+        0xFFFB7185, // Rose
+        0xFF94A3B8, // Titanium
     )
 
     val bgPalette: List<Long> = listOf(
@@ -216,6 +228,10 @@ object GameControlCatalog {
         0xFF064E3B, // Forest Deep
         0xFF450A0A, // Crimson Deep
         0xFF172554, // Navy Deep
+        0xFF3B0764, // Plum Deep
+        0xFF431407, // Bronze Deep
+        0xFF083344, // Abyssal Cyan
+        0xFF1F2937, // Graphite
     )
 
     val commonKeys: List<KeyBindingOption> = listOf(
@@ -341,12 +357,12 @@ object GameControlCatalog {
 
             GameProfileTemplateId.POINT_CLICK -> {
                 portrait = listOf(
-                    CustomOverlayWidget("lmb", CustomWidgetType.MOUSE_LEFT, "Click", true, CustomControlIcon.MOUSE, true, 0.21f, 0.73f, 64f, CustomWidgetShape.CIRCLE, 0xFF22C55E),
-                    CustomOverlayWidget("rmb", CustomWidgetType.MOUSE_RIGHT, "Alt", true, CustomControlIcon.EYE, true, 0.38f, 0.73f, 54f, CustomWidgetShape.CIRCLE, 0xFF3B82F6),
-                    CustomOverlayWidget("bag", CustomWidgetType.KEY, "Bag", true, CustomControlIcon.BAG, true, 0.63f, 0.66f, 52f, CustomWidgetShape.ROUNDED, 0xFFF59E0B, 'i'.code, 'i'.code),
-                    CustomOverlayWidget("look", CustomWidgetType.KEY, "Look", true, CustomControlIcon.EYE, true, 0.81f, 0.66f, 52f, CustomWidgetShape.ROUNDED, 0xFF00E5FF, 'l'.code, 'l'.code),
-                    CustomOverlayWidget("skip", CustomWidgetType.KEY, "Skip", true, CustomControlIcon.SPACE, true, 0.63f, 0.81f, 52f, CustomWidgetShape.PILL, 0xFF8B5CF6, NativeCore.RETROK_SPACE, 32),
-                    CustomOverlayWidget("menu", CustomWidgetType.KEY, "Esc", true, CustomControlIcon.ESCAPE, true, 0.81f, 0.81f, 52f, CustomWidgetShape.PILL, 0xFFEF4444, NativeCore.RETROK_ESCAPE, 27),
+                    CustomOverlayWidget("lmb", CustomWidgetType.MOUSE_LEFT, "Click", true, CustomControlIcon.MOUSE, true, 0.17f, 0.73f, 62f, CustomWidgetShape.CIRCLE, 0xFF22C55E),
+                    CustomOverlayWidget("rmb", CustomWidgetType.MOUSE_RIGHT, "Alt", true, CustomControlIcon.EYE, true, 0.35f, 0.73f, 54f, CustomWidgetShape.CIRCLE, 0xFF3B82F6),
+                    CustomOverlayWidget("bag", CustomWidgetType.KEY, "Bag", true, CustomControlIcon.BAG, true, 0.59f, 0.66f, 50f, CustomWidgetShape.ROUNDED, 0xFFF59E0B, 'i'.code, 'i'.code),
+                    CustomOverlayWidget("look", CustomWidgetType.KEY, "Look", true, CustomControlIcon.EYE, true, 0.83f, 0.66f, 50f, CustomWidgetShape.ROUNDED, 0xFF00E5FF, 'l'.code, 'l'.code),
+                    CustomOverlayWidget("skip", CustomWidgetType.KEY, "Skip", true, CustomControlIcon.SPACE, true, 0.57f, 0.82f, 48f, CustomWidgetShape.PILL, 0xFF8B5CF6, NativeCore.RETROK_SPACE, 32),
+                    CustomOverlayWidget("menu", CustomWidgetType.KEY, "Esc", true, CustomControlIcon.ESCAPE, true, 0.83f, 0.82f, 48f, CustomWidgetShape.PILL, 0xFFEF4444, NativeCore.RETROK_ESCAPE, 27),
                 )
                 landscape = listOf(
                     CustomOverlayWidget("lmb", CustomWidgetType.MOUSE_LEFT, "Click", true, CustomControlIcon.MOUSE, true, 0.12f, 0.72f, 60f, CustomWidgetShape.CIRCLE, 0xFF22C55E),
@@ -401,6 +417,106 @@ object GameControlCatalog {
             updatedAtMs = System.currentTimeMillis(),
         )
     }
+
+    fun createProfileFromSystemOverlay(
+        system: ConsoleSystem,
+        sysProfile: SystemOverlayProfile,
+        id: String,
+        name: String,
+        boundGameKey: String? = null,
+    ): GameControlProfile {
+        val hidden = sysProfile.hiddenControls
+        val preset = OverlayLayoutPreset.fromKey(sysProfile.layoutPreset)
+        val scale = sysProfile.overlayScale.coerceIn(0.7f, 1.35f)
+        val dpadModeStr = when {
+            sysProfile.useAnalogLeftStick -> "ANALOG"
+            system.isMsx || system == ConsoleSystem.SPECTRAVIDEO_SV318 -> "GAMEPAD"
+            else -> "ARROWS"
+        }
+
+        fun buildForOrientation(layout: OrientationControlsLayout, isLandscape: Boolean): List<CustomOverlayWidget> {
+            val list = mutableListOf<CustomOverlayWidget>()
+            if ("dpad" !in hidden) {
+                list.add(
+                    CustomOverlayWidget(
+                        id = "dpad",
+                        type = CustomWidgetType.DPAD,
+                        label = if (sysProfile.useAnalogLeftStick) "Stick" else "D-Pad",
+                        showLabel = false,
+                        icon = CustomControlIcon.ARROWS,
+                        showIcon = true,
+                        xFraction = layout.dpadPos.xFraction,
+                        yFraction = layout.dpadPos.yFraction,
+                        sizeDp = (132f * scale * layout.dpadPos.scale).coerceIn(96f, 188f),
+                        shape = CustomWidgetShape.CIRCLE,
+                        accentHex = 0xFF00E5FF,
+                        dpadMode = dpadModeStr,
+                    ),
+                )
+            }
+            if (sysProfile.showRightStick && "rightStick" !in hidden) {
+                list.add(
+                    CustomOverlayWidget(
+                        id = "rstick",
+                        type = CustomWidgetType.RIGHT_STICK,
+                        label = "R-Stick",
+                        showLabel = false,
+                        icon = CustomControlIcon.CROSSHAIR,
+                        showIcon = true,
+                        xFraction = layout.rightStickPos.xFraction,
+                        yFraction = layout.rightStickPos.yFraction,
+                        sizeDp = (116f * scale * layout.rightStickPos.scale).coerceIn(96f, 188f),
+                        shape = CustomWidgetShape.CIRCLE,
+                        accentHex = 0xFF22C55E,
+                        rightStickMode = sysProfile.rightStickMode,
+                    ),
+                )
+            }
+            if ("abxy" !in hidden) {
+                val cx = if (isLandscape) 0.875f else 0.77f
+                val cy = if (isLandscape) 0.52f else layout.abxyPos.yFraction
+                val dx = if (isLandscape) 0.060f else 0.135f
+                val dy = if (isLandscape) 0.136f else 0.062f
+                val btnSize = (46f * scale * layout.abxyPos.scale).coerceIn(40f, 64f)
+                if (preset == OverlayLayoutPreset.WINDOWS_MOUSE || preset == OverlayLayoutPreset.WORKSTATION_NT) {
+                    list.add(CustomOverlayWidget("act_lmb", CustomWidgetType.MOUSE_LEFT, "LMB", true, CustomControlIcon.MOUSE, true, (cx - dx * 0.75f).coerceIn(0.08f, 0.94f), (cy - dy * 0.75f).coerceIn(0.15f, 0.92f), btnSize + 4f, CustomWidgetShape.CIRCLE, 0xFF22C55E))
+                    list.add(CustomOverlayWidget("act_rmb", CustomWidgetType.MOUSE_RIGHT, "RMB", true, CustomControlIcon.EYE, true, (cx + dx * 0.75f).coerceIn(0.08f, 0.94f), (cy - dy * 0.75f).coerceIn(0.15f, 0.92f), btnSize + 4f, CustomWidgetShape.CIRCLE, 0xFFF59E0B))
+                    list.add(CustomOverlayWidget("act_ent", CustomWidgetType.KEY, "Enter", true, CustomControlIcon.ENTER, true, cx, (cy + dy * 0.95f).coerceIn(0.15f, 0.92f), btnSize, CustomWidgetShape.CIRCLE, 0xFF00E5FF, NativeCore.RETROK_RETURN, 13))
+                } else {
+                    list.add(CustomOverlayWidget("act_a", CustomWidgetType.GAMEPAD_BUTTON, "A", true, CustomControlIcon.SWORD, false, cx, (cy + dy).coerceIn(0.15f, 0.92f), btnSize, CustomWidgetShape.CIRCLE, 0xFF22C55E, NativeCore.KEY_A))
+                    list.add(CustomOverlayWidget("act_b", CustomWidgetType.GAMEPAD_BUTTON, "B", true, CustomControlIcon.SHIELD, false, (cx + dx).coerceIn(0.08f, 0.94f), cy, btnSize, CustomWidgetShape.CIRCLE, 0xFFEF4444, NativeCore.KEY_B))
+                    list.add(CustomOverlayWidget("act_x", CustomWidgetType.GAMEPAD_BUTTON, "X", true, CustomControlIcon.MAGIC, false, (cx - dx).coerceIn(0.08f, 0.94f), cy, btnSize, CustomWidgetShape.CIRCLE, 0xFF3B82F6, NativeCore.KEY_X))
+                    list.add(CustomOverlayWidget("act_y", CustomWidgetType.GAMEPAD_BUTTON, "Y", true, CustomControlIcon.STAR, false, cx, (cy - dy).coerceIn(0.15f, 0.92f), btnSize, CustomWidgetShape.CIRCLE, 0xFFF59E0B, NativeCore.KEY_Y))
+                }
+            }
+            if (preset != OverlayLayoutPreset.COMPACT_MINIMAL) {
+                if ("select" !in hidden) {
+                    list.add(CustomOverlayWidget("sel", CustomWidgetType.GAMEPAD_BUTTON, "SEL", true, CustomControlIcon.NONE, false, layout.selectPos.xFraction, layout.selectPos.yFraction, 48f, CustomWidgetShape.PILL, 0xFF94A3B8, NativeCore.KEY_SELECT))
+                }
+                if ("start" !in hidden) {
+                    list.add(CustomOverlayWidget("start", CustomWidgetType.GAMEPAD_BUTTON, "START", true, CustomControlIcon.GEAR, false, layout.startPos.xFraction, layout.startPos.yFraction, 48f, CustomWidgetShape.PILL, 0xFF00E5FF, NativeCore.KEY_START))
+                }
+                if (sysProfile.showQuickKeysBar && "hotkeys" !in hidden) {
+                    val qy = if (isLandscape) 0.93f else 0.955f
+                    list.add(CustomOverlayWidget("esc", CustomWidgetType.KEY, "Esc", true, CustomControlIcon.ESCAPE, true, if (isLandscape) 0.42f else 0.38f, qy, 44f, CustomWidgetShape.PILL, 0xFFEF4444, NativeCore.RETROK_ESCAPE, 27))
+                    list.add(CustomOverlayWidget("enter", CustomWidgetType.KEY, "Enter", true, CustomControlIcon.ENTER, true, if (isLandscape) 0.58f else 0.62f, qy, 46f, CustomWidgetShape.PILL, 0xFF22C55E, NativeCore.RETROK_RETURN, 13))
+                }
+            }
+            return list
+        }
+
+        return GameControlProfile(
+            id = id,
+            name = name,
+            templateKey = sysProfile.layoutPreset,
+            boundGameKeys = listOfNotNull(boundGameKey?.takeIf { it.isNotBlank() }),
+            showLabels = true,
+            opacity = sysProfile.overlayAlpha.coerceIn(0.35f, 1.0f),
+            widgetsPortrait = buildForOrientation(sysProfile.portraitLayout, isLandscape = false),
+            widgetsLandscape = buildForOrientation(sysProfile.landscapeLayout, isLandscape = true),
+            updatedAtMs = System.currentTimeMillis(),
+        )
+    }
 }
 
 /**
@@ -417,9 +533,35 @@ fun clampWidgetTopLeftPx(
     topMarginPx: Float,
     bottomMarginPx: Float,
 ): Pair<Float, Float> {
-    val maxX = (containerW - widgetWidthPx - sideMarginPx).coerceAtLeast(sideMarginPx)
+    return clampWidgetTopLeftWithInsetsPx(
+        centerXFraction = centerXFraction,
+        centerYFraction = centerYFraction,
+        widgetWidthPx = widgetWidthPx,
+        widgetHeightPx = widgetHeightPx,
+        containerW = containerW,
+        containerH = containerH,
+        leftMarginPx = sideMarginPx,
+        rightMarginPx = sideMarginPx,
+        topMarginPx = topMarginPx,
+        bottomMarginPx = bottomMarginPx,
+    )
+}
+
+fun clampWidgetTopLeftWithInsetsPx(
+    centerXFraction: Float,
+    centerYFraction: Float,
+    widgetWidthPx: Float,
+    widgetHeightPx: Float,
+    containerW: Float,
+    containerH: Float,
+    leftMarginPx: Float,
+    rightMarginPx: Float,
+    topMarginPx: Float,
+    bottomMarginPx: Float,
+): Pair<Float, Float> {
+    val maxX = (containerW - widgetWidthPx - rightMarginPx).coerceAtLeast(leftMarginPx)
     val maxY = (containerH - widgetHeightPx - bottomMarginPx).coerceAtLeast(topMarginPx)
-    val x = (centerXFraction * containerW - widgetWidthPx / 2f).coerceIn(sideMarginPx, maxX)
+    val x = (centerXFraction * containerW - widgetWidthPx / 2f).coerceIn(leftMarginPx, maxX)
     val y = (centerYFraction * containerH - widgetHeightPx / 2f).coerceIn(topMarginPx, maxY)
     return x to y
 }

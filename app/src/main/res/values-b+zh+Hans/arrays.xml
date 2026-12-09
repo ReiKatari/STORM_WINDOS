@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string-array name="storm_compiler_profile_entries">
+        <item>自动</item>
+        <item>兼容性</item>
+        <item>平衡</item>
+        <item>性能</item>
+        <item>极致</item>
+    </string-array>
+    <string-array name="storm_compiler_profile_descriptions">
+        <item>根据设备硬件自动调整 x86 动态重编译、缓存大小与 SIMD 优化</item>
+        <item>安全标准 x86 核心与 8 MB 缓存，提供最高稳定性</item>
+        <item>32 MB 缓存动态重编译器、快速分发与 SIMD 优化</item>
+        <item>64 MB 缓存高速动态重编译、超级块与最大周期</item>
+        <item>激进块链接、128 MB 缓存、MRU 分发与 1.2x 周期加速</item>
+    </string-array>
+</resources>

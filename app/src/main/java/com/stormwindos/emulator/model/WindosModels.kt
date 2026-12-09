@@ -111,6 +111,7 @@ data class CustomControlPos(
     val xFraction: Float,
     val yFraction: Float,
     val scale: Float = 1.0f,
+    val alpha: Float = 1.0f,
 )
 
 @Serializable
@@ -127,28 +128,34 @@ data class OrientationControlsLayout(
     val quickSaveBtnPos: CustomControlPos,
     val quickLoadBtnPos: CustomControlPos,
     val rightStickPos: CustomControlPos = CustomControlPos(0.50f, 0.75f, 1.0f),
+    val fastForwardBtnPos: CustomControlPos = CustomControlPos(0.28f, 0.055f, 1.0f),
+    val screenshotBtnPos: CustomControlPos = CustomControlPos(0.61f, 0.055f, 1.0f),
+    val diskBtnPos: CustomControlPos = CustomControlPos(0.39f, 0.055f, 1.0f),
 ) {
     companion object {
         fun defaultPortrait(): OrientationControlsLayout = OrientationControlsLayout(
-            dpadPos = CustomControlPos(0.19f, 0.75f, 1.0f),
-            abxyPos = CustomControlPos(0.80f, 0.75f, 1.0f),
-            selectPos = CustomControlPos(0.31f, 0.90f, 1.0f),
-            startPos = CustomControlPos(0.69f, 0.90f, 1.0f),
-            kbdTogglePos = CustomControlPos(0.15f, 0.55f, 1.0f),
-            mouseTogglePos = CustomControlPos(0.85f, 0.55f, 1.0f),
-            escKeyPos = CustomControlPos(0.38f, 0.55f, 1.0f),
-            enterKeyPos = CustomControlPos(0.62f, 0.55f, 1.0f),
-            menuBtnPos = CustomControlPos(0.50f, 0.055f, 1.0f),
+            dpadPos = CustomControlPos(0.19f, 0.74f, 1.0f),
+            abxyPos = CustomControlPos(0.80f, 0.74f, 1.0f),
+            selectPos = CustomControlPos(0.31f, 0.89f, 1.0f),
+            startPos = CustomControlPos(0.69f, 0.89f, 1.0f),
+            kbdTogglePos = CustomControlPos(0.15f, 0.56f, 1.0f),
+            mouseTogglePos = CustomControlPos(0.85f, 0.56f, 1.0f),
+            escKeyPos = CustomControlPos(0.38f, 0.56f, 1.0f),
+            enterKeyPos = CustomControlPos(0.62f, 0.56f, 1.0f),
+            menuBtnPos = CustomControlPos(0.14f, 0.055f, 1.0f),
             quickSaveBtnPos = CustomControlPos(0.72f, 0.055f, 1.0f),
-            quickLoadBtnPos = CustomControlPos(0.88f, 0.055f, 1.0f),
+            quickLoadBtnPos = CustomControlPos(0.86f, 0.055f, 1.0f),
             rightStickPos = CustomControlPos(0.50f, 0.75f, 1.0f),
+            fastForwardBtnPos = CustomControlPos(0.28f, 0.055f, 1.0f),
+            screenshotBtnPos = CustomControlPos(0.58f, 0.055f, 1.0f),
+            diskBtnPos = CustomControlPos(0.43f, 0.055f, 1.0f),
         )
 
         fun defaultLandscape(): OrientationControlsLayout = OrientationControlsLayout(
-            dpadPos = CustomControlPos(0.12f, 0.62f, 1.0f),
-            abxyPos = CustomControlPos(0.88f, 0.60f, 1.0f),
-            selectPos = CustomControlPos(0.10f, 0.89f, 1.0f),
-            startPos = CustomControlPos(0.90f, 0.89f, 1.0f),
+            dpadPos = CustomControlPos(0.11f, 0.56f, 1.0f),
+            abxyPos = CustomControlPos(0.89f, 0.54f, 1.0f),
+            selectPos = CustomControlPos(0.11f, 0.88f, 1.0f),
+            startPos = CustomControlPos(0.89f, 0.88f, 1.0f),
             kbdTogglePos = CustomControlPos(0.09f, 0.30f, 1.0f),
             mouseTogglePos = CustomControlPos(0.91f, 0.30f, 1.0f),
             escKeyPos = CustomControlPos(0.24f, 0.89f, 1.0f),
@@ -157,6 +164,9 @@ data class OrientationControlsLayout(
             quickSaveBtnPos = CustomControlPos(0.855f, 0.11f, 1.0f),
             quickLoadBtnPos = CustomControlPos(0.942f, 0.11f, 1.0f),
             rightStickPos = CustomControlPos(0.73f, 0.68f, 1.0f),
+            fastForwardBtnPos = CustomControlPos(0.145f, 0.11f, 1.0f),
+            screenshotBtnPos = CustomControlPos(0.768f, 0.11f, 1.0f),
+            diskBtnPos = CustomControlPos(0.235f, 0.11f, 1.0f),
         )
     }
 }
@@ -208,6 +218,7 @@ data class SystemOverlayProfile(
     val bezelPortraitAutoAdapt: Boolean = true,
     val mouseSensitivity: Float = 1.35f,
     val directTouchMouse: Boolean = false,
+    val mouseAbsoluteMode: Boolean = true,
 )
 
 @Serializable

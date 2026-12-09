@@ -983,23 +983,42 @@ public class EmulationPauseOverlay : Border
         _bodyPanel.Children.Add(CreateSlider(WindosLoc.T("SetTiltXLabel"), -1.0, 1.0, 0.0, "G", v => emu.SetTilt((float)v, 0f)));
         _bodyPanel.Children.Add(CreateSlider(WindosLoc.T("SetGyroZLabel"), -1.0, 1.0, 0.0, "rad", v => emu.SetGyro((float)v)));
 
-        int curCompilerIdx = s.EnableStormCompiler ? Math.Clamp((int)s.CompilerMode, 0, 3) : 0;
+        string[] compProfileKeys = ["auto", "compatibility", "balanced", "performance", "ultra"];
+        int curCompilerIdx = Array.IndexOf(compProfileKeys, s.GetEffectiveCompilerProfile());
+        if (curCompilerIdx < 0) curCompilerIdx = 0;
         _bodyPanel.Children.Add(CreateCombo(
             Loc("PauseCompilerModeLabel", "STORM COMPILER Mode:", "Режим STORM COMPILER:"),
             [
-                Loc("OptOff", "Off", "Выкл"),
-                Loc("OptBalanced", "Balanced", "Баланс"),
-                Loc("OptTurbo", "Turbo", "Турбо"),
-                Loc("OptMax", "Max", "Макс")
+                WindosUiLoc.T("CompilerProfileAuto"),
+                WindosUiLoc.T("CompilerProfileCompatibility"),
+                WindosUiLoc.T("CompilerProfileBalanced"),
+                WindosUiLoc.T("CompilerProfilePerformance"),
+                WindosUiLoc.T("CompilerProfileUltra")
             ],
             curCompilerIdx,
             idx =>
             {
-                s.CompilerMode = (StormCompilerMode)idx;
-                s.EnableStormCompiler = idx > 0;
+                s.SetCompilerProfile(compProfileKeys[Math.Clamp(idx, 0, compProfileKeys.Length - 1)]);
                 StormWindosUiState.Instance.Emulator.ApplySettings(s);
                 StormWindosUiState.Instance.SaveSettings();
+                RefreshTab();
             }));
+        string pauseCompDescKey = curCompilerIdx switch
+        {
+            1 => "CompilerProfileCompatibilityDesc",
+            2 => "CompilerProfileBalancedDesc",
+            3 => "CompilerProfilePerformanceDesc",
+            4 => "CompilerProfileUltraDesc",
+            _ => "CompilerProfileAutoDesc",
+        };
+        _bodyPanel.Children.Add(new TextBlock
+        {
+            Text = WindosUiLoc.T(pauseCompDescKey),
+            FontSize = 11,
+            Foreground = StormThemeBrushes.SecondaryText,
+            TextWrapping = TextWrapping.Wrap,
+            Margin = new Thickness(2, 0, 0, 4)
+        });
 
         var sysRow = new WrapPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 4, 0, 2) };
         void AddSysPill(string lbl, Color col, Action act)

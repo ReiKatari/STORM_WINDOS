@@ -448,15 +448,17 @@ public sealed partial class WindosRomLibrary
         if (lower.Contains("zemmix") || lower.Contains("daewoo") || lower.Contains("cpc-50") || lower.Contains("cpc-300") || lower.Contains("cpc-400") || lower.Contains("dpc-100") || lower.Contains("dpc-200"))
             return WindosPlatform.Msx2;
         if (lower.Contains("svi-318") || lower.Contains("svi 318") || lower.Contains("sv-318") || lower.Contains("sv318") ||
-            lower.Contains("svi-328") || lower.Contains("svi 328") || lower.Contains("sv-328") || lower.Contains("sv328"))
+            lower.Contains("svi-328") || lower.Contains("svi 328") || lower.Contains("sv-328") || lower.Contains("sv328") ||
+            lower.Contains("spectravideo") || lower.Contains("spectra video") || lower.Contains("spectra-video") ||
+            ext is ".ri" or ".svi")
             return WindosPlatform.SpectraVideoSv318;
 
         return ext switch
         {
             ".mx1" => WindosPlatform.Msx,
             ".mx2" => lower.Contains("2+") || lower.Contains("msx2+") ? WindosPlatform.Msx2Plus : WindosPlatform.Msx2,
-            ".ri" => WindosPlatform.SpectraVideoSv318,
-            ".rom" or ".dsk" or ".cas" => lower.Contains("turbo") ? WindosPlatform.MsxTurboR
+            ".ri" or ".svi" => WindosPlatform.SpectraVideoSv318,
+            ".rom" or ".dsk" or ".cas" => (lower.Contains("turbo") || lower.Contains("msxtr") || lower.Contains("a1gt") || lower.Contains("a1st")) ? WindosPlatform.MsxTurboR
                                        : lower.Contains("2+") ? WindosPlatform.Msx2Plus
                                        : lower.Contains("msx2") ? WindosPlatform.Msx2
                                        : WindosPlatform.Msx,

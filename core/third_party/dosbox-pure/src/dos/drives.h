@@ -766,6 +766,7 @@ private:
 class zipDrive : public DOS_Drive {
 public:
 	static DOS_Drive* MountWithDependencies(const char* path, std::string*& error_msg, bool enable_crc_check = false, bool enter_solo_root_dir = false);
+	static DOS_Drive* MountSubdir(const char* path, const char* subdir_prefix, std::string*& error_msg, bool enable_crc_check = false);
 	zipDrive(DOS_File* zip, bool enable_crc_check = false);
 	virtual ~zipDrive();
 	virtual bool FileOpen(DOS_File * * file, char * name,Bit32u flags);

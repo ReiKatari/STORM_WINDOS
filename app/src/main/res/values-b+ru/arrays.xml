@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string-array name="storm_compiler_profile_entries">
+        <item>Авто</item>
+        <item>Совместимость</item>
+        <item>Сбалансированный</item>
+        <item>Производительность</item>
+        <item>Ультра</item>
+    </string-array>
+    <string-array name="storm_compiler_profile_descriptions">
+        <item>Автоматически подбирает x86-динарек, кэш и SIMD под характеристики устройства</item>
+        <item>Безопасное обычное ядро x86 и кэш 8 МБ для максимальной совместимости</item>
+        <item>Динамический рекомпилятор, кэш 32 МБ, быстрая диспетчеризация и SIMD</item>
+        <item>Ускоренный динарек с кэшем 64 МБ, суперблоками и максимальными циклами</item>
+        <item>Максимальное связывание блоков, кэш 128 МБ, MRU-кэш и ускорение циклов 1.2x</item>
+    </string-array>
+</resources>

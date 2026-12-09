@@ -69,6 +69,69 @@ public enum WindosHardwareSkin
     Sv328Professional = 48,
     StormQuantumPc86 = 49,
     StormRussianRetro = 50,
+    // Expanded 3D skins (>= 10 per platform across all 10 platforms)
+    // IBM PCjr (51..59)
+    PcJrChicletCream = 51,
+    PcJr4863Rgb = 52,
+    PcJrTandy1000 = 53,
+    PcJrTwinCartridge = 54,
+    PcJrSierraIvory = 55,
+    PcJrIrStealth = 56,
+    PcJrCobalt8088 = 57,
+    PcJrStormAmber = 58,
+    PcJrStormNeon = 59,
+    // Tandy Memorex VIS (60..68)
+    VisMemorexMd2500 = 60,
+    VisRadioShackAv = 61,
+    VisLaserEmerald = 62,
+    VisZenithSlate = 63,
+    VisLivingRoomSilver = 64,
+    VisMemorexBronze = 65,
+    VisMidnightIr = 66,
+    VisStormGold = 67,
+    VisStormAurora = 68,
+    // MSX1 (69..72)
+    MsxSanyoMpc100 = 69,
+    MsxMitsubishiMlf80 = 70,
+    MsxGoldstarFc200 = 71,
+    MsxStormCyber = 72,
+    // MSX2 (73..74)
+    Msx2SonyHbF900 = 73,
+    Msx2StormViolet = 74,
+    // MSX2+ (75..80)
+    Msx2PlusPanasonicFx = 75,
+    Msx2PlusSanyoWavy35 = 76,
+    Msx2PlusV9958Cobalt = 77,
+    Msx2PlusToshibaFsA1 = 78,
+    Msx2PlusYjkNeon = 79,
+    Msx2PlusStormCyber = 80,
+    // MSX Turbo R (81..87)
+    MsxTurboRR800Carbon = 81,
+    MsxTurboRStormViolet = 82,
+    MsxTurboRMidiChampagne = 83,
+    MsxTurboRTitanium = 84,
+    MsxTurboRPcmCrimson = 85,
+    MsxTurboRAsciiObsidian = 86,
+    MsxTurboRGunmetalLab = 87,
+    // SpectraVideo SV-318/328 (88..95)
+    Svi318Mk2 = 88,
+    Svi328Mk2Black = 89,
+    Svi728Msx = 90,
+    Svi738Xpress = 91,
+    Svi601Expander = 92,
+    SviNordicAmber = 93,
+    SviStormEmber = 94,
+    SviStormCyber = 95,
+    // Windows 3x (96..104)
+    Win3xProgmanTeal = 96,
+    Win3xThinkPad700C = 97,
+    Win3xCompaqDeskpro = 98,
+    Win3xAstBravo = 99,
+    Win3xDell486 = 100,
+    Win3xGateway2000 = 101,
+    Win3xWorkgroups = 102,
+    Win3xHotdogStand = 103,
+    Win3xStormTeal = 104,
 }
 
 public enum OverlayBezelStyle
@@ -198,8 +261,53 @@ public sealed class GbcaAppSettings
     // Hardware Optimization Profile & STORM COMPILER
     public StormOptimizationProfile OptimizationProfile { get; set; } = StormOptimizationProfile.Balanced;
     public bool EnableStormCompiler { get; set; } = true;
-    public StormCompilerMode CompilerMode { get; set; } = StormCompilerMode.Turbo;
+    public StormCompilerMode CompilerMode { get; set; } = StormCompilerMode.Auto;
+    public string CompilerProfile { get; set; } = string.Empty;
     public bool ShowCompilerTelemetry { get; set; } = false;
+
+    public static string NormalizeCompilerProfile(string? profile) => (profile ?? string.Empty).Trim().ToLowerInvariant() switch
+    {
+        "compatibility" or "compat" or "off" or "0" => "compatibility",
+        "balanced" or "1" => "balanced",
+        "performance" or "turbo" or "2" => "performance",
+        "ultra" or "max" or "maximum" or "3" => "ultra",
+        _ => "auto",
+    };
+
+    public static StormCompilerMode ProfileToMode(string? profile) => NormalizeCompilerProfile(profile) switch
+    {
+        "compatibility" => StormCompilerMode.Compatibility,
+        "balanced" => StormCompilerMode.Balanced,
+        "performance" => StormCompilerMode.Performance,
+        "ultra" => StormCompilerMode.Ultra,
+        _ => StormCompilerMode.Auto,
+    };
+
+    public static string ModeToProfile(StormCompilerMode mode) => mode switch
+    {
+        StormCompilerMode.Compatibility => "compatibility",
+        StormCompilerMode.Balanced => "balanced",
+        StormCompilerMode.Performance => "performance",
+        StormCompilerMode.Ultra => "ultra",
+        _ => "auto",
+    };
+
+    public string GetEffectiveCompilerProfile()
+    {
+        if (!string.IsNullOrWhiteSpace(CompilerProfile))
+            return NormalizeCompilerProfile(CompilerProfile);
+        if (!EnableStormCompiler)
+            return "compatibility";
+        return ModeToProfile(CompilerMode);
+    }
+
+    public void SetCompilerProfile(string? profile)
+    {
+        string norm = NormalizeCompilerProfile(profile);
+        CompilerProfile = norm;
+        CompilerMode = ProfileToMode(norm);
+        EnableStormCompiler = norm != "compatibility";
+    }
     public bool Show3DBootSplash { get; set; } = false;
 
     // Network & Room
@@ -751,6 +859,7 @@ public static class WindosSettingsStore
             p.ScreenRect ??= new ScreenRectSettings();
         }
         s.MonitorPhosphorMode = Math.Clamp(s.MonitorPhosphorMode, 0, 3);
+        s.SetCompilerProfile(s.GetEffectiveCompilerProfile());
         s.PerSystemBackends ??= new Dictionary<string, StormCoreBackend>();
         s.ResolutionScale = Math.Clamp(s.ResolutionScale, 1, 4);
         s.FsrSharpness = Math.Clamp(s.FsrSharpness, 0, 100);

@@ -431,7 +431,7 @@
     <string name="about_privacy_policy">プライバシーポリシー</string>
     <string name="about_privacy_policy_sub">GitHubでSTORM WINDOSプライバシーポリシーを表示</string>
     <string name="about_third_party_licenses">サードパーティライセンス (FOSS)</string>
-    <string name="about_third_party_licenses_sub">DOSBox-Pure, blueMSX, Bochs, C-BIOS, SeaBIOS、rcheevos、librashader、Oboeおよびオープンソースライセンス</string>
+    <string name="about_third_party_licenses_sub">rcheevos、librashader、Oboeおよびオープンソースライセンス</string>
     <string name="shader_desc_fsr1">AMD FidelityFX Super Resolution 1 (EASU + RCAS)</string>
     <string name="shader_desc_fsr3">AMD FidelityFX Super Resolution 3 (Temporal + RCAS)</string>
     <string name="filter_fsr1">AMD FSR 1 (EASU + RCAS)</string>
@@ -1149,8 +1149,8 @@
     <string name="v780_diagnostics_vulkan_supported">対応</string>
     <string name="v780_diagnostics_vulkan_unsupported">非対応</string>
     <string name="about_credits_libraries_title">オープンソースライブラリとツール</string>
-    <string name="about_credits_libraries_sub">DOSBox-Pure, blueMSX, Bochs PC86, C-BIOS, librashader, Oboe, rcheevos</string>
-    <string name="about_core_engines_subtitle">DOSBox-Pure, blueMSX, Bochs, C-BIOS, SeaBIOS + librashader + Oboe + Vulkan</string>
+    <string name="about_credits_libraries_sub">librashader, Oboe, rcheevos</string>
+    <string name="about_core_engines_subtitle">STORM CORE + STORM COMPILER + librashader + Oboe + Vulkan</string>
     <string name="set_system_summary_fmt">STORM CORE • 10機種 • STORM COMPILER: %1$s</string>
     <string name="set_video_summary_fmt">%1$s • FSR: %2$s • 蛍光体: %3$s</string>
     <string name="set_controls_summary_fmt">10機種 • スキン: %1$s • タッチ: %2$s</string>
@@ -1164,7 +1164,7 @@
     <string name="sys_core_mode_title">STORM CORE 実行モード</string>
     <string name="core_mode_auto_desc">システムごとの自動最適化（推奨）</string>
     <string name="core_mode_fast_x86_desc">STORM COMPILER 搭載の高速 x86/DOS ランタイム</string>
-    <string name="core_mode_hardware_pc_desc">Bochs PC86 による完全ハードウェア PC エミュレーション</string>
+    <string name="core_mode_hardware_pc_desc">STORM CORE による完全ハードウェア PC エミュレーション</string>
     <string name="sys_os_disks_summary_fmt">%1$d/2 設定済み • Win 3x/9x</string>
     <string name="sys_memory_rewind_section">メモリ・ランアヘッド・巻き戻し</string>
     <string name="sys_rewind_sub">即座に巻き戻すためのフレームバッファを有効化</string>
@@ -1382,4 +1382,24 @@
     <string name="layout_select">セレクト</string>
     <string name="layout_start">スタート</string>
     <string name="layout_enter">決定</string>
+    <string name="layout_esc">Esc</string>
+    <string name="compiler_profile_auto">自動</string>
+    <string name="compiler_profile_auto_desc">x86ダイナレック、キャッシュ、SIMDを端末ハードウェアに自動最適化</string>
+    <string name="compiler_profile_compatibility">互換性</string>
+    <string name="compiler_profile_compatibility_desc">安全重視の通常x86コアと8 MBキャッシュで最大の安定性を確保</string>
+    <string name="compiler_profile_balanced">バランス</string>
+    <string name="compiler_profile_balanced_desc">32 MBキャッシュ、高速ディスパッチ、SIMD対応の動的リコンパイラ</string>
+    <string name="compiler_profile_performance">パフォーマンス</string>
+    <string name="compiler_profile_performance_desc">64 MBキャッシュ、スーパーブロック、最大サイクルの高速ダイナレック</string>
+    <string name="compiler_profile_ultra">ウルトラ</string>
+    <string name="compiler_profile_ultra_desc">128 MBキャッシュ、積極的チェーン、MRU、1.2倍サイクルブースト</string>
+    <string name="qbtn_screenshot">スクリーンショット</string>
+    <string name="qbtn_disk">ディスク / CD</string>
+    <string name="qbtn_kbd">キーボード</string>
+    <string name="qbtn_mouse">マウス</string>
+    <string name="layout_opacity">不透明度</string>
+    <string name="overlay_section_visibility">ボタンとホットキーの表示</string>
+    <string name="layout_elements_title">ボタンとホットキー</string>
+    <string name="layout_visible_label">表示</string>
+    <string name="layout_hidden_label">非表示</string>
 </resources>

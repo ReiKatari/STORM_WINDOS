@@ -38,12 +38,13 @@ import java.util.concurrent.TimeUnit
  */
 object BoxArtRepository {
     private const val TAG = "BoxArtRepository"
-    private const val USER_AGENT = "STORM-WINDOS/1.6.5 (Android)"
+    private const val USER_AGENT = "STORM-WINDOS/1.6.7 (Android)"
     private const val FUZZY_MATCH_THRESHOLD = 0.58
 
     private const val REPO_DOS = "DOS"
     private const val REPO_MSX = "Microsoft_-_MSX"
     private const val REPO_MSX2 = "Microsoft_-_MSX2"
+    private const val REPO_SVI = "Spectravideo_-_SVI-318_-_SVI-328"
 
     private val LIBRETRO_FOLDERS = listOf("Named_Boxarts", "Named_Titles", "Named_Snaps")
 
@@ -120,9 +121,8 @@ object BoxArtRepository {
         ConsoleSystem.IBM_PCJR,
         ConsoleSystem.TANDY_VIS,
         -> REPO_DOS
-        ConsoleSystem.MSX,
-        ConsoleSystem.SPECTRAVIDEO_SV318,
-        -> REPO_MSX
+        ConsoleSystem.MSX -> REPO_MSX
+        ConsoleSystem.SPECTRAVIDEO_SV318 -> REPO_SVI
         ConsoleSystem.MSX2,
         ConsoleSystem.MSX2_PLUS,
         ConsoleSystem.MSX_TURBO_R,
@@ -136,9 +136,8 @@ object BoxArtRepository {
         ConsoleSystem.IBM_PCJR,
         ConsoleSystem.TANDY_VIS,
         -> "boxart_index/dos.txt"
-        ConsoleSystem.MSX,
-        ConsoleSystem.SPECTRAVIDEO_SV318,
-        -> "boxart_index/msx.txt"
+        ConsoleSystem.MSX -> "boxart_index/msx.txt"
+        ConsoleSystem.SPECTRAVIDEO_SV318 -> "boxart_index/svi.txt"
         ConsoleSystem.MSX2,
         ConsoleSystem.MSX2_PLUS,
         ConsoleSystem.MSX_TURBO_R,

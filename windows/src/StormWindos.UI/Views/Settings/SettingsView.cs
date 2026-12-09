@@ -471,13 +471,24 @@ public class SettingsView : Grid
         coreHeaderRow.Children.Add(coreTitle);
         Grid.SetColumn(coreTitle, 1);
 
-        int effectiveCompilerIdx = s.EnableStormCompiler ? Math.Clamp((int)s.CompilerMode, 0, 3) : 0;
-        string compilerModeName = (StormCompilerMode)effectiveCompilerIdx == StormCompilerMode.Turbo
-            ? "STORM TURBO"
-            : ((StormCompilerMode)effectiveCompilerIdx).ToString();
-        string compilerTag = effectiveCompilerIdx > 0
-            ? $"STORM COMPILER: {compilerModeName}"
-            : "STORM COMPILER: Off";
+        string curProfile = s.GetEffectiveCompilerProfile();
+        int effectiveProfileIdx = curProfile switch
+        {
+            "compatibility" => 1,
+            "balanced" => 2,
+            "performance" => 3,
+            "ultra" => 4,
+            _ => 0,
+        };
+        string compilerModeName = curProfile switch
+        {
+            "compatibility" => WindosUiLoc.T("CompilerProfileCompatibility"),
+            "balanced" => WindosUiLoc.T("CompilerProfileBalanced"),
+            "performance" => WindosUiLoc.T("CompilerProfilePerformance"),
+            "ultra" => WindosUiLoc.T("CompilerProfileUltra"),
+            _ => WindosUiLoc.T("CompilerProfileAuto"),
+        };
+        string compilerTag = $"STORM COMPILER: {compilerModeName}";
         var compilerBadge = new Border
         {
             Padding = new Thickness(8, 2),
@@ -571,31 +582,33 @@ public class SettingsView : Grid
         });
 
         p.Children.Add(CreateSectionTitle(WindosLoc.T("SetSecCoreBios")));
+        string[] compProfiles = ["auto", "compatibility", "balanced", "performance", "ultra"];
         p.Children.Add(CreateCombo(
             WindosUiLoc.T("SetCompilerModeLabel"),
             [
-                WindosUiLoc.T("CompilerModeOff"),
-                WindosUiLoc.T("CompilerModeBalanced"),
-                WindosUiLoc.T("CompilerModeTurbo"),
-                WindosUiLoc.T("CompilerModeMax")
+                WindosUiLoc.T("CompilerProfileAuto"),
+                WindosUiLoc.T("CompilerProfileCompatibility"),
+                WindosUiLoc.T("CompilerProfileBalanced"),
+                WindosUiLoc.T("CompilerProfilePerformance"),
+                WindosUiLoc.T("CompilerProfileUltra")
             ],
-            effectiveCompilerIdx,
+            effectiveProfileIdx,
             i =>
             {
-                s.CompilerMode = (StormCompilerMode)i;
-                s.EnableStormCompiler = i > 0;
+                s.SetCompilerProfile(compProfiles[Math.Clamp(i, 0, compProfiles.Length - 1)]);
                 if (StormWindosUiState.Instance.IsEmulationActive)
                 {
                     StormWindosUiState.Instance.Emulator.ApplySettings(s);
                 }
             },
             reloadAfter: true));
-        string compDescKey = effectiveCompilerIdx switch
+        string compDescKey = effectiveProfileIdx switch
         {
-            0 => "CompilerModeOffDesc",
-            1 => "CompilerModeBalancedDesc",
-            3 => "CompilerModeMaxDesc",
-            _ => "CompilerModeTurboDesc",
+            1 => "CompilerProfileCompatibilityDesc",
+            2 => "CompilerProfileBalancedDesc",
+            3 => "CompilerProfilePerformanceDesc",
+            4 => "CompilerProfileUltraDesc",
+            _ => "CompilerProfileAutoDesc",
         };
         p.Children.Add(new TextBlock
         {

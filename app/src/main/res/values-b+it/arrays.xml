@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string-array name="storm_compiler_profile_entries">
+        <item>Automatico</item>
+        <item>Compatibilità</item>
+        <item>Bilanciato</item>
+        <item>Prestazioni</item>
+        <item>Ultra</item>
+    </string-array>
+    <string-array name="storm_compiler_profile_descriptions">
+        <item>Adatta automaticamente dynarec x86, cache e SIMD all\'hardware</item>
+        <item>Core x86 normale sicuro e cache da 8 MB per la massima stabilità</item>
+        <item>Ricompiliatore dinamico con cache da 32 MB, dispatch rapido e SIMD</item>
+        <item>Dynarec veloce con cache da 64 MB, superblocchi e cicli massimi</item>
+        <item>Chaining aggressivo, cache da 128 MB, MRU e boost cicli 1.2x</item>
+    </string-array>
+</resources>

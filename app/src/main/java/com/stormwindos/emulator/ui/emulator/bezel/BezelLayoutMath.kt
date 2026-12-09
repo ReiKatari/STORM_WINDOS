@@ -1,6 +1,8 @@
 package com.stormwindos.emulator.ui.emulator.bezel
 
 import androidx.compose.ui.geometry.Rect
+import com.stormwindos.emulator.model.OrientationControlsLayout
+import com.stormwindos.emulator.model.ScreenRectConfig
 import kotlin.math.min
 import kotlin.math.roundToInt
 
@@ -115,6 +117,10 @@ object BezelLayoutMath {
         aspectMode: Int,
         leftPillarColorArgb: Int = 0xFF0A0D14.toInt(),
         rightPillarColorArgb: Int = 0xFF0A0D14.toInt(),
+        safeLeftPx: Float = 0f,
+        safeTopPx: Float = 0f,
+        safeRightPx: Float = 0f,
+        safeBottomPx: Float = 0f,
     ): BezelRenderPlan {
         val safeW = containerW.coerceAtLeast(1f)
         val safeH = containerH.coerceAtLeast(1f)
@@ -131,6 +137,10 @@ object BezelLayoutMath {
                 aspectMode = aspectMode,
                 leftPillarColorArgb = leftPillarColorArgb,
                 rightPillarColorArgb = rightPillarColorArgb,
+                safeLeftPx = safeLeftPx,
+                safeTopPx = safeTopPx,
+                safeRightPx = safeRightPx,
+                safeBottomPx = safeBottomPx,
             )
         } else {
             computePortraitPlan(
@@ -147,6 +157,10 @@ object BezelLayoutMath {
                 aspectMode = aspectMode,
                 leftPillarColorArgb = leftPillarColorArgb,
                 rightPillarColorArgb = rightPillarColorArgb,
+                safeLeftPx = safeLeftPx,
+                safeTopPx = safeTopPx,
+                safeRightPx = safeRightPx,
+                safeBottomPx = safeBottomPx,
             )
         }
     }
@@ -162,23 +176,29 @@ object BezelLayoutMath {
         aspectMode: Int,
         leftPillarColorArgb: Int = 0xFF0A0D14.toInt(),
         rightPillarColorArgb: Int = 0xFF0A0D14.toInt(),
+        safeLeftPx: Float = 0f,
+        safeTopPx: Float = 0f,
+        safeRightPx: Float = 0f,
+        safeBottomPx: Float = 0f,
     ): BezelRenderPlan {
+        val usableW = (containerW - safeLeftPx - safeRightPx).coerceAtLeast(64f)
+        val usableH = (containerH - safeTopPx - safeBottomPx).coerceAtLeast(64f)
         val bw = imgW.coerceAtLeast(1).toFloat()
         val bh = imgH.coerceAtLeast(1).toFloat()
         val bezelAspect = bw / bh
-        val containerAspect = containerW / containerH
+        val containerAspect = usableW / usableH
 
         val drawW: Float
         val drawH: Float
         if (containerAspect >= bezelAspect) {
-            drawH = containerH
-            drawW = containerH * bezelAspect
+            drawH = usableH
+            drawW = usableH * bezelAspect
         } else {
-            drawW = containerW
-            drawH = containerW / bezelAspect
+            drawW = usableW
+            drawH = usableW / bezelAspect
         }
-        val bx = (containerW - drawW) * 0.5f
-        val by = (containerH - drawH) * 0.5f
+        val bx = safeLeftPx + (usableW - drawW) * 0.5f
+        val by = safeTopPx + (usableH - drawH) * 0.5f
         val bezelRect = Rect(bx, by, bx + drawW, by + drawH)
 
         // Slight 2px bleed under cutout border prevents subpixel hairlines
@@ -220,11 +240,19 @@ object BezelLayoutMath {
         aspectMode: Int,
         leftPillarColorArgb: Int = 0xFF0A0D14.toInt(),
         rightPillarColorArgb: Int = 0xFF0A0D14.toInt(),
+        safeLeftPx: Float = 0f,
+        safeTopPx: Float = 0f,
+        safeRightPx: Float = 0f,
+        safeBottomPx: Float = 0f,
     ): BezelRenderPlan {
-        // Reserve clean room below top bar and above portrait controls
-        val zoneTop = containerH * 0.068f
-        val zoneBottom = containerH * if (showVirtualControls) 0.555f else 0.96f
+        // Reserve clean room below top bar + safe insets and above portrait controls
+        val zoneTop = maxOf(containerH * 0.068f, safeTopPx + 46f)
+        val zoneBottom = minOf(
+            containerH * if (showVirtualControls) 0.555f else 0.96f,
+            (containerH - safeBottomPx - 8f).coerceAtLeast(zoneTop + 100f),
+        )
         val zoneH = (zoneBottom - zoneTop).coerceAtLeast(100f)
+        val usableW = (containerW - safeLeftPx - safeRightPx).coerceAtLeast(64f)
 
         if (hasDedicatedPortrait || !portraitAutoAdapt) {
             val bw = imgW.coerceAtLeast(1).toFloat()
@@ -291,12 +319,12 @@ object BezelLayoutMath {
         // Extract left/right pillar art strips around the central screen hole.
         val leftStripWidthNorm = cutout.left.coerceIn(0.06f, 0.25f)
         val rightStripStartNorm = cutout.right.coerceIn(0.75f, 0.94f)
-        val sidePad = (containerW * 0.085f).coerceIn(24f, 64f)
+        val sidePad = (usableW * 0.085f).coerceIn(24f, 64f)
         val rimV = 14f
 
-        val availW = (containerW - sidePad * 2f).coerceAtLeast(80f)
+        val availW = (usableW - sidePad * 2f).coerceAtLeast(80f)
         val availH = (zoneH - rimV * 2f).coerceAtLeast(60f)
-        val rawHole = Rect(sidePad, zoneTop + rimV, sidePad + availW, zoneTop + rimV + availH)
+        val rawHole = Rect(safeLeftPx + sidePad, zoneTop + rimV, safeLeftPx + sidePad + availW, zoneTop + rimV + availH)
         val vpRect = fitNativeInsideHole(rawHole, nativeW, nativeH, aspectMode)
 
         val frameTop = (vpRect.top - rimV).coerceAtLeast(zoneTop)
@@ -321,6 +349,146 @@ object BezelLayoutMath {
             leftPillarColorArgb = leftPillarColorArgb,
             rightPillarColorArgb = rightPillarColorArgb,
         )
+    }
+
+    /**
+     * Computes maximum non-overlapping game viewport inside WindowInsets (systemBars + displayCutout)
+     * and outside active touch controls / hotkey strips for both portrait and landscape orientations.
+     */
+    fun computeSafeViewportRect(
+        containerW: Float,
+        containerH: Float,
+        cfg: ScreenRectConfig,
+        nativeW: Int,
+        nativeH: Int,
+        safeLeftPx: Float = 0f,
+        safeTopPx: Float = 0f,
+        safeRightPx: Float = 0f,
+        safeBottomPx: Float = 0f,
+        controlsVisible: Boolean = true,
+        hotkeysVisible: Boolean = true,
+        topBarReservePx: Float = 52f,
+        bottomHotkeysReservePx: Float = 44f,
+        leftControlReservePx: Float = 0f,
+        rightControlReservePx: Float = 0f,
+        portraitControlsTopPx: Float = containerH * 0.50f,
+    ): Rect {
+        val cw = containerW.coerceAtLeast(1f)
+        val ch = containerH.coerceAtLeast(1f)
+        val isLandscape = cw > ch
+
+        if (cfg.screenPreset == 2) {
+            return Rect(0f, 0f, cw, ch)
+        }
+
+        val safeL = safeLeftPx.coerceIn(0f, cw * 0.35f)
+        val safeR = safeRightPx.coerceIn(0f, cw * 0.35f)
+        val safeT = safeTopPx.coerceIn(0f, ch * 0.35f)
+        val safeB = safeBottomPx.coerceIn(0f, ch * 0.35f)
+        val safeW = (cw - safeL - safeR).coerceAtLeast(64f)
+        val safeH = (ch - safeT - safeB).coerceAtLeast(64f)
+
+        val nw = nativeW.coerceAtLeast(1).toFloat()
+        val nh = nativeH.coerceAtLeast(1).toFloat()
+
+        if (cfg.useCustom || cfg.screenPreset == 4) {
+            val boxW = safeW * cfg.widthFraction.coerceIn(0.20f, 1.0f)
+            val boxH = safeH * cfg.heightFraction.coerceIn(0.20f, 1.0f)
+            val (outW, outH) = fitAspect(boxW, boxH, nw, nh, cfg.aspectMode)
+            val cx = safeL + safeW * cfg.centerX.coerceIn(0.05f, 0.95f)
+            val cy = safeT + safeH * cfg.centerY.coerceIn(0.05f, 0.95f)
+            val left = (cx - outW / 2f).coerceIn(safeL, (cw - safeR - outW).coerceAtLeast(safeL))
+            val top = (cy - outH / 2f).coerceIn(safeT, (ch - safeB - outH).coerceAtLeast(safeT))
+            return Rect(left, top, left + outW, top + outH)
+        }
+
+        val topReserve = if (hotkeysVisible) topBarReservePx.coerceAtLeast(4f) else 4f
+        val availLeft: Float
+        val availRight: Float
+        val availTop: Float
+        val availBottom: Float
+
+        if (isLandscape) {
+            val lRes = if (controlsVisible) leftControlReservePx.coerceAtLeast(4f) else 4f
+            val rRes = if (controlsVisible) rightControlReservePx.coerceAtLeast(4f) else 4f
+            val bRes = if (controlsVisible && hotkeysVisible) bottomHotkeysReservePx.coerceAtLeast(4f) else 4f
+            availLeft = (safeL + lRes).coerceAtMost(cw * 0.42f)
+            availRight = (cw - safeR - rRes).coerceAtLeast(availLeft + 64f)
+            availTop = (safeT + topReserve).coerceAtMost(ch * 0.30f)
+            availBottom = (ch - safeB - bRes).coerceAtLeast(availTop + 64f)
+        } else {
+            availLeft = safeL + 4f
+            availRight = (cw - safeR - 4f).coerceAtLeast(availLeft + 64f)
+            availTop = (safeT + topReserve).coerceAtMost(ch * 0.25f)
+            availBottom = if (controlsVisible) {
+                min(ch - safeB - 4f, portraitControlsTopPx).coerceAtLeast(availTop + 64f)
+            } else {
+                (ch - safeB - 4f).coerceAtLeast(availTop + 64f)
+            }
+        }
+
+        val boxW = (availRight - availLeft).coerceAtLeast(64f)
+        val boxH = (availBottom - availTop).coerceAtLeast(64f)
+        val (outW, outH) = fitAspect(boxW, boxH, nw, nh, cfg.aspectMode)
+        val left = availLeft + (boxW - outW) * 0.5f
+        val top = availTop + (boxH - outH) * 0.5f
+        return Rect(left, top, left + outW, top + outH)
+    }
+
+    /** Computes non-overlapping control reserve bounds from active layout positions & density. */
+    fun computeControlReserveBounds(
+        containerW: Float,
+        containerH: Float,
+        layout: OrientationControlsLayout,
+        overlayScale: Float,
+        hiddenControls: Set<String>,
+        showRightStick: Boolean,
+        densityPxPerDp: Float,
+    ): Triple<Float, Float, Float> {
+        val scaleBase = overlayScale.coerceIn(0.6f, 1.5f)
+        val dpadHalf = (132f * scaleBase * layout.dpadPos.scale.coerceIn(0.6f, 1.6f) * 0.5f) * densityPxPerDp
+        val abxyHalf = (152f * scaleBase * layout.abxyPos.scale.coerceIn(0.6f, 1.6f) * 0.5f) * densityPxPerDp
+        val rsHalf = (116f * scaleBase * layout.rightStickPos.scale.coerceIn(0.6f, 1.6f) * 0.5f) * densityPxPerDp
+        val pillHalfH = 26f * densityPxPerDp
+
+        val leftCandidates = buildList {
+            if ("dpad" !in hiddenControls) add(layout.dpadPos.xFraction * containerW + dpadHalf + 8f * densityPxPerDp)
+            if ("kbd" !in hiddenControls) add(layout.kbdTogglePos.xFraction * containerW + 26f * densityPxPerDp)
+            if ("select" !in hiddenControls) add(layout.selectPos.xFraction * containerW + 34f * densityPxPerDp)
+        }
+        val rightCandidates = buildList {
+            if ("abxy" !in hiddenControls) add(containerW - (layout.abxyPos.xFraction * containerW - abxyHalf - 8f * densityPxPerDp))
+            if (showRightStick && "rightStick" !in hiddenControls) add(containerW - (layout.rightStickPos.xFraction * containerW - rsHalf - 8f * densityPxPerDp))
+            if ("mouse" !in hiddenControls) add(containerW - (layout.mouseTogglePos.xFraction * containerW - 26f * densityPxPerDp))
+            if ("start" !in hiddenControls) add(containerW - (layout.startPos.xFraction * containerW - 34f * densityPxPerDp))
+        }
+        val portraitTopCandidates = buildList {
+            if ("dpad" !in hiddenControls) add(layout.dpadPos.yFraction * containerH - dpadHalf - 8f * densityPxPerDp)
+            if ("abxy" !in hiddenControls) add(layout.abxyPos.yFraction * containerH - abxyHalf - 8f * densityPxPerDp)
+            if (showRightStick && "rightStick" !in hiddenControls) add(layout.rightStickPos.yFraction * containerH - rsHalf - 8f * densityPxPerDp)
+            if ("kbd" !in hiddenControls) add(layout.kbdTogglePos.yFraction * containerH - pillHalfH)
+            if ("mouse" !in hiddenControls) add(layout.mouseTogglePos.yFraction * containerH - pillHalfH)
+            if ("esc" !in hiddenControls) add(layout.escKeyPos.yFraction * containerH - pillHalfH)
+            if ("enter" !in hiddenControls) add(layout.enterKeyPos.yFraction * containerH - pillHalfH)
+        }
+        val leftReserve = (leftCandidates.maxOrNull() ?: 0f).coerceIn(0f, containerW * 0.34f)
+        val rightReserve = (rightCandidates.maxOrNull() ?: 0f).coerceIn(0f, containerW * 0.34f)
+        val portraitTop = (portraitTopCandidates.minOrNull() ?: (containerH * 0.52f)).coerceIn(containerH * 0.30f, containerH * 0.85f)
+        return Triple(leftReserve, rightReserve, portraitTop)
+    }
+
+    private fun fitAspect(maxW: Float, maxH: Float, nw: Float, nh: Float, aspectMode: Int): Pair<Float, Float> {
+        return when (aspectMode) {
+            2, 3 -> maxW to maxH
+            1 -> {
+                val scale = min(maxW / nw, maxH / nh).toInt().coerceAtLeast(1).toFloat()
+                (nw * scale).coerceAtMost(maxW) to (nh * scale).coerceAtMost(maxH)
+            }
+            else -> {
+                val aspect = nw / nh
+                if (maxW / maxH > aspect) (maxH * aspect) to maxH else maxW to (maxW / aspect)
+            }
+        }
     }
 
     private fun fitNativeInsideHole(

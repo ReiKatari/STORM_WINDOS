@@ -67,12 +67,96 @@ public sealed record ConsoleSkinPalette(
 /// </summary>
 public static class WindosConsoleSkinRenderer
 {
+    public static WindosPlatform? GetPlatform(WindosHardwareSkin skin) => skin switch
+    {
+        WindosHardwareSkin.DosClassicCrt or WindosHardwareSkin.DosIbm5150 or WindosHardwareSkin.DosIbmXt5160 or
+        WindosHardwareSkin.DosIbmAt5170 or WindosHardwareSkin.DosCompaqPortable or WindosHardwareSkin.DosTurbo486Dx or
+        WindosHardwareSkin.DosPentiumMmx or WindosHardwareSkin.DosThinkPadRetro or WindosHardwareSkin.DosAmberTerminal or
+        WindosHardwareSkin.IbmPc5150Mono or WindosHardwareSkin.ForteVfx1Headset or WindosHardwareSkin.SovietIskra1030 or
+        WindosHardwareSkin.SovietPoisk1 or WindosHardwareSkin.SovietElektronikaMs1502 or WindosHardwareSkin.StormRussianRetro
+            => WindosPlatform.MsDos,
+
+        WindosHardwareSkin.IbmPcJrHome or WindosHardwareSkin.PcJrChicletCream or WindosHardwareSkin.PcJr4863Rgb or
+        WindosHardwareSkin.PcJrTandy1000 or WindosHardwareSkin.PcJrTwinCartridge or WindosHardwareSkin.PcJrSierraIvory or
+        WindosHardwareSkin.PcJrIrStealth or WindosHardwareSkin.PcJrCobalt8088 or WindosHardwareSkin.PcJrStormAmber or
+        WindosHardwareSkin.PcJrStormNeon
+            => WindosPlatform.IbmPcJr,
+
+        WindosHardwareSkin.TandyVisModular or WindosHardwareSkin.VisMemorexMd2500 or WindosHardwareSkin.VisRadioShackAv or
+        WindosHardwareSkin.VisLaserEmerald or WindosHardwareSkin.VisZenithSlate or WindosHardwareSkin.VisLivingRoomSilver or
+        WindosHardwareSkin.VisMemorexBronze or WindosHardwareSkin.VisMidnightIr or WindosHardwareSkin.VisStormGold or
+        WindosHardwareSkin.VisStormAurora
+            => WindosPlatform.TandyVis,
+
+        WindosHardwareSkin.MsxSonyHitBit75 or WindosHardwareSkin.MsxPhilipsVg8020 or WindosHardwareSkin.MsxYamahaCx5m or
+        WindosHardwareSkin.MsxCanonV20 or WindosHardwareSkin.MsxToshibaHx10 or WindosHardwareSkin.MsxCasioPv7 or
+        WindosHardwareSkin.MsxSanyoMpc100 or WindosHardwareSkin.MsxMitsubishiMlf80 or WindosHardwareSkin.MsxGoldstarFc200 or
+        WindosHardwareSkin.MsxStormCyber
+            => WindosPlatform.Msx,
+
+        WindosHardwareSkin.Msx2PhilipsNms8250 or WindosHardwareSkin.Msx2PhilipsNms8280 or WindosHardwareSkin.Msx2SonyHbF1Xd or
+        WindosHardwareSkin.Msx2PanasonicFsA1F or WindosHardwareSkin.Msx2SanyoPhc23 or WindosHardwareSkin.DaewooZemmixV or
+        WindosHardwareSkin.DaewooZemmixSuperV or WindosHardwareSkin.DaewooZemmixTurbo or WindosHardwareSkin.Msx2SonyHbF900 or
+        WindosHardwareSkin.Msx2StormViolet
+            => WindosPlatform.Msx2,
+
+        WindosHardwareSkin.Msx2PlusSonyHbF1Xdj or WindosHardwareSkin.Msx2PlusPanasonicFsA1Wsx or
+        WindosHardwareSkin.Msx2PlusSanyoWavy70Fd or WindosHardwareSkin.Msx2PlusAuroraEdition or
+        WindosHardwareSkin.Msx2PlusPanasonicFx or WindosHardwareSkin.Msx2PlusSanyoWavy35 or
+        WindosHardwareSkin.Msx2PlusV9958Cobalt or WindosHardwareSkin.Msx2PlusToshibaFsA1 or
+        WindosHardwareSkin.Msx2PlusYjkNeon or WindosHardwareSkin.Msx2PlusStormCyber
+            => WindosPlatform.Msx2Plus,
+
+        WindosHardwareSkin.MsxTurboRFsA1St or WindosHardwareSkin.MsxTurboRFsA1Gt or WindosHardwareSkin.MsxTurboRAurora or
+        WindosHardwareSkin.MsxTurboRR800Carbon or WindosHardwareSkin.MsxTurboRStormViolet or
+        WindosHardwareSkin.MsxTurboRMidiChampagne or WindosHardwareSkin.MsxTurboRTitanium or
+        WindosHardwareSkin.MsxTurboRPcmCrimson or WindosHardwareSkin.MsxTurboRAsciiObsidian or
+        WindosHardwareSkin.MsxTurboRGunmetalLab
+            => WindosPlatform.MsxTurboR,
+
+        WindosHardwareSkin.Sv318Classic or WindosHardwareSkin.Sv328Professional or WindosHardwareSkin.Svi318Mk2 or
+        WindosHardwareSkin.Svi328Mk2Black or WindosHardwareSkin.Svi728Msx or WindosHardwareSkin.Svi738Xpress or
+        WindosHardwareSkin.Svi601Expander or WindosHardwareSkin.SviNordicAmber or WindosHardwareSkin.SviStormEmber or
+        WindosHardwareSkin.SviStormCyber
+            => WindosPlatform.SpectraVideoSv318,
+
+        WindosHardwareSkin.Win3xWorkstation or WindosHardwareSkin.Win3xProgmanTeal or WindosHardwareSkin.Win3xThinkPad700C or
+        WindosHardwareSkin.Win3xCompaqDeskpro or WindosHardwareSkin.Win3xAstBravo or WindosHardwareSkin.Win3xDell486 or
+        WindosHardwareSkin.Win3xGateway2000 or WindosHardwareSkin.Win3xWorkgroups or WindosHardwareSkin.Win3xHotdogStand or
+        WindosHardwareSkin.Win3xStormTeal
+            => WindosPlatform.Windows3x,
+
+        WindosHardwareSkin.Win95DesktopTower or WindosHardwareSkin.Win98SeMultimedia or WindosHardwareSkin.StormAuroraWindos or
+        WindosHardwareSkin.WinNtWorkstation or WindosHardwareSkin.Win2000ProDeck or WindosHardwareSkin.WinXpLunaStation or
+        WindosHardwareSkin.WinXpSilverRoyale or WindosHardwareSkin.IbmOs2WarpDeck or WindosHardwareSkin.StormQuantumPc86 or
+        WindosHardwareSkin.DosPentiumMmx
+            => WindosPlatform.Windows9x,
+
+        _ => null,
+    };
+
+    public static IReadOnlyList<WindosHardwareSkin> GetSkinsForPlatform(WindosPlatform platform)
+    {
+        var list = new List<WindosHardwareSkin> { WindosHardwareSkin.None };
+        foreach (var sk in Enum.GetValues<WindosHardwareSkin>())
+        {
+            if (sk != WindosHardwareSkin.None && GetPlatform(sk) == platform)
+            {
+                list.Add(sk);
+            }
+        }
+        return list;
+    }
+
     public static HardwareSkinCategory GetCategory(WindosHardwareSkin skin) => skin switch
     {
         WindosHardwareSkin.DosClassicCrt or WindosHardwareSkin.DosIbm5150 or WindosHardwareSkin.DosIbmXt5160 or
         WindosHardwareSkin.DosIbmAt5170 or WindosHardwareSkin.DosCompaqPortable or WindosHardwareSkin.DosTurbo486Dx or
         WindosHardwareSkin.DosPentiumMmx or WindosHardwareSkin.DosThinkPadRetro or WindosHardwareSkin.DosAmberTerminal or
-        WindosHardwareSkin.IbmPc5150Mono or WindosHardwareSkin.IbmPcJrHome
+        WindosHardwareSkin.IbmPc5150Mono or WindosHardwareSkin.IbmPcJrHome or WindosHardwareSkin.PcJrChicletCream or
+        WindosHardwareSkin.PcJr4863Rgb or WindosHardwareSkin.PcJrTandy1000 or WindosHardwareSkin.PcJrTwinCartridge or
+        WindosHardwareSkin.PcJrSierraIvory or WindosHardwareSkin.PcJrIrStealth or WindosHardwareSkin.PcJrCobalt8088 or
+        WindosHardwareSkin.PcJrStormAmber
             => HardwareSkinCategory.DosAndPc,
 
         WindosHardwareSkin.SovietIskra1030 or WindosHardwareSkin.SovietPoisk1 or
@@ -81,23 +165,40 @@ public static class WindosConsoleSkinRenderer
 
         WindosHardwareSkin.MsxSonyHitBit75 or WindosHardwareSkin.MsxPhilipsVg8020 or WindosHardwareSkin.MsxYamahaCx5m or
         WindosHardwareSkin.MsxCanonV20 or WindosHardwareSkin.MsxToshibaHx10 or WindosHardwareSkin.MsxCasioPv7 or
+        WindosHardwareSkin.MsxSanyoMpc100 or WindosHardwareSkin.MsxMitsubishiMlf80 or WindosHardwareSkin.MsxGoldstarFc200 or
         WindosHardwareSkin.Msx2PhilipsNms8250 or WindosHardwareSkin.Msx2PhilipsNms8280 or WindosHardwareSkin.Msx2SonyHbF1Xd or
-        WindosHardwareSkin.Msx2PanasonicFsA1F or WindosHardwareSkin.Msx2SanyoPhc23 or
+        WindosHardwareSkin.Msx2PanasonicFsA1F or WindosHardwareSkin.Msx2SanyoPhc23 or WindosHardwareSkin.Msx2SonyHbF900 or
         WindosHardwareSkin.Msx2PlusSonyHbF1Xdj or WindosHardwareSkin.Msx2PlusPanasonicFsA1Wsx or
-        WindosHardwareSkin.Msx2PlusSanyoWavy70Fd or WindosHardwareSkin.MsxTurboRFsA1St or WindosHardwareSkin.MsxTurboRFsA1Gt
+        WindosHardwareSkin.Msx2PlusSanyoWavy70Fd or WindosHardwareSkin.Msx2PlusPanasonicFx or WindosHardwareSkin.Msx2PlusSanyoWavy35 or
+        WindosHardwareSkin.Msx2PlusV9958Cobalt or WindosHardwareSkin.Msx2PlusToshibaFsA1 or
+        WindosHardwareSkin.MsxTurboRFsA1St or WindosHardwareSkin.MsxTurboRFsA1Gt or
+        WindosHardwareSkin.MsxTurboRR800Carbon or WindosHardwareSkin.MsxTurboRMidiChampagne or
+        WindosHardwareSkin.MsxTurboRTitanium or WindosHardwareSkin.MsxTurboRPcmCrimson or
+        WindosHardwareSkin.MsxTurboRAsciiObsidian or WindosHardwareSkin.MsxTurboRGunmetalLab
             => HardwareSkinCategory.MsxFamily,
 
-        WindosHardwareSkin.DaewooZemmixV or WindosHardwareSkin.DaewooZemmixSuperV or
-        WindosHardwareSkin.DaewooZemmixTurbo or WindosHardwareSkin.Sv318Classic or WindosHardwareSkin.Sv328Professional
+        WindosHardwareSkin.DaewooZemmixV or WindosHardwareSkin.DaewooZemmixSuperV or WindosHardwareSkin.DaewooZemmixTurbo or
+        WindosHardwareSkin.Sv318Classic or WindosHardwareSkin.Sv328Professional or WindosHardwareSkin.Svi318Mk2 or
+        WindosHardwareSkin.Svi328Mk2Black or WindosHardwareSkin.Svi728Msx or WindosHardwareSkin.Svi738Xpress or
+        WindosHardwareSkin.Svi601Expander or WindosHardwareSkin.SviNordicAmber
             => HardwareSkinCategory.ZemmixAndSvi,
 
-        WindosHardwareSkin.Win3xWorkstation or WindosHardwareSkin.Win95DesktopTower or WindosHardwareSkin.Win98SeMultimedia or
+        WindosHardwareSkin.Win3xWorkstation or WindosHardwareSkin.Win3xProgmanTeal or WindosHardwareSkin.Win3xThinkPad700C or
+        WindosHardwareSkin.Win3xCompaqDeskpro or WindosHardwareSkin.Win3xAstBravo or WindosHardwareSkin.Win3xDell486 or
+        WindosHardwareSkin.Win3xGateway2000 or WindosHardwareSkin.Win3xWorkgroups or WindosHardwareSkin.Win3xHotdogStand or
+        WindosHardwareSkin.Win95DesktopTower or WindosHardwareSkin.Win98SeMultimedia or
         WindosHardwareSkin.WinNtWorkstation or WindosHardwareSkin.Win2000ProDeck or WindosHardwareSkin.WinXpLunaStation or
         WindosHardwareSkin.WinXpSilverRoyale or WindosHardwareSkin.IbmOs2WarpDeck
             => HardwareSkinCategory.WindowsAndOs2,
 
-        WindosHardwareSkin.TandyVisModular or WindosHardwareSkin.ForteVfx1Headset or
-        WindosHardwareSkin.Msx2PlusAuroraEdition or WindosHardwareSkin.MsxTurboRAurora or
+        WindosHardwareSkin.TandyVisModular or WindosHardwareSkin.VisMemorexMd2500 or WindosHardwareSkin.VisRadioShackAv or
+        WindosHardwareSkin.VisLaserEmerald or WindosHardwareSkin.VisZenithSlate or WindosHardwareSkin.VisLivingRoomSilver or
+        WindosHardwareSkin.VisMemorexBronze or WindosHardwareSkin.VisMidnightIr or WindosHardwareSkin.VisStormGold or
+        WindosHardwareSkin.VisStormAurora or WindosHardwareSkin.ForteVfx1Headset or
+        WindosHardwareSkin.PcJrStormNeon or WindosHardwareSkin.MsxStormCyber or WindosHardwareSkin.Msx2StormViolet or
+        WindosHardwareSkin.Msx2PlusAuroraEdition or WindosHardwareSkin.Msx2PlusYjkNeon or WindosHardwareSkin.Msx2PlusStormCyber or
+        WindosHardwareSkin.MsxTurboRAurora or WindosHardwareSkin.MsxTurboRStormViolet or
+        WindosHardwareSkin.SviStormEmber or WindosHardwareSkin.SviStormCyber or WindosHardwareSkin.Win3xStormTeal or
         WindosHardwareSkin.StormAuroraWindos or WindosHardwareSkin.StormQuantumPc86
             => HardwareSkinCategory.VrVisAndStorm,
 
@@ -169,6 +270,76 @@ public static class WindosConsoleSkinRenderer
         WindosHardwareSkin.Sv328Professional => new("SpectraVideo SV-328", SKColor.Parse("#16181F"), SKColor.Parse("#08090D"), SKColor.Parse("#F59E0B"), SKColor.Parse("#050608"), SKColor.Parse("#FB923C"), SKColor.Parse("#1E293B"), SKColor.Parse("#FEF3C7"), SKColor.Parse("#22C55E"), HardwareShellForm.SpectraVideoHome, false, true, "SPECTRAVIDEO SV-328"),
         WindosHardwareSkin.StormQuantumPc86 => new("STORM QUANTUM PC86", SKColor.Parse("#0F172A"), SKColor.Parse("#040711"), SKColor.Parse("#00E5FF"), SKColor.Parse("#050814"), SKColor.Parse("#00E5FF"), SKColor.Parse("#A855F7"), SKColor.Parse("#E0F2FE"), SKColor.Parse("#00E5FF"), HardwareShellForm.Aurora, true, true, "STORM QUANTUM PC86"),
         WindosHardwareSkin.StormRussianRetro => new("STORM RUSSIAN RETRO", SKColor.Parse("#1D261F"), SKColor.Parse("#0A0F0B"), SKColor.Parse("#10B981"), SKColor.Parse("#070C08"), SKColor.Parse("#F59E0B"), SKColor.Parse("#EF4444"), SKColor.Parse("#ECFDF5"), SKColor.Parse("#22C55E"), HardwareShellForm.SovietDesktop, false, true, "STORM RUSSIAN RETRO"),
+
+        // IBM PCjr (51..59)
+        WindosHardwareSkin.PcJrChicletCream => new("IBM PCjr Chiclet Cream", SKColor.Parse("#E8E2D4"), SKColor.Parse("#A29B8B"), SKColor.Parse("#EA580C"), SKColor.Parse("#181A20"), SKColor.Parse("#EA580C"), SKColor.Parse("#64748B"), SKColor.Parse("#F8FAFC"), SKColor.Parse("#F97316"), HardwareShellForm.PcJrConsole, false, false, "IBM PCjr CHICLET"),
+        WindosHardwareSkin.PcJr4863Rgb => new("IBM 4863 Color RGB", SKColor.Parse("#D6CFC0"), SKColor.Parse("#7A7467"), SKColor.Parse("#0284C7"), SKColor.Parse("#141920"), SKColor.Parse("#38BDF8"), SKColor.Parse("#475569"), SKColor.Parse("#F8FAFC"), SKColor.Parse("#22C55E"), HardwareShellForm.DosCrt, false, false, "IBM 4863 RGB"),
+        WindosHardwareSkin.PcJrTandy1000 => new("Tandy 1000 3-Voice Cream", SKColor.Parse("#DAD3C2"), SKColor.Parse("#8C8576"), SKColor.Parse("#16A34A"), SKColor.Parse("#151A16"), SKColor.Parse("#22C55E"), SKColor.Parse("#334155"), SKColor.Parse("#ECFDF5"), SKColor.Parse("#22C55E"), HardwareShellForm.PcJrConsole, false, false, "TANDY 3-VOICE"),
+        WindosHardwareSkin.PcJrTwinCartridge => new("PCjr Twin-Cartridge Slate", SKColor.Parse("#343842"), SKColor.Parse("#1A1D24"), SKColor.Parse("#F97316"), SKColor.Parse("#101218"), SKColor.Parse("#F97316"), SKColor.Parse("#475569"), SKColor.Parse("#FFF7ED"), SKColor.Parse("#EF4444"), HardwareShellForm.PcJrConsole, false, true, "PCjr DUAL CARTRIDGE"),
+        WindosHardwareSkin.PcJrSierraIvory => new("Sierra 16-Color Ivory", SKColor.Parse("#E6DFCF"), SKColor.Parse("#9C9484"), SKColor.Parse("#2563EB"), SKColor.Parse("#141822"), SKColor.Parse("#3B82F6"), SKColor.Parse("#64748B"), SKColor.Parse("#EFF6FF"), SKColor.Parse("#22C55E"), HardwareShellForm.DosCrt, false, false, "PCjr 16-COLOR"),
+        WindosHardwareSkin.PcJrIrStealth => new("PCjr Infrared Stealth", SKColor.Parse("#1E212B"), SKColor.Parse("#0F1117"), SKColor.Parse("#EF4444"), SKColor.Parse("#090B0F"), SKColor.Parse("#EF4444"), SKColor.Parse("#3F3F46"), SKColor.Parse("#F8FAFC"), SKColor.Parse("#EF4444"), HardwareShellForm.PcJrConsole, false, true, "PCjr INFRARED PRO"),
+        WindosHardwareSkin.PcJrCobalt8088 => new("IBM Cobalt 8088", SKColor.Parse("#1A2842"), SKColor.Parse("#0E1626"), SKColor.Parse("#38BDF8"), SKColor.Parse("#090F1A"), SKColor.Parse("#38BDF8"), SKColor.Parse("#1D4ED8"), SKColor.Parse("#E0F2FE"), SKColor.Parse("#38BDF8"), HardwareShellForm.PcJrConsole, false, true, "IBM 8088 PCjr"),
+        WindosHardwareSkin.PcJrStormAmber => new("STORM PCjr AmberCRT", SKColor.Parse("#302418"), SKColor.Parse("#18110B"), SKColor.Parse("#F59E0B"), SKColor.Parse("#100B06"), SKColor.Parse("#F59E0B"), SKColor.Parse("#78350F"), SKColor.Parse("#FEF3C7"), SKColor.Parse("#F59E0B"), HardwareShellForm.PcJrConsole, false, false, "STORM PCjr AMBER"),
+        WindosHardwareSkin.PcJrStormNeon => new("STORM PCjr CYBER", SKColor.Parse("#121528"), SKColor.Parse("#080A16"), SKColor.Parse("#00E5FF"), SKColor.Parse("#060812"), SKColor.Parse("#00E5FF"), SKColor.Parse("#EC4899"), SKColor.Parse("#E0F2FE"), SKColor.Parse("#00E5FF"), HardwareShellForm.Aurora, true, true, "STORM PCjr NEON"),
+
+        // Tandy Memorex VIS (60..68)
+        WindosHardwareSkin.VisMemorexMd2500 => new("Memorex MD-2500 Graphite", SKColor.Parse("#2C303A"), SKColor.Parse("#151820"), SKColor.Parse("#38BDF8"), SKColor.Parse("#0D1016"), SKColor.Parse("#38BDF8"), SKColor.Parse("#475569"), SKColor.Parse("#E0F2FE"), SKColor.Parse("#38BDF8"), HardwareShellForm.TandyVisCd, false, true, "MEMOREX MD-2500"),
+        WindosHardwareSkin.VisRadioShackAv => new("RadioShack Hi-Fi Black", SKColor.Parse("#181A20"), SKColor.Parse("#0B0C10"), SKColor.Parse("#EF4444"), SKColor.Parse("#07080B"), SKColor.Parse("#EF4444"), SKColor.Parse("#334155"), SKColor.Parse("#FEF2F2"), SKColor.Parse("#EF4444"), HardwareShellForm.TandyVisCd, false, true, "RADIOSHACK VIS"),
+        WindosHardwareSkin.VisLaserEmerald => new("Tandy VIS Laser Emerald", SKColor.Parse("#142A26"), SKColor.Parse("#0A1614"), SKColor.Parse("#10B981"), SKColor.Parse("#06100E"), SKColor.Parse("#10B981"), SKColor.Parse("#047857"), SKColor.Parse("#ECFDF5"), SKColor.Parse("#22C55E"), HardwareShellForm.TandyVisCd, false, true, "VIS OPTICAL CD"),
+        WindosHardwareSkin.VisZenithSlate => new("Zenith Modular Slate", SKColor.Parse("#383E4B"), SKColor.Parse("#1D2129"), SKColor.Parse("#FBBF24"), SKColor.Parse("#11141A"), SKColor.Parse("#FBBF24"), SKColor.Parse("#64748B"), SKColor.Parse("#FEF3C7"), SKColor.Parse("#F59E0B"), HardwareShellForm.TandyVisCd, false, true, "ZENITH VIS"),
+        WindosHardwareSkin.VisLivingRoomSilver => new("VIS Living Room Silver", SKColor.Parse("#949CA8"), SKColor.Parse("#4F5560"), SKColor.Parse("#0EA5E9"), SKColor.Parse("#1E242C"), SKColor.Parse("#38BDF8"), SKColor.Parse("#CBD5E1"), SKColor.Parse("#F8FAFC"), SKColor.Parse("#22C55E"), HardwareShellForm.TandyVisCd, false, true, "VIS TV SILVER"),
+        WindosHardwareSkin.VisMemorexBronze => new("Memorex Walnut & Bronze", SKColor.Parse("#4A3122"), SKColor.Parse("#24160F"), SKColor.Parse("#F59E0B"), SKColor.Parse("#160E09"), SKColor.Parse("#F59E0B"), SKColor.Parse("#92400E"), SKColor.Parse("#FEF3C7"), SKColor.Parse("#F59E0B"), HardwareShellForm.TandyVisCd, false, false, "MEMOREX BRONZE"),
+        WindosHardwareSkin.VisMidnightIr => new("Tandy VIS Infrared Pro", SKColor.Parse("#161926"), SKColor.Parse("#0B0D14"), SKColor.Parse("#8B5CF6"), SKColor.Parse("#070910"), SKColor.Parse("#A78BFA"), SKColor.Parse("#312E81"), SKColor.Parse("#EDE9FE"), SKColor.Parse("#8B5CF6"), HardwareShellForm.TandyVisCd, false, true, "VIS IR REMOTE"),
+        WindosHardwareSkin.VisStormGold => new("STORM VIS GOLD EDITION", SKColor.Parse("#241D12"), SKColor.Parse("#120D07"), SKColor.Parse("#F59E0B"), SKColor.Parse("#0D0905"), SKColor.Parse("#FBBF24"), SKColor.Parse("#B45309"), SKColor.Parse("#FEF3C7"), SKColor.Parse("#F59E0B"), HardwareShellForm.TandyVisCd, false, true, "STORM VIS GOLD"),
+        WindosHardwareSkin.VisStormAurora => new("STORM VIS CYBER DECK", SKColor.Parse("#111428"), SKColor.Parse("#070914"), SKColor.Parse("#00E5FF"), SKColor.Parse("#050710"), SKColor.Parse("#00E5FF"), SKColor.Parse("#F59E0B"), SKColor.Parse("#E0F2FE"), SKColor.Parse("#00E5FF"), HardwareShellForm.Aurora, true, true, "STORM VIS CYBER"),
+
+        // MSX1 expanded (69..72)
+        WindosHardwareSkin.MsxSanyoMpc100 => new("Sanyo MPC-100 Ivory", SKColor.Parse("#D4CEC0"), SKColor.Parse("#888276"), SKColor.Parse("#2563EB"), SKColor.Parse("#181C24"), SKColor.Parse("#3B82F6"), SKColor.Parse("#475569"), SKColor.Parse("#EFF6FF"), SKColor.Parse("#22C55E"), HardwareShellForm.MsxDesktop, false, false, "SANYO MPC-100"),
+        WindosHardwareSkin.MsxMitsubishiMlf80 => new("Mitsubishi ML-F80 Silver", SKColor.Parse("#7B8391"), SKColor.Parse("#414752"), SKColor.Parse("#F59E0B"), SKColor.Parse("#161A20"), SKColor.Parse("#F59E0B"), SKColor.Parse("#94A3B8"), SKColor.Parse("#F8FAFC"), SKColor.Parse("#F59E0B"), HardwareShellForm.MsxDesktop, false, true, "MITSUBISHI MSX"),
+        WindosHardwareSkin.MsxGoldstarFc200 => new("GoldStar FC-200 Compact", SKColor.Parse("#272C38"), SKColor.Parse("#12151C"), SKColor.Parse("#22C55E"), SKColor.Parse("#0B0D12"), SKColor.Parse("#22C55E"), SKColor.Parse("#334155"), SKColor.Parse("#ECFDF5"), SKColor.Parse("#22C55E"), HardwareShellForm.MsxDesktop, false, false, "GOLDSTAR FC-200"),
+        WindosHardwareSkin.MsxStormCyber => new("STORM MSX1 NEON DECK", SKColor.Parse("#14112B"), SKColor.Parse("#090717"), SKColor.Parse("#00E5FF"), SKColor.Parse("#070512"), SKColor.Parse("#00E5FF"), SKColor.Parse("#EC4899"), SKColor.Parse("#E0F2FE"), SKColor.Parse("#00E5FF"), HardwareShellForm.Aurora, true, true, "STORM MSX1 NEON"),
+
+        // MSX2 expanded (73..74)
+        WindosHardwareSkin.Msx2SonyHbF900 => new("Sony HB-F900 Video Pro", SKColor.Parse("#2D313B"), SKColor.Parse("#171A21"), SKColor.Parse("#60A5FA"), SKColor.Parse("#0D1016"), SKColor.Parse("#60A5FA"), SKColor.Parse("#334155"), SKColor.Parse("#E0F2FE"), SKColor.Parse("#38BDF8"), HardwareShellForm.MsxTower, false, true, "SONY HB-F900"),
+        WindosHardwareSkin.Msx2StormViolet => new("STORM MSX2 ULTRA VIOLET", SKColor.Parse("#191230"), SKColor.Parse("#0C081A"), SKColor.Parse("#A855F7"), SKColor.Parse("#080512"), SKColor.Parse("#C084FC"), SKColor.Parse("#6366F1"), SKColor.Parse("#F3E8FF"), SKColor.Parse("#A855F7"), HardwareShellForm.Aurora, true, true, "STORM MSX2 ULTRA"),
+
+        // MSX2+ expanded (75..80)
+        WindosHardwareSkin.Msx2PlusPanasonicFx => new("Panasonic FS-A1FX", SKColor.Parse("#181B22"), SKColor.Parse("#0B0D12"), SKColor.Parse("#22C55E"), SKColor.Parse("#07090C"), SKColor.Parse("#22C55E"), SKColor.Parse("#334155"), SKColor.Parse("#ECFDF5"), SKColor.Parse("#22C55E"), HardwareShellForm.MsxDesktop, false, true, "FS-A1FX MSX2+"),
+        WindosHardwareSkin.Msx2PlusSanyoWavy35 => new("Sanyo Wavy PHC-35J", SKColor.Parse("#333642"), SKColor.Parse("#1A1C24"), SKColor.Parse("#FB7185"), SKColor.Parse("#0E1016"), SKColor.Parse("#FB7185"), SKColor.Parse("#475569"), SKColor.Parse("#FFE4E6"), SKColor.Parse("#F43F5E"), HardwareShellForm.MsxDesktop, false, false, "SANYO PHC-35J"),
+        WindosHardwareSkin.Msx2PlusV9958Cobalt => new("V9958 Cobalt Studio", SKColor.Parse("#172542"), SKColor.Parse("#0C1426"), SKColor.Parse("#60A5FA"), SKColor.Parse("#080E1A"), SKColor.Parse("#60A5FA"), SKColor.Parse("#1E40AF"), SKColor.Parse("#DBEAFE"), SKColor.Parse("#38BDF8"), HardwareShellForm.MsxTower, false, true, "V9958 STUDIO"),
+        WindosHardwareSkin.Msx2PlusToshibaFsA1 => new("Panasonic FS-A1WX Gold", SKColor.Parse("#2B261E"), SKColor.Parse("#14110C"), SKColor.Parse("#F59E0B"), SKColor.Parse("#0D0B08"), SKColor.Parse("#FBBF24"), SKColor.Parse("#78350F"), SKColor.Parse("#FEF3C7"), SKColor.Parse("#F59E0B"), HardwareShellForm.MsxDesktop, false, true, "FS-A1WX GOLD"),
+        WindosHardwareSkin.Msx2PlusYjkNeon => new("MSX2+ YJK Neon", SKColor.Parse("#1A112B"), SKColor.Parse("#0E091A"), SKColor.Parse("#E879F9"), SKColor.Parse("#090512"), SKColor.Parse("#E879F9"), SKColor.Parse("#8B5CF6"), SKColor.Parse("#FAE8FF"), SKColor.Parse("#E879F9"), HardwareShellForm.Aurora, true, true, "V9958 YJK NEON"),
+        WindosHardwareSkin.Msx2PlusStormCyber => new("STORM MSX2+ CYBER", SKColor.Parse("#10172C"), SKColor.Parse("#070A16"), SKColor.Parse("#00E5FF"), SKColor.Parse("#050812"), SKColor.Parse("#00E5FF"), SKColor.Parse("#A855F7"), SKColor.Parse("#E0F2FE"), SKColor.Parse("#00E5FF"), HardwareShellForm.Aurora, true, true, "STORM MSX2+"),
+
+        // MSX Turbo R expanded (81..87)
+        WindosHardwareSkin.MsxTurboRR800Carbon => new("R800 Carbon Edition", SKColor.Parse("#1E1F24"), SKColor.Parse("#111216"), SKColor.Parse("#FB923C"), SKColor.Parse("#0A0B0E"), SKColor.Parse("#FB923C"), SKColor.Parse("#3F3F46"), SKColor.Parse("#FFF7ED"), SKColor.Parse("#FB923C"), HardwareShellForm.MsxTower, false, true, "R800 28.6 MHZ"),
+        WindosHardwareSkin.MsxTurboRStormViolet => new("STORM TURBO R VIOLET", SKColor.Parse("#1A1230"), SKColor.Parse("#0F0A1F"), SKColor.Parse("#F59E0B"), SKColor.Parse("#090614"), SKColor.Parse("#F59E0B"), SKColor.Parse("#8B5CF6"), SKColor.Parse("#FEF3C7"), SKColor.Parse("#F59E0B"), HardwareShellForm.Aurora, true, true, "STORM TURBO R"),
+        WindosHardwareSkin.MsxTurboRMidiChampagne => new("FS-A1GT MIDI Champagne", SKColor.Parse("#3E382E"), SKColor.Parse("#1F1C16"), SKColor.Parse("#EC4899"), SKColor.Parse("#12100C"), SKColor.Parse("#EC4899"), SKColor.Parse("#78716C"), SKColor.Parse("#FDF2F8"), SKColor.Parse("#EC4899"), HardwareShellForm.MsxTower, false, true, "A1GT MIDI PRO"),
+        WindosHardwareSkin.MsxTurboRTitanium => new("R800 28MHz Titanium", SKColor.Parse("#475569"), SKColor.Parse("#1E293B"), SKColor.Parse("#38BDF8"), SKColor.Parse("#0F172A"), SKColor.Parse("#38BDF8"), SKColor.Parse("#64748B"), SKColor.Parse("#E0F2FE"), SKColor.Parse("#38BDF8"), HardwareShellForm.MsxTower, false, true, "R800 TITANIUM"),
+        WindosHardwareSkin.MsxTurboRPcmCrimson => new("Turbo R PCM Crimson", SKColor.Parse("#3A1620"), SKColor.Parse("#1C090E"), SKColor.Parse("#F43F5E"), SKColor.Parse("#100508"), SKColor.Parse("#F43F5E"), SKColor.Parse("#881337"), SKColor.Parse("#FFE4E6"), SKColor.Parse("#F43F5E"), HardwareShellForm.MsxDesktop, false, true, "TURBO R PCM"),
+        WindosHardwareSkin.MsxTurboRAsciiObsidian => new("ASCII R800 Obsidian", SKColor.Parse("#15171E"), SKColor.Parse("#090A0F"), SKColor.Parse("#E879F9"), SKColor.Parse("#050609"), SKColor.Parse("#E879F9"), SKColor.Parse("#312E81"), SKColor.Parse("#FAE8FF"), SKColor.Parse("#E879F9"), HardwareShellForm.MsxTower, false, true, "ASCII R800"),
+        WindosHardwareSkin.MsxTurboRGunmetalLab => new("Turbo R Gunmetal DevLab", SKColor.Parse("#282D35"), SKColor.Parse("#14171D"), SKColor.Parse("#22C55E"), SKColor.Parse("#0C0E12"), SKColor.Parse("#22C55E"), SKColor.Parse("#475569"), SKColor.Parse("#ECFDF5"), SKColor.Parse("#22C55E"), HardwareShellForm.MsxDesktop, false, true, "TURBO R DEVLAB"),
+
+        // SpectraVideo SV-318/328 expanded (88..95)
+        WindosHardwareSkin.Svi318Mk2 => new("SpectraVideo SVI-318 MKII", SKColor.Parse("#272930"), SKColor.Parse("#131519"), SKColor.Parse("#F97316"), SKColor.Parse("#0B0C10"), SKColor.Parse("#F97316"), SKColor.Parse("#475569"), SKColor.Parse("#FFF7ED"), SKColor.Parse("#F97316"), HardwareShellForm.SpectraVideoHome, false, false, "SVI-318 MKII"),
+        WindosHardwareSkin.Svi328Mk2Black => new("SpectraVideo SVI-328 Black", SKColor.Parse("#181A20"), SKColor.Parse("#0A0B0F"), SKColor.Parse("#F59E0B"), SKColor.Parse("#06070A"), SKColor.Parse("#F59E0B"), SKColor.Parse("#334155"), SKColor.Parse("#FEF3C7"), SKColor.Parse("#F59E0B"), HardwareShellForm.SpectraVideoHome, false, true, "SVI-328 PRO"),
+        WindosHardwareSkin.Svi728Msx => new("SpectraVideo SVI-728", SKColor.Parse("#333742"), SKColor.Parse("#181A22"), SKColor.Parse("#38BDF8"), SKColor.Parse("#0D1016"), SKColor.Parse("#38BDF8"), SKColor.Parse("#475569"), SKColor.Parse("#E0F2FE"), SKColor.Parse("#38BDF8"), HardwareShellForm.SpectraVideoHome, false, true, "SVI-728 SYSTEM"),
+        WindosHardwareSkin.Svi738Xpress => new("SVI-738 X'Press Portable", SKColor.Parse("#3C3E45"), SKColor.Parse("#1E2026"), SKColor.Parse("#22C55E"), SKColor.Parse("#101217"), SKColor.Parse("#22C55E"), SKColor.Parse("#64748B"), SKColor.Parse("#ECFDF5"), SKColor.Parse("#22C55E"), HardwareShellForm.DosLaptop, false, true, "SVI-738 XPRESS"),
+        WindosHardwareSkin.Svi601Expander => new("SVI-601 Super Expander", SKColor.Parse("#242833"), SKColor.Parse("#12151C"), SKColor.Parse("#A855F7"), SKColor.Parse("#0A0C12"), SKColor.Parse("#A855F7"), SKColor.Parse("#3B0764"), SKColor.Parse("#F3E8FF"), SKColor.Parse("#A855F7"), HardwareShellForm.SpectraVideoHome, false, true, "SVI-601 EXPANDER"),
+        WindosHardwareSkin.SviNordicAmber => new("SVI Nordic Amber", SKColor.Parse("#38291B"), SKColor.Parse("#1A130B"), SKColor.Parse("#F59E0B"), SKColor.Parse("#110C07"), SKColor.Parse("#FBBF24"), SKColor.Parse("#78350F"), SKColor.Parse("#FEF3C7"), SKColor.Parse("#F59E0B"), HardwareShellForm.SpectraVideoHome, false, false, "SVI NORDIC"),
+        WindosHardwareSkin.SviStormEmber => new("STORM SVI EMBER FORGE", SKColor.Parse("#2B1410"), SKColor.Parse("#140907"), SKColor.Parse("#EA580C"), SKColor.Parse("#0D0504"), SKColor.Parse("#FB923C"), SKColor.Parse("#7C2D12"), SKColor.Parse("#FFF7ED"), SKColor.Parse("#EA580C"), HardwareShellForm.Aurora, false, true, "STORM SVI EMBER"),
+        WindosHardwareSkin.SviStormCyber => new("STORM SVI CYBER WEDGE", SKColor.Parse("#121528"), SKColor.Parse("#070914"), SKColor.Parse("#00E5FF"), SKColor.Parse("#050710"), SKColor.Parse("#00E5FF"), SKColor.Parse("#EA580C"), SKColor.Parse("#E0F2FE"), SKColor.Parse("#00E5FF"), HardwareShellForm.Aurora, true, true, "STORM SVI NEON"),
+
+        // Windows 3x expanded (96..104)
+        WindosHardwareSkin.Win3xProgmanTeal => new("Program Manager Teal", SKColor.Parse("#1D3B3F"), SKColor.Parse("#102528"), SKColor.Parse("#2DD4BF"), SKColor.Parse("#091618"), SKColor.Parse("#2DD4BF"), SKColor.Parse("#115E59"), SKColor.Parse("#CCFBF1"), SKColor.Parse("#2DD4BF"), HardwareShellForm.WindowsCrt, false, true, "PROGMAN 3.1"),
+        WindosHardwareSkin.Win3xThinkPad700C => new("IBM ThinkPad 700C", SKColor.Parse("#1A1C20"), SKColor.Parse("#0E1013"), SKColor.Parse("#EF4444"), SKColor.Parse("#08090B"), SKColor.Parse("#EF4444"), SKColor.Parse("#334155"), SKColor.Parse("#F8FAFC"), SKColor.Parse("#22C55E"), HardwareShellForm.DosLaptop, false, false, "THINKPAD 700C"),
+        WindosHardwareSkin.Win3xCompaqDeskpro => new("Compaq Deskpro 486", SKColor.Parse("#C5BFB0"), SKColor.Parse("#8E887B"), SKColor.Parse("#0D9488"), SKColor.Parse("#1A1D20"), SKColor.Parse("#14B8A6"), SKColor.Parse("#475569"), SKColor.Parse("#F8FAFC"), SKColor.Parse("#22C55E"), HardwareShellForm.WindowsCrt, false, false, "DESKPRO 486"),
+        WindosHardwareSkin.Win3xAstBravo => new("AST Bravo 486DX2", SKColor.Parse("#CEC7B6"), SKColor.Parse("#918B7D"), SKColor.Parse("#0284C7"), SKColor.Parse("#181D24"), SKColor.Parse("#38BDF8"), SKColor.Parse("#475569"), SKColor.Parse("#F0F9FF"), SKColor.Parse("#38BDF8"), HardwareShellForm.WindowsCrt, false, false, "AST BRAVO 486"),
+        WindosHardwareSkin.Win3xDell486 => new("Dell Dimension 486", SKColor.Parse("#334155"), SKColor.Parse("#182230"), SKColor.Parse("#38BDF8"), SKColor.Parse("#0D131C"), SKColor.Parse("#38BDF8"), SKColor.Parse("#1E293B"), SKColor.Parse("#E0F2FE"), SKColor.Parse("#22C55E"), HardwareShellForm.WindowsCrt, false, true, "DELL 486DX"),
+        WindosHardwareSkin.Win3xGateway2000 => new("Gateway 2000 CrystalScan", SKColor.Parse("#DAD4C8"), SKColor.Parse("#948E82"), SKColor.Parse("#16A34A"), SKColor.Parse("#161C18"), SKColor.Parse("#22C55E"), SKColor.Parse("#475569"), SKColor.Parse("#ECFDF5"), SKColor.Parse("#22C55E"), HardwareShellForm.WindowsCrt, false, false, "GATEWAY 2000"),
+        WindosHardwareSkin.Win3xWorkgroups => new("Workgroups 3.11 Slate", SKColor.Parse("#263344"), SKColor.Parse("#121A24"), SKColor.Parse("#22D3EE"), SKColor.Parse("#0B1018"), SKColor.Parse("#22D3EE"), SKColor.Parse("#1E3A5F"), SKColor.Parse("#ECFEFF"), SKColor.Parse("#22D3EE"), HardwareShellForm.WindowsCrt, false, true, "WFW 3.11"),
+        WindosHardwareSkin.Win3xHotdogStand => new("Hotdog Stand Retro", SKColor.Parse("#991B1B"), SKColor.Parse("#520A0A"), SKColor.Parse("#FACC15"), SKColor.Parse("#1A0505"), SKColor.Parse("#FACC15"), SKColor.Parse("#DC2626"), SKColor.Parse("#FEF9C3"), SKColor.Parse("#FACC15"), HardwareShellForm.WindowsCrt, false, false, "WIN 3.1 RETRO"),
+        WindosHardwareSkin.Win3xStormTeal => new("STORM WIN3X AURORA", SKColor.Parse("#0D202A"), SKColor.Parse("#061017"), SKColor.Parse("#00E5FF"), SKColor.Parse("#040B10"), SKColor.Parse("#00E5FF"), SKColor.Parse("#14B8A6"), SKColor.Parse("#CCFBF1"), SKColor.Parse("#00E5FF"), HardwareShellForm.Aurora, true, true, "STORM WIN 3X"),
 
         _ => new("None", SKColors.Transparent, SKColors.Transparent, SKColor.Parse("#11131A"), SKColor.Parse("#11131A"), SKColor.Parse("#38BDF8"), SKColor.Parse("#38BDF8"), SKColors.White, SKColor.Parse("#22C55E"), HardwareShellForm.DosCrt, false, false, "STORM WINDOS"),
     };

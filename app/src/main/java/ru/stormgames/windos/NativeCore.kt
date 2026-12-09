@@ -77,11 +77,45 @@ object NativeCore {
     const val CORE_BLUEMSX = 2     // STORM CORE: MSX Family Mode
     const val CORE_PC86 = 3        // STORM CORE: Hardware PC Mode
 
-    // STORM COMPILER modes
+    // STORM COMPILER modes & unified 5-profile selector
     const val COMPILER_OFF = 0
+    const val COMPILER_COMPATIBILITY = 0
     const val COMPILER_BALANCED = 1
     const val COMPILER_TURBO = 2
+    const val COMPILER_PERFORMANCE = 2
     const val COMPILER_MAX = 3
+    const val COMPILER_ULTRA = 3
+    const val COMPILER_AUTO = 4
+
+    const val COMPILER_PROFILE_AUTO = "auto"
+    const val COMPILER_PROFILE_COMPATIBILITY = "compatibility"
+    const val COMPILER_PROFILE_BALANCED = "balanced"
+    const val COMPILER_PROFILE_PERFORMANCE = "performance"
+    const val COMPILER_PROFILE_ULTRA = "ultra"
+
+    fun normalizeCompilerProfile(profile: String?): String = when (profile?.trim()?.lowercase()) {
+        COMPILER_PROFILE_COMPATIBILITY, "compat", "off", "0" -> COMPILER_PROFILE_COMPATIBILITY
+        COMPILER_PROFILE_BALANCED, "1" -> COMPILER_PROFILE_BALANCED
+        COMPILER_PROFILE_PERFORMANCE, "turbo", "2" -> COMPILER_PROFILE_PERFORMANCE
+        COMPILER_PROFILE_ULTRA, "max", "maximum", "3" -> COMPILER_PROFILE_ULTRA
+        else -> COMPILER_PROFILE_AUTO
+    }
+
+    fun profileToNativeMode(profile: String?): Int = when (normalizeCompilerProfile(profile)) {
+        COMPILER_PROFILE_COMPATIBILITY -> COMPILER_COMPATIBILITY
+        COMPILER_PROFILE_BALANCED -> COMPILER_BALANCED
+        COMPILER_PROFILE_PERFORMANCE -> COMPILER_PERFORMANCE
+        COMPILER_PROFILE_ULTRA -> COMPILER_ULTRA
+        else -> COMPILER_AUTO
+    }
+
+    fun nativeModeToProfile(mode: Int): String = when (mode) {
+        COMPILER_COMPATIBILITY -> COMPILER_PROFILE_COMPATIBILITY
+        COMPILER_BALANCED -> COMPILER_PROFILE_BALANCED
+        COMPILER_PERFORMANCE -> COMPILER_PROFILE_PERFORMANCE
+        COMPILER_ULTRA -> COMPILER_PROFILE_ULTRA
+        else -> COMPILER_PROFILE_AUTO
+    }
 
     // Pixel formats
     const val PIXEL_FORMAT_RGBA8888 = 0

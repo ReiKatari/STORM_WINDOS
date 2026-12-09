@@ -1,6 +1,7 @@
 package com.stormwindos.emulator.ui.emulator.overlay
 
 import android.content.Context
+import com.stormwindos.emulator.data.WindosPrefs
 import com.stormwindos.emulator.model.RomEntry
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
@@ -152,15 +153,11 @@ object GameControlProfileStore {
         val gameKey = canonicalGameKey(rom)
         getBoundProfileForGame(context, gameKey)?.let { return it }
 
-        val template = when {
-            rom.system.isWindows ->
-                GameProfileTemplateId.POINT_CLICK
-            rom.system.isMsx -> GameProfileTemplateId.ARCADE_MSX
-            else -> GameProfileTemplateId.RPG_CLASSIC
-        }
+        val activeSysOverlay = WindosPrefs.getOverlayProfile(rom.system)
         val baseTitle = rom.cleanTitleBeforeYear.ifBlank { rom.title }.take(26)
-        val created = GameControlCatalog.createTemplateProfile(
-            template = template,
+        val created = GameControlCatalog.createProfileFromSystemOverlay(
+            system = rom.system,
+            sysProfile = activeSysOverlay,
             id = "prof_${UUID.randomUUID().toString().take(8)}",
             name = baseTitle,
             boundGameKey = gameKey,

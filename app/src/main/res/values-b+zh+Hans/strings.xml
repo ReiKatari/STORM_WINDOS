@@ -431,7 +431,7 @@
     <string name="about_privacy_policy">隐私政策</string>
     <string name="about_privacy_policy_sub">在 GitHub 查看 STORM WINDOS 隐私政策</string>
     <string name="about_third_party_licenses">第三方开源许可 (FOSS)</string>
-    <string name="about_third_party_licenses_sub">DOSBox-Pure, blueMSX, Bochs, C-BIOS, SeaBIOS、rcheevos、librashader、Oboe 及开源许可证</string>
+    <string name="about_third_party_licenses_sub">rcheevos、librashader、Oboe 及开源许可证</string>
     <string name="shader_desc_fsr1">AMD FidelityFX Super Resolution 1 (EASU + RCAS)</string>
     <string name="shader_desc_fsr3">AMD FidelityFX Super Resolution 3 (Temporal + RCAS)</string>
     <string name="filter_fsr1">AMD FSR 1 (EASU + RCAS)</string>
@@ -1149,8 +1149,8 @@
     <string name="v780_diagnostics_vulkan_supported">支持</string>
     <string name="v780_diagnostics_vulkan_unsupported">不支持</string>
     <string name="about_credits_libraries_title">开源库与工具</string>
-    <string name="about_credits_libraries_sub">DOSBox-Pure, blueMSX, Bochs PC86, C-BIOS, librashader, Oboe, rcheevos</string>
-    <string name="about_core_engines_subtitle">DOSBox-Pure, blueMSX, Bochs, C-BIOS, SeaBIOS + librashader + Oboe + Vulkan</string>
+    <string name="about_credits_libraries_sub">librashader, Oboe, rcheevos</string>
+    <string name="about_core_engines_subtitle">STORM CORE + STORM COMPILER + librashader + Oboe + Vulkan</string>
     <string name="set_system_summary_fmt">STORM CORE • 10 个系统 • STORM COMPILER: %1$s</string>
     <string name="set_video_summary_fmt">%1$s • FSR: %2$s • 荧光粉: %3$s</string>
     <string name="set_controls_summary_fmt">10 个系统 • 外观: %1$s • 触控: %2$s</string>
@@ -1164,7 +1164,7 @@
     <string name="sys_core_mode_title">STORM CORE 执行模式</string>
     <string name="core_mode_auto_desc">按系统自动调度（推荐）</string>
     <string name="core_mode_fast_x86_desc">搭配 STORM COMPILER 的高速 x86/DOS 运行时</string>
-    <string name="core_mode_hardware_pc_desc">通过 Bochs PC86 进行完整硬件 PC 模拟</string>
+    <string name="core_mode_hardware_pc_desc">通过 STORM CORE 进行完整硬件 PC 模拟</string>
     <string name="sys_os_disks_summary_fmt">已配置 %1$d/2 • Win 3x/9x</string>
     <string name="sys_memory_rewind_section">内存、提前运行与倒带</string>
     <string name="sys_rewind_sub">缓存游戏画面帧以实现即时时间倒带</string>
@@ -1382,4 +1382,24 @@
     <string name="layout_select">选择</string>
     <string name="layout_start">开始</string>
     <string name="layout_enter">回车</string>
+    <string name="layout_esc">Esc</string>
+    <string name="compiler_profile_auto">自动</string>
+    <string name="compiler_profile_auto_desc">根据设备硬件自动调整 x86 动态重编译、缓存大小与 SIMD 优化</string>
+    <string name="compiler_profile_compatibility">兼容性</string>
+    <string name="compiler_profile_compatibility_desc">安全标准 x86 核心与 8 MB 缓存，提供最高稳定性</string>
+    <string name="compiler_profile_balanced">平衡</string>
+    <string name="compiler_profile_balanced_desc">32 MB 缓存动态重编译器、快速分发与 SIMD 优化</string>
+    <string name="compiler_profile_performance">性能</string>
+    <string name="compiler_profile_performance_desc">64 MB 缓存高速动态重编译、超级块与最大周期</string>
+    <string name="compiler_profile_ultra">极致</string>
+    <string name="compiler_profile_ultra_desc">激进块链接、128 MB 缓存、MRU 分发与 1.2x 周期加速</string>
+    <string name="qbtn_screenshot">截图</string>
+    <string name="qbtn_disk">磁盘 / CD</string>
+    <string name="qbtn_kbd">键盘</string>
+    <string name="qbtn_mouse">鼠标</string>
+    <string name="layout_opacity">不透明度</string>
+    <string name="overlay_section_visibility">按键与快捷键可见性</string>
+    <string name="layout_elements_title">按键与快捷键</string>
+    <string name="layout_visible_label">显示</string>
+    <string name="layout_hidden_label">隐藏</string>
 </resources>

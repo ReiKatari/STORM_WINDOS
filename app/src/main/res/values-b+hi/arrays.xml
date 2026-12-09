@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string-array name="storm_compiler_profile_entries">
+        <item>स्वतः</item>
+        <item>संगतता</item>
+        <item>संतुलित</item>
+        <item>प्रदर्शन</item>
+        <item>अल्ट्रा</item>
+    </string-array>
+    <string-array name="storm_compiler_profile_descriptions">
+        <item>डिवाइस हार्डवेयर के अनुसार x86 डायनारेक, कैश और SIMD को स्वतः अनुकूलित करता है</item>
+        <item>अधिकतम स्थिरता के लिए सुरक्षित सामान्य x86 कोर और 8 MB कैश</item>
+        <item>32 MB कैश, तीव्र डिस्पैच और SIMD के साथ डायनामिक रीकम्पाइलर</item>
+        <item>64 MB कैश, सुपरब्लॉक और अधिकतम साइकल के साथ उच्च-गति डायनारेक</item>
+        <item>अधिकतम ब्लॉग चेनिंग, 128 MB कैश, MRU और 1.2x साइकल बूस्ट</item>
+    </string-array>
+</resources>

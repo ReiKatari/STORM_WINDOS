@@ -68,6 +68,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.input.pointer.pointerInput
@@ -215,6 +216,43 @@ private fun WidgetGlyphContent(
     }
 }
 
+
+private fun colorLongToHsv(argbHex: Long): FloatArray {
+    val hsv = FloatArray(3)
+    android.graphics.Color.colorToHSV(argbHex.toInt(), hsv)
+    return hsv
+}
+
+private fun hsvToColorLong(h: Float, s: Float, v: Float): Long {
+    val c = android.graphics.Color.HSVToColor(255, floatArrayOf(h.coerceIn(0f, 360f), s.coerceIn(0f, 1f), v.coerceIn(0f, 1f)))
+    return c.toLong() and 0xFFFFFFFFL
+}
+
+private fun findFreeWidgetSpot(
+    existing: List<CustomOverlayWidget>,
+    startX: Float,
+    startY: Float,
+    sizeDp: Float,
+): Pair<Float, Float> {
+    val minDist = (sizeDp / 380f).coerceIn(0.11f, 0.24f)
+    fun isFree(x: Float, y: Float): Boolean = existing.all { w ->
+        val (wd, _) = widgetDimsDp(w)
+        val req = ((wd + sizeDp) * 0.5f / 420f).coerceAtLeast(minDist)
+        kotlin.math.hypot(x - w.xFraction, y - w.yFraction) >= req
+    }
+    val sx = startX.coerceIn(0.12f, 0.88f)
+    val sy = startY.coerceIn(0.24f, 0.88f)
+    if (isFree(sx, sy)) return sx to sy
+    val ys = listOf(sy, 0.54f, 0.66f, 0.78f, 0.42f, 0.86f, 0.30f)
+    val xs = listOf(sx, 0.50f, 0.65f, 0.35f, 0.80f, 0.20f, 0.72f, 0.42f)
+    for (cy in ys) {
+        for (cx in xs) {
+            if (isFree(cx, cy)) return cx to cy
+        }
+    }
+    return sx to sy
+}
+
 private fun widgetDimsDp(widget: CustomOverlayWidget): Pair<Float, Float> = when {
     widget.type == CustomWidgetType.DPAD || widget.type == CustomWidgetType.RIGHT_STICK ->
         widget.sizeDp.coerceIn(96f, 188f) to widget.sizeDp.coerceIn(96f, 188f)
@@ -231,13 +269,17 @@ fun CustomGameControlOverlay(
     showVirtualKeyboard: Boolean,
     touchMouseEnabled: Boolean,
     mouseSensitivity: Float,
+    mouseAbsoluteMode: Boolean = true,
+    screenRect: Rect = Rect.Zero,
     hotkeysOnly: Boolean = false,
     onToggleKeyboard: () -> Unit,
     onToggleMouse: () -> Unit,
+    onToggleMouseMode: () -> Unit = {},
     onGamepadMaskChanged: (Int) -> Unit,
     onAnalogAxesChanged: (lx: Float, ly: Float, rx: Float, ry: Float) -> Unit = { _, _, _, _ -> },
     onSendRetroKey: (retroKey: Int, pressed: Boolean, unicodeChar: Int) -> Unit,
     onSendMouseDelta: (dx: Int, dy: Int, buttonsMask: Int) -> Unit,
+    onSendMouseAbs: (absX: Int, absY: Int, buttonsMask: Int) -> Unit = { _, _, _ -> },
     onSendMouseWheel: (wheelDelta: Int) -> Unit = {},
     onQuickSave: () -> Unit,
     onQuickLoad: () -> Unit,
@@ -303,33 +345,13 @@ fun CustomGameControlOverlay(
         val bottomMarginPx = with(density) { 14.dp.toPx() }
 
         if (touchMouseEnabled) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .pointerInput(system, mouseSensitivity) {
-                        detectDragGestures { change, dragAmount ->
-                            change.consume()
-                            onSendMouseDelta(
-                                (dragAmount.x * mouseSensitivity).roundToInt(),
-                                (dragAmount.y * mouseSensitivity).roundToInt(),
-                                mouseButtons,
-                            )
-                        }
-                    }
-                    .pointerInput(Unit) {
-                        detectTapGestures(
-                            onTap = {
-                                onSendMouseDelta(0, 0, NativeCore.MOUSE_LEFT)
-                                onSendMouseDelta(0, 0, 0)
-                            },
-                            onDoubleTap = {
-                                onSendMouseDelta(0, 0, NativeCore.MOUSE_LEFT)
-                                onSendMouseDelta(0, 0, 0)
-                                onSendMouseDelta(0, 0, NativeCore.MOUSE_LEFT)
-                                onSendMouseDelta(0, 0, 0)
-                            },
-                        )
-                    },
+            TouchMouseInteractiveSurface(
+                screenRect = screenRect,
+                mouseAbsoluteMode = mouseAbsoluteMode,
+                mouseSensitivity = mouseSensitivity,
+                mouseButtons = mouseButtons,
+                onSendMouseDelta = onSendMouseDelta,
+                onSendMouseAbs = onSendMouseAbs,
             )
         }
 
@@ -543,6 +565,50 @@ fun CustomGameControlOverlay(
             }
         }
 
+        if (touchMouseEnabled && !showVirtualKeyboard) {
+            val barCompactVertical = false
+            val barWidthPx = with(density) { (if (isLandscape) 148.dp else 196.dp).toPx() }
+            val barHeightPx = with(density) { 36.dp.toPx() }
+            val stickTopPx = widgets
+                .filter { it.type == CustomWidgetType.DPAD || it.type == CustomWidgetType.RIGHT_STICK }
+                .minOfOrNull { w ->
+                    val (wDp, hDp) = widgetDimsDp(w)
+                    clampWidgetTopLeftPx(
+                        w.xFraction, w.yFraction,
+                        with(density) { wDp.dp.toPx() }, with(density) { hDp.dp.toPx() },
+                        maxW, maxH, sideMarginPx, topMarginPx, bottomMarginPx,
+                    ).second
+                } ?: (maxH - bottomMarginPx)
+            val (barX, barY) = computeMouseControlsBarTopLeftPx(
+                containerW = maxW,
+                containerH = maxH,
+                isLandscape = isLandscape,
+                screenRect = screenRect,
+                barWidthPx = barWidthPx,
+                barHeightPx = barHeightPx,
+                leftSafePx = sideMarginPx,
+                topSafePx = topMarginPx,
+                rightSafePx = sideMarginPx,
+                bottomSafePx = bottomMarginPx,
+                controlsTopPx = stickTopPx,
+            )
+            TouchMouseFloatingControlsBar(
+                mouseAbsoluteMode = mouseAbsoluteMode,
+                vertical = barCompactVertical,
+                compact = isLandscape,
+                onToggleMouseMode = onToggleMouseMode,
+                onLeftButtonChange = { down ->
+                    mouseButtons = if (down) (mouseButtons or NativeCore.MOUSE_LEFT) else (mouseButtons and NativeCore.MOUSE_LEFT.inv())
+                    onSendMouseDelta(0, 0, mouseButtons)
+                },
+                onRightButtonChange = { down ->
+                    mouseButtons = if (down) (mouseButtons or NativeCore.MOUSE_RIGHT) else (mouseButtons and NativeCore.MOUSE_RIGHT.inv())
+                    onSendMouseDelta(0, 0, mouseButtons)
+                },
+                modifier = Modifier.offset { IntOffset(barX.roundToInt(), barY.roundToInt()) },
+            )
+        }
+
         if (showVirtualKeyboard) {
             VirtualKeyboardOverlay(
                 system = system,
@@ -568,8 +634,8 @@ fun CustomProfileEditorOverlay(
     modifier: Modifier = Modifier,
 ) {
     val colors = watermelon
-    var draft by remember(profile.id) { mutableStateOf(profile) }
-    var selectedWidgetId by remember(profile.id) { mutableStateOf<String?>(null) }
+    var draft by remember(profile) { mutableStateOf(profile) }
+    var selectedWidgetId by remember(profile) { mutableStateOf<String?>(null) }
     var showTemplatePicker by remember { mutableStateOf(false) }
     var snapToGrid by remember { mutableStateOf(true) }
 
@@ -685,18 +751,38 @@ fun CustomProfileEditorOverlay(
                 ) {
                     if (widget.type == CustomWidgetType.DPAD || widget.type == CustomWidgetType.RIGHT_STICK) {
                         val badge = if (widget.type == CustomWidgetType.RIGHT_STICK) {
-                            "R-STICK (${widget.rightStickMode.name})"
+                            "R"
+                        } else if (widget.dpadMode.equals("ANALOG", ignoreCase = true) || widget.dpadMode.equals("WASD", ignoreCase = true) || widget.dpadMode.equals("GAMEPAD", ignoreCase = true)) {
+                            "L"
                         } else {
-                            if (shouldShowLabel) widget.label else widget.dpadMode
+                            "+"
                         }
-                        Text(
-                            text = badge,
-                            color = Color.White,
-                            fontFamily = WatermelonMono,
-                            fontSize = 10.5.sp,
-                            fontWeight = FontWeight.Bold,
-                            textAlign = TextAlign.Center,
-                        )
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(10.dp)
+                                .clip(CircleShape)
+                                .background(Color.Black.copy(alpha = 0.25f))
+                                .border(1.dp, accent.copy(alpha = 0.45f), CircleShape),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size((wDp * 0.40f).coerceIn(32f, 64f).dp)
+                                    .clip(CircleShape)
+                                    .background(accent.copy(alpha = 0.28f))
+                                    .border(1.5.dp, accent, CircleShape),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Text(
+                                    text = badge,
+                                    color = Color.White,
+                                    fontFamily = WatermelonMono,
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Bold,
+                                )
+                            }
+                        }
                     } else {
                         WidgetGlyphContent(
                             widget = widget,
@@ -766,8 +852,8 @@ fun CustomProfileEditorOverlay(
                     showLabel = null,
                     icon = CustomControlIcon.SWORD,
                     showIcon = true,
-                    xFraction = 0.50f,
-                    yFraction = 0.45f,
+                    xFraction = findFreeWidgetSpot(widgets, 0.50f, 0.45f, 56f).first,
+                    yFraction = findFreeWidgetSpot(widgets, 0.50f, 0.45f, 56f).second,
                     sizeDp = 56f,
                     shape = CustomWidgetShape.CIRCLE,
                     accentHex = 0xFF00E5FF,
@@ -894,10 +980,16 @@ fun CustomProfileEditorOverlay(
                     updateWidgets(widgets.map { if (it.id == updated.id) updated else it })
                 },
                 onDuplicate = {
+                    val (fx, fy) = findFreeWidgetSpot(
+                        widgets,
+                        (selectedWidget.xFraction + 0.14f).coerceAtMost(0.88f),
+                        selectedWidget.yFraction,
+                        selectedWidget.sizeDp,
+                    )
                     val copy = selectedWidget.copy(
                         id = "btn_${UUID.randomUUID().toString().take(6)}",
-                        xFraction = (selectedWidget.xFraction + 0.08f).coerceAtMost(0.88f),
-                        yFraction = (selectedWidget.yFraction - 0.08f).coerceAtLeast(0.22f),
+                        xFraction = fx,
+                        yFraction = fy,
                     )
                     updateWidgets(widgets + copy)
                     selectedWidgetId = copy.id
@@ -1434,35 +1526,101 @@ private fun WidgetInspectorSheet(
                         }
                     }
 
-                    Row(horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text("Border", color = colors.text2, fontSize = 10.5.sp)
-                        GameControlCatalog.accentPalette.forEach { hex ->
-                            val effBorder = if (widget.borderColorHex != 0L) widget.borderColorHex else widget.accentHex
-                            val sel = effBorder == hex
+                    var editFillTarget by remember(widget.id) { mutableStateOf(false) }
+                    val targetHex = if (editFillTarget) {
+                        widget.bgColorHex
+                    } else {
+                        if (widget.borderColorHex != 0L) widget.borderColorHex else widget.accentHex
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            listOf(false to "Border / Accent", true to "Fill").forEach { (isFill, title) ->
+                                val active = editFillTarget == isFill
+                                Box(
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(7.dp))
+                                        .background(if (active) colors.greenDim else colors.surface2)
+                                        .border(1.dp, if (active) colors.green else colors.line, RoundedCornerShape(7.dp))
+                                        .clickable { editFillTarget = isFill }
+                                        .padding(horizontal = 8.dp, vertical = 4.dp),
+                                ) {
+                                    Text(title, color = if (active) colors.green else colors.text2, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                                }
+                            }
+                        }
+                        Box(
+                            modifier = Modifier
+                                .size(22.dp)
+                                .clip(CircleShape)
+                                .background(Color(targetHex))
+                                .border(1.5.dp, Color.White, CircleShape),
+                        )
+                    }
+
+                    val activePalette = if (editFillTarget) GameControlCatalog.bgPalette else GameControlCatalog.accentPalette
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        activePalette.forEach { hex ->
+                            val sel = targetHex == hex
                             Box(
                                 modifier = Modifier
                                     .size(22.dp)
                                     .clip(CircleShape)
                                     .background(Color(hex))
-                                    .border(if (sel) 2.5.dp else 1.dp, if (sel) Color.White else Color.Black.copy(alpha = 0.4f), CircleShape)
-                                    .clickable { onUpdate(widget.copy(accentHex = hex, borderColorHex = hex)) },
+                                    .border(if (sel) 2.5.dp else 1.dp, if (sel) Color.White else Color.White.copy(alpha = 0.25f), CircleShape)
+                                    .clickable {
+                                        if (editFillTarget) {
+                                            onUpdate(widget.copy(bgColorHex = hex))
+                                        } else {
+                                            onUpdate(widget.copy(accentHex = hex, borderColorHex = hex))
+                                        }
+                                    },
                             )
                         }
                     }
 
-                    Row(horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text("Fill", color = colors.text2, fontSize = 10.5.sp)
-                        GameControlCatalog.bgPalette.forEach { hex ->
-                            val sel = widget.bgColorHex == hex
-                            Box(
-                                modifier = Modifier
-                                    .size(22.dp)
-                                    .clip(CircleShape)
-                                    .background(Color(hex))
-                                    .border(if (sel) 2.5.dp else 1.dp, if (sel) colors.green else Color.White.copy(alpha = 0.25f), CircleShape)
-                                    .clickable { onUpdate(widget.copy(bgColorHex = hex)) },
-                            )
+                    val initHsv = remember(widget.id, editFillTarget) { colorLongToHsv(targetHex) }
+                    var hue by remember(widget.id, editFillTarget) { mutableFloatStateOf(initHsv[0]) }
+                    var sat by remember(widget.id, editFillTarget) { mutableFloatStateOf(initHsv[1]) }
+                    var bri by remember(widget.id, editFillTarget) { mutableFloatStateOf(initHsv[2]) }
+                    fun applyHsv() {
+                        val nextHex = hsvToColorLong(hue, sat, bri)
+                        if (editFillTarget) {
+                            onUpdate(widget.copy(bgColorHex = nextHex))
+                        } else {
+                            onUpdate(widget.copy(accentHex = nextHex, borderColorHex = nextHex))
                         }
+                    }
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text("Hue", color = colors.text2, fontSize = 9.5.sp, modifier = Modifier.width(28.dp))
+                        Slider(
+                            value = hue,
+                            onValueChange = { hue = it; applyHsv() },
+                            valueRange = 0f..360f,
+                            modifier = Modifier.weight(1f),
+                            colors = SliderDefaults.colors(thumbColor = Color(hsvToColorLong(hue, 1f, 1f)), activeTrackColor = Color(hsvToColorLong(hue, 1f, 1f))),
+                        )
+                    }
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text("Sat", color = colors.text2, fontSize = 9.5.sp, modifier = Modifier.width(28.dp))
+                        Slider(
+                            value = sat,
+                            onValueChange = { sat = it; applyHsv() },
+                            valueRange = 0f..1f,
+                            modifier = Modifier.weight(1f),
+                            colors = SliderDefaults.colors(thumbColor = colors.green, activeTrackColor = colors.green),
+                        )
+                        Text("Val", color = colors.text2, fontSize = 9.5.sp, modifier = Modifier.width(24.dp))
+                        Slider(
+                            value = bri,
+                            onValueChange = { bri = it; applyHsv() },
+                            valueRange = 0.08f..1f,
+                            modifier = Modifier.weight(1f),
+                            colors = SliderDefaults.colors(thumbColor = colors.green, activeTrackColor = colors.green),
+                        )
                     }
 
                     if (widget.type == CustomWidgetType.KEY) {

@@ -431,7 +431,7 @@
     <string name="about_privacy_policy">Политика конфиденциальности</string>
     <string name="about_privacy_policy_sub">Открыть политику конфиденциальности STORM WINDOS на GitHub</string>
     <string name="about_third_party_licenses">Лицензии открытого ПО (FOSS)</string>
-    <string name="about_third_party_licenses_sub">Лицензии DOSBox-Pure, blueMSX, Bochs, C-BIOS, SeaBIOS, rcheevos, librashader, Oboe и открытого ПО</string>
+    <string name="about_third_party_licenses_sub">Лицензии rcheevos, librashader, Oboe и открытого ПО</string>
     <string name="shader_desc_fsr1">Пространственное масштабирование AMD FSR 1 (EASU + RCAS)</string>
     <string name="shader_desc_fsr3">Временное масштабирование AMD FSR 3 (Temporal + RCAS)</string>
     <string name="filter_fsr1">AMD FSR 1 (EASU + RCAS)</string>
@@ -1149,8 +1149,8 @@
     <string name="v780_diagnostics_vulkan_supported">Поддерживается</string>
     <string name="v780_diagnostics_vulkan_unsupported">Не поддерживается</string>
     <string name="about_credits_libraries_title">Сторонние библиотеки и инструменты</string>
-    <string name="about_credits_libraries_sub">Движки DOSBox-Pure, blueMSX, Bochs PC86, C-BIOS, librashader, Oboe и rcheevos</string>
-    <string name="about_core_engines_subtitle">Модули DOSBox-Pure, blueMSX, Bochs, C-BIOS, SeaBIOS, librashader, Oboe и Vulkan</string>
+    <string name="about_credits_libraries_sub">Движки librashader, Oboe и rcheevos</string>
+    <string name="about_core_engines_subtitle">STORM CORE + STORM COMPILER + librashader + Oboe + Vulkan</string>
     <string name="set_system_summary_fmt">STORM CORE • 10 система • STORM COMPILER: %1$s</string>
     <string name="set_video_summary_fmt">%1$s • FSR: %2$s • Люминофор: %3$s</string>
     <string name="set_controls_summary_fmt">10 система • Скин: %1$s • Мышь: %2$s</string>
@@ -1164,7 +1164,7 @@
     <string name="sys_core_mode_title">Режим работы STORM CORE</string>
     <string name="core_mode_auto_desc">Автоматический выбор под систему (рекомендуется)</string>
     <string name="core_mode_fast_x86_desc">Высокоскоростной x86/DOS движок с STORM COMPILER</string>
-    <string name="core_mode_hardware_pc_desc">Полная аппаратная эмуляция PC через Bochs PC86</string>
+    <string name="core_mode_hardware_pc_desc">Полная аппаратная эмуляция PC через STORM CORE</string>
     <string name="sys_os_disks_summary_fmt">Настроено %1$d/2 • Win 3x/9x</string>
     <string name="sys_memory_rewind_section">Память, Run-Ahead и перемотка</string>
     <string name="sys_rewind_sub">Буфер кадров для мгновенной перемотки времени назад</string>
@@ -1382,4 +1382,24 @@
     <string name="layout_select">Выбор</string>
     <string name="layout_start">Старт</string>
     <string name="layout_enter">Ввод</string>
+    <string name="layout_esc">Esc</string>
+    <string name="compiler_profile_auto">Авто</string>
+    <string name="compiler_profile_auto_desc">Автоматически подбирает x86-динарек, кэш и SIMD под характеристики устройства</string>
+    <string name="compiler_profile_compatibility">Совместимость</string>
+    <string name="compiler_profile_compatibility_desc">Безопасное обычное ядро x86 и кэш 8 МБ для максимальной совместимости</string>
+    <string name="compiler_profile_balanced">Сбалансированный</string>
+    <string name="compiler_profile_balanced_desc">Динамический рекомпилятор, кэш 32 МБ, быстрая диспетчеризация и SIMD</string>
+    <string name="compiler_profile_performance">Производительность</string>
+    <string name="compiler_profile_performance_desc">Ускоренный динарек с кэшем 64 МБ, суперблоками и максимальными циклами</string>
+    <string name="compiler_profile_ultra">Ультра</string>
+    <string name="compiler_profile_ultra_desc">Максимальное связывание блоков, кэш 128 МБ, MRU-кэш и ускорение циклов 1.2x</string>
+    <string name="qbtn_screenshot">Снимок</string>
+    <string name="qbtn_disk">Диск / CD</string>
+    <string name="qbtn_kbd">Клавиатура</string>
+    <string name="qbtn_mouse">Мышь</string>
+    <string name="layout_opacity">Прозрачность</string>
+    <string name="overlay_section_visibility">Видимость кнопок и горячих клавиш</string>
+    <string name="layout_elements_title">Кнопки и горячие клавиши</string>
+    <string name="layout_visible_label">Видимый</string>
+    <string name="layout_hidden_label">Скрыт</string>
 </resources>

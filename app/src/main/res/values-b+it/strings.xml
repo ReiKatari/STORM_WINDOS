@@ -431,7 +431,7 @@
     <string name="about_privacy_policy">Informativa sulla privacy</string>
     <string name="about_privacy_policy_sub">Visualizza la privacy policy di STORM WINDOS su GitHub</string>
     <string name="about_third_party_licenses">Licenze di terze parti (FOSS)</string>
-    <string name="about_third_party_licenses_sub">Licenze DOSBox-Pure, blueMSX, Bochs, C-BIOS, SeaBIOS, rcheevos, librashader, Oboe e open-source</string>
+    <string name="about_third_party_licenses_sub">Licenze rcheevos, librashader, Oboe e open-source</string>
     <string name="shader_desc_fsr1">AMD FidelityFX Super Resolution 1 (EASU + RCAS)</string>
     <string name="shader_desc_fsr3">AMD FidelityFX Super Resolution 3 (Temporal + RCAS)</string>
     <string name="filter_fsr1">AMD FSR 1 (EASU + RCAS)</string>
@@ -1149,8 +1149,8 @@
     <string name="v780_diagnostics_vulkan_supported">Supportato</string>
     <string name="v780_diagnostics_vulkan_unsupported">Non supportato</string>
     <string name="about_credits_libraries_title">Librerie e strumenti open source</string>
-    <string name="about_credits_libraries_sub">DOSBox-Pure, blueMSX, Bochs PC86, C-BIOS, librashader, Oboe, rcheevos</string>
-    <string name="about_core_engines_subtitle">DOSBox-Pure, blueMSX, Bochs, C-BIOS, SeaBIOS + librashader + Oboe + Vulkan</string>
+    <string name="about_credits_libraries_sub">librashader, Oboe, rcheevos</string>
+    <string name="about_core_engines_subtitle">STORM CORE + STORM COMPILER + librashader + Oboe + Vulkan</string>
     <string name="set_system_summary_fmt">STORM CORE • 10 sistemi • STORM COMPILER: %1$s</string>
     <string name="set_video_summary_fmt">%1$s • FSR: %2$s • Fosforo: %3$s</string>
     <string name="set_controls_summary_fmt">10 sistemi • Skin: %1$s • Touch: %2$s</string>
@@ -1164,7 +1164,7 @@
     <string name="sys_core_mode_title">Modalità esecuzione STORM CORE</string>
     <string name="core_mode_auto_desc">Selezione automatica per sistema (Consigliato)</string>
     <string name="core_mode_fast_x86_desc">Runtime x86/DOS ad alta velocità con STORM COMPILER</string>
-    <string name="core_mode_hardware_pc_desc">Emulazione PC hardware completa tramite Bochs PC86</string>
+    <string name="core_mode_hardware_pc_desc">Emulazione hardware PC completa tramite STORM CORE</string>
     <string name="sys_os_disks_summary_fmt">%1$d/2 configurati • Win 3x/9x</string>
     <string name="sys_memory_rewind_section">Memoria, Run-Ahead e Riavvolgimento</string>
     <string name="sys_rewind_sub">Memorizza i fotogrammi per il riavvolgimento istantaneo</string>
@@ -1382,4 +1382,24 @@
     <string name="layout_select">Select</string>
     <string name="layout_start">Start</string>
     <string name="layout_enter">Invio</string>
+    <string name="layout_esc">Esc</string>
+    <string name="compiler_profile_auto">Automatico</string>
+    <string name="compiler_profile_auto_desc">Adatta automaticamente dynarec x86, cache e SIMD all\'hardware</string>
+    <string name="compiler_profile_compatibility">Compatibilità</string>
+    <string name="compiler_profile_compatibility_desc">Core x86 normale sicuro e cache da 8 MB per la massima stabilità</string>
+    <string name="compiler_profile_balanced">Bilanciato</string>
+    <string name="compiler_profile_balanced_desc">Ricompiliatore dinamico con cache da 32 MB, dispatch rapido e SIMD</string>
+    <string name="compiler_profile_performance">Prestazioni</string>
+    <string name="compiler_profile_performance_desc">Dynarec veloce con cache da 64 MB, superblocchi e cicli massimi</string>
+    <string name="compiler_profile_ultra">Ultra</string>
+    <string name="compiler_profile_ultra_desc">Chaining aggressivo, cache da 128 MB, MRU e boost cicli 1.2x</string>
+    <string name="qbtn_screenshot">Schermata</string>
+    <string name="qbtn_disk">Disco / CD</string>
+    <string name="qbtn_kbd">Tastiera</string>
+    <string name="qbtn_mouse">Mouse</string>
+    <string name="layout_opacity">Opacità</string>
+    <string name="overlay_section_visibility">Visibilità pulsanti e scorciatoie</string>
+    <string name="layout_elements_title">Pulsanti e scorciatoie</string>
+    <string name="layout_visible_label">Visibile</string>
+    <string name="layout_hidden_label">Nascosto</string>
 </resources>

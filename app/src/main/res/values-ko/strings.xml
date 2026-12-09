@@ -431,7 +431,7 @@
     <string name="about_privacy_policy">개인정보 처리방침</string>
     <string name="about_privacy_policy_sub">GitHub에서 STORM WINDOS 개인정보 처리방침 보기</string>
     <string name="about_third_party_licenses">오픈소스 라이선스 (FOSS)</string>
-    <string name="about_third_party_licenses_sub">DOSBox-Pure, blueMSX, Bochs, C-BIOS, SeaBIOS, rcheevos, librashader, Oboe 및 오픈소스 라이선스</string>
+    <string name="about_third_party_licenses_sub">rcheevos, librashader, Oboe 및 오픈소스 라이선스</string>
     <string name="shader_desc_fsr1">AMD FidelityFX Super Resolution 1 (EASU + RCAS)</string>
     <string name="shader_desc_fsr3">AMD FidelityFX Super Resolution 3 (Temporal + RCAS)</string>
     <string name="filter_fsr1">AMD FSR 1 (EASU + RCAS)</string>
@@ -1149,8 +1149,8 @@
     <string name="v780_diagnostics_vulkan_supported">지원됨</string>
     <string name="v780_diagnostics_vulkan_unsupported">지원 안 됨</string>
     <string name="about_credits_libraries_title">오픈소스 라이브러리 및 도구</string>
-    <string name="about_credits_libraries_sub">DOSBox-Pure, blueMSX, Bochs PC86, C-BIOS, librashader, Oboe, rcheevos</string>
-    <string name="about_core_engines_subtitle">DOSBox-Pure, blueMSX, Bochs, C-BIOS, SeaBIOS + librashader + Oboe + Vulkan</string>
+    <string name="about_credits_libraries_sub">librashader, Oboe, rcheevos</string>
+    <string name="about_core_engines_subtitle">STORM CORE + STORM COMPILER + librashader + Oboe + Vulkan</string>
     <string name="set_system_summary_fmt">STORM CORE • 10개 시스템 • STORM COMPILER: %1$s</string>
     <string name="set_video_summary_fmt">%1$s • FSR: %2$s • 인광체: %3$s</string>
     <string name="set_controls_summary_fmt">10개 시스템 • 스킨: %1$s • 터치: %2$s</string>
@@ -1164,7 +1164,7 @@
     <string name="sys_core_mode_title">STORM CORE 실행 모드</string>
     <string name="core_mode_auto_desc">시스템별 자동 라우팅 (권장)</string>
     <string name="core_mode_fast_x86_desc">STORM COMPILER 기반 고속 x86/DOS 런타임</string>
-    <string name="core_mode_hardware_pc_desc">Bochs PC86을 통한 전체 하드웨어 PC 에뮬레이션</string>
+    <string name="core_mode_hardware_pc_desc">STORM CORE를 통한 전체 하드웨어 PC 에뮬레이션</string>
     <string name="sys_os_disks_summary_fmt">%1$d/2 설정됨 • Win 3x/9x</string>
     <string name="sys_memory_rewind_section">메모리, 런어헤드 및 되감기</string>
     <string name="sys_rewind_sub">즉시 되감기를 위해 게임 프레임을 버퍼링</string>
@@ -1382,4 +1382,24 @@
     <string name="layout_select">선택</string>
     <string name="layout_start">시작</string>
     <string name="layout_enter">엔터</string>
+    <string name="layout_esc">Esc</string>
+    <string name="compiler_profile_auto">자동</string>
+    <string name="compiler_profile_auto_desc">기기 하드웨어에 맞게 x86 다이나렉, 캐시 및 SIMD를 자동 최적화합니다</string>
+    <string name="compiler_profile_compatibility">호환성</string>
+    <string name="compiler_profile_compatibility_desc">최대 안정성을 위한 안전 일반 x86 코어 및 8 MB 캐시</string>
+    <string name="compiler_profile_balanced">균형</string>
+    <string name="compiler_profile_balanced_desc">32 MB 캐시, 고속 디스패치 및 SIMD가 적용된 동적 재컴파일러</string>
+    <string name="compiler_profile_performance">성능</string>
+    <string name="compiler_profile_performance_desc">64 MB 캐시, 슈퍼블록 및 최대 사이클의 고속 다이나렉</string>
+    <string name="compiler_profile_ultra">울트라</string>
+    <string name="compiler_profile_ultra_desc">적극적 블록 체이닝, 128 MB 캐시, MRU 및 1.2x 사이클 부스트</string>
+    <string name="qbtn_screenshot">스크린샷</string>
+    <string name="qbtn_disk">디스크 / CD</string>
+    <string name="qbtn_kbd">키보드</string>
+    <string name="qbtn_mouse">마우스</string>
+    <string name="layout_opacity">불투명도</string>
+    <string name="overlay_section_visibility">버튼 및 단축키 표시</string>
+    <string name="layout_elements_title">버튼 및 단축키</string>
+    <string name="layout_visible_label">표시</string>
+    <string name="layout_hidden_label">숨김</string>
 </resources>

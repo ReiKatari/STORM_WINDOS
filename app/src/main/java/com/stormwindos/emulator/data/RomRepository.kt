@@ -29,6 +29,10 @@ object RomRepository {
         "PERSONAL COMPUTERS/Microsoft Windows 9x",
         "PERSONAL COMPUTERS/IBM PCjr",
         "CONSOLES/Tandy Memorex VIS",
+        "PERSONAL COMPUTERS/SpectraVideo SV-318-328",
+        "SpectraVideo SV-318-328",
+        "SpectraVideo SV-318",
+        "SpectraVideo SV-328",
         "PERSONAL COMPUTERS/SpectraVideo SV-318",
     )
 

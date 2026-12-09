@@ -94,7 +94,7 @@ static void write(RomMapperASCII16* rm, UInt16 address, UInt8 value)
 
     address += 0x4000;
 
-    if (address < 0x6000 || address >= 0x7800 || (address & 0x0800)) {
+    if (address < 0x6000 || address >= 0x7800 || (rm->romMask < 0x7f && (address & 0x0800))) {
         return;
     }
 

@@ -30,7 +30,8 @@ object WindosPrefs {
     private lateinit var prefs: SharedPreferences
 
     val stormCompilerEnabledState = mutableStateOf(true)
-    val stormCompilerModeState = mutableIntStateOf(NativeCore.COMPILER_TURBO)
+    val stormCompilerModeState = mutableIntStateOf(NativeCore.COMPILER_AUTO)
+    val stormCompilerProfileState = mutableStateOf(NativeCore.COMPILER_PROFILE_AUTO)
     val showCompilerTelemetryState = mutableStateOf(false)
     val showFpsCounterState = mutableStateOf(false)
     val enable3dChassisState = mutableStateOf(false)
@@ -158,11 +159,22 @@ object WindosPrefs {
         prefs = PreferenceManager.getDefaultSharedPreferences(appCtx)
         detectDeviceCapabilities(appCtx)
 
-        stormCompilerEnabledState.value = prefs.getBoolean("enable_storm_compiler", true)
-        stormCompilerModeState.intValue = prefs.getInt(
-            "storm_compiler_mode",
-            if (isLowEndDevice) NativeCore.COMPILER_BALANCED else NativeCore.COMPILER_TURBO,
-        )
+        val storedProfile = prefs.getString("storm_compiler_profile", null)
+        val migratedProfile = if (!storedProfile.isNullOrBlank()) {
+            NativeCore.normalizeCompilerProfile(storedProfile)
+        } else if (prefs.contains("enable_storm_compiler") || prefs.contains("storm_compiler_mode")) {
+            val legacyEnabled = prefs.getBoolean("enable_storm_compiler", true)
+            val legacyMode = prefs.getInt("storm_compiler_mode", NativeCore.COMPILER_PERFORMANCE)
+            val resolved = if (!legacyEnabled || legacyMode <= 0) NativeCore.COMPILER_PROFILE_COMPATIBILITY
+            else NativeCore.nativeModeToProfile(legacyMode)
+            prefs.edit().putString("storm_compiler_profile", resolved).apply()
+            resolved
+        } else {
+            NativeCore.COMPILER_PROFILE_AUTO
+        }
+        stormCompilerProfileState.value = migratedProfile
+        stormCompilerEnabledState.value = migratedProfile != NativeCore.COMPILER_PROFILE_COMPATIBILITY
+        stormCompilerModeState.intValue = NativeCore.profileToNativeMode(migratedProfile)
         showCompilerTelemetryState.value = prefs.getBoolean("show_compiler_telemetry", false)
         if (!prefs.getBoolean("v130_hide_fps_default", false)) {
             prefs.edit()
@@ -410,20 +422,41 @@ object WindosPrefs {
     }
 
     fun setStormCompilerEnabled(enabled: Boolean) {
-        stormCompilerEnabledState.value = enabled
-        val effective = if (!enabled) NativeCore.COMPILER_OFF else stormCompilerModeState.intValue.coerceAtLeast(NativeCore.COMPILER_BALANCED)
-        prefs.edit().putBoolean("enable_storm_compiler", enabled).putInt("storm_compiler_mode", effective).apply()
+        val nextProfile = if (!enabled) {
+            NativeCore.COMPILER_PROFILE_COMPATIBILITY
+        } else if (stormCompilerProfileState.value == NativeCore.COMPILER_PROFILE_COMPATIBILITY) {
+            NativeCore.COMPILER_PROFILE_AUTO
+        } else {
+            stormCompilerProfileState.value
+        }
+        setStormCompilerProfile(nextProfile)
     }
 
     fun setStormCompilerMode(mode: Int) {
-        val m = mode.coerceIn(0, 3)
-        stormCompilerModeState.intValue = m
-        stormCompilerEnabledState.value = m > 0
-        prefs.edit().putInt("storm_compiler_mode", m).putBoolean("enable_storm_compiler", m > 0).apply()
+        val m = mode.coerceIn(0, 4)
+        setStormCompilerProfile(NativeCore.nativeModeToProfile(m))
     }
 
+    fun setStormCompilerProfile(profile: String) {
+        val norm = NativeCore.normalizeCompilerProfile(profile)
+        val nativeMode = NativeCore.profileToNativeMode(norm)
+        stormCompilerProfileState.value = norm
+        stormCompilerModeState.intValue = nativeMode
+        stormCompilerEnabledState.value = norm != NativeCore.COMPILER_PROFILE_COMPATIBILITY
+        if (::prefs.isInitialized) {
+            prefs.edit()
+                .putString("storm_compiler_profile", norm)
+                .putInt("storm_compiler_mode", nativeMode)
+                .putBoolean("enable_storm_compiler", norm != NativeCore.COMPILER_PROFILE_COMPATIBILITY)
+                .apply()
+        }
+    }
+
+    fun getEffectiveCompilerProfile(): String =
+        NativeCore.normalizeCompilerProfile(stormCompilerProfileState.value)
+
     fun getEffectiveCompilerMode(): Int =
-        if (!stormCompilerEnabledState.value) NativeCore.COMPILER_OFF else stormCompilerModeState.intValue
+        NativeCore.profileToNativeMode(getEffectiveCompilerProfile())
 
     fun setRendererBackend(backend: Int) {
         val normalized = if (backend == 2) 2 else 1

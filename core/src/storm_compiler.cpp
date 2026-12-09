@@ -1,6 +1,7 @@
 #include "storm_compiler.h"
 #include <atomic>
 #include <cstring>
+#include <thread>
 
 #if defined(__aarch64__) || defined(_M_ARM64)
   #include <arm_neon.h>
@@ -57,7 +58,7 @@ struct MsxBlockSet {
     MsxBlockWay way[2];
 };
 
-std::atomic<int32_t> g_mode{STORM_COMPILER_TURBO};
+std::atomic<int32_t> g_mode{STORM_COMPILER_AUTO};
 std::atomic<int32_t> g_dyn_exec_ok{1};
 std::atomic<uint32_t> g_x86_gen{1};
 std::atomic<uint16_t> g_msx_gen{1};
@@ -107,18 +108,39 @@ inline uint32_t hash_ip(uint32_t ip) {
     return ip;
 }
 
+int32_t resolve_auto_effective_mode() {
+#if INTPTR_MAX == INT32_MAX
+    return STORM_COMPILER_BALANCED;
+#else
+    const unsigned int cores = std::thread::hardware_concurrency();
+    if (cores >= 6u) return STORM_COMPILER_ULTRA;
+    if (cores >= 4u) return STORM_COMPILER_PERFORMANCE;
+    return STORM_COMPILER_BALANCED;
+#endif
+}
+
 } // namespace
 
 extern "C" {
 
 void storm_compiler_set_mode(int32_t mode) {
     if (mode < STORM_COMPILER_OFF) mode = STORM_COMPILER_OFF;
-    if (mode > STORM_COMPILER_MAX) mode = STORM_COMPILER_MAX;
+    if (mode > STORM_COMPILER_AUTO) mode = STORM_COMPILER_AUTO;
     g_mode.store(mode, std::memory_order_relaxed);
 }
 
 int32_t storm_compiler_get_mode(void) {
     return g_mode.load(std::memory_order_relaxed);
+}
+
+int32_t storm_compiler_get_effective_mode(void) {
+    int32_t m = g_mode.load(std::memory_order_relaxed);
+    if (m == STORM_COMPILER_AUTO) {
+        return resolve_auto_effective_mode();
+    }
+    if (m < STORM_COMPILER_OFF) return STORM_COMPILER_OFF;
+    if (m > STORM_COMPILER_ULTRA) return STORM_COMPILER_ULTRA;
+    return m;
 }
 
 void storm_compiler_reset_stats(const char* backend_label) {
@@ -139,8 +161,9 @@ void storm_compiler_reset_stats(const char* backend_label) {
 void storm_compiler_get_stats(StormWindosCompilerStats* out_stats) {
     if (!out_stats) return;
     std::memset(out_stats, 0, sizeof(*out_stats));
-    int32_t m = g_mode.load(std::memory_order_relaxed);
-    out_stats->mode = m;
+    int32_t raw_m = g_mode.load(std::memory_order_relaxed);
+    int32_t eff_m = storm_compiler_get_effective_mode();
+    out_stats->mode = raw_m;
     out_stats->x86_compiled_blocks = g_x86_compiled.load(std::memory_order_relaxed);
     out_stats->x86_fast_dispatch_hits = g_x86_hits.load(std::memory_order_relaxed);
     out_stats->x86_fast_dispatch_misses = g_x86_misses.load(std::memory_order_relaxed);
@@ -149,18 +172,18 @@ void storm_compiler_get_stats(StormWindosCompilerStats* out_stats) {
     out_stats->msx_superblock_compiled = g_msx_compiled.load(std::memory_order_relaxed);
     out_stats->msx_superblock_hits = g_msx_hits.load(std::memory_order_relaxed);
     out_stats->shader_cache_hits = g_shader_hits.load(std::memory_order_relaxed);
-    switch (m) {
-        case STORM_COMPILER_OFF:      out_stats->effective_speed_mhz = 16.0f; break;
-        case STORM_COMPILER_BALANCED: out_stats->effective_speed_mhz = 90.0f; break;
-        case STORM_COMPILER_TURBO:    out_stats->effective_speed_mhz = 233.0f; break;
-        default:                      out_stats->effective_speed_mhz = 350.0f; break;
+    switch (eff_m) {
+        case STORM_COMPILER_OFF:         out_stats->effective_speed_mhz = 16.0f; break;
+        case STORM_COMPILER_BALANCED:    out_stats->effective_speed_mhz = 90.0f; break;
+        case STORM_COMPILER_PERFORMANCE: out_stats->effective_speed_mhz = 233.0f; break;
+        default:                         out_stats->effective_speed_mhz = 350.0f; break;
     }
     std::strncpy(out_stats->backend_name, g_backend_name, sizeof(out_stats->backend_name) - 1);
     out_stats->backend_name[sizeof(out_stats->backend_name) - 1] = '\0';
 }
 
 size_t storm_compiler_get_x86_cache_bytes(void) {
-    int32_t m = g_mode.load(std::memory_order_relaxed);
+    int32_t m = storm_compiler_get_effective_mode();
 #if INTPTR_MAX == INT32_MAX
     switch (m) {
         case STORM_COMPILER_OFF:      return 8u * 1024u * 1024u;
@@ -208,7 +231,7 @@ void storm_compiler_x86_invalidate_page(uint32_t phys_page) {
 }
 
 void* storm_compiler_x86_lookup_fast(uint32_t ip_point, uint32_t phys_page, uint8_t code_big, void* cur_chandler, void** out_chandler) {
-    if (!cur_chandler || g_mode.load(std::memory_order_relaxed) <= STORM_COMPILER_OFF) {
+    if (!cur_chandler || storm_compiler_get_effective_mode() <= STORM_COMPILER_OFF) {
         return nullptr;
     }
     uint32_t gen = g_x86_gen.load(std::memory_order_relaxed);
@@ -228,7 +251,7 @@ void* storm_compiler_x86_lookup_fast(uint32_t ip_point, uint32_t phys_page, uint
 }
 
 void storm_compiler_x86_insert_fast(uint32_t ip_point, uint32_t phys_page, uint8_t code_big, void* chandler, void* block) {
-    if (!block || !chandler || g_mode.load(std::memory_order_relaxed) <= STORM_COMPILER_OFF) {
+    if (!block || !chandler || storm_compiler_get_effective_mode() <= STORM_COMPILER_OFF) {
         return;
     }
     uint32_t gen = g_x86_gen.load(std::memory_order_relaxed);
@@ -257,7 +280,7 @@ void storm_compiler_x86_record_compile(uint32_t bytes_used) {
 }
 
 int storm_compiler_x86_is_clean_page(uint32_t phys_page, void* chandler) {
-    if (!chandler || g_mode.load(std::memory_order_relaxed) < STORM_COMPILER_TURBO) {
+    if (!chandler || storm_compiler_get_effective_mode() < STORM_COMPILER_PERFORMANCE) {
         return 0;
     }
     uint32_t gen = g_x86_gen.load(std::memory_order_relaxed);
@@ -295,7 +318,7 @@ void storm_compiler_msx_invalidate_all(void) {
 }
 
 int storm_compiler_msx_try_hit(uint16_t pc, uint8_t op0, uint8_t op1, uint8_t cpu_mode, uint8_t* out_len) {
-    if (g_mode.load(std::memory_order_relaxed) <= STORM_COMPILER_OFF) {
+    if (storm_compiler_get_effective_mode() <= STORM_COMPILER_OFF) {
         return 0;
     }
     uint16_t gen = g_msx_gen.load(std::memory_order_relaxed);
@@ -313,7 +336,7 @@ int storm_compiler_msx_try_hit(uint16_t pc, uint8_t op0, uint8_t op1, uint8_t cp
 }
 
 void storm_compiler_msx_record_block(uint16_t pc, uint8_t op0, uint8_t op1, uint8_t cpu_mode, uint8_t len) {
-    if (g_mode.load(std::memory_order_relaxed) <= STORM_COMPILER_OFF) {
+    if (storm_compiler_get_effective_mode() <= STORM_COMPILER_OFF) {
         return;
     }
     uint16_t gen = g_msx_gen.load(std::memory_order_relaxed);
@@ -340,10 +363,10 @@ void storm_compiler_set_shader_cache_hits(uint64_t hits) {
 }
 
 uint32_t storm_compiler_pc86_target_ips(uint32_t base_ips) {
-    int32_t m = g_mode.load(std::memory_order_relaxed);
+    int32_t m = storm_compiler_get_effective_mode();
     if (m <= STORM_COMPILER_OFF) return base_ips;
     if (m == STORM_COMPILER_BALANCED) return static_cast<uint32_t>(base_ips * 1.15);
-    if (m == STORM_COMPILER_TURBO) return static_cast<uint32_t>(base_ips * 1.40);
+    if (m == STORM_COMPILER_PERFORMANCE) return static_cast<uint32_t>(base_ips * 1.40);
     return static_cast<uint32_t>(base_ips * 1.75);
 }
 

@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string-array name="storm_compiler_profile_entries">
+        <item>自動</item>
+        <item>互換性</item>
+        <item>バランス</item>
+        <item>パフォーマンス</item>
+        <item>ウルトラ</item>
+    </string-array>
+    <string-array name="storm_compiler_profile_descriptions">
+        <item>x86ダイナレック、キャッシュ、SIMDを端末ハードウェアに自動最適化</item>
+        <item>安全重視の通常x86コアと8 MBキャッシュで最大の安定性を確保</item>
+        <item>32 MBキャッシュ、高速ディスパッチ、SIMD対応の動的リコンパイラ</item>
+        <item>64 MBキャッシュ、スーパーブロック、最大サイクルの高速ダイナレック</item>
+        <item>128 MBキャッシュ、積極的チェーン、MRU、1.2倍サイクルブースト</item>
+    </string-array>
+</resources>

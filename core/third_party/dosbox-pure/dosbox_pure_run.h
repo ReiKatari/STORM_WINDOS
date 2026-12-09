@@ -101,6 +101,7 @@ struct DBP_Run
 			if (location++)
 			{
 				// This function does not do `delete this;` instead it calls DBP_OnBIOSReboot to eventually do that
+				if (machine == MCH_PCJR) { location = 0; delete this; return false; }
 				memcpy(line, "@PAUSE\n", 8);
 				if (location > 2) { startup.mode = RUN_NONE; DBP_OnBIOSReboot(); }
 				return true;

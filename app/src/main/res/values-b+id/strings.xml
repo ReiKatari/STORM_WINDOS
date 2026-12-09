@@ -431,7 +431,7 @@
     <string name="about_privacy_policy">Kebijakan Privasi</string>
     <string name="about_privacy_policy_sub">Lihat kebijakan privasi STORM WINDOS di GitHub</string>
     <string name="about_third_party_licenses">Lisensi Pihak Ketiga (FOSS)</string>
-    <string name="about_third_party_licenses_sub">DOSBox-Pure, blueMSX, Bochs, C-BIOS, SeaBIOS, rcheevos, librashader, Oboe dan lisensi sumber terbuka</string>
+    <string name="about_third_party_licenses_sub">rcheevos, librashader, Oboe dan lisensi sumber terbuka</string>
     <string name="shader_desc_fsr1">AMD FidelityFX Super Resolution 1 (EASU + RCAS)</string>
     <string name="shader_desc_fsr3">AMD FidelityFX Super Resolution 3 (Temporal + RCAS)</string>
     <string name="filter_fsr1">AMD FSR 1 (EASU + RCAS)</string>
@@ -1149,8 +1149,8 @@
     <string name="v780_diagnostics_vulkan_supported">Didukung</string>
     <string name="v780_diagnostics_vulkan_unsupported">Tidak didukung</string>
     <string name="about_credits_libraries_title">Pustaka dan alat sumber terbuka</string>
-    <string name="about_credits_libraries_sub">DOSBox-Pure, blueMSX, Bochs PC86, C-BIOS, librashader, Oboe, rcheevos</string>
-    <string name="about_core_engines_subtitle">DOSBox-Pure, blueMSX, Bochs, C-BIOS, SeaBIOS + librashader + Oboe + Vulkan</string>
+    <string name="about_credits_libraries_sub">librashader, Oboe, rcheevos</string>
+    <string name="about_core_engines_subtitle">STORM CORE + STORM COMPILER + librashader + Oboe + Vulkan</string>
     <string name="set_system_summary_fmt">STORM CORE • 10 Sistem • STORM COMPILER: %1$s</string>
     <string name="set_video_summary_fmt">%1$s • FSR: %2$s • Fosfor: %3$s</string>
     <string name="set_controls_summary_fmt">10 Sistem • Skin: %1$s • Sentuh: %2$s</string>
@@ -1164,7 +1164,7 @@
     <string name="sys_core_mode_title">Mode Eksekusi STORM CORE</string>
     <string name="core_mode_auto_desc">Pemilihan otomatis per sistem (Disarankan)</string>
     <string name="core_mode_fast_x86_desc">Runtime x86/DOS berkecepatan tinggi dengan STORM COMPILER</string>
-    <string name="core_mode_hardware_pc_desc">Emulasi PC perangkat keras penuh melalui Bochs PC86</string>
+    <string name="core_mode_hardware_pc_desc">Emulasi PC perangkat keras penuh melalui STORM CORE</string>
     <string name="sys_os_disks_summary_fmt">%1$d/2 dikonfigurasi • Win 3x/9x</string>
     <string name="sys_memory_rewind_section">Memori, Run-Ahead &amp; Rewind</string>
     <string name="sys_rewind_sub">Simpan buffer frame untuk rewind instan</string>
@@ -1382,4 +1382,24 @@
     <string name="layout_select">Select</string>
     <string name="layout_start">Start</string>
     <string name="layout_enter">Enter</string>
+    <string name="layout_esc">Esc</string>
+    <string name="compiler_profile_auto">Otomatis</string>
+    <string name="compiler_profile_auto_desc">Menyesuaikan dynarec x86, ukuran cache, dan SIMD secara otomatis ke perangkat</string>
+    <string name="compiler_profile_compatibility">Kompatibilitas</string>
+    <string name="compiler_profile_compatibility_desc">Inti x86 normal aman dan cache 8 MB untuk stabilitas maksimal</string>
+    <string name="compiler_profile_balanced">Seimbang</string>
+    <string name="compiler_profile_balanced_desc">Rekompilator dinamis dengan cache 32 MB, fast dispatch, dan SIMD</string>
+    <string name="compiler_profile_performance">Performa</string>
+    <string name="compiler_profile_performance_desc">Dynarec cepat dengan cache 64 MB, superblock, dan siklus maksimal</string>
+    <string name="compiler_profile_ultra">Ultra</string>
+    <string name="compiler_profile_ultra_desc">Chaining agresif maksimal, cache 128 MB, MRU, dan boost siklus 1.2x</string>
+    <string name="qbtn_screenshot">Tangkapan Layar</string>
+    <string name="qbtn_disk">Disk / CD</string>
+    <string name="qbtn_kbd">Papan Ketik</string>
+    <string name="qbtn_mouse">Mouse</string>
+    <string name="layout_opacity">Opasitas</string>
+    <string name="overlay_section_visibility">Visibilitas Tombol &amp; Hotkey</string>
+    <string name="layout_elements_title">Tombol &amp; Hotkey</string>
+    <string name="layout_visible_label">Terlihat</string>
+    <string name="layout_hidden_label">Tersembunyi</string>
 </resources>

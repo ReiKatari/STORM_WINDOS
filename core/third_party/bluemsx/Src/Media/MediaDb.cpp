@@ -1334,6 +1334,22 @@ extern "C" MediaType* mediaDbGuessRom(const void *buffer, int size)
         }
     }
 
+    /* Check embedded MSX ROM header mapper tags (ASCII8 / ASCII16 / ASCII16X, e.g. Illusion City 4MB) */
+    if (size >= 0x20 && romData[0] == 'A' && romData[1] == 'B') {
+        if (memcmp(romData + 0x10, "ASCII16X", 8) == 0 || memcmp(romData + 0x10, "ASCII16", 7) == 0) {
+            mediaType->romType = ROM_ASCII16;
+            return mediaType;
+        }
+        if (memcmp(romData + 0x10, "ASCII8", 6) == 0) {
+            mediaType->romType = ROM_ASCII8;
+            return mediaType;
+        }
+        if (size > 2 * 1024 * 1024) {
+            mediaType->romType = ROM_ASCII16;
+            return mediaType;
+        }
+    }
+
     /* Count occurences of characteristic addresses */
     for (i = 0; i < size - 3; i++) {
         if (romData[i] == 0x32) {

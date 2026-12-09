@@ -599,11 +599,12 @@ private fun SettingsScreen(
     }
 
     // Dynamic HOME summaries (live reactive, 100% localized)
-    val jitLabel = when (WindosPrefs.getEffectiveCompilerMode()) {
-        NativeCore.COMPILER_OFF -> stringResource(R.string.off_label)
-        NativeCore.COMPILER_BALANCED -> stringResource(R.string.opt_balanced)
-        NativeCore.COMPILER_MAX -> stringResource(R.string.compiler_mode_max)
-        else -> stringResource(R.string.compiler_mode_turbo)
+    val jitLabel = when (WindosPrefs.getEffectiveCompilerProfile()) {
+        NativeCore.COMPILER_PROFILE_COMPATIBILITY -> stringResource(R.string.compiler_profile_compatibility)
+        NativeCore.COMPILER_PROFILE_BALANCED -> stringResource(R.string.compiler_profile_balanced)
+        NativeCore.COMPILER_PROFILE_PERFORMANCE -> stringResource(R.string.compiler_profile_performance)
+        NativeCore.COMPILER_PROFILE_ULTRA -> stringResource(R.string.compiler_profile_ultra)
+        else -> stringResource(R.string.compiler_profile_auto)
     }
     val systemLiveSummary = stringResource(R.string.set_system_summary_fmt, jitLabel)
 
@@ -681,7 +682,7 @@ private fun SettingsScreen(
         SettingsSearchItem(
             title = stringResource(R.string.sys_core_mode_title),
             subtitle = stringResource(R.string.core_mode_auto_desc),
-            keywords = "core mode auto dosbox pure pc86 x86 execution backend режим ядра авто ускоренный аппаратный",
+            keywords = "core mode auto storm core storm compiler x86 execution backend режим ядра авто ускоренный аппаратный",
             icon = Icons.Filled.Memory,
             page = SettingsPage.SYSTEM,
         ),
@@ -1264,8 +1265,8 @@ private fun SettingsScreen(
 
                             WatermelonRowSeparator()
 
-                            // ONE 4-state STORM COMPILER selector (Off / Balanced / STORM TURBO / Max)
-                            val compilerMode = WindosPrefs.getEffectiveCompilerMode()
+                            // Unified 5-profile STORM COMPILER selector (Auto / Compatibility / Balanced / Performance / Ultra)
+                            val compilerProfile = WindosPrefs.getEffectiveCompilerProfile()
                             Text(
                                 text = stringResource(R.string.sys_compiler_section),
                                 color = colors.text,
@@ -1273,28 +1274,33 @@ private fun SettingsScreen(
                                 fontSize = 13.5.sp,
                                 fontWeight = FontWeight.Bold,
                             )
-                            val modes = listOf(
-                                NativeCore.COMPILER_OFF to stringResource(R.string.off_label),
-                                NativeCore.COMPILER_BALANCED to stringResource(R.string.opt_balanced),
-                                NativeCore.COMPILER_TURBO to stringResource(R.string.compiler_mode_turbo),
-                                NativeCore.COMPILER_MAX to stringResource(R.string.compiler_mode_max),
+                            val profileOptions = listOf(
+                                NativeCore.COMPILER_PROFILE_AUTO to stringResource(R.string.compiler_profile_auto),
+                                NativeCore.COMPILER_PROFILE_COMPATIBILITY to stringResource(R.string.compiler_profile_compatibility),
+                                NativeCore.COMPILER_PROFILE_BALANCED to stringResource(R.string.compiler_profile_balanced),
+                                NativeCore.COMPILER_PROFILE_PERFORMANCE to stringResource(R.string.compiler_profile_performance),
+                                NativeCore.COMPILER_PROFILE_ULTRA to stringResource(R.string.compiler_profile_ultra),
                             )
-                            modes.chunked(2).forEach { pair ->
+                            profileOptions.chunked(2).forEach { pair ->
                                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                                     pair.forEach { (id, lbl) ->
-                                        GridSelectChip(lbl, compilerMode == id, Modifier.weight(1f)) {
-                                            WindosPrefs.setStormCompilerMode(id)
+                                        GridSelectChip(lbl, compilerProfile == id, Modifier.weight(1f)) {
+                                            WindosPrefs.setStormCompilerProfile(id)
                                         }
+                                    }
+                                    if (pair.size == 1) {
+                                        Spacer(Modifier.weight(1f))
                                     }
                                 }
                             }
                             Text(
                                 text = stringResource(
-                                    when (compilerMode) {
-                                        NativeCore.COMPILER_OFF -> R.string.compiler_mode_off_desc
-                                        NativeCore.COMPILER_BALANCED -> R.string.compiler_mode_balanced_desc
-                                        NativeCore.COMPILER_MAX -> R.string.compiler_mode_max_desc
-                                        else -> R.string.compiler_mode_turbo_desc
+                                    when (compilerProfile) {
+                                        NativeCore.COMPILER_PROFILE_COMPATIBILITY -> R.string.compiler_profile_compatibility_desc
+                                        NativeCore.COMPILER_PROFILE_BALANCED -> R.string.compiler_profile_balanced_desc
+                                        NativeCore.COMPILER_PROFILE_PERFORMANCE -> R.string.compiler_profile_performance_desc
+                                        NativeCore.COMPILER_PROFILE_ULTRA -> R.string.compiler_profile_ultra_desc
+                                        else -> R.string.compiler_profile_auto_desc
                                     },
                                 ),
                                 color = colors.text2,
@@ -1302,7 +1308,7 @@ private fun SettingsScreen(
                             )
 
                             // Optimization Profile
-                            val recLabel = stringResource(if (WindosPrefs.isLowEndDevice) R.string.opt_balanced else R.string.compiler_mode_turbo)
+                            val recLabel = stringResource(if (WindosPrefs.isLowEndDevice) R.string.compiler_profile_balanced else R.string.compiler_profile_performance)
                             Text(
                                 text = stringResource(R.string.opt_profile_title),
                                 color = colors.text,
@@ -2665,9 +2671,9 @@ private fun SettingsScreen(
                     }
                     WatermelonRowSeparator()
                     val creditLines = listOf(
-                        "- DOSBox-Pure (schellingb & DOSBox Team - MS-DOS / Windows 3x & 9x)",
-                        "- blueMSX & C-BIOS (MSX / MSX2 / MSX2+ / Turbo R / SVI)",
-                        "- Bochs PC86 Engine (Hardware x86 PC)",
+                        "- STORM CORE x86 (MS-DOS / IBM PCjr / Tandy Memorex VIS / Windows 3x & 9x)",
+                        "- STORM CORE MSX (MSX / MSX2 / MSX2+ / MSX Turbo R / SpectraVideo SV-318/328)",
+                        "- STORM CORE PC Runtime (Hardware x86 Execution Engine)",
                         "- STORM COMPILER (x86 / Z80 / R800 Dynamic Recompiler)",
                         "- Khronos Vulkan, OpenGL ES 3.2 & SPIR-V",
                         "- Mesa Freedreno / Turnip & libadrenotools (bylaws)",

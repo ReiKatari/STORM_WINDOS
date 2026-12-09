@@ -213,11 +213,11 @@ private fun formatPlayTimeLabel(seconds: Long, hoursUnit: String, minutesUnit: S
 
 @Composable
 private fun compilerModeBadgeLabel(mode: Int): String = when (mode) {
-    NativeCore.COMPILER_OFF -> stringResource(R.string.off_label)
-    NativeCore.COMPILER_BALANCED -> "JIT"
-    NativeCore.COMPILER_TURBO -> stringResource(R.string.compiler_mode_turbo)
-    NativeCore.COMPILER_MAX -> stringResource(R.string.compiler_mode_max)
-    else -> stringResource(R.string.compiler_mode_turbo)
+    NativeCore.COMPILER_COMPATIBILITY -> stringResource(R.string.compiler_profile_compatibility)
+    NativeCore.COMPILER_BALANCED -> stringResource(R.string.compiler_profile_balanced)
+    NativeCore.COMPILER_PERFORMANCE -> stringResource(R.string.compiler_profile_performance)
+    NativeCore.COMPILER_ULTRA -> stringResource(R.string.compiler_profile_ultra)
+    else -> stringResource(R.string.compiler_profile_auto)
 }
 
 @Composable
@@ -2307,16 +2307,16 @@ private fun CompilerSettingsDialog(
     val colors = watermelon
     val context = LocalContext.current
     val prefs = remember(context) { PreferenceManager.getDefaultSharedPreferences(context.applicationContext) }
-    val enabled = WindosPrefs.stormCompilerEnabledState.value
-    val mode = WindosPrefs.stormCompilerModeState.intValue
+    val compilerProfile = WindosPrefs.getEffectiveCompilerProfile()
     val showTelemetry = WindosPrefs.showCompilerTelemetryState.value
-    val effectiveMode = if (!enabled) NativeCore.COMPILER_OFF else mode
+    val effectiveMode = NativeCore.profileToNativeMode(compilerProfile)
 
     val compilerProfiles = listOf(
-        Triple(NativeCore.COMPILER_OFF, R.string.off_label, R.string.compiler_mode_off_desc),
-        Triple(NativeCore.COMPILER_BALANCED, R.string.opt_balanced, R.string.compiler_mode_balanced_desc),
-        Triple(NativeCore.COMPILER_TURBO, R.string.compiler_mode_turbo, R.string.compiler_mode_turbo_desc),
-        Triple(NativeCore.COMPILER_MAX, R.string.compiler_mode_max, R.string.compiler_mode_max_desc),
+        Triple(NativeCore.COMPILER_AUTO, R.string.compiler_profile_auto, R.string.compiler_profile_auto_desc),
+        Triple(NativeCore.COMPILER_COMPATIBILITY, R.string.compiler_profile_compatibility, R.string.compiler_profile_compatibility_desc),
+        Triple(NativeCore.COMPILER_BALANCED, R.string.compiler_profile_balanced, R.string.compiler_profile_balanced_desc),
+        Triple(NativeCore.COMPILER_PERFORMANCE, R.string.compiler_profile_performance, R.string.compiler_profile_performance_desc),
+        Triple(NativeCore.COMPILER_ULTRA, R.string.compiler_profile_ultra, R.string.compiler_profile_ultra_desc),
     )
 
     StormModalDialog(onDismissRequest = onDismiss, showBottomBackButton = true, maxWidth = 520.dp) {

@@ -793,13 +793,16 @@ static void cache_init(bool enable) {
 			if(!cache_code_start_ptr) E_Exit("Allocating dynamic cache failed");
 
 			// align the cache at a page boundary (16KB safe on Android mmap path)
+#if defined(__ANDROID__) || defined(__linux__)
 			if (storm_cache_mmap_size > 0) {
 				long raw_ps_step = sysconf(_SC_PAGESIZE);
 				size_t link_step = (raw_ps_step > 0) ? static_cast<size_t>(raw_ps_step) : 4096u;
 				if (link_step < PAGESIZE_TEMP) link_step = PAGESIZE_TEMP;
 				cache_code_link_blocks = cache_code_start_ptr;
 				cache_code = cache_code_link_blocks + link_step;
-			} else {
+			} else
+#endif
+			{
 				cache_code=(Bit8u*)(((Bitu)cache_code_start_ptr + PAGESIZE_TEMP-1) & ~(PAGESIZE_TEMP-1));//Bitu is same size as a pointer.
 				cache_code_link_blocks=cache_code;
 				cache_code=cache_code+PAGESIZE_TEMP;

@@ -9,31 +9,41 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.gestures.detectDragGestures
-import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.Icon
 import androidx.compose.material.Text
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Album
+import androidx.compose.material.icons.rounded.CameraAlt
 import androidx.compose.material.icons.rounded.DashboardCustomize
 import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.FastForward
+import androidx.compose.material.icons.rounded.FastRewind
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Menu
 import androidx.compose.material.icons.rounded.Mouse
 import androidx.compose.material.icons.rounded.Save
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -41,6 +51,8 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -48,6 +60,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -69,6 +82,7 @@ import com.stormwindos.emulator.ui.common.stormHorizontalSafePadding
 import com.stormwindos.emulator.ui.common.stormTopSystemBarPadding
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
 import ru.stormgames.windos.NativeCore
 import kotlin.math.hypot
 import kotlin.math.roundToInt
@@ -106,73 +120,196 @@ fun OverlayTopIconBar(
     onOpenProfileManager: () -> Unit,
     onEditCustomProfile: () -> Unit,
     modifier: Modifier = Modifier,
+    profile: SystemOverlayProfile? = null,
+    rewindActive: Boolean = false,
+    fastForwardActive: Boolean = false,
+    diskCount: Int = 0,
+    onRewindChange: (Boolean) -> Unit = {},
+    onToggleFastForward: () -> Unit = {},
+    onTakeScreenshot: () -> Unit = {},
+    onSwapDisk: () -> Unit = {},
 ) {
     val style = remember(buttonStyleKey) { ButtonThemeManager.resolve(buttonStyleKey) }
-    val safeAlpha = alpha.coerceIn(0.35f, 1.0f)
+    val safeAlpha = alpha.coerceIn(0.25f, 1.0f)
+    val hidden = profile?.hiddenControls ?: emptySet()
+    val cfg = LocalConfiguration.current
+    val isLandscape = cfg.screenWidthDp > cfg.screenHeightDp
+    val layout = if (profile != null) {
+        if (isLandscape) profile.landscapeLayout else profile.portraitLayout
+    } else {
+        null
+    }
 
-    Row(
+    BoxWithConstraints(
         modifier = modifier
             .fillMaxWidth()
             .stormTopSystemBarPadding()
             .stormHorizontalSafePadding()
-            .padding(top = 6.dp, start = 10.dp, end = 10.dp)
+            .padding(top = 6.dp, start = 8.dp, end = 8.dp)
             .alpha(safeAlpha),
-        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-        verticalAlignment = Alignment.CenterVertically,
     ) {
-        OverlayIconButton(
-            contentDescription = stringResource(R.string.qbtn_menu),
-            style = style,
-            highlighted = false,
-            onClick = onOpenMenu,
-        ) { tint ->
-            Icon(Icons.Rounded.Menu, contentDescription = null, tint = tint, modifier = Modifier.size(19.dp))
+        val visibleCount = listOf(
+            "menu" !in hidden,
+            "qsave" !in hidden,
+            "qload" !in hidden,
+            "rewind" !in hidden,
+            "ff" !in hidden,
+            "screenshot" !in hidden,
+            "mouse" !in hidden,
+            "kbd" !in hidden,
+            "disk" !in hidden && diskCount > 1,
+            true,
+            true,
+        ).count { it }.coerceAtLeast(1)
+        val availDp = maxWidth.value.coerceAtLeast(280f)
+        val autoGapDp = if (availDp < visibleCount * 45f) 4.dp else 7.dp
+        val fitScale = ((availDp - (visibleCount - 1) * autoGapDp.value) / (visibleCount * 38f)).coerceIn(0.76f, 1.0f)
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState()),
+            horizontalArrangement = if (availDp >= visibleCount * 42f) {
+                Arrangement.spacedBy(autoGapDp, Alignment.CenterHorizontally)
+            } else {
+                Arrangement.spacedBy(autoGapDp, Alignment.Start)
+            },
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            val barScale = fitScale
+        if ("menu" !in hidden) {
+            val pos = layout?.menuBtnPos
+            OverlayIconButton(
+                contentDescription = stringResource(R.string.qbtn_menu),
+                style = style,
+                highlighted = false,
+                scale = (pos?.scale ?: 1.0f) * barScale,
+                itemAlpha = pos?.alpha ?: 1.0f,
+                onClick = onOpenMenu,
+            ) { tint ->
+                Icon(Icons.Rounded.Menu, contentDescription = null, tint = tint, modifier = Modifier.size(19.dp))
+            }
         }
 
-        OverlayIconButton(
-            contentDescription = stringResource(R.string.save),
-            style = style,
-            highlighted = false,
-            onClick = onQuickSave,
-        ) { tint ->
-            Icon(Icons.Rounded.Save, contentDescription = null, tint = tint, modifier = Modifier.size(18.dp))
+        if ("qsave" !in hidden) {
+            val pos = layout?.quickSaveBtnPos
+            OverlayIconButton(
+                contentDescription = stringResource(R.string.save),
+                style = style,
+                highlighted = false,
+                scale = (pos?.scale ?: 1.0f) * barScale,
+                itemAlpha = pos?.alpha ?: 1.0f,
+                onClick = onQuickSave,
+            ) { tint ->
+                Icon(Icons.Rounded.Save, contentDescription = null, tint = tint, modifier = Modifier.size(18.dp))
+            }
         }
 
-        OverlayIconButton(
-            contentDescription = stringResource(R.string.load),
-            style = style,
-            highlighted = false,
-            onClick = onQuickLoad,
-        ) { tint ->
-            Icon(Icons.Rounded.History, contentDescription = null, tint = tint, modifier = Modifier.size(19.dp))
+        if ("qload" !in hidden) {
+            val pos = layout?.quickLoadBtnPos
+            OverlayIconButton(
+                contentDescription = stringResource(R.string.load),
+                style = style,
+                highlighted = false,
+                scale = (pos?.scale ?: 1.0f) * barScale,
+                itemAlpha = pos?.alpha ?: 1.0f,
+                onClick = onQuickLoad,
+            ) { tint ->
+                Icon(Icons.Rounded.History, contentDescription = null, tint = tint, modifier = Modifier.size(19.dp))
+            }
         }
 
-        OverlayIconButton(
-            contentDescription = stringResource(R.string.ctrl_direct_touch_mouse),
-            style = style,
-            highlighted = touchMouseEnabled,
-            onClick = onToggleMouse,
-        ) { tint ->
-            Icon(Icons.Rounded.Mouse, contentDescription = null, tint = tint, modifier = Modifier.size(18.dp))
+        if ("rewind" !in hidden) {
+            OverlayHoldIconButton(
+                contentDescription = stringResource(R.string.qbtn_rewind),
+                style = style,
+                highlighted = rewindActive,
+                scale = barScale,
+                itemAlpha = 1.0f,
+                onPressChange = onRewindChange,
+            ) { tint ->
+                Icon(Icons.Rounded.FastRewind, contentDescription = null, tint = tint, modifier = Modifier.size(19.dp))
+            }
         }
 
-        OverlayIconButton(
-            contentDescription = "Keyboard",
-            style = style,
-            highlighted = showVirtualKeyboard,
-            onClick = onToggleKeyboard,
-        ) { tint ->
-            StormKeyboardVectorIcon(
-                tint = tint,
-                active = showVirtualKeyboard,
-                modifier = Modifier.size(22.dp),
-            )
+        if ("ff" !in hidden) {
+            val pos = layout?.fastForwardBtnPos
+            OverlayIconButton(
+                contentDescription = stringResource(R.string.qbtn_ff),
+                style = style,
+                highlighted = fastForwardActive,
+                scale = (pos?.scale ?: 1.0f) * barScale,
+                itemAlpha = pos?.alpha ?: 1.0f,
+                onClick = onToggleFastForward,
+            ) { tint ->
+                Icon(Icons.Rounded.FastForward, contentDescription = null, tint = tint, modifier = Modifier.size(19.dp))
+            }
+        }
+
+        if ("screenshot" !in hidden) {
+            val pos = layout?.screenshotBtnPos
+            OverlayIconButton(
+                contentDescription = stringResource(R.string.qbtn_screenshot),
+                style = style,
+                highlighted = false,
+                scale = (pos?.scale ?: 1.0f) * barScale,
+                itemAlpha = pos?.alpha ?: 1.0f,
+                onClick = onTakeScreenshot,
+            ) { tint ->
+                Icon(Icons.Rounded.CameraAlt, contentDescription = null, tint = tint, modifier = Modifier.size(18.dp))
+            }
+        }
+
+        if ("mouse" !in hidden) {
+            val pos = layout?.mouseTogglePos
+            OverlayIconButton(
+                contentDescription = stringResource(R.string.ctrl_direct_touch_mouse),
+                style = style,
+                highlighted = touchMouseEnabled,
+                scale = (pos?.scale ?: 1.0f) * barScale,
+                itemAlpha = pos?.alpha ?: 1.0f,
+                onClick = onToggleMouse,
+            ) { tint ->
+                Icon(Icons.Rounded.Mouse, contentDescription = null, tint = tint, modifier = Modifier.size(18.dp))
+            }
+        }
+
+        if ("kbd" !in hidden) {
+            val pos = layout?.kbdTogglePos
+            OverlayIconButton(
+                contentDescription = stringResource(R.string.qbtn_kbd),
+                style = style,
+                highlighted = showVirtualKeyboard,
+                scale = (pos?.scale ?: 1.0f) * barScale,
+                itemAlpha = pos?.alpha ?: 1.0f,
+                onClick = onToggleKeyboard,
+            ) { tint ->
+                StormKeyboardVectorIcon(
+                    tint = tint,
+                    active = showVirtualKeyboard,
+                    modifier = Modifier.size(22.dp),
+                )
+            }
+        }
+
+        if ("disk" !in hidden && diskCount > 1) {
+            val pos = layout?.diskBtnPos
+            OverlayIconButton(
+                contentDescription = stringResource(R.string.qbtn_disk),
+                style = style,
+                highlighted = false,
+                scale = (pos?.scale ?: 1.0f) * barScale,
+                itemAlpha = pos?.alpha ?: 1.0f,
+                onClick = onSwapDisk,
+            ) { tint ->
+                Icon(Icons.Rounded.Album, contentDescription = null, tint = tint, modifier = Modifier.size(18.dp))
+            }
         }
 
         OverlayIconButton(
             contentDescription = stringResource(R.string.overlay_switch_mode_desc),
             style = style,
             highlighted = useCustomOverlay,
+            scale = barScale,
             onClick = onToggleOverlayMode,
             onLongClick = onOpenProfileManager,
         ) { tint ->
@@ -184,16 +321,62 @@ fun OverlayTopIconBar(
             )
         }
 
-        if (useCustomOverlay) {
-            OverlayIconButton(
-                contentDescription = stringResource(R.string.profile_edit_layout),
-                style = style,
-                highlighted = false,
-                onClick = onEditCustomProfile,
-            ) { tint ->
-                Icon(Icons.Rounded.Edit, contentDescription = null, tint = tint, modifier = Modifier.size(17.dp))
-            }
+        OverlayIconButton(
+            contentDescription = stringResource(R.string.profile_edit_layout),
+            style = style,
+            highlighted = false,
+            scale = barScale,
+            onClick = onEditCustomProfile,
+        ) { tint ->
+            Icon(Icons.Rounded.Edit, contentDescription = null, tint = tint, modifier = Modifier.size(17.dp))
         }
+        }
+    }
+}
+
+@Composable
+private fun OverlayHoldIconButton(
+    contentDescription: String,
+    style: WindosButtonStyle,
+    highlighted: Boolean,
+    scale: Float = 1.0f,
+    itemAlpha: Float = 1.0f,
+    onPressChange: (Boolean) -> Unit,
+    content: @Composable (tint: Color) -> Unit,
+) {
+    val activeAccent = Color(0xFF22C55E)
+    val latestOnPressChange by rememberUpdatedState(onPressChange)
+    var pressed by remember { mutableStateOf(false) }
+    val active = highlighted || pressed
+    val borderColor = if (active) activeAccent else style.glow.copy(alpha = 0.55f)
+    val bgColor = if (active) Color(0xD00B2218) else style.pillBg.copy(alpha = 0.78f)
+    val tint = if (active) activeAccent else style.labelColor
+    val shape = RoundedCornerShape(12.dp)
+    val btnSizeDp = (38f * scale.coerceIn(0.6f, 1.45f)).dp
+
+    Box(
+        modifier = Modifier
+            .size(btnSizeDp)
+            .alpha(itemAlpha.coerceIn(0.2f, 1.0f))
+            .clip(shape)
+            .background(bgColor)
+            .border(if (active) 1.5.dp else 1.dp, borderColor, shape)
+            .pointerInput(contentDescription) {
+                awaitPointerEventScope {
+                    while (true) {
+                        val ev = awaitPointerEvent()
+                        val isDown = ev.changes.any { it.pressed }
+                        if (isDown != pressed) {
+                            pressed = isDown
+                            latestOnPressChange(isDown)
+                        }
+                        ev.changes.forEach { it.consume() }
+                    }
+                }
+            },
+        contentAlignment = Alignment.Center,
+    ) {
+        content(tint)
     }
 }
 
@@ -203,6 +386,8 @@ private fun OverlayIconButton(
     contentDescription: String,
     style: WindosButtonStyle,
     highlighted: Boolean,
+    scale: Float = 1.0f,
+    itemAlpha: Float = 1.0f,
     onClick: () -> Unit,
     onLongClick: (() -> Unit)? = null,
     content: @Composable (tint: Color) -> Unit,
@@ -212,10 +397,12 @@ private fun OverlayIconButton(
     val bgColor = if (highlighted) Color(0xD00B2218) else style.pillBg.copy(alpha = 0.78f)
     val tint = if (highlighted) activeAccent else style.labelColor
     val shape = RoundedCornerShape(12.dp)
+    val btnSizeDp = (38f * scale.coerceIn(0.6f, 1.45f)).dp
 
     Box(
         modifier = Modifier
-            .size(38.dp)
+            .size(btnSizeDp)
+            .alpha(itemAlpha.coerceIn(0.2f, 1.0f))
             .clip(shape)
             .background(bgColor)
             .border(if (highlighted) 1.5.dp else 1.dp, borderColor, shape)
@@ -333,13 +520,17 @@ fun VirtualGamepadOverlay(
     isLandscape: Boolean,
     showVirtualKeyboard: Boolean,
     touchMouseEnabled: Boolean,
+    mouseAbsoluteMode: Boolean = profile.mouseAbsoluteMode,
+    screenRect: Rect = Rect.Zero,
     hotkeysOnly: Boolean = false,
     onToggleKeyboard: () -> Unit,
     onToggleMouse: () -> Unit,
+    onToggleMouseMode: () -> Unit = {},
     onGamepadMaskChanged: (Int) -> Unit,
     onAnalogAxesChanged: (lx: Float, ly: Float, rx: Float, ry: Float) -> Unit = { _, _, _, _ -> },
     onSendRetroKey: (retroKey: Int, pressed: Boolean, unicodeChar: Int) -> Unit,
     onSendMouseDelta: (dx: Int, dy: Int, buttonsMask: Int) -> Unit,
+    onSendMouseAbs: (absX: Int, absY: Int, buttonsMask: Int) -> Unit = { _, _, _ -> },
     onOpenMenu: () -> Unit,
     onQuickSave: () -> Unit,
     onQuickLoad: () -> Unit,
@@ -377,42 +568,29 @@ fun VirtualGamepadOverlay(
 
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
         val density = LocalDensity.current
+        val layoutDirection = LocalLayoutDirection.current
+        val safeInsets = WindowInsets.systemBars.union(WindowInsets.displayCutout)
+        val insetLeftPx = safeInsets.getLeft(density, layoutDirection).toFloat()
+        val insetTopPx = safeInsets.getTop(density).toFloat()
+        val insetRightPx = safeInsets.getRight(density, layoutDirection).toFloat()
+        val insetBottomPx = safeInsets.getBottom(density).toFloat()
         val maxW = constraints.maxWidth.toFloat().coerceAtLeast(1f)
         val maxH = constraints.maxHeight.toFloat().coerceAtLeast(1f)
-        val safeMarginPx = with(density) { 12.dp.toPx() }
-        val topSafePx = with(density) { 64.dp.toPx() }
-        val bottomSafePx = with(density) { 68.dp.toPx() }
+        val safeMarginPx = with(density) { 10.dp.toPx() }
+        val leftSafePx = insetLeftPx + safeMarginPx
+        val rightSafePx = insetRightPx + safeMarginPx
+        val topSafePx = insetTopPx + with(density) { 52.dp.toPx() }
+        val bottomSafePx = insetBottomPx + with(density) { (if (isLandscape) 16.dp else 54.dp).toPx() }
 
-        // Interactive Trackpad Mouse Surface when touch mouse mode is active
+        // Interactive Absolute / Relative Touch Mouse Surface when touch mouse mode is active
         if (touchMouseEnabled) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .pointerInput(system, profile.mouseSensitivity) {
-                        detectDragGestures { change, dragAmount ->
-                            change.consume()
-                            val sens = profile.mouseSensitivity
-                            onSendMouseDelta(
-                                (dragAmount.x * sens).roundToInt(),
-                                (dragAmount.y * sens).roundToInt(),
-                                mouseButtons,
-                            )
-                        }
-                    }
-                    .pointerInput(Unit) {
-                        detectTapGestures(
-                            onTap = {
-                                onSendMouseDelta(0, 0, NativeCore.MOUSE_LEFT)
-                                onSendMouseDelta(0, 0, 0)
-                            },
-                            onDoubleTap = {
-                                onSendMouseDelta(0, 0, NativeCore.MOUSE_LEFT)
-                                onSendMouseDelta(0, 0, 0)
-                                onSendMouseDelta(0, 0, NativeCore.MOUSE_LEFT)
-                                onSendMouseDelta(0, 0, 0)
-                            },
-                        )
-                    },
+            TouchMouseInteractiveSurface(
+                screenRect = screenRect,
+                mouseAbsoluteMode = mouseAbsoluteMode,
+                mouseSensitivity = profile.mouseSensitivity,
+                mouseButtons = mouseButtons,
+                onSendMouseDelta = onSendMouseDelta,
+                onSendMouseAbs = onSendMouseAbs,
             )
         }
 
@@ -422,14 +600,15 @@ fun VirtualGamepadOverlay(
                 val dpadScale = layout.dpadPos.scale.coerceIn(0.6f, 1.6f)
                 val dpadSizeDp = (132f * profile.overlayScale * dpadScale).dp
                 val dpadPx = with(density) { dpadSizeDp.toPx() }
-                val (dpadX, dpadY) = clampWidgetTopLeftPx(
+                val (dpadX, dpadY) = clampWidgetTopLeftWithInsetsPx(
                     centerXFraction = layout.dpadPos.xFraction,
                     centerYFraction = layout.dpadPos.yFraction,
                     widgetWidthPx = dpadPx,
                     widgetHeightPx = dpadPx,
                     containerW = maxW,
                     containerH = maxH,
-                    sideMarginPx = safeMarginPx,
+                    leftMarginPx = leftSafePx,
+                    rightMarginPx = rightSafePx,
                     topMarginPx = topSafePx,
                     bottomMarginPx = bottomSafePx,
                 )
@@ -437,7 +616,7 @@ fun VirtualGamepadOverlay(
                     modifier = Modifier
                         .offset { IntOffset(dpadX.roundToInt(), dpadY.roundToInt()) }
                         .size(dpadSizeDp)
-                        .alpha(alpha),
+                        .alpha((alpha * layout.dpadPos.alpha).coerceIn(0.15f, 1.0f)),
                 ) {
                     val onDir: (Boolean, Boolean, Boolean, Boolean) -> Unit = { u, d, l, r ->
                         val dirMask = (if (u) NativeCore.KEY_UP else 0) or
@@ -477,14 +656,15 @@ fun VirtualGamepadOverlay(
                 val rScale = layout.rightStickPos.scale.coerceIn(0.6f, 1.6f)
                 val rSizeDp = (116f * profile.overlayScale * rScale).dp
                 val rPx = with(density) { rSizeDp.toPx() }
-                val (rxPos, ryPos) = clampWidgetTopLeftPx(
+                val (rxPos, ryPos) = clampWidgetTopLeftWithInsetsPx(
                     centerXFraction = layout.rightStickPos.xFraction,
                     centerYFraction = layout.rightStickPos.yFraction,
                     widgetWidthPx = rPx,
                     widgetHeightPx = rPx,
                     containerW = maxW,
                     containerH = maxH,
-                    sideMarginPx = safeMarginPx,
+                    leftMarginPx = leftSafePx,
+                    rightMarginPx = rightSafePx,
                     topMarginPx = topSafePx,
                     bottomMarginPx = bottomSafePx,
                 )
@@ -492,7 +672,7 @@ fun VirtualGamepadOverlay(
                     modifier = Modifier
                         .offset { IntOffset(rxPos.roundToInt(), ryPos.roundToInt()) }
                         .size(rSizeDp)
-                        .alpha(alpha),
+                        .alpha((alpha * layout.rightStickPos.alpha).coerceIn(0.15f, 1.0f)),
                 ) {
                     ConfigurableRightStick(
                         mode = profile.rightStickMode,
@@ -516,14 +696,15 @@ fun VirtualGamepadOverlay(
                 val abxyScale = layout.abxyPos.scale.coerceIn(0.6f, 1.6f)
                 val clusterSizeDp = (152f * profile.overlayScale * abxyScale).dp
                 val clusterPx = with(density) { clusterSizeDp.toPx() }
-                val (clusterX, clusterY) = clampWidgetTopLeftPx(
+                val (clusterX, clusterY) = clampWidgetTopLeftWithInsetsPx(
                     centerXFraction = layout.abxyPos.xFraction,
                     centerYFraction = layout.abxyPos.yFraction,
                     widgetWidthPx = clusterPx,
                     widgetHeightPx = clusterPx,
                     containerW = maxW,
                     containerH = maxH,
-                    sideMarginPx = safeMarginPx,
+                    leftMarginPx = leftSafePx,
+                    rightMarginPx = rightSafePx,
                     topMarginPx = topSafePx,
                     bottomMarginPx = bottomSafePx,
                 )
@@ -531,7 +712,7 @@ fun VirtualGamepadOverlay(
                     modifier = Modifier
                         .offset { IntOffset(clusterX.roundToInt(), clusterY.roundToInt()) }
                         .size(clusterSizeDp)
-                        .alpha(alpha),
+                        .alpha((alpha * layout.abxyPos.alpha).coerceIn(0.15f, 1.0f)),
                 ) {
                     when (activePreset) {
                         OverlayLayoutPreset.TANDY_VIS_REMOTE -> {
@@ -716,6 +897,63 @@ fun VirtualGamepadOverlay(
             }
             }
 
+            if (!hotkeysOnly && activePreset != OverlayLayoutPreset.COMPACT_MINIMAL) {
+                if ("select" !in profile.hiddenControls) {
+                    val sScale = layout.selectPos.scale.coerceIn(0.6f, 1.6f)
+                    val sW = (62f * profile.overlayScale * sScale).dp
+                    val sH = (26f * profile.overlayScale * sScale).dp
+                    val sWPx = with(density) { sW.toPx() }
+                    val sHPx = with(density) { sH.toPx() }
+                    val (sx, sy) = clampWidgetTopLeftWithInsetsPx(
+                        centerXFraction = layout.selectPos.xFraction,
+                        centerYFraction = layout.selectPos.yFraction,
+                        widgetWidthPx = sWPx,
+                        widgetHeightPx = sHPx,
+                        containerW = maxW,
+                        containerH = maxH,
+                        leftMarginPx = leftSafePx,
+                        rightMarginPx = rightSafePx,
+                        topMarginPx = topSafePx,
+                        bottomMarginPx = bottomSafePx,
+                    )
+                    Box(
+                        modifier = Modifier
+                            .offset { IntOffset(sx.roundToInt(), sy.roundToInt()) }
+                            .size(width = sW, height = sH)
+                            .alpha((alpha * layout.selectPos.alpha).coerceIn(0.15f, 1.0f)),
+                    ) {
+                        HoldPillControlButton("SEL", accent) { setBit(NativeCore.KEY_SELECT, it) }
+                    }
+                }
+                if ("start" !in profile.hiddenControls) {
+                    val stScale = layout.startPos.scale.coerceIn(0.6f, 1.6f)
+                    val stW = (62f * profile.overlayScale * stScale).dp
+                    val stH = (26f * profile.overlayScale * stScale).dp
+                    val stWPx = with(density) { stW.toPx() }
+                    val stHPx = with(density) { stH.toPx() }
+                    val (stx, sty) = clampWidgetTopLeftWithInsetsPx(
+                        centerXFraction = layout.startPos.xFraction,
+                        centerYFraction = layout.startPos.yFraction,
+                        widgetWidthPx = stWPx,
+                        widgetHeightPx = stHPx,
+                        containerW = maxW,
+                        containerH = maxH,
+                        leftMarginPx = leftSafePx,
+                        rightMarginPx = rightSafePx,
+                        topMarginPx = topSafePx,
+                        bottomMarginPx = bottomSafePx,
+                    )
+                    Box(
+                        modifier = Modifier
+                            .offset { IntOffset(stx.roundToInt(), sty.roundToInt()) }
+                            .size(width = stW, height = stH)
+                            .alpha((alpha * layout.startPos.alpha).coerceIn(0.15f, 1.0f)),
+                    ) {
+                        HoldPillControlButton("START", accent) { setBit(NativeCore.KEY_START, it) }
+                    }
+                }
+            }
+
             // Bottom System Keys Strip (kept visible in hotkeysOnly mode when keepHotkeys is enabled)
             if (profile.showQuickKeysBar && activePreset != OverlayLayoutPreset.COMPACT_MINIMAL && "hotkeys" !in profile.hiddenControls) {
                 Row(
@@ -777,6 +1015,48 @@ fun VirtualGamepadOverlay(
                     }
                 }
             }
+
+        if (touchMouseEnabled && !showVirtualKeyboard) {
+            val barWidthPx = with(density) { (if (isLandscape) 148.dp else 196.dp).toPx() }
+            val barHeightPx = with(density) { 36.dp.toPx() }
+            val dpadTopEstPx = if (profile.showVirtualControls && !hotkeysOnly && "dpad" !in profile.hiddenControls) {
+                val dPx = with(density) { (132f * profile.overlayScale * layout.dpadPos.scale.coerceIn(0.6f, 1.6f)).dp.toPx() }
+                clampWidgetTopLeftWithInsetsPx(
+                    layout.dpadPos.xFraction, layout.dpadPos.yFraction, dPx, dPx,
+                    maxW, maxH, leftSafePx, rightSafePx, topSafePx, bottomSafePx,
+                ).second
+            } else {
+                maxH - bottomSafePx
+            }
+            val (barX, barY) = computeMouseControlsBarTopLeftPx(
+                containerW = maxW,
+                containerH = maxH,
+                isLandscape = isLandscape,
+                screenRect = screenRect,
+                barWidthPx = barWidthPx,
+                barHeightPx = barHeightPx,
+                leftSafePx = leftSafePx,
+                topSafePx = topSafePx,
+                rightSafePx = rightSafePx,
+                bottomSafePx = bottomSafePx,
+                controlsTopPx = dpadTopEstPx,
+            )
+            TouchMouseFloatingControlsBar(
+                mouseAbsoluteMode = mouseAbsoluteMode,
+                vertical = false,
+                compact = isLandscape,
+                onToggleMouseMode = onToggleMouseMode,
+                onLeftButtonChange = { down ->
+                    mouseButtons = if (down) (mouseButtons or NativeCore.MOUSE_LEFT) else (mouseButtons and NativeCore.MOUSE_LEFT.inv())
+                    onSendMouseDelta(0, 0, mouseButtons)
+                },
+                onRightButtonChange = { down ->
+                    mouseButtons = if (down) (mouseButtons or NativeCore.MOUSE_RIGHT) else (mouseButtons and NativeCore.MOUSE_RIGHT.inv())
+                    onSendMouseDelta(0, 0, mouseButtons)
+                },
+                modifier = Modifier.offset { IntOffset(barX.roundToInt(), barY.roundToInt()) },
+            )
+        }
 
         // Toggleable On-Screen Retro QWERTY / Cyrillic / MSX Keyboard
         if (showVirtualKeyboard) {
@@ -1074,6 +1354,37 @@ private fun PcDPadWidget(
 }
 
 @Composable
+private fun HoldPillControlButton(
+    label: String,
+    accent: Color,
+    onPressChange: (Boolean) -> Unit,
+) {
+    var pressed by remember { mutableStateOf(false) }
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .clip(RoundedCornerShape(12.dp))
+            .background(if (pressed) accent.copy(alpha = 0.78f) else Color(0xAA141026))
+            .border(1.2.dp, accent.copy(alpha = 0.78f), RoundedCornerShape(12.dp))
+            .pointerInput(label) {
+                awaitPointerEventScope {
+                    while (true) {
+                        val ev = awaitPointerEvent()
+                        val isDown = ev.changes.any { it.pressed }
+                        if (isDown != pressed) {
+                            pressed = isDown
+                            onPressChange(isDown)
+                        }
+                    }
+                }
+            },
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(label, color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+    }
+}
+
+@Composable
 private fun HoldActionButton(
     label: String,
     accent: Color,
@@ -1175,5 +1486,225 @@ private fun TapQuickKeyChip(
         contentAlignment = Alignment.Center,
     ) {
         Text(label, color = Color.White, fontSize = 10.5.sp, fontWeight = FontWeight.SemiBold)
+    }
+}
+
+internal fun computeMouseControlsBarTopLeftPx(
+    containerW: Float,
+    containerH: Float,
+    isLandscape: Boolean,
+    screenRect: Rect,
+    barWidthPx: Float,
+    barHeightPx: Float,
+    leftSafePx: Float,
+    topSafePx: Float,
+    rightSafePx: Float,
+    bottomSafePx: Float,
+    controlsTopPx: Float,
+): Pair<Float, Float> {
+    val maxX = (containerW - rightSafePx - barWidthPx).coerceAtLeast(leftSafePx)
+    val maxY = (containerH - bottomSafePx - barHeightPx).coerceAtLeast(topSafePx)
+    if (isLandscape) {
+        val gapAboveControls = controlsTopPx - topSafePx
+        if (gapAboveControls >= barHeightPx + 8f) {
+            val y = (topSafePx + (gapAboveControls - barHeightPx) * 0.5f).coerceIn(topSafePx, maxY)
+            return leftSafePx.coerceIn(leftSafePx, maxX) to y
+        }
+        if (!screenRect.isEmpty && screenRect.left - leftSafePx >= barWidthPx + 8f) {
+            return leftSafePx to topSafePx.coerceIn(topSafePx, maxY)
+        }
+        return leftSafePx to topSafePx.coerceIn(topSafePx, maxY)
+    }
+    val centerX = ((containerW - barWidthPx) * 0.5f).coerceIn(leftSafePx, maxX)
+    val screenBottom = if (!screenRect.isEmpty) screenRect.bottom else topSafePx
+    val gapBelowScreen = controlsTopPx - screenBottom
+    val y = if (gapBelowScreen >= barHeightPx + 12f) {
+        (screenBottom + (gapBelowScreen - barHeightPx) * 0.40f).coerceIn(topSafePx, maxY)
+    } else {
+        (controlsTopPx - barHeightPx - 8f).coerceIn(topSafePx, maxY)
+    }
+    return centerX to y
+}
+
+@Composable
+internal fun TouchMouseInteractiveSurface(
+    screenRect: Rect,
+    mouseAbsoluteMode: Boolean,
+    mouseSensitivity: Float,
+    mouseButtons: Int,
+    onSendMouseDelta: (dx: Int, dy: Int, buttonsMask: Int) -> Unit,
+    onSendMouseAbs: (absX: Int, absY: Int, buttonsMask: Int) -> Unit,
+) {
+    val scope = rememberCoroutineScope()
+    val latestRect by rememberUpdatedState(screenRect)
+    val latestAbsMode by rememberUpdatedState(mouseAbsoluteMode)
+    val latestSens by rememberUpdatedState(mouseSensitivity)
+    val latestButtons by rememberUpdatedState(mouseButtons)
+    val latestDelta by rememberUpdatedState(onSendMouseDelta)
+    val latestAbs by rememberUpdatedState(onSendMouseAbs)
+
+    fun mapToNorm(pos: Offset, containerW: Float, containerH: Float): Pair<Int, Int> {
+        val r = if (latestRect.width > 12f && latestRect.height > 12f) latestRect else Rect(0f, 0f, containerW, containerH)
+        val nx = ((pos.x - r.left) / r.width.coerceAtLeast(1f)).coerceIn(0f, 1f) * 2f - 1f
+        val ny = ((pos.y - r.top) / r.height.coerceAtLeast(1f)).coerceIn(0f, 1f) * 2f - 1f
+        val ax = (nx * 32767f).roundToInt().coerceIn(-32767, 32767)
+        val ay = (ny * 32767f).roundToInt().coerceIn(-32767, 32767)
+        return ax to ay
+    }
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .pointerInput(Unit) {
+                val tapSlopPx = 12.dp.toPx()
+                awaitEachGesture {
+                    val down = awaitFirstDown(requireUnconsumed = false)
+                    down.consume()
+                    val w = size.width.toFloat().coerceAtLeast(1f)
+                    val h = size.height.toFloat().coerceAtLeast(1f)
+                    val startTime = System.currentTimeMillis()
+                    val startPos = down.position
+                    var lastPos = down.position
+                    var totalTravel = 0f
+                    var twoFingerTap = false
+
+                    if (latestAbsMode) {
+                        val (ax, ay) = mapToNorm(startPos, w, h)
+                        latestAbs(ax, ay, latestButtons or NativeCore.MOUSE_LEFT)
+                    }
+
+                    while (true) {
+                        val ev = awaitPointerEvent()
+                        if (ev.changes.count { it.pressed } >= 2) twoFingerTap = true
+                        val primary = ev.changes.firstOrNull { it.id == down.id } ?: ev.changes.firstOrNull()
+                        if (primary == null || !primary.pressed) {
+                            val elapsed = System.currentTimeMillis() - startTime
+                            if (latestAbsMode) {
+                                val (ax, ay) = mapToNorm(primary?.position ?: lastPos, w, h)
+                                latestAbs(ax, ay, latestButtons)
+                            } else if (totalTravel <= tapSlopPx && elapsed <= 260L) {
+                                val clickBit = if (twoFingerTap) NativeCore.MOUSE_RIGHT else NativeCore.MOUSE_LEFT
+                                scope.launch {
+                                    latestDelta(0, 0, latestButtons or clickBit)
+                                    delay(45L)
+                                    latestDelta(0, 0, latestButtons)
+                                }
+                            }
+                            break
+                        }
+                        val cur = primary.position
+                        val dx = cur.x - lastPos.x
+                        val dy = cur.y - lastPos.y
+                        totalTravel += hypot(dx, dy)
+                        lastPos = cur
+                        primary.consume()
+                        if (latestAbsMode) {
+                            val (ax, ay) = mapToNorm(cur, w, h)
+                            latestAbs(ax, ay, latestButtons or NativeCore.MOUSE_LEFT)
+                        } else if (dx != 0f || dy != 0f) {
+                            latestDelta(
+                                (dx * latestSens).roundToInt(),
+                                (dy * latestSens).roundToInt(),
+                                latestButtons,
+                            )
+                        }
+                    }
+                }
+            },
+    )
+}
+
+@Composable
+internal fun TouchMouseFloatingControlsBar(
+    mouseAbsoluteMode: Boolean,
+    vertical: Boolean = false,
+    compact: Boolean = false,
+    onToggleMouseMode: () -> Unit,
+    onLeftButtonChange: (Boolean) -> Unit,
+    onRightButtonChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val containerMod = modifier
+        .clip(RoundedCornerShape(14.dp))
+        .background(Color(0xD80E111E))
+        .border(1.dp, Color(0xFF38BDF8).copy(alpha = 0.55f), RoundedCornerShape(14.dp))
+        .padding(horizontal = 7.dp, vertical = 5.dp)
+    val modePill: @Composable () -> Unit = {
+        Box(
+            modifier = Modifier
+                .clip(RoundedCornerShape(9.dp))
+                .background(if (mouseAbsoluteMode) Color(0xFF0E7490) else Color(0xFF334155))
+                .border(1.dp, Color(0xFF38BDF8), RoundedCornerShape(9.dp))
+                .clickable(onClick = onToggleMouseMode)
+                .padding(horizontal = if (compact) 7.dp else 10.dp, vertical = 5.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                text = if (mouseAbsoluteMode) "ABS" else "REL",
+                color = Color.White,
+                fontSize = 10.5.sp,
+                fontWeight = FontWeight.Bold,
+            )
+        }
+    }
+    if (vertical) {
+        Column(
+            modifier = containerMod,
+            verticalArrangement = Arrangement.spacedBy(5.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            TouchMouseHoldButton("LMB", Color(0xFF22C55E), onLeftButtonChange)
+            TouchMouseHoldButton("RMB", Color(0xFFF59E0B), onRightButtonChange)
+            modePill()
+        }
+    } else {
+        Row(
+            modifier = containerMod,
+            horizontalArrangement = Arrangement.spacedBy(if (compact) 5.dp else 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            TouchMouseHoldButton("LMB", Color(0xFF22C55E), onLeftButtonChange, compact = compact)
+            modePill()
+            TouchMouseHoldButton("RMB", Color(0xFFF59E0B), onRightButtonChange, compact = compact)
+        }
+    }
+}
+
+@Composable
+private fun TouchMouseHoldButton(
+    label: String,
+    accent: Color,
+    onPressChange: (Boolean) -> Unit,
+    compact: Boolean = false,
+) {
+    val latestOnPress by rememberUpdatedState(onPressChange)
+    var pressed by remember { mutableStateOf(false) }
+    Box(
+        modifier = Modifier
+            .clip(RoundedCornerShape(9.dp))
+            .background(if (pressed) accent.copy(alpha = 0.85f) else Color(0xCC181B2C))
+            .border(1.2.dp, accent.copy(alpha = 0.85f), RoundedCornerShape(9.dp))
+            .pointerInput(label) {
+                awaitPointerEventScope {
+                    while (true) {
+                        val ev = awaitPointerEvent()
+                        val down = ev.changes.any { it.pressed }
+                        if (down != pressed) {
+                            pressed = down
+                            latestOnPress(down)
+                        }
+                        ev.changes.forEach { it.consume() }
+                    }
+                }
+            }
+            .padding(horizontal = if (compact) 8.dp else 12.dp, vertical = if (compact) 5.dp else 6.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = label,
+            color = if (pressed) Color(0xFF060812) else Color.White,
+            fontSize = 11.sp,
+            fontWeight = FontWeight.Bold,
+        )
     }
 }

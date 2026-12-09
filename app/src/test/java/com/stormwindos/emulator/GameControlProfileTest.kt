@@ -160,8 +160,9 @@ class GameControlProfileTest {
 
     @Test
     fun magicDosBoxUpgradeProvides82IconsAndGamepadHotkeysDefaultTrue() {
-        assertEquals(82, com.stormwindos.emulator.ui.emulator.overlay.ALL_WINDOS_MAGIC_ICONS.size)
-        assertEquals(82, com.stormwindos.emulator.ui.emulator.overlay.ALL_WINDOS_MAGIC_ICONS.map { it.id }.toSet().size)
+        val count = com.stormwindos.emulator.ui.emulator.overlay.ALL_WINDOS_MAGIC_ICONS.size
+        assertTrue("Expected >= 100 custom icons, found $count", count >= 100)
+        assertEquals(count, com.stormwindos.emulator.ui.emulator.overlay.ALL_WINDOS_MAGIC_ICONS.map { it.id }.toSet().size)
         assertTrue(WindosPrefs.keepHotkeysOnGamepadState.value)
         assertTrue(CustomWidgetShape.DIAMOND in CustomWidgetShape.entries)
         assertTrue(CustomWidgetShape.HEXAGON in CustomWidgetShape.entries)

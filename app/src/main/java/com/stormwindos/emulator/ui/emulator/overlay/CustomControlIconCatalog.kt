@@ -69,7 +69,25 @@ import androidx.compose.material.icons.filled.VpnKey
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material.icons.filled.WaterDrop
 import androidx.compose.material.icons.filled.West
+import androidx.compose.material.icons.filled.AirplanemodeActive
+import androidx.compose.material.icons.filled.DirectionsCar
+import androidx.compose.material.icons.filled.FlashlightOn
+import androidx.compose.material.icons.filled.Fullscreen
+import androidx.compose.material.icons.filled.Headset
+import androidx.compose.material.icons.filled.LocalHospital
+import androidx.compose.material.icons.filled.Mic
+import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.PowerSettingsNew
+import androidx.compose.material.icons.filled.Radar
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.ScreenshotMonitor
+import androidx.compose.material.icons.filled.Speed
+import androidx.compose.material.icons.filled.SportsScore
+import androidx.compose.material.icons.filled.TouchApp
+import androidx.compose.material.icons.filled.VolumeOff
+import androidx.compose.material.icons.filled.VolumeUp
 import androidx.compose.material.icons.filled.ZoomIn
+import androidx.compose.material.icons.filled.ZoomOut
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
@@ -208,6 +226,26 @@ val ALL_WINDOS_MAGIC_ICONS: List<WindosIconDef> = listOf(
     WindosIconDef("snow", WindosIconCategory.SYMBOLS, "Ice", vector = Icons.Filled.AcUnit),
     WindosIconDef("water", WindosIconCategory.SYMBOLS, "Water", vector = Icons.Filled.WaterDrop),
     WindosIconDef("warning", WindosIconCategory.SYMBOLS, "Alert", vector = Icons.Filled.Warning),
+
+    // SIMULATION, COMBAT & PC EXTRAS (+24)
+    WindosIconDef("plane", WindosIconCategory.MOVEMENT, "Flight", vector = Icons.Filled.AirplanemodeActive),
+    WindosIconDef("drive", WindosIconCategory.MOVEMENT, "Drive", vector = Icons.Filled.DirectionsCar),
+    WindosIconDef("throttle", WindosIconCategory.MOVEMENT, "Speed", vector = Icons.Filled.Speed),
+    WindosIconDef("radar", WindosIconCategory.COMBAT, "Radar", vector = Icons.Filled.Radar),
+    WindosIconDef("medkit", WindosIconCategory.ADVENTURE, "Medkit", vector = Icons.Filled.LocalHospital),
+    WindosIconDef("torch", WindosIconCategory.ADVENTURE, "Light", vector = Icons.Filled.FlashlightOn),
+    WindosIconDef("touch", WindosIconCategory.ADVENTURE, "Touch", vector = Icons.Filled.TouchApp),
+    WindosIconDef("race_flag", WindosIconCategory.SYMBOLS, "Finish", vector = Icons.Filled.SportsScore),
+    WindosIconDef("bell", WindosIconCategory.SYMBOLS, "Notify", vector = Icons.Filled.Notifications),
+    WindosIconDef("headset", WindosIconCategory.MEDIA_PC, "Audio", vector = Icons.Filled.Headset),
+    WindosIconDef("mic", WindosIconCategory.MEDIA_PC, "Mic", vector = Icons.Filled.Mic),
+    WindosIconDef("monitor", WindosIconCategory.MEDIA_PC, "Screen", vector = Icons.Filled.ScreenshotMonitor),
+    WindosIconDef("vol_up", WindosIconCategory.SYSTEM, "Sound+", vector = Icons.Filled.VolumeUp),
+    WindosIconDef("mute", WindosIconCategory.SYSTEM, "Mute", vector = Icons.Filled.VolumeOff),
+    WindosIconDef("fullscreen", WindosIconCategory.SYSTEM, "Full", vector = Icons.Filled.Fullscreen),
+    WindosIconDef("zoom_out", WindosIconCategory.SYSTEM, "Zoom-", vector = Icons.Filled.ZoomOut),
+    WindosIconDef("refresh", WindosIconCategory.SYSTEM, "Reload", vector = Icons.Filled.Refresh),
+    WindosIconDef("power", WindosIconCategory.SYSTEM, "Power", vector = Icons.Filled.PowerSettingsNew),
 )
 
 private val WINDOS_ICON_MAP: Map<String, WindosIconDef> = ALL_WINDOS_MAGIC_ICONS.associateBy { it.id }

@@ -1729,7 +1729,7 @@ struct zipDriveImpl
 		MZ_ZIP_LDH_FILENAME_LEN_OFS = 26, MZ_ZIP_LDH_EXTRA_LEN_OFS = 28,
 	};
 
-	zipDriveImpl(DOS_File* _zip, bool enable_crc_check, bool enter_solo_root_dir, std::string** out_parent = NULL, bool* out_multi_parent = NULL, zipDriveImpl* child_impl = NULL) : archive(_zip, enable_crc_check), root(DOS_ATTR_VOLUME|DOS_ATTR_DIRECTORY, "", 0xFFFF, 0xFFFF, false, 0), total_decomp_size(0)
+	zipDriveImpl(DOS_File* _zip, bool enable_crc_check, bool enter_solo_root_dir, std::string** out_parent = NULL, bool* out_multi_parent = NULL, zipDriveImpl* child_impl = NULL, const char* subdir_prefix = NULL) : archive(_zip, enable_crc_check), root(DOS_ATTR_VOLUME|DOS_ATTR_DIRECTORY, "", 0xFFFF, 0xFFFF, false, 0), total_decomp_size(0)
 	{
 		// Basic sanity checks - reject files which are too small.
 		if (archive.size < MZ_ZIP_END_OF_CENTRAL_DIR_HEADER_SIZE)
@@ -1786,7 +1786,7 @@ struct zipDriveImpl
 		const Bit8u *cdir_start = (const Bit8u*)m_central_dir, *cdir_end = cdir_start + cdir_size, *p = cdir_start;
 
 		Bit32u skip_root_dir_len = 0;
-		if (enter_solo_root_dir)
+		if (enter_solo_root_dir && !(subdir_prefix && *subdir_prefix))
 		{
 			// Find out if everything is inside a single root directory to skip that part of the tree
 			for (Bit32u i = 0, header_len; i < total_files && p >= cdir_start && p < cdir_end && MZ_READ_LE32(p) == MZ_ZIP_CENTRAL_DIR_HEADER_SIG; i++, p += header_len)
@@ -1864,6 +1864,22 @@ struct zipDriveImpl
 
 			const char *name = (const char*)(p + MZ_ZIP_CENTRAL_DIR_HEADER_SIZE);
 			char dos_path[DOS_PATHLENGTH + 1], *p_dos = dos_path;
+			if (subdir_prefix && *subdir_prefix)
+			{
+				Bit32u plen = (Bit32u)strlen(subdir_prefix);
+				if (filename_len <= plen) continue;
+				bool match = true;
+				for (Bit32u k = 0; k < plen; ++k)
+				{
+					unsigned char ca = (unsigned char)(name[k] == '\\' ? '/' : name[k]);
+					unsigned char cb = (unsigned char)(subdir_prefix[k] == '\\' ? '/' : subdir_prefix[k]);
+					if (tolower(ca) != tolower(cb)) { match = false; break; }
+				}
+				if (!match) continue;
+				name += plen;
+				filename_len -= plen;
+				if (!filename_len) continue;
+			}
 			bool is_dir = (name[filename_len-1] == '/' || name[filename_len-1] == '\\' || (MZ_READ_LE32(p + MZ_ZIP_CDH_EXTERNAL_ATTR_OFS) & 0x10));
 			if (skip_root_dir_len) { name += skip_root_dir_len; filename_len -= skip_root_dir_len; }
 
@@ -2017,6 +2033,21 @@ DOS_Drive* zipDrive::MountWithDependencies(const char* path, std::string*& error
 		}
 	};
 	return Local::Open({path, NULL, NULL}, error_msg, enable_crc_check, enter_solo_root_dir);
+}
+
+DOS_Drive* zipDrive::MountSubdir(const char* path, const char* subdir_prefix, std::string*& error_msg, bool enable_crc_check)
+{
+	(void)error_msg;
+	if (!path || !subdir_prefix || !*subdir_prefix) return NULL;
+	DOS_File* df = NULL;
+	if (FILE* zip_file_h = fopen_wrap(path, "rb"))
+		df = new rawFile(zip_file_h, false);
+	if (!df) return NULL;
+	zipDriveImpl* impl = new zipDriveImpl(df, enable_crc_check, false, NULL, NULL, NULL, subdir_prefix);
+	zipDrive* zip_drive = new zipDrive();
+	zip_drive->impl = impl;
+	zip_drive->label.SetLabel("CDROM", false, true);
+	return zip_drive;
 }
 
 zipDrive::zipDrive(DOS_File* zip, bool enable_crc_check) : impl(new zipDriveImpl(zip, enable_crc_check, false))

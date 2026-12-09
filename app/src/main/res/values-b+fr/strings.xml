@@ -431,7 +431,7 @@
     <string name="about_privacy_policy">Politique de confidentialite</string>
     <string name="about_privacy_policy_sub">Voir la politique de confidentialite STORM WINDOS sur GitHub</string>
     <string name="about_third_party_licenses">Licences tierces (FOSS)</string>
-    <string name="about_third_party_licenses_sub">Licences DOSBox-Pure, blueMSX, Bochs, C-BIOS, SeaBIOS, rcheevos, librashader, Oboe et open-source</string>
+    <string name="about_third_party_licenses_sub">Licences rcheevos, librashader, Oboe et open-source</string>
     <string name="shader_desc_fsr1">AMD FidelityFX Super Resolution 1 (EASU + RCAS)</string>
     <string name="shader_desc_fsr3">AMD FidelityFX Super Resolution 3 (Temporal + RCAS)</string>
     <string name="filter_fsr1">AMD FSR 1 (EASU + RCAS)</string>
@@ -1149,8 +1149,8 @@
     <string name="v780_diagnostics_vulkan_supported">Pris en charge</string>
     <string name="v780_diagnostics_vulkan_unsupported">Non pris en charge</string>
     <string name="about_credits_libraries_title">Bibliothèques et outils open source</string>
-    <string name="about_credits_libraries_sub">DOSBox-Pure, blueMSX, Bochs PC86, C-BIOS, librashader, Oboe, rcheevos</string>
-    <string name="about_core_engines_subtitle">DOSBox-Pure, blueMSX, Bochs, C-BIOS, SeaBIOS + librashader + Oboe + Vulkan</string>
+    <string name="about_credits_libraries_sub">librashader, Oboe, rcheevos</string>
+    <string name="about_core_engines_subtitle">STORM CORE + STORM COMPILER + librashader + Oboe + Vulkan</string>
     <string name="set_system_summary_fmt">STORM CORE • 10 systèmes • STORM COMPILER: %1$s</string>
     <string name="set_video_summary_fmt">%1$s • FSR: %2$s • Phosphore: %3$s</string>
     <string name="set_controls_summary_fmt">10 systèmes • Skin: %1$s • Tactile: %2$s</string>
@@ -1164,7 +1164,7 @@
     <string name="sys_core_mode_title">Mode exécution STORM CORE</string>
     <string name="core_mode_auto_desc">Routage automatique par système (Recommandé)</string>
     <string name="core_mode_fast_x86_desc">Exécution rapide x86/DOS avec STORM COMPILER</string>
-    <string name="core_mode_hardware_pc_desc">Émulation PC matérielle complète via Bochs PC86</string>
+    <string name="core_mode_hardware_pc_desc">Émulation PC matérielle complète via STORM CORE</string>
     <string name="sys_os_disks_summary_fmt">%1$d/2 configurés • Win 3x/9x</string>
     <string name="sys_memory_rewind_section">Mémoire, Run-Ahead et Rembobinage</string>
     <string name="sys_rewind_sub">Met en tampon les images pour un rembobinage instantané</string>
@@ -1382,4 +1382,24 @@
     <string name="layout_select">Select</string>
     <string name="layout_start">Start</string>
     <string name="layout_enter">Entrée</string>
+    <string name="layout_esc">Esc</string>
+    <string name="compiler_profile_auto">Auto</string>
+    <string name="compiler_profile_auto_desc">Adapte automatiquement le dynarec x86, le cache et le SIMD au matériel</string>
+    <string name="compiler_profile_compatibility">Compatibilité</string>
+    <string name="compiler_profile_compatibility_desc">Cœur x86 normal sûr et cache 8 Mo pour une stabilité maximale</string>
+    <string name="compiler_profile_balanced">Équilibré</string>
+    <string name="compiler_profile_balanced_desc">Recompilateur dynamique avec cache 32 Mo, dispatch rapide et SIMD</string>
+    <string name="compiler_profile_performance">Performance</string>
+    <string name="compiler_profile_performance_desc">Dynarec rapide avec cache 64 Mo, superblocs et cycles maximum</string>
+    <string name="compiler_profile_ultra">Ultra</string>
+    <string name="compiler_profile_ultra_desc">Chaînage maximal, cache 128 Mo, MRU et boost de cycles 1.2x</string>
+    <string name="qbtn_screenshot">Capture</string>
+    <string name="qbtn_disk">Disque / CD</string>
+    <string name="qbtn_kbd">Clavier</string>
+    <string name="qbtn_mouse">Souris</string>
+    <string name="layout_opacity">Opacité</string>
+    <string name="overlay_section_visibility">Visibilité des boutons et raccourcis</string>
+    <string name="layout_elements_title">Boutons et raccourcis</string>
+    <string name="layout_visible_label">Visible</string>
+    <string name="layout_hidden_label">Masqué</string>
 </resources>

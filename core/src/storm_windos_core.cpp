@@ -135,6 +135,8 @@ uint16_t read_le16(const uint8_t* p) {
 
 struct ZipInspectResult {
     bool is_zip = false;
+    std::string solo_root_dir;
+    std::string cd_subdir;
     bool has_dosbox_bat = false;
     bool has_dosbox_conf = false;
     bool has_win3x_sig = false;
@@ -209,6 +211,9 @@ ZipInspectResult inspect_zip_file(const std::string& path) {
     f.read(reinterpret_cast<char*>(cd.data()), cd_size);
 
     size_t pos = 0;
+    std::string common_root;
+    bool root_conflict = false;
+    bool has_win_or_root_script = false;
     while (pos + 46 <= cd.size()) {
         if (cd[pos] != 0x50 || cd[pos + 1] != 0x4B || cd[pos + 2] != 0x01 || cd[pos + 3] != 0x02) break;
         uint16_t nlen = read_le16(&cd[pos + 28]);
@@ -217,6 +222,22 @@ ZipInspectResult inspect_zip_file(const std::string& path) {
         if (pos + 46 + nlen > cd.size()) break;
         std::string name(reinterpret_cast<const char*>(&cd[pos + 46]), nlen);
         std::string low = to_lower_ascii(name);
+        if (!root_conflict) {
+            size_t fs_pos = name.find_first_of("/\\");
+            if (fs_pos == std::string::npos || fs_pos == 0) {
+                if (!low.empty() && low.back() != '/' && low.back() != '\\') root_conflict = true;
+            } else {
+                std::string top = name.substr(0, fs_pos);
+                if (common_root.empty()) common_root = top;
+                else if (to_lower_ascii(common_root) != to_lower_ascii(top)) root_conflict = true;
+                std::string rel_low = (fs_pos + 1 < low.size()) ? low.substr(fs_pos + 1) : std::string();
+                if (rel_low == "autoexec.bat" || rel_low == "run.bat" || rel_low == "dosbox.bat" ||
+                    rel_low == "dosbox.conf" || rel_low.rfind("windows/", 0) == 0 ||
+                    rel_low.find("win.com") != std::string::npos || rel_low.find("win386.exe") != std::string::npos) {
+                    has_win_or_root_script = true;
+                }
+            }
+        }
         if (!low.empty() && low.back() != '/') {
             if (low == "dosbox.bat") res.has_dosbox_bat = true;
             if (low == "dosbox.conf" || ends_with(low, "/dosbox.conf") || low == "dosbox.con") res.has_dosbox_conf = true;
@@ -238,8 +259,35 @@ ZipInspectResult inspect_zip_file(const std::string& path) {
                 res.best_score = sc;
                 res.best_launch_entry = name;
             }
+            // Detect nested cd/ or cdrom/ folder (either at root or inside solo root)
+            {
+                std::string norm_low = low;
+                std::replace(norm_low.begin(), norm_low.end(), '\\', '/');
+                std::string norm_raw = name;
+                std::replace(norm_raw.begin(), norm_raw.end(), '\\', '/');
+                size_t cd_pos = std::string::npos;
+                if (norm_low.rfind("cd/", 0) == 0) cd_pos = 3;
+                else if (norm_low.rfind("cdrom/", 0) == 0) cd_pos = 6;
+                else if (!common_root.empty()) {
+                    std::string p1 = to_lower_ascii(common_root) + "/cd/";
+                    std::string p2 = to_lower_ascii(common_root) + "/cdrom/";
+                    if (norm_low.rfind(p1, 0) == 0) cd_pos = p1.size();
+                    else if (norm_low.rfind(p2, 0) == 0) cd_pos = p2.size();
+                }
+                if (cd_pos != std::string::npos && res.cd_subdir.empty() && cd_pos < norm_raw.size()) {
+                    res.cd_subdir = norm_raw.substr(0, cd_pos);
+                }
+            }
         }
         pos += 46 + nlen + elen + clen;
+    }
+    if (!root_conflict && !common_root.empty() && has_win_or_root_script) {
+        res.solo_root_dir = common_root;
+        std::string pref = to_lower_ascii(common_root) + "/";
+        std::string b_low = to_lower_ascii(res.best_launch_entry);
+        if (b_low.size() > pref.size() && (b_low.rfind(pref, 0) == 0 || b_low.rfind(to_lower_ascii(common_root) + "\\", 0) == 0)) {
+            res.best_launch_entry = res.best_launch_entry.substr(pref.size());
+        }
     }
     return res;
 }
@@ -289,6 +337,46 @@ bool exists_case_insensitive_in_dir(const fs::path& dir, const std::string& file
     return false;
 }
 
+uint64_t fnv1a_64(const std::string& s) {
+    uint64_t h = 14695981039346656037ull;
+    for (unsigned char c : s) {
+        h ^= static_cast<uint64_t>(c);
+        h *= 1099511628211ull;
+    }
+    return h;
+}
+
+std::string sanitize_slug(const std::string& s, size_t max_len = 40) {
+    std::string out;
+    out.reserve(std::min(s.size(), max_len));
+    for (unsigned char c : s) {
+        if ((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '-' || c == '_') {
+            out.push_back(static_cast<char>(c));
+        } else if (c == ' ' || c == '.') {
+            if (!out.empty() && out.back() != '_') out.push_back('_');
+        }
+        if (out.size() >= max_len) break;
+    }
+    while (!out.empty() && out.back() == '_') out.pop_back();
+    return out.empty() ? std::string("game") : out;
+}
+
+const char* platform_slug(int32_t plat) {
+    switch (plat) {
+        case STORM_PLATFORM_MS_DOS: return "dos";
+        case STORM_PLATFORM_IBM_PCJR: return "pcjr";
+        case STORM_PLATFORM_TANDY_VIS: return "vis";
+        case STORM_PLATFORM_WINDOWS_3X: return "win3x";
+        case STORM_PLATFORM_WINDOWS_9X: return "win9x";
+        case STORM_PLATFORM_MSX: return "msx";
+        case STORM_PLATFORM_MSX2: return "msx2";
+        case STORM_PLATFORM_MSX2_PLUS: return "msx2p";
+        case STORM_PLATFORM_MSX_TURBO_R: return "msxtr";
+        case STORM_PLATFORM_SPECTRAVIDEO_SV318: return "svi";
+        default: return "windos";
+    }
+}
+
 std::string resolve_pc86_bios_dir(const std::string& sys_dir) {
     if (sys_dir.empty()) return ".";
     std::error_code ec;
@@ -313,6 +401,7 @@ struct StormWindosContext {
 
     std::string system_dir;
     std::string save_dir;
+    std::string effective_save_dir;
     std::string os_disk_image;
     std::string loaded_path;
     std::string effective_launch_path;
@@ -354,12 +443,24 @@ struct StormWindosContext {
     int32_t sample_rate = 44100;
 
     /* Input state */
+    struct PendingKeyEvent {
+        uint32_t retro_key;
+        bool pressed;
+        uint32_t unicode_char;
+        uint16_t modifiers;
+    };
     uint32_t gamepad_mask[2] = {0, 0};
     int16_t analog_lx[2] = {0, 0};
     int16_t analog_ly[2] = {0, 0};
     int16_t analog_rx[2] = {0, 0};
     int16_t analog_ry[2] = {0, 0};
     uint8_t key_state[RETROK_LAST] = {};
+    std::mutex key_mutex;
+    std::vector<PendingKeyEvent> pending_keys;
+    bool key_phys_down[RETROK_LAST] = {};
+    int key_hold_frames[RETROK_LAST] = {};
+    uint32_t key_last_unicode[RETROK_LAST] = {};
+    uint16_t key_last_mods[RETROK_LAST] = {};
 
     std::mutex mouse_mutex;
     int32_t mouse_dx = 0;
@@ -378,6 +479,11 @@ struct StormWindosContext {
 };
 
 static std::atomic<StormWindosContext*> g_active_ctx{nullptr};
+static std::atomic<int> g_mouse_absolute_mode{0};
+
+extern "C" int storm_windos_mouse_is_absolute(void) {
+    return g_mouse_absolute_mode.load(std::memory_order_relaxed);
+}
 
 static const char* lookup_option(StormWindosContext* ctx, const char* key) {
     if (!ctx || !key) return nullptr;
@@ -409,7 +515,8 @@ static bool RETRO_CALLCONV storm_environ_cb(unsigned cmd, void* data) {
         }
         case RETRO_ENVIRONMENT_GET_SAVE_DIRECTORY: {
             if (!data || !ctx) return false;
-            *reinterpret_cast<const char**>(data) = ctx->save_dir.empty() ? "." : ctx->save_dir.c_str();
+            const std::string& sdir = !ctx->effective_save_dir.empty() ? ctx->effective_save_dir : ctx->save_dir;
+            *reinterpret_cast<const char**>(data) = sdir.empty() ? "." : sdir.c_str();
             return true;
         }
         case RETRO_ENVIRONMENT_GET_VARIABLE: {
@@ -659,10 +766,26 @@ static std::string select_msx_machine(const std::string& sys_dir, int32_t plat, 
             if (has_dir("SVI - Spectravideo SVI-328")) return "SVI - Spectravideo SVI-328";
             return "MSX - C-BIOS";
         }
-        case STORM_PLATFORM_MSX_TURBO_R:
-            if (has_shared_rom("msxtr.rom") && has_dir("MSXturboR")) return "MSXturboR";
+        case STORM_PLATFORM_MSX_TURBO_R: {
+            std::string low_path = to_lower_ascii(loaded_path);
+            const bool is_disk = ends_with(low_path, ".dsk") || ends_with(low_path, ".m3u");
+            const bool has_full_tr = has_shared_rom("msxtr.rom") && has_shared_rom("msxtrmus.rom") &&
+                                     has_shared_rom("msxtropt.rom") && has_shared_rom("msxtrext.rom") &&
+                                     has_shared_rom("msxkanji.rom") && has_shared_rom("msxdos23.rom") &&
+                                     has_shared_rom("xbasic2.rom") && has_shared_rom("kanji.rom");
+            if (has_full_tr) {
+                if (contains_any(low_path, {"fs-a1gt", "a1gt"}) && has_dir("MSXturboR - Panasonic FS-A1GT")) {
+                    return "MSXturboR - Panasonic FS-A1GT";
+                }
+                if (contains_any(low_path, {"fs-a1st", "a1st"}) && has_dir("MSXturboR - Panasonic FS-A1ST")) {
+                    return "MSXturboR - Panasonic FS-A1ST";
+                }
+                if (has_dir("MSXturboR")) return "MSXturboR";
+            }
+            if (!is_disk && has_dir("MSXturboR - C-BIOS")) return "MSXturboR - C-BIOS";
             if (has_shared_rom("msx2p.rom") && has_dir("MSX2+")) return "MSX2+";
             return "MSX2+ - C-BIOS";
+        }
         case STORM_PLATFORM_MSX2_PLUS:
             if (has_shared_rom("msx2p.rom") && has_dir("MSX2+")) return "MSX2+";
             return "MSX2+ - C-BIOS";
@@ -677,6 +800,16 @@ static std::string select_msx_machine(const std::string& sys_dir, int32_t plat, 
 }
 
 static void sanitize_user_options(StormWindosContext* ctx) {
+    if (ctx->platform == STORM_PLATFORM_IBM_PCJR) {
+        ctx->core_options.erase("dosbox_pure_cpu_type");
+        ctx->core_options.erase("dosbox_pure_cycles");
+        ctx->core_options.erase("dosbox_pure_memory_size");
+        ctx->core_options.erase("dosbox_pure_sblaster_type");
+        ctx->core_options.erase("dosbox_pure_gus");
+    }
+    if (ctx->platform == STORM_PLATFORM_MSX_TURBO_R || ctx->platform == STORM_PLATFORM_SPECTRAVIDEO_SV318) {
+        ctx->core_options.erase("bluemsx_msxtype");
+    }
     auto it = ctx->core_options.find("bluemsx_msxtype");
     if (it != ctx->core_options.end()) {
         std::string low = to_lower_ascii(it->second);
@@ -692,7 +825,7 @@ static void sanitize_user_options(StormWindosContext* ctx) {
 static void configure_backend_options(StormWindosContext* ctx) {
     ctx->active_options.clear();
     sanitize_user_options(ctx);
-    int32_t cmode = storm_compiler_get_mode();
+    int32_t cmode = storm_compiler_get_effective_mode();
 
     if (ctx->backend == STORM_CORE_BLUEMSX) {
         std::string mname = select_msx_machine(ctx->system_dir, ctx->platform, ctx->loaded_path);
@@ -731,8 +864,8 @@ static void configure_backend_options(StormWindosContext* ctx) {
             ctx->active_options["dosbox_pure_voodoo"] = "12mb";
             ctx->active_options["dosbox_pure_memory_size"] = "64";
             ctx->active_options["dosbox_pure_cpu_type"] = "pentium_mmx";
-            ctx->active_options["dosbox_pure_cycles"] = (cmode >= STORM_COMPILER_TURBO) ? "max" : "auto";
-            ctx->active_options["dosbox_pure_cycles_scale"] = (cmode >= STORM_COMPILER_MAX) ? "1.2" : "1.0";
+            ctx->active_options["dosbox_pure_cycles"] = (cmode >= STORM_COMPILER_PERFORMANCE) ? "max" : "auto";
+            ctx->active_options["dosbox_pure_cycles_scale"] = (cmode >= STORM_COMPILER_ULTRA) ? "1.2" : (cmode >= STORM_COMPILER_PERFORMANCE ? "1.05" : "1.0");
             break;
         case STORM_PLATFORM_WINDOWS_3X:
             ctx->machine_name = "486DX2 + S3 Trio64 SVGA (Win 3x)";
@@ -746,11 +879,14 @@ static void configure_backend_options(StormWindosContext* ctx) {
             break;
         case STORM_PLATFORM_IBM_PCJR:
             ctx->machine_name = "IBM PCjr (8088 + Tandy 3-Voice + PCjr Video)";
+            ctx->active_options["dosbox_pure_cpu_core"] = "normal";
             ctx->active_options["dosbox_pure_machine"] = "pcjr";
             ctx->active_options["dosbox_pure_tandysound"] = "on";
+            ctx->active_options["dosbox_pure_sblaster_type"] = "none";
+            ctx->active_options["dosbox_pure_gus"] = "false";
             ctx->active_options["dosbox_pure_voodoo"] = "off";
             ctx->active_options["dosbox_pure_memory_size"] = "none";
-            ctx->active_options["dosbox_pure_cpu_type"] = "386_slow";
+            ctx->active_options["dosbox_pure_cpu_type"] = "auto";
             ctx->active_options["dosbox_pure_cycles"] = "315";
             break;
         case STORM_PLATFORM_TANDY_VIS:
@@ -770,7 +906,8 @@ static void configure_backend_options(StormWindosContext* ctx) {
             ctx->active_options["dosbox_pure_voodoo"] = "4mb";
             ctx->active_options["dosbox_pure_memory_size"] = "16";
             ctx->active_options["dosbox_pure_cpu_type"] = "auto";
-            ctx->active_options["dosbox_pure_cycles"] = (cmode >= STORM_COMPILER_MAX) ? "max" : "auto";
+            ctx->active_options["dosbox_pure_cycles"] = (cmode >= STORM_COMPILER_PERFORMANCE) ? "max" : "auto";
+            ctx->active_options["dosbox_pure_cycles_scale"] = (cmode >= STORM_COMPILER_ULTRA) ? "1.2" : (cmode >= STORM_COMPILER_PERFORMANCE ? "1.05" : "1.0");
             break;
     }
 }
@@ -827,10 +964,20 @@ static void unload_game_locked(StormWindosContext* ctx) {
         dbp_retro_deinit();
     }
     ctx->loaded = false;
+    ctx->effective_save_dir.clear();
     ctx->dbp_keyboard_cb.callback = nullptr;
     ctx->has_disk_cb_ext = false;
     ctx->has_disk_cb = false;
     std::memset(ctx->key_state, 0, sizeof(ctx->key_state));
+    {
+        std::lock_guard<std::mutex> kl(ctx->key_mutex);
+        ctx->pending_keys.clear();
+        std::memset(ctx->key_phys_down, 0, sizeof(ctx->key_phys_down));
+        std::memset(ctx->key_hold_frames, 0, sizeof(ctx->key_hold_frames));
+        std::memset(ctx->key_last_unicode, 0, sizeof(ctx->key_last_unicode));
+        std::memset(ctx->key_last_mods, 0, sizeof(ctx->key_last_mods));
+    }
+    g_mouse_absolute_mode.store(0, std::memory_order_relaxed);
 }
 
 extern "C" {
@@ -1016,16 +1163,20 @@ STORM_WINDOS_API int32_t storm_windos_detect_platform_file(const char* path) {
 
     /* MSX branch (Zemmix folded into MSX2; SV-328 merged into SV-318/328) */
     if (contains_any(low, {"zemmix", "daewoo", "cpc-50", "cpc-300", "cpc-400", "dpc-100", "dpc-200"})) return STORM_PLATFORM_MSX2;
-    if (contains_any(low, {"svi-318", "svi 318", "sv-318", "sv318", "svi-328", "svi 328", "sv-328", "sv328"})) return STORM_PLATFORM_SPECTRAVIDEO_SV318;
-    if (low.find("turbo r") != std::string::npos || low.find("turbor") != std::string::npos) return STORM_PLATFORM_MSX_TURBO_R;
+    if (contains_any(low, {"svi-318", "svi 318", "sv-318", "sv318", "svi-328", "svi 328", "sv-328", "sv328", "spectravideo", "spectra video", "spectra-video"}) ||
+        ends_with(inner_low, ".ri") || ends_with(inner_low, ".svi")) {
+        return STORM_PLATFORM_SPECTRAVIDEO_SV318;
+    }
+    if (contains_any(low, {"turbo r", "turbor", "turbo-r", "turbo_r", "msxtr", "msx-tr", "a1gt", "a1st"})) {
+        return STORM_PLATFORM_MSX_TURBO_R;
+    }
     if (low.find("msx2+") != std::string::npos || low.find("msx 2+") != std::string::npos) return STORM_PLATFORM_MSX2_PLUS;
     if (low.find("msx2") != std::string::npos || low.find("msx 2") != std::string::npos || ends_with(inner_low, ".mx2")) return STORM_PLATFORM_MSX2;
     if (low.find("windows 9") != std::string::npos || low.find("win95") != std::string::npos || low.find("win98") != std::string::npos || low.find("win9x") != std::string::npos) return STORM_PLATFORM_WINDOWS_9X;
     if (low.find("windows 3") != std::string::npos || low.find("win31") != std::string::npos || low.find("win3x") != std::string::npos) return STORM_PLATFORM_WINDOWS_3X;
 
     if (ends_with(inner_low, ".mx1") || ends_with(inner_low, ".cas") || ends_with(inner_low, ".rom") ||
-        ends_with(inner_low, ".dsk") || ends_with(inner_low, ".ri") || ends_with(inner_low, ".tsx") ||
-        ends_with(inner_low, ".m3u")) {
+        ends_with(inner_low, ".dsk") || ends_with(inner_low, ".tsx") || ends_with(inner_low, ".m3u")) {
         return STORM_PLATFORM_MSX;
     }
 
@@ -1101,6 +1252,21 @@ STORM_WINDOS_API int32_t storm_windos_load_game(StormWindosContext* ctx, const c
 
     ctx->loaded_path = path;
     ctx->effective_launch_path = path;
+    ctx->effective_save_dir = ctx->save_dir;
+    if (ctx->backend == STORM_CORE_DOSBOX_PURE && !ctx->save_dir.empty() && std::string(path) != "__BIOS_POST__") {
+        std::error_code ec;
+        auto fsz = fs::file_size(fs::u8path(path), ec);
+        std::string id_seed = std::string(platform_slug(plat)) + "|" + path + "|" + std::to_string(ec ? 0ull : static_cast<uint64_t>(fsz));
+        uint64_t id_hash = fnv1a_64(id_seed);
+        char hexbuf[20];
+        std::snprintf(hexbuf, sizeof(hexbuf), "%016llx", static_cast<unsigned long long>(id_hash));
+        std::string stem_slug = sanitize_slug(fs::u8path(path).stem().u8string());
+        fs::path iso_dir = fs::u8path(ctx->save_dir) / "games" / (std::string(platform_slug(plat)) + "_" + stem_slug + "_" + std::string(hexbuf, 12));
+        fs::create_directories(iso_dir, ec);
+        if (!ec) {
+            ctx->effective_save_dir = iso_dir.u8string();
+        }
+    }
     ctx->vr_mode.store(0, std::memory_order_release);
     ctx->vr_has_prev = false;
 
@@ -1113,10 +1279,16 @@ STORM_WINDOS_API int32_t storm_windos_load_game(StormWindosContext* ctx, const c
         if (ends_with(low, ".zip") && low.find('#') == std::string::npos) {
             ZipInspectResult zr = inspect_zip_file(path);
             if (zr.has_rejected_rom) return -2;
+            if (!zr.solo_root_dir.empty()) {
+                ctx->active_options["storm_enter_solo_root"] = "true";
+            }
+            if (!zr.cd_subdir.empty()) {
+                ctx->active_options["storm_cd_subdir"] = zr.cd_subdir;
+            }
             if (!zr.has_dosbox_bat && !zr.best_launch_entry.empty() && zr.best_score >= 300) {
                 ctx->active_options["storm_autoboot_target"] = zr.best_launch_entry;
             }
-        } else if (ends_with(low, ".img") || ends_with(low, ".vhd")) {
+        } else if (ends_with(low, ".img") || ends_with(low, ".ima") || ends_with(low, ".flp")) {
             std::ifstream bf(fs::u8path(path), std::ios::binary);
             uint8_t sec[512] = {};
             if (bf && bf.read(reinterpret_cast<char*>(sec), 512) && sec[510] == 0x55 && sec[511] == 0xAA) {
@@ -1183,7 +1355,7 @@ STORM_WINDOS_API int32_t storm_windos_load_game(StormWindosContext* ctx, const c
         std::string bdir = resolve_pc86_bios_dir(ctx->system_dir);
         pcfg.bios_dir = bdir.c_str();
         pcfg.save_dir = ctx->save_dir.c_str();
-        pcfg.compiler_mode = storm_compiler_get_mode();
+        pcfg.compiler_mode = storm_compiler_get_effective_mode();
         std::string mname;
         ok = storm_pc86_load(pcfg, mname);
         if (ok) {
@@ -1274,6 +1446,35 @@ STORM_WINDOS_API void storm_windos_run_frame(StormWindosContext* ctx) {
     if (!ctx || !ctx->loaded) return;
     std::lock_guard<std::mutex> lock(ctx->api_mutex);
     g_active_ctx.store(ctx, std::memory_order_release);
+
+    std::vector<StormWindosContext::PendingKeyEvent> batch;
+    {
+        std::lock_guard<std::mutex> kl(ctx->key_mutex);
+        batch.swap(ctx->pending_keys);
+    }
+    auto apply_key_emu = [&](uint32_t rk, bool down, uint32_t uni, uint16_t mods) {
+        ctx->key_state[rk] = down ? 1 : 0;
+        if (ctx->backend == STORM_CORE_PC86) {
+            storm_pc86_queue_key(rk, down);
+        } else if (ctx->dbp_keyboard_cb.callback) {
+            ctx->dbp_keyboard_cb.callback(down, rk, uni, mods);
+        }
+    };
+    for (const auto& ev : batch) {
+        if (ev.retro_key >= RETROK_LAST) continue;
+        if (ev.pressed) {
+            ctx->key_phys_down[ev.retro_key] = true;
+            ctx->key_hold_frames[ev.retro_key] = 3;
+            ctx->key_last_unicode[ev.retro_key] = ev.unicode_char;
+            ctx->key_last_mods[ev.retro_key] = ev.modifiers;
+            apply_key_emu(ev.retro_key, true, ev.unicode_char, ev.modifiers);
+        } else {
+            ctx->key_phys_down[ev.retro_key] = false;
+            if (ctx->key_hold_frames[ev.retro_key] <= 0) {
+                apply_key_emu(ev.retro_key, false, ev.unicode_char, ev.modifiers);
+            }
+        }
+    }
     if (ctx->backend == STORM_CORE_BLUEMSX) {
         bmsx_retro_run();
     } else if (ctx->backend == STORM_CORE_PC86) {
@@ -1300,6 +1501,15 @@ STORM_WINDOS_API void storm_windos_run_frame(StormWindosContext* ctx) {
         if (afr > 0) storm_audio_batch_cb(tmp_aud, static_cast<size_t>(afr));
     } else {
         dbp_retro_run();
+    }
+
+    for (uint32_t rk = 0; rk < RETROK_LAST; ++rk) {
+        if (ctx->key_hold_frames[rk] > 0) {
+            --ctx->key_hold_frames[rk];
+            if (ctx->key_hold_frames[rk] == 0 && !ctx->key_phys_down[rk]) {
+                apply_key_emu(rk, false, ctx->key_last_unicode[rk], ctx->key_last_mods[rk]);
+            }
+        }
     }
 }
 
@@ -1379,19 +1589,14 @@ STORM_WINDOS_API void storm_windos_set_gamepad_state(StormWindosContext* ctx, in
 
 STORM_WINDOS_API void storm_windos_send_key_event(StormWindosContext* ctx, uint32_t retro_key, int32_t pressed, uint32_t unicode_char, uint16_t modifiers) {
     if (!ctx || retro_key >= RETROK_LAST) return;
-    ctx->key_state[retro_key] = pressed ? 1 : 0;
-    if (ctx->backend == STORM_CORE_PC86) {
-        storm_pc86_queue_key(retro_key, pressed != 0);
-        return;
-    }
-    if (ctx->dbp_keyboard_cb.callback) {
-        ctx->dbp_keyboard_cb.callback(pressed != 0, retro_key, unicode_char, modifiers);
-    }
+    std::lock_guard<std::mutex> kl(ctx->key_mutex);
+    ctx->pending_keys.push_back({retro_key, pressed != 0, unicode_char, modifiers});
 }
 
 STORM_WINDOS_API void storm_windos_send_mouse_event(StormWindosContext* ctx, int32_t dx, int32_t dy, int32_t abs_x, int32_t abs_y, int32_t is_absolute, uint32_t buttons_mask, int32_t wheel_delta) {
     if (!ctx) return;
     std::lock_guard<std::mutex> lock(ctx->mouse_mutex);
+    g_mouse_absolute_mode.store(is_absolute ? 1 : 0, std::memory_order_relaxed);
     ctx->mouse_dx += dx;
     ctx->mouse_dy += dy;
     if (is_absolute) {

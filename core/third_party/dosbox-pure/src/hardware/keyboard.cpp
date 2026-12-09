@@ -394,7 +394,7 @@ void KEYBOARD_AddKey(KBD_KEYS keytype,bool pressed) {
 		}
 		ret += 128;
 	}
-	if (extend) KEYBOARD_AddBuffer(0xe0);
+	if (extend && machine != MCH_PCJR) KEYBOARD_AddBuffer(0xe0);
 	KEYBOARD_AddBuffer(ret);
 }
 
