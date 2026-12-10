@@ -292,16 +292,16 @@ class MainActivity : AppCompatActivity() {
                                 RomFilter.UNPLAYED -> rom.lastPlayedMs == 0L && rom.playTimeSeconds == 0L
                                 RomFilter.HAS_SAVES -> rom.hasSaveState || rom.path in romsWithSavesState.value
                                 RomFilter.EXO_COLLECTIONS -> rom.isExo || rom.isExoCollection
-                                RomFilter.MS_DOS -> rom.system == ConsoleSystem.MS_DOS
-                                RomFilter.MSX -> rom.system == ConsoleSystem.MSX
-                                RomFilter.MSX2 -> rom.system == ConsoleSystem.MSX2
-                                RomFilter.MSX2_PLUS -> rom.system == ConsoleSystem.MSX2_PLUS
-                                RomFilter.MSX_TURBO_R -> rom.system == ConsoleSystem.MSX_TURBO_R
-                                RomFilter.WINDOWS_3X -> rom.system == ConsoleSystem.WINDOWS_3X
-                                RomFilter.WINDOWS_9X -> rom.system == ConsoleSystem.WINDOWS_9X
-                                RomFilter.IBM_PCJR -> rom.system == ConsoleSystem.IBM_PCJR
-                                RomFilter.TANDY_VIS -> rom.system == ConsoleSystem.TANDY_VIS
-                                RomFilter.SPECTRAVIDEO_SV318 -> rom.system == ConsoleSystem.SPECTRAVIDEO_SV318
+                                RomFilter.MS_DOS,
+                                RomFilter.MSX,
+                                RomFilter.MSX2,
+                                RomFilter.MSX2_PLUS,
+                                RomFilter.MSX_TURBO_R,
+                                RomFilter.WINDOWS_3X,
+                                RomFilter.WINDOWS_9X,
+                                RomFilter.IBM_PCJR,
+                                RomFilter.TANDY_VIS,
+                                RomFilter.SPECTRAVIDEO_SV318 -> filterState.value.matchesSystem(rom.system)
                                 RomFilter.RUS_TRANSLATIONS -> {
                                     val meta = installedMetaByPathState.value[rom.path]
                                     SgwVersionMatcher.hasTranslationMarker(rom.fileName) ||
@@ -691,6 +691,10 @@ class MainActivity : AppCompatActivity() {
                 }
                 hasAutoDiscoveredFoldersState.value = hasAuto
                 val scanned = RomRepository.scanFolders(this@MainActivity)
+                withContext(Dispatchers.IO) {
+                    WindosPrefs.pruneMissingCachedRoms(this@MainActivity)
+                }
+                installedMetaByPathState.value = WindosPrefs.getSgwInstalledMeta()
                 romsState.value = scanned
                 StormGamesWorldViewModel.recomputeSharedUpdates(scanned)
                 checkSgwGameUpdates(scanned)

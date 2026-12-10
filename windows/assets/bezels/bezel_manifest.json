@@ -1,6 +1,150 @@
 {
-  "version": 1,
+  "version": 2,
   "bezels": [
+    {
+      "id": "hardware_art",
+      "name": "Ms-Dos / Msx / Windows - Duimon Console Studio",
+      "source": "Duimon",
+      "category": "Studio Hardware",
+      "systems": [
+        "MS_DOS"
+      ],
+      "assetFile": "hardware_art.webp",
+      "portraitAssetFile": "hardware_art_portrait.webp",
+      "width": 1920,
+      "height": 1080,
+      "cutoutLeft": 0.1589,
+      "cutoutTop": 0.0454,
+      "cutoutRight": 0.8411,
+      "cutoutBottom": 0.9546,
+      "portraitWidth": 1080,
+      "portraitHeight": 2400,
+      "portraitCutoutLeft": 0.0602,
+      "portraitCutoutTop": 0.1917,
+      "portraitCutoutRight": 0.9398,
+      "portraitCutoutBottom": 0.4883,
+      "sizeBytes": 31996
+    },
+    {
+      "id": "classic_cartridge",
+      "name": "Ms-Dos / Msx / Windows - Mega Bezel Classic Art",
+      "source": "Mega Bezel",
+      "category": "Classic Cabinet",
+      "systems": [
+        "MS_DOS"
+      ],
+      "assetFile": "classic_cartridge.webp",
+      "portraitAssetFile": "classic_cartridge_portrait.webp",
+      "width": 1920,
+      "height": 1080,
+      "cutoutLeft": 0.1589,
+      "cutoutTop": 0.0454,
+      "cutoutRight": 0.8411,
+      "cutoutBottom": 0.9546,
+      "portraitWidth": 1080,
+      "portraitHeight": 2400,
+      "portraitCutoutLeft": 0.0602,
+      "portraitCutoutTop": 0.1917,
+      "portraitCutoutRight": 0.9398,
+      "portraitCutoutBottom": 0.4883,
+      "sizeBytes": 32646
+    },
+    {
+      "id": "super_border",
+      "name": "Ms-Dos / Msx / Windows - Duimon PVM Monitor",
+      "source": "Duimon",
+      "category": "Studio CRT",
+      "systems": [
+        "MS_DOS"
+      ],
+      "assetFile": "super_border.webp",
+      "portraitAssetFile": "super_border_portrait.webp",
+      "width": 1920,
+      "height": 1080,
+      "cutoutLeft": 0.1589,
+      "cutoutTop": 0.0454,
+      "cutoutRight": 0.8411,
+      "cutoutBottom": 0.9546,
+      "portraitWidth": 1080,
+      "portraitHeight": 2400,
+      "portraitCutoutLeft": 0.0602,
+      "portraitCutoutTop": 0.1917,
+      "portraitCutoutRight": 0.9398,
+      "portraitCutoutBottom": 0.4883,
+      "sizeBytes": 31232
+    },
+    {
+      "id": "cyber_arcade",
+      "name": "Ms-Dos / Msx / Windows - Mega Bezel Arcade Glass",
+      "source": "Mega Bezel",
+      "category": "Arcade Neon",
+      "systems": [
+        "MS_DOS"
+      ],
+      "assetFile": "cyber_arcade.webp",
+      "portraitAssetFile": "cyber_arcade_portrait.webp",
+      "width": 1920,
+      "height": 1080,
+      "cutoutLeft": 0.1589,
+      "cutoutTop": 0.0454,
+      "cutoutRight": 0.8411,
+      "cutoutBottom": 0.9546,
+      "portraitWidth": 1080,
+      "portraitHeight": 2400,
+      "portraitCutoutLeft": 0.0602,
+      "portraitCutoutTop": 0.1917,
+      "portraitCutoutRight": 0.9398,
+      "portraitCutoutBottom": 0.4883,
+      "sizeBytes": 32970
+    },
+    {
+      "id": "museum_dark",
+      "name": "Ms-Dos / Msx / Windows - Duimon Obsidian Carbon",
+      "source": "Duimon",
+      "category": "Dark Studio",
+      "systems": [
+        "MS_DOS"
+      ],
+      "assetFile": "museum_dark.webp",
+      "portraitAssetFile": "museum_dark_portrait.webp",
+      "width": 1920,
+      "height": 1080,
+      "cutoutLeft": 0.1589,
+      "cutoutTop": 0.0454,
+      "cutoutRight": 0.8411,
+      "cutoutBottom": 0.9546,
+      "portraitWidth": 1080,
+      "portraitHeight": 2400,
+      "portraitCutoutLeft": 0.0602,
+      "portraitCutoutTop": 0.1917,
+      "portraitCutoutRight": 0.9398,
+      "portraitCutoutBottom": 0.4883,
+      "sizeBytes": 31380
+    },
+    {
+      "id": "retro_magazine",
+      "name": "Ms-Dos / Msx / Windows - Duimon Heritage Edition",
+      "source": "Duimon",
+      "category": "Heritage Art",
+      "systems": [
+        "MS_DOS"
+      ],
+      "assetFile": "retro_magazine.webp",
+      "portraitAssetFile": "retro_magazine_portrait.webp",
+      "width": 1920,
+      "height": 1080,
+      "cutoutLeft": 0.1589,
+      "cutoutTop": 0.0454,
+      "cutoutRight": 0.8411,
+      "cutoutBottom": 0.9546,
+      "portraitWidth": 1080,
+      "portraitHeight": 2400,
+      "portraitCutoutLeft": 0.0602,
+      "portraitCutoutTop": 0.1917,
+      "portraitCutoutRight": 0.9398,
+      "portraitCutoutBottom": 0.4883,
+      "sizeBytes": 31544
+    },
     {
       "id": "bp_msdos_artwork",
       "name": "MS-DOS Classic Side-Art",
@@ -10,11 +154,11 @@
         "MS_DOS"
       ],
       "assetFile": "bp_msdos_artwork.webp",
-      "portraitAssetFile": "",
-      "portraitCutoutLeft": null,
-      "portraitCutoutTop": null,
-      "portraitCutoutRight": null,
-      "portraitCutoutBottom": null,
+      "portraitAssetFile": "hardware_art_portrait.webp",
+      "portraitCutoutLeft": 0.0602,
+      "portraitCutoutTop": 0.1917,
+      "portraitCutoutRight": 0.9398,
+      "portraitCutoutBottom": 0.4883,
       "width": 1280,
       "height": 720,
       "cutoutLeft": 0.132,
@@ -32,11 +176,11 @@
         "MS_DOS"
       ],
       "assetFile": "bpsa_msdos_console.webp",
-      "portraitAssetFile": "",
-      "portraitCutoutLeft": null,
-      "portraitCutoutTop": null,
-      "portraitCutoutRight": null,
-      "portraitCutoutBottom": null,
+      "portraitAssetFile": "hardware_art_portrait.webp",
+      "portraitCutoutLeft": 0.0602,
+      "portraitCutoutTop": 0.1917,
+      "portraitCutoutRight": 0.9398,
+      "portraitCutoutBottom": 0.4883,
       "width": 1280,
       "height": 720,
       "cutoutLeft": 0.132,
@@ -55,11 +199,11 @@
         "WINDOWS_3X"
       ],
       "assetFile": "nosh_msdos_retro.webp",
-      "portraitAssetFile": "",
-      "portraitCutoutLeft": null,
-      "portraitCutoutTop": null,
-      "portraitCutoutRight": null,
-      "portraitCutoutBottom": null,
+      "portraitAssetFile": "hardware_art_portrait.webp",
+      "portraitCutoutLeft": 0.0602,
+      "portraitCutoutTop": 0.1917,
+      "portraitCutoutRight": 0.9398,
+      "portraitCutoutBottom": 0.4883,
       "width": 1280,
       "height": 720,
       "cutoutLeft": 0.125,
@@ -125,11 +269,11 @@
         "MS_DOS"
       ],
       "assetFile": "duimon_ibm_5151.webp",
-      "portraitAssetFile": "",
-      "portraitCutoutLeft": null,
-      "portraitCutoutTop": null,
-      "portraitCutoutRight": null,
-      "portraitCutoutBottom": null,
+      "portraitAssetFile": "hardware_art_portrait.webp",
+      "portraitCutoutLeft": 0.0602,
+      "portraitCutoutTop": 0.1917,
+      "portraitCutoutRight": 0.9398,
+      "portraitCutoutBottom": 0.4883,
       "width": 1280,
       "height": 720,
       "cutoutLeft": 0.2727,
@@ -148,11 +292,11 @@
         "IBM_PCJR"
       ],
       "assetFile": "duimon_ibm_5153.webp",
-      "portraitAssetFile": "",
-      "portraitCutoutLeft": null,
-      "portraitCutoutTop": null,
-      "portraitCutoutRight": null,
-      "portraitCutoutBottom": null,
+      "portraitAssetFile": "hardware_art_portrait.webp",
+      "portraitCutoutLeft": 0.0602,
+      "portraitCutoutTop": 0.1917,
+      "portraitCutoutRight": 0.9398,
+      "portraitCutoutBottom": 0.4883,
       "width": 1280,
       "height": 720,
       "cutoutLeft": 0.2727,
@@ -171,11 +315,11 @@
         "WINDOWS_3X"
       ],
       "assetFile": "duimon_ibm_5154.webp",
-      "portraitAssetFile": "",
-      "portraitCutoutLeft": null,
-      "portraitCutoutTop": null,
-      "portraitCutoutRight": null,
-      "portraitCutoutBottom": null,
+      "portraitAssetFile": "hardware_art_portrait.webp",
+      "portraitCutoutLeft": 0.0602,
+      "portraitCutoutTop": 0.1917,
+      "portraitCutoutRight": 0.9398,
+      "portraitCutoutBottom": 0.4883,
       "width": 1280,
       "height": 720,
       "cutoutLeft": 0.2727,
@@ -193,11 +337,11 @@
         "ALL"
       ],
       "assetFile": "duimon_pvm20_studio.webp",
-      "portraitAssetFile": "",
-      "portraitCutoutLeft": null,
-      "portraitCutoutTop": null,
-      "portraitCutoutRight": null,
-      "portraitCutoutBottom": null,
+      "portraitAssetFile": "hardware_art_portrait.webp",
+      "portraitCutoutLeft": 0.0602,
+      "portraitCutoutTop": 0.1917,
+      "portraitCutoutRight": 0.9398,
+      "portraitCutoutBottom": 0.4883,
       "width": 1280,
       "height": 720,
       "cutoutLeft": 0.2742,
@@ -216,11 +360,11 @@
         "SPECTRAVIDEO_SV318"
       ],
       "assetFile": "bp_msx_artwork.webp",
-      "portraitAssetFile": "",
-      "portraitCutoutLeft": null,
-      "portraitCutoutTop": null,
-      "portraitCutoutRight": null,
-      "portraitCutoutBottom": null,
+      "portraitAssetFile": "hardware_art_portrait.webp",
+      "portraitCutoutLeft": 0.0602,
+      "portraitCutoutTop": 0.1917,
+      "portraitCutoutRight": 0.9398,
+      "portraitCutoutBottom": 0.4883,
       "width": 1280,
       "height": 720,
       "cutoutLeft": 0.1328,
@@ -239,11 +383,11 @@
         "MSX2"
       ],
       "assetFile": "duimon_msx_day.webp",
-      "portraitAssetFile": "",
-      "portraitCutoutLeft": null,
-      "portraitCutoutTop": null,
-      "portraitCutoutRight": null,
-      "portraitCutoutBottom": null,
+      "portraitAssetFile": "hardware_art_portrait.webp",
+      "portraitCutoutLeft": 0.0602,
+      "portraitCutoutTop": 0.1917,
+      "portraitCutoutRight": 0.9398,
+      "portraitCutoutBottom": 0.4883,
       "width": 1280,
       "height": 720,
       "cutoutLeft": 0.1891,
@@ -262,11 +406,11 @@
         "MSX2"
       ],
       "assetFile": "duimon_msx_night.webp",
-      "portraitAssetFile": "",
-      "portraitCutoutLeft": null,
-      "portraitCutoutTop": null,
-      "portraitCutoutRight": null,
-      "portraitCutoutBottom": null,
+      "portraitAssetFile": "hardware_art_portrait.webp",
+      "portraitCutoutLeft": 0.0602,
+      "portraitCutoutTop": 0.1917,
+      "portraitCutoutRight": 0.9398,
+      "portraitCutoutBottom": 0.4883,
       "width": 1280,
       "height": 720,
       "cutoutLeft": 0.1891,
@@ -285,11 +429,11 @@
         "MSX2"
       ],
       "assetFile": "nosh_msx_banner.webp",
-      "portraitAssetFile": "",
-      "portraitCutoutLeft": null,
-      "portraitCutoutTop": null,
-      "portraitCutoutRight": null,
-      "portraitCutoutBottom": null,
+      "portraitAssetFile": "hardware_art_portrait.webp",
+      "portraitCutoutLeft": 0.0602,
+      "portraitCutoutTop": 0.1917,
+      "portraitCutoutRight": 0.9398,
+      "portraitCutoutBottom": 0.4883,
       "width": 1280,
       "height": 720,
       "cutoutLeft": 0.125,
@@ -309,11 +453,11 @@
         "MSX_TURBO_R"
       ],
       "assetFile": "bp_msx2_artwork.webp",
-      "portraitAssetFile": "",
-      "portraitCutoutLeft": null,
-      "portraitCutoutTop": null,
-      "portraitCutoutRight": null,
-      "portraitCutoutBottom": null,
+      "portraitAssetFile": "hardware_art_portrait.webp",
+      "portraitCutoutLeft": 0.0602,
+      "portraitCutoutTop": 0.1917,
+      "portraitCutoutRight": 0.9398,
+      "portraitCutoutBottom": 0.4883,
       "width": 1280,
       "height": 720,
       "cutoutLeft": 0.1328,
@@ -332,11 +476,11 @@
         "MSX2_PLUS"
       ],
       "assetFile": "duimon_msx2_day.webp",
-      "portraitAssetFile": "",
-      "portraitCutoutLeft": null,
-      "portraitCutoutTop": null,
-      "portraitCutoutRight": null,
-      "portraitCutoutBottom": null,
+      "portraitAssetFile": "hardware_art_portrait.webp",
+      "portraitCutoutLeft": 0.0602,
+      "portraitCutoutTop": 0.1917,
+      "portraitCutoutRight": 0.9398,
+      "portraitCutoutBottom": 0.4883,
       "width": 1280,
       "height": 720,
       "cutoutLeft": 0.1891,
@@ -356,11 +500,11 @@
         "MSX_TURBO_R"
       ],
       "assetFile": "duimon_msx2_night.webp",
-      "portraitAssetFile": "",
-      "portraitCutoutLeft": null,
-      "portraitCutoutTop": null,
-      "portraitCutoutRight": null,
-      "portraitCutoutBottom": null,
+      "portraitAssetFile": "hardware_art_portrait.webp",
+      "portraitCutoutLeft": 0.0602,
+      "portraitCutoutTop": 0.1917,
+      "portraitCutoutRight": 0.9398,
+      "portraitCutoutBottom": 0.4883,
       "width": 1280,
       "height": 720,
       "cutoutLeft": 0.1891,
@@ -378,11 +522,11 @@
         "MSX2_PLUS"
       ],
       "assetFile": "bp_msx2plus_artwork.webp",
-      "portraitAssetFile": "",
-      "portraitCutoutLeft": null,
-      "portraitCutoutTop": null,
-      "portraitCutoutRight": null,
-      "portraitCutoutBottom": null,
+      "portraitAssetFile": "hardware_art_portrait.webp",
+      "portraitCutoutLeft": 0.0602,
+      "portraitCutoutTop": 0.1917,
+      "portraitCutoutRight": 0.9398,
+      "portraitCutoutBottom": 0.4883,
       "width": 1280,
       "height": 720,
       "cutoutLeft": 0.1328,
@@ -400,11 +544,11 @@
         "MSX_TURBO_R"
       ],
       "assetFile": "bp_msxturbor_artwork.webp",
-      "portraitAssetFile": "",
-      "portraitCutoutLeft": null,
-      "portraitCutoutTop": null,
-      "portraitCutoutRight": null,
-      "portraitCutoutBottom": null,
+      "portraitAssetFile": "hardware_art_portrait.webp",
+      "portraitCutoutLeft": 0.0602,
+      "portraitCutoutTop": 0.1917,
+      "portraitCutoutRight": 0.9398,
+      "portraitCutoutBottom": 0.4883,
       "width": 1280,
       "height": 720,
       "cutoutLeft": 0.1328,
@@ -422,14 +566,18 @@
         "MS_DOS"
       ],
       "assetFile": "storm_msdos_cyber.webp",
-      "portraitAssetFile": "",
+      "portraitAssetFile": "hardware_art_portrait.webp",
       "width": 1280,
       "height": 720,
       "cutoutLeft": 0.1469,
       "cutoutTop": 0.0292,
       "cutoutRight": 0.8531,
       "cutoutBottom": 0.9708,
-      "sizeBytes": 47866
+      "sizeBytes": 47866,
+      "portraitCutoutLeft": 0.0602,
+      "portraitCutoutTop": 0.1917,
+      "portraitCutoutRight": 0.9398,
+      "portraitCutoutBottom": 0.4883
     },
     {
       "id": "storm_ibm_pcjr_home",
@@ -441,14 +589,18 @@
         "MS_DOS"
       ],
       "assetFile": "storm_ibm_pcjr_home.webp",
-      "portraitAssetFile": "",
+      "portraitAssetFile": "hardware_art_portrait.webp",
       "width": 1280,
       "height": 720,
       "cutoutLeft": 0.1469,
       "cutoutTop": 0.0292,
       "cutoutRight": 0.8531,
       "cutoutBottom": 0.9708,
-      "sizeBytes": 41996
+      "sizeBytes": 41996,
+      "portraitCutoutLeft": 0.0602,
+      "portraitCutoutTop": 0.1917,
+      "portraitCutoutRight": 0.9398,
+      "portraitCutoutBottom": 0.4883
     },
     {
       "id": "storm_tandy_vis_av",
@@ -459,14 +611,18 @@
         "TANDY_VIS"
       ],
       "assetFile": "storm_tandy_vis_av.webp",
-      "portraitAssetFile": "",
+      "portraitAssetFile": "hardware_art_portrait.webp",
       "width": 1280,
       "height": 720,
       "cutoutLeft": 0.1469,
       "cutoutTop": 0.0292,
       "cutoutRight": 0.8531,
       "cutoutBottom": 0.9708,
-      "sizeBytes": 51726
+      "sizeBytes": 51726,
+      "portraitCutoutLeft": 0.0602,
+      "portraitCutoutTop": 0.1917,
+      "portraitCutoutRight": 0.9398,
+      "portraitCutoutBottom": 0.4883
     },
     {
       "id": "storm_tandy_vis_living",
@@ -477,14 +633,18 @@
         "TANDY_VIS"
       ],
       "assetFile": "storm_tandy_vis_living.webp",
-      "portraitAssetFile": "",
+      "portraitAssetFile": "hardware_art_portrait.webp",
       "width": 1280,
       "height": 720,
       "cutoutLeft": 0.1469,
       "cutoutTop": 0.0292,
       "cutoutRight": 0.8531,
       "cutoutBottom": 0.9708,
-      "sizeBytes": 50322
+      "sizeBytes": 50322,
+      "portraitCutoutLeft": 0.0602,
+      "portraitCutoutTop": 0.1917,
+      "portraitCutoutRight": 0.9398,
+      "portraitCutoutBottom": 0.4883
     },
     {
       "id": "storm_vfx1_cybergear",
@@ -495,14 +655,18 @@
         "MS_DOS"
       ],
       "assetFile": "storm_vfx1_cybergear.webp",
-      "portraitAssetFile": "",
+      "portraitAssetFile": "hardware_art_portrait.webp",
       "width": 1280,
       "height": 720,
       "cutoutLeft": 0.1469,
       "cutoutTop": 0.0292,
       "cutoutRight": 0.8531,
       "cutoutBottom": 0.9708,
-      "sizeBytes": 50960
+      "sizeBytes": 50960,
+      "portraitCutoutLeft": 0.0602,
+      "portraitCutoutTop": 0.1917,
+      "portraitCutoutRight": 0.9398,
+      "portraitCutoutBottom": 0.4883
     },
     {
       "id": "storm_vfx1_grid",
@@ -513,14 +677,18 @@
         "MS_DOS"
       ],
       "assetFile": "storm_vfx1_grid.webp",
-      "portraitAssetFile": "",
+      "portraitAssetFile": "hardware_art_portrait.webp",
       "width": 1280,
       "height": 720,
       "cutoutLeft": 0.1469,
       "cutoutTop": 0.0292,
       "cutoutRight": 0.8531,
       "cutoutBottom": 0.9708,
-      "sizeBytes": 45346
+      "sizeBytes": 45346,
+      "portraitCutoutLeft": 0.0602,
+      "portraitCutoutTop": 0.1917,
+      "portraitCutoutRight": 0.9398,
+      "portraitCutoutBottom": 0.4883
     },
     {
       "id": "storm_soviet_iskra",
@@ -531,14 +699,18 @@
         "MS_DOS"
       ],
       "assetFile": "storm_soviet_iskra.webp",
-      "portraitAssetFile": "",
+      "portraitAssetFile": "hardware_art_portrait.webp",
       "width": 1280,
       "height": 720,
       "cutoutLeft": 0.1469,
       "cutoutTop": 0.0292,
       "cutoutRight": 0.8531,
       "cutoutBottom": 0.9708,
-      "sizeBytes": 42936
+      "sizeBytes": 42936,
+      "portraitCutoutLeft": 0.0602,
+      "portraitCutoutTop": 0.1917,
+      "portraitCutoutRight": 0.9398,
+      "portraitCutoutBottom": 0.4883
     },
     {
       "id": "storm_soviet_poisk",
@@ -549,14 +721,18 @@
         "MS_DOS"
       ],
       "assetFile": "storm_soviet_poisk.webp",
-      "portraitAssetFile": "",
+      "portraitAssetFile": "hardware_art_portrait.webp",
       "width": 1280,
       "height": 720,
       "cutoutLeft": 0.1469,
       "cutoutTop": 0.0292,
       "cutoutRight": 0.8531,
       "cutoutBottom": 0.9708,
-      "sizeBytes": 45936
+      "sizeBytes": 45936,
+      "portraitCutoutLeft": 0.0602,
+      "portraitCutoutTop": 0.1917,
+      "portraitCutoutRight": 0.9398,
+      "portraitCutoutBottom": 0.4883
     },
     {
       "id": "storm_soviet_ms1502",
@@ -567,14 +743,18 @@
         "MS_DOS"
       ],
       "assetFile": "storm_soviet_ms1502.webp",
-      "portraitAssetFile": "",
+      "portraitAssetFile": "hardware_art_portrait.webp",
       "width": 1280,
       "height": 720,
       "cutoutLeft": 0.1469,
       "cutoutTop": 0.0292,
       "cutoutRight": 0.8531,
       "cutoutBottom": 0.9708,
-      "sizeBytes": 43446
+      "sizeBytes": 43446,
+      "portraitCutoutLeft": 0.0602,
+      "portraitCutoutTop": 0.1917,
+      "portraitCutoutRight": 0.9398,
+      "portraitCutoutBottom": 0.4883
     },
     {
       "id": "storm_msx_turbo_gold",
@@ -586,14 +766,18 @@
         "MSX2_PLUS"
       ],
       "assetFile": "storm_msx_turbo_gold.webp",
-      "portraitAssetFile": "",
+      "portraitAssetFile": "hardware_art_portrait.webp",
       "width": 1280,
       "height": 720,
       "cutoutLeft": 0.1469,
       "cutoutTop": 0.0292,
       "cutoutRight": 0.8531,
       "cutoutBottom": 0.9708,
-      "sizeBytes": 50148
+      "sizeBytes": 50148,
+      "portraitCutoutLeft": 0.0602,
+      "portraitCutoutTop": 0.1917,
+      "portraitCutoutRight": 0.9398,
+      "portraitCutoutBottom": 0.4883
     },
     {
       "id": "storm_msx2p_yjk",
@@ -605,14 +789,18 @@
         "MSX2"
       ],
       "assetFile": "storm_msx2p_yjk.webp",
-      "portraitAssetFile": "",
+      "portraitAssetFile": "hardware_art_portrait.webp",
       "width": 1280,
       "height": 720,
       "cutoutLeft": 0.1469,
       "cutoutTop": 0.0292,
       "cutoutRight": 0.8531,
       "cutoutBottom": 0.9708,
-      "sizeBytes": 48114
+      "sizeBytes": 48114,
+      "portraitCutoutLeft": 0.0602,
+      "portraitCutoutTop": 0.1917,
+      "portraitCutoutRight": 0.9398,
+      "portraitCutoutBottom": 0.4883
     },
     {
       "id": "storm_zemmix_v",
@@ -623,14 +811,18 @@
         "MSX2"
       ],
       "assetFile": "storm_zemmix_v.webp",
-      "portraitAssetFile": "",
+      "portraitAssetFile": "hardware_art_portrait.webp",
       "width": 1280,
       "height": 720,
       "cutoutLeft": 0.1469,
       "cutoutTop": 0.0292,
       "cutoutRight": 0.8531,
       "cutoutBottom": 0.9708,
-      "sizeBytes": 48466
+      "sizeBytes": 48466,
+      "portraitCutoutLeft": 0.0602,
+      "portraitCutoutTop": 0.1917,
+      "portraitCutoutRight": 0.9398,
+      "portraitCutoutBottom": 0.4883
     },
     {
       "id": "storm_zemmix_white",
@@ -641,14 +833,18 @@
         "MSX2"
       ],
       "assetFile": "storm_zemmix_white.webp",
-      "portraitAssetFile": "",
+      "portraitAssetFile": "hardware_art_portrait.webp",
       "width": 1280,
       "height": 720,
       "cutoutLeft": 0.1469,
       "cutoutTop": 0.0292,
       "cutoutRight": 0.8531,
       "cutoutBottom": 0.9708,
-      "sizeBytes": 48304
+      "sizeBytes": 48304,
+      "portraitCutoutLeft": 0.0602,
+      "portraitCutoutTop": 0.1917,
+      "portraitCutoutRight": 0.9398,
+      "portraitCutoutBottom": 0.4883
     },
     {
       "id": "storm_svi_318",
@@ -659,14 +855,18 @@
         "SPECTRAVIDEO_SV318"
       ],
       "assetFile": "storm_svi_318.webp",
-      "portraitAssetFile": "",
+      "portraitAssetFile": "hardware_art_portrait.webp",
       "width": 1280,
       "height": 720,
       "cutoutLeft": 0.1469,
       "cutoutTop": 0.0292,
       "cutoutRight": 0.8531,
       "cutoutBottom": 0.9708,
-      "sizeBytes": 44784
+      "sizeBytes": 44784,
+      "portraitCutoutLeft": 0.0602,
+      "portraitCutoutTop": 0.1917,
+      "portraitCutoutRight": 0.9398,
+      "portraitCutoutBottom": 0.4883
     },
     {
       "id": "storm_svi_328",
@@ -677,14 +877,18 @@
         "SPECTRAVIDEO_SV318"
       ],
       "assetFile": "storm_svi_328.webp",
-      "portraitAssetFile": "",
+      "portraitAssetFile": "hardware_art_portrait.webp",
       "width": 1280,
       "height": 720,
       "cutoutLeft": 0.1469,
       "cutoutTop": 0.0292,
       "cutoutRight": 0.8531,
       "cutoutBottom": 0.9708,
-      "sizeBytes": 49958
+      "sizeBytes": 49958,
+      "portraitCutoutLeft": 0.0602,
+      "portraitCutoutTop": 0.1917,
+      "portraitCutoutRight": 0.9398,
+      "portraitCutoutBottom": 0.4883
     },
     {
       "id": "storm_win3x_teal",
@@ -695,14 +899,18 @@
         "WINDOWS_3X"
       ],
       "assetFile": "storm_win3x_teal.webp",
-      "portraitAssetFile": "",
+      "portraitAssetFile": "hardware_art_portrait.webp",
       "width": 1280,
       "height": 720,
       "cutoutLeft": 0.1469,
       "cutoutTop": 0.0292,
       "cutoutRight": 0.8531,
       "cutoutBottom": 0.9708,
-      "sizeBytes": 43784
+      "sizeBytes": 43784,
+      "portraitCutoutLeft": 0.0602,
+      "portraitCutoutTop": 0.1917,
+      "portraitCutoutRight": 0.9398,
+      "portraitCutoutBottom": 0.4883
     },
     {
       "id": "storm_win3x_thinkpad",
@@ -714,14 +922,18 @@
         "MS_DOS"
       ],
       "assetFile": "storm_win3x_thinkpad.webp",
-      "portraitAssetFile": "",
+      "portraitAssetFile": "hardware_art_portrait.webp",
       "width": 1280,
       "height": 720,
       "cutoutLeft": 0.1469,
       "cutoutTop": 0.0292,
       "cutoutRight": 0.8531,
       "cutoutBottom": 0.9708,
-      "sizeBytes": 41576
+      "sizeBytes": 41576,
+      "portraitCutoutLeft": 0.0602,
+      "portraitCutoutTop": 0.1917,
+      "portraitCutoutRight": 0.9398,
+      "portraitCutoutBottom": 0.4883
     },
     {
       "id": "storm_win9x_95",
@@ -732,14 +944,18 @@
         "WINDOWS_9X"
       ],
       "assetFile": "storm_win9x_95.webp",
-      "portraitAssetFile": "",
+      "portraitAssetFile": "hardware_art_portrait.webp",
       "width": 1280,
       "height": 720,
       "cutoutLeft": 0.1469,
       "cutoutTop": 0.0292,
       "cutoutRight": 0.8531,
       "cutoutBottom": 0.9708,
-      "sizeBytes": 46584
+      "sizeBytes": 46584,
+      "portraitCutoutLeft": 0.0602,
+      "portraitCutoutTop": 0.1917,
+      "portraitCutoutRight": 0.9398,
+      "portraitCutoutBottom": 0.4883
     },
     {
       "id": "storm_win9x_voodoo",
@@ -750,14 +966,18 @@
         "WINDOWS_9X"
       ],
       "assetFile": "storm_win9x_voodoo.webp",
-      "portraitAssetFile": "",
+      "portraitAssetFile": "hardware_art_portrait.webp",
       "width": 1280,
       "height": 720,
       "cutoutLeft": 0.1469,
       "cutoutTop": 0.0292,
       "cutoutRight": 0.8531,
       "cutoutBottom": 0.9708,
-      "sizeBytes": 42722
+      "sizeBytes": 42722,
+      "portraitCutoutLeft": 0.0602,
+      "portraitCutoutTop": 0.1917,
+      "portraitCutoutRight": 0.9398,
+      "portraitCutoutBottom": 0.4883
     },
     {
       "id": "storm_win_nt",
@@ -768,14 +988,18 @@
         "WINDOWS_9X"
       ],
       "assetFile": "storm_win_nt.webp",
-      "portraitAssetFile": "",
+      "portraitAssetFile": "hardware_art_portrait.webp",
       "width": 1280,
       "height": 720,
       "cutoutLeft": 0.1469,
       "cutoutTop": 0.0292,
       "cutoutRight": 0.8531,
       "cutoutBottom": 0.9708,
-      "sizeBytes": 42014
+      "sizeBytes": 42014,
+      "portraitCutoutLeft": 0.0602,
+      "portraitCutoutTop": 0.1917,
+      "portraitCutoutRight": 0.9398,
+      "portraitCutoutBottom": 0.4883
     },
     {
       "id": "storm_win_2000",
@@ -786,14 +1010,18 @@
         "WINDOWS_9X"
       ],
       "assetFile": "storm_win_2000.webp",
-      "portraitAssetFile": "",
+      "portraitAssetFile": "hardware_art_portrait.webp",
       "width": 1280,
       "height": 720,
       "cutoutLeft": 0.1469,
       "cutoutTop": 0.0292,
       "cutoutRight": 0.8531,
       "cutoutBottom": 0.9708,
-      "sizeBytes": 44438
+      "sizeBytes": 44438,
+      "portraitCutoutLeft": 0.0602,
+      "portraitCutoutTop": 0.1917,
+      "portraitCutoutRight": 0.9398,
+      "portraitCutoutBottom": 0.4883
     },
     {
       "id": "storm_win_xp_luna",
@@ -804,14 +1032,18 @@
         "WINDOWS_9X"
       ],
       "assetFile": "storm_win_xp_luna.webp",
-      "portraitAssetFile": "",
+      "portraitAssetFile": "hardware_art_portrait.webp",
       "width": 1280,
       "height": 720,
       "cutoutLeft": 0.1469,
       "cutoutTop": 0.0292,
       "cutoutRight": 0.8531,
       "cutoutBottom": 0.9708,
-      "sizeBytes": 50242
+      "sizeBytes": 50242,
+      "portraitCutoutLeft": 0.0602,
+      "portraitCutoutTop": 0.1917,
+      "portraitCutoutRight": 0.9398,
+      "portraitCutoutBottom": 0.4883
     },
     {
       "id": "storm_ibm_os2",
@@ -822,14 +1054,18 @@
         "WINDOWS_9X"
       ],
       "assetFile": "storm_ibm_os2.webp",
-      "portraitAssetFile": "",
+      "portraitAssetFile": "hardware_art_portrait.webp",
       "width": 1280,
       "height": 720,
       "cutoutLeft": 0.1469,
       "cutoutTop": 0.0292,
       "cutoutRight": 0.8531,
       "cutoutBottom": 0.9708,
-      "sizeBytes": 40962
+      "sizeBytes": 40962,
+      "portraitCutoutLeft": 0.0602,
+      "portraitCutoutTop": 0.1917,
+      "portraitCutoutRight": 0.9398,
+      "portraitCutoutBottom": 0.4883
     },
     {
       "id": "storm_quantum_all",
@@ -840,253 +1076,18 @@
         "ALL"
       ],
       "assetFile": "storm_quantum_all.webp",
-      "portraitAssetFile": "",
+      "portraitAssetFile": "hardware_art_portrait.webp",
       "width": 1280,
       "height": 720,
       "cutoutLeft": 0.1469,
       "cutoutTop": 0.0292,
       "cutoutRight": 0.8531,
       "cutoutBottom": 0.9708,
-      "sizeBytes": 40326
-    }
-  ],
-  "onlineCatalog": [
-    {
-      "id": "duimon_dosbox_monitor",
-      "name": "Duimon DOSBox Classic Monitor",
-      "source": "Duimon",
-      "systems": [
-        "MS_DOS",
-        "WINDOWS_3X"
-      ],
-      "url": "https://raw.githubusercontent.com/Duimon/Retroarch-Overlays/master/Logo/DOSBox/DOSBox_Monitor.png",
-      "portrait": false
-    },
-    {
-      "id": "duimon_ibm_5151_night",
-      "name": "Duimon IBM 5151 Green (Night)",
-      "source": "Duimon",
-      "systems": [
-        "MS_DOS"
-      ],
-      "url": "https://raw.githubusercontent.com/Duimon/Retroarch-Overlays/master/Logo/IBM_5150/5151_Night.png",
-      "portrait": false
-    },
-    {
-      "id": "duimon_ibm_5153_night",
-      "name": "Duimon IBM 5153 CGA (Night)",
-      "source": "Duimon",
-      "systems": [
-        "MS_DOS",
-        "IBM_PCJR"
-      ],
-      "url": "https://raw.githubusercontent.com/Duimon/Retroarch-Overlays/master/Logo/IBM_5150/5153_Night.png",
-      "portrait": false
-    },
-    {
-      "id": "duimon_ibm_5154_night",
-      "name": "Duimon IBM 5154 EGA (Night)",
-      "source": "Duimon",
-      "systems": [
-        "MS_DOS"
-      ],
-      "url": "https://raw.githubusercontent.com/Duimon/Retroarch-Overlays/master/Logo/IBM_5150/5154_Night.png",
-      "portrait": false
-    },
-    {
-      "id": "duimon_ibm_5175_vga",
-      "name": "Duimon IBM 5175 VGA Display",
-      "source": "Duimon",
-      "systems": [
-        "MS_DOS",
-        "WINDOWS_3X"
-      ],
-      "url": "https://raw.githubusercontent.com/Duimon/Retroarch-Overlays/master/Logo/IBM_5150/5175.png",
-      "portrait": false
-    },
-    {
-      "id": "duimon_ibm_5175_night",
-      "name": "Duimon IBM 5175 VGA (Night)",
-      "source": "Duimon",
-      "systems": [
-        "MS_DOS",
-        "WINDOWS_3X"
-      ],
-      "url": "https://raw.githubusercontent.com/Duimon/Retroarch-Overlays/master/Logo/IBM_5150/5175_Night.png",
-      "portrait": false
-    },
-    {
-      "id": "duimon_pvm20_02",
-      "name": "Duimon Sony PVM-20 Edition 2",
-      "source": "Duimon",
-      "systems": [
-        "ALL"
-      ],
-      "url": "https://raw.githubusercontent.com/Duimon/Retroarch-Overlays/master/Logo/PVM_PVM20/PVM20_02.png",
-      "portrait": false
-    },
-    {
-      "id": "duimon_pvm20_03",
-      "name": "Duimon Sony PVM-20 Edition 3",
-      "source": "Duimon",
-      "systems": [
-        "ALL"
-      ],
-      "url": "https://raw.githubusercontent.com/Duimon/Retroarch-Overlays/master/Logo/PVM_PVM20/PVM20_03.png",
-      "portrait": false
-    },
-    {
-      "id": "duimon_pvm_tm20",
-      "name": "Duimon Sony PVM TM20 Monitor",
-      "source": "Duimon",
-      "systems": [
-        "ALL"
-      ],
-      "url": "https://raw.githubusercontent.com/Duimon/Retroarch-Overlays/master/Logo/PVM_TM20/TM20_01.png",
-      "portrait": false
-    },
-    {
-      "id": "duimon_msx_c1",
-      "name": "Duimon MSX Edition C1",
-      "source": "Duimon",
-      "systems": [
-        "MSX"
-      ],
-      "url": "https://raw.githubusercontent.com/Duimon/Retroarch-Overlays/master/Logo/MSX/MSX_C1.png",
-      "portrait": false
-    },
-    {
-      "id": "duimon_msx_c1_night",
-      "name": "Duimon MSX Edition C1 (Night)",
-      "source": "Duimon",
-      "systems": [
-        "MSX"
-      ],
-      "url": "https://raw.githubusercontent.com/Duimon/Retroarch-Overlays/master/Logo/MSX/MSX_C1_Night.png",
-      "portrait": false
-    },
-    {
-      "id": "duimon_msx2_p1",
-      "name": "Duimon MSX2 Hardware P1",
-      "source": "Duimon",
-      "systems": [
-        "MSX2",
-        "MSX2_PLUS"
-      ],
-      "url": "https://raw.githubusercontent.com/Duimon/Retroarch-Overlays/master/Logo/MSX2/MSX2_P1.png",
-      "portrait": false
-    },
-    {
-      "id": "duimon_dos_vert",
-      "name": "Duimon DOSBox Vertical Portrait",
-      "source": "Duimon",
-      "systems": [
-        "MS_DOS",
-        "WINDOWS_3X"
-      ],
-      "url": "https://raw.githubusercontent.com/Duimon/Retroarch-Overlays/master/4K%20Vertical/DOSBox_4K_Vertical.png",
-      "portrait": true
-    },
-    {
-      "id": "duimon_dos_vert_night",
-      "name": "Duimon DOSBox Vertical (Night)",
-      "source": "Duimon",
-      "systems": [
-        "MS_DOS",
-        "WINDOWS_3X"
-      ],
-      "url": "https://raw.githubusercontent.com/Duimon/Retroarch-Overlays/master/4K%20Vertical%20Night/DOSBox_4K_Vertical_Night.png",
-      "portrait": true
-    },
-    {
-      "id": "bpsa_msx_alt",
-      "name": "TheBezelProjectSA Microsoft MSX",
-      "source": "TheBezelProject SA",
-      "systems": [
-        "MSX"
-      ],
-      "url": "https://raw.githubusercontent.com/thebezelproject/bezelprojectSA-MSX/master/retroarch/overlay/Microsoft-MSX.png",
-      "portrait": false
-    },
-    {
-      "id": "bpsa_msx2_alt",
-      "name": "TheBezelProjectSA Microsoft MSX2",
-      "source": "TheBezelProject SA",
-      "systems": [
-        "MSX2"
-      ],
-      "url": "https://raw.githubusercontent.com/thebezelproject/bezelprojectSA-MSX2/master/retroarch/overlay/Microsoft-MSX2.png",
-      "portrait": false
-    },
-    {
-      "id": "bpsa_msx2p_alt",
-      "name": "TheBezelProjectSA Microsoft MSX2+",
-      "source": "TheBezelProject SA",
-      "systems": [
-        "MSX2_PLUS"
-      ],
-      "url": "https://raw.githubusercontent.com/thebezelproject/bezelprojectSA-MSX2Plus/master/retroarch/overlay/Microsoft-MSX2Plus.png",
-      "portrait": false
-    },
-    {
-      "id": "bpsa_turbor_alt",
-      "name": "TheBezelProjectSA MSX Turbo R",
-      "source": "TheBezelProject SA",
-      "systems": [
-        "MSX_TURBO_R"
-      ],
-      "url": "https://raw.githubusercontent.com/thebezelproject/bezelprojectSA-MSXTurbo/master/retroarch/overlay/Microsoft-MSXTurbo.png",
-      "portrait": false
-    },
-    {
-      "id": "bp_dos_doom",
-      "name": "DOOM (1993) DOS Game Bezel",
-      "source": "TheBezelProject",
-      "systems": [
-        "MS_DOS"
-      ],
-      "url": "https://raw.githubusercontent.com/thebezelproject/bezelproject-PC/master/retroarch/overlay/GameBezels/PC/Doom%20(1993).png",
-      "portrait": false
-    },
-    {
-      "id": "bp_dos_duke3d",
-      "name": "Duke Nukem 3D DOS Game Bezel",
-      "source": "TheBezelProject",
-      "systems": [
-        "MS_DOS"
-      ],
-      "url": "https://raw.githubusercontent.com/thebezelproject/bezelproject-PC/master/retroarch/overlay/GameBezels/PC/Duke%20Nukem%203D%20(1996).png",
-      "portrait": false
-    },
-    {
-      "id": "bp_dos_wolf3d",
-      "name": "Wolfenstein 3D DOS Game Bezel",
-      "source": "TheBezelProject",
-      "systems": [
-        "MS_DOS"
-      ],
-      "url": "https://raw.githubusercontent.com/thebezelproject/bezelproject-PC/master/retroarch/overlay/GameBezels/PC/Wolfenstein%203D%20(1992).png",
-      "portrait": false
-    },
-    {
-      "id": "bp_msx_mg",
-      "name": "Metal Gear (MSX2) Game Bezel",
-      "source": "TheBezelProject",
-      "systems": [
-        "MSX2"
-      ],
-      "url": "https://raw.githubusercontent.com/thebezelproject/bezelproject-MSX2/master/retroarch/overlay/GameBezels/MSX2/Metal%20Gear%20(Japan).png",
-      "portrait": false
-    },
-    {
-      "id": "nosh_dos_16x9",
-      "name": "nosh01 MS-DOS Classic 16:9",
-      "source": "nosh01",
-      "systems": [
-        "MS_DOS"
-      ],
-      "url": "https://raw.githubusercontent.com/nosh01/retroarch-overlays/master/MS-DOS-Bezel-16x9-2560x1440.png",
-      "portrait": false
+      "sizeBytes": 40326,
+      "portraitCutoutLeft": 0.0602,
+      "portraitCutoutTop": 0.1917,
+      "portraitCutoutRight": 0.9398,
+      "portraitCutoutBottom": 0.4883
     }
   ]
 }

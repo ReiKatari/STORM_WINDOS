@@ -592,7 +592,7 @@ public sealed class CatalogView : Grid
             CatalogFilterKind.All => allGames,
             CatalogFilterKind.Platform when _activePlatform.HasValue => allGames.Where(g => g.Platform == _activePlatform.Value),
             CatalogFilterKind.Translations => allGames.Where(g => g.IsTranslationRelease || g.HasTranslation || g.IsRussianTranslation),
-            CatalogFilterKind.Updates => updatesList.Select(u => u.RemoteGame).Distinct(),
+            CatalogFilterKind.Updates => updatesList.GroupBy(u => $"{u.RemoteGame.Platform}|{u.RemoteGame.GameId}|{u.RemoteGame.IsTranslationRelease}|{u.RemoteGame.TranslationReleaseId}").Select(g => g.First().RemoteGame),
             _ => allGames
         };
 
@@ -744,7 +744,7 @@ public sealed class CatalogView : Grid
         }
         if (game.HasRetroAchievements)
         {
-            badges.Children.Add(BentoRomCard.CreateTagBadge("RA", Color.Parse("#F59E0B"), true));
+            badges.Children.Add(BentoRomCard.CreateTagBadge("RetroAchievements", Color.Parse("#F59E0B"), true));
         }
         infoCol.Children.Add(badges);
 

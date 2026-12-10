@@ -64,7 +64,12 @@ void storm_compiler_pc86_record_batch(uint32_t blocks, uint32_t hits, uint32_t u
 /* SIMD-accelerated frame conversion kernels (SSE2 / NEON / scalar fallback) */
 void storm_compiler_blit_xrgb8888_to_rgba(const uint8_t* src, size_t pitch, uint32_t* dst, int32_t w, int32_t h);
 void storm_compiler_blit_rgb565_to_rgba(const uint8_t* src, size_t pitch, uint32_t* dst, int32_t w, int32_t h);
+const char* storm_compiler_detect_simd_backend(int32_t* out_hw_simd);
+void storm_compiler_blit_xrgb8888_to_rgba_scalar(const uint8_t* src, size_t pitch, uint32_t* dst, int32_t w, int32_t h);
+void storm_compiler_copy_swizzle_bgra_scalar(const uint32_t* src, uint32_t* dst, int32_t count);
 void storm_compiler_copy_swizzle_bgra(const uint32_t* src, uint32_t* dst, int32_t count);
+void storm_compiler_upscale_nearest_scalar(const uint32_t* src, int32_t sw, int32_t sh, int32_t scale, uint32_t* dst, int32_t dst_stride_px, int32_t bgra_out);
+void storm_compiler_upscale_nearest(const uint32_t* src, int32_t sw, int32_t sh, int32_t scale, uint32_t* dst, int32_t dst_stride_px, int32_t bgra_out);
 
 #ifdef __cplusplus
 }

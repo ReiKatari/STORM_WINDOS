@@ -1053,6 +1053,7 @@ endif()
 set(WINDOS_CORE_SOURCES
     "${CMAKE_CURRENT_SOURCE_DIR}/src/storm_windos_core.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/storm_pc86_core.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/storm_netplay_transport.cpp"
 )
 
 if(ANDROID)
@@ -1112,4 +1113,18 @@ elseif(ANDROID)
         target_link_libraries(storm_windos_core PRIVATE adrenotools)
     endif()
     target_link_options(storm_windos_core PRIVATE "-Wl,-z,max-page-size=16384")
+endif()
+
+if(MSVC AND CMAKE_SIZEOF_VOID_P EQUAL 8 AND NOT CMAKE_SYSTEM_PROCESSOR MATCHES "ARM64|aarch64")
+    set_source_files_properties("src/storm_compiler.cpp" "src/storm_windos_core.cpp" PROPERTIES COMPILE_OPTIONS "/arch:AVX2")
+endif()
+
+option(STORM_WINDOS_BUILD_TESTS "Build desktop smoke test executable" ON)
+if(NOT ANDROID AND STORM_WINDOS_BUILD_TESTS)
+    add_executable(core_smoke_test tests/core_smoke_test.cpp)
+    target_include_directories(core_smoke_test PRIVATE
+        "${CMAKE_CURRENT_SOURCE_DIR}/include"
+        "${CMAKE_CURRENT_SOURCE_DIR}/src"
+    )
+    target_link_libraries(core_smoke_test PRIVATE storm_windos_core)
 endif()

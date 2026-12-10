@@ -1,5 +1,6 @@
 package com.stormwindos.emulator.ui.emulator
 
+import com.stormwindos.emulator.netplay.UnifiedNetplay4ModeSection
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -99,6 +100,8 @@ fun MultiplayerPanelContent(
     )
 
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        UnifiedNetplay4ModeSection(nativeHandle = nativeHandle, romTitle = "DOS / MSX")
+
         // Live Status Card
         WatermelonCard {
             Row(

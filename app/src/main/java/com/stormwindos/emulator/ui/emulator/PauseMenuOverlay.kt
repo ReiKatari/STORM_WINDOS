@@ -1920,10 +1920,12 @@ private fun VideoSettingsDialog(
         Triple(NativeCore.FILTER_BILINEAR, R.string.filter_bilinear, R.string.vid_filter_desc_bilinear),
     )
     val fsrQualities = listOf(
-        Triple(0, R.string.vid_fsr_q_ultra, R.string.vid_fsr_q_ultra_desc),
-        Triple(1, R.string.vid_fsr_q_quality, R.string.vid_fsr_q_quality_desc),
-        Triple(2, R.string.vid_fsr_q_balanced, R.string.vid_fsr_q_balanced_desc),
-        Triple(3, R.string.vid_fsr_q_performance, R.string.vid_fsr_q_performance_desc),
+        Triple(0, R.string.vid_fsr_q_native, R.string.vid_fsr_q_native_desc),
+        Triple(1, R.string.vid_fsr_q_super, R.string.vid_fsr_q_super_desc),
+        Triple(2, R.string.vid_fsr_q_quality, R.string.vid_fsr_q_quality_desc),
+        Triple(3, R.string.vid_fsr_q_balanced, R.string.vid_fsr_q_balanced_desc),
+        Triple(4, R.string.vid_fsr_q_performance, R.string.vid_fsr_q_performance_desc),
+        Triple(5, R.string.vid_fsr_q_ultra_perf, R.string.vid_fsr_q_ultra_perf_desc),
     )
     var stagedFilter by remember(system, activeFilter) { mutableIntStateOf(activeFilter) }
     var stagedSlangp by remember(system, overlayProf.retroArchShaderPath) { mutableStateOf(overlayProf.retroArchShaderPath) }
@@ -2125,11 +2127,11 @@ private fun VideoSettingsDialog(
             )
 
             val activeFsrPill = stringResource(
-                fsrQualities.getOrElse(fsrQuality.coerceIn(0, 3)) { fsrQualities[1] }.second,
+                fsrQualities.getOrElse(fsrQuality.coerceIn(0, 5)) { fsrQualities[1] }.second,
             )
             StormPreferenceCardRow(
                 title = stringResource(R.string.vid_fsr_quality),
-                summary = stringResource(fsrQualities.getOrElse(fsrQuality.coerceIn(0, 3)) { fsrQualities[1] }.third),
+                summary = stringResource(fsrQualities.getOrElse(fsrQuality.coerceIn(0, 5)) { fsrQualities[1] }.third),
                 valuePill = activeFsrPill,
                 leadingIcon = Icons.Filled.Tune,
                 enabled = !interlock.fsrParamsLocked,
@@ -2230,7 +2232,7 @@ private fun VideoSettingsDialog(
             options = fsrQualities.map { (_, resId, descId) ->
                 StormChoiceOption(title = stringResource(resId), subtitle = stringResource(descId))
             },
-            selectedIndex = fsrQuality.coerceIn(0, 3),
+            selectedIndex = fsrQuality.coerceIn(0, 5),
             onSelect = { idx ->
                 WindosPrefs.fsrQualityState.intValue = idx
                 prefs.edit().putInt("fsr_quality", idx).apply()

@@ -31,6 +31,8 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -140,6 +142,7 @@ class StormGamesWorldViewModel(application: Application) : AndroidViewModel(appl
                                 }.awaitAll().flatten()
                                 translations = perPlatformTrans.distinctBy { it.entryKey }
                             }
+                            translations = com.stormwindos.emulator.sgw.SgwCatalogRepository.deduplicateCatalogEntries(translations)
 
                             val allMain = gamesMap.values.flatten()
                             val updates = computeUpdates(localRoms, allMain, translations, installedMeta)
@@ -269,6 +272,18 @@ class StormGamesWorldViewModel(application: Application) : AndroidViewModel(appl
     private val cancelRequested = AtomicBoolean(false)
 
     init {
+        viewModelScope.launch {
+            combine(
+                WindosPrefs.cachedRomsFlow,
+                WindosPrefs.sgwInstalledMetaFlow,
+            ) { roms, meta -> roms to meta }
+                .distinctUntilChanged()
+                .collect { (roms, meta) ->
+                    _installedRoms.value = roms
+                    _installedMetaByPath.value = meta
+                    recomputeSharedUpdates(roms)
+                }
+        }
         refreshCatalog(force = false)
     }
 
@@ -350,9 +365,30 @@ class StormGamesWorldViewModel(application: Application) : AndroidViewModel(appl
         }
     }
 
+    fun onResume() {
+        viewModelScope.launch {
+            syncLocalLibraryFromDisk(getApplication())
+            if (!isLoading.value) {
+                refreshCatalog(force = false)
+            }
+        }
+    }
+
+    suspend fun syncLocalLibraryFromDisk(context: Context = getApplication()): List<RomEntry> {
+        val existing = withContext(Dispatchers.IO) {
+            WindosPrefs.pruneMissingCachedRoms(context)
+        }
+        _installedRoms.value = existing
+        _installedMetaByPath.value = WindosPrefs.getSgwInstalledMeta()
+        recomputeSharedUpdates(existing)
+        return existing
+    }
+
     fun refreshCatalog(force: Boolean = true) {
         viewModelScope.launch {
-            val localRoms = WindosPrefs.getCachedRoms()
+            val localRoms = withContext(Dispatchers.IO) {
+                WindosPrefs.pruneMissingCachedRoms(getApplication())
+            }
             _installedRoms.value = localRoms
             _installedMetaByPath.value = WindosPrefs.getSgwInstalledMeta()
             refreshSharedCatalog(localRoms, forceRefresh = force)

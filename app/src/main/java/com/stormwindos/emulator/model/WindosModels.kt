@@ -34,6 +34,12 @@ enum class ConsoleSystem(
     val isPc86Default: Boolean
         get() = false
 
+    val linkedGroup: String
+        get() = name.lowercase()
+
+    fun matchesFilter(other: ConsoleSystem): Boolean =
+        this == other || linkedGroup == other.linkedGroup
+
     companion object {
         fun fromPlatform(platform: Int): ConsoleSystem =
             entries.firstOrNull { it.platformId == platform } ?: MS_DOS
@@ -63,7 +69,24 @@ enum class RomFilter {
     TANDY_VIS,
     SPECTRAVIDEO_SV318,
     RUS_TRANSLATIONS,
-    WITH_RETRO_ACHIEVEMENTS,
+    WITH_RETRO_ACHIEVEMENTS;
+
+    fun targetConsoleSystem(): ConsoleSystem? = when (this) {
+        MS_DOS -> ConsoleSystem.MS_DOS
+        MSX -> ConsoleSystem.MSX
+        MSX2 -> ConsoleSystem.MSX2
+        MSX2_PLUS -> ConsoleSystem.MSX2_PLUS
+        MSX_TURBO_R -> ConsoleSystem.MSX_TURBO_R
+        WINDOWS_3X -> ConsoleSystem.WINDOWS_3X
+        WINDOWS_9X -> ConsoleSystem.WINDOWS_9X
+        IBM_PCJR -> ConsoleSystem.IBM_PCJR
+        TANDY_VIS -> ConsoleSystem.TANDY_VIS
+        SPECTRAVIDEO_SV318 -> ConsoleSystem.SPECTRAVIDEO_SV318
+        else -> null
+    }
+
+    fun matchesSystem(system: ConsoleSystem): Boolean =
+        targetConsoleSystem()?.matchesFilter(system) ?: true
 }
 
 enum class RomSortMode {
@@ -152,10 +175,10 @@ data class OrientationControlsLayout(
         )
 
         fun defaultLandscape(): OrientationControlsLayout = OrientationControlsLayout(
-            dpadPos = CustomControlPos(0.11f, 0.56f, 1.0f),
-            abxyPos = CustomControlPos(0.89f, 0.54f, 1.0f),
-            selectPos = CustomControlPos(0.11f, 0.88f, 1.0f),
-            startPos = CustomControlPos(0.89f, 0.88f, 1.0f),
+            dpadPos = CustomControlPos(0.092f, 0.620f, 0.88f),
+            abxyPos = CustomControlPos(0.900f, 0.580f, 0.88f),
+            selectPos = CustomControlPos(0.092f, 0.880f, 1.0f),
+            startPos = CustomControlPos(0.900f, 0.880f, 1.0f),
             kbdTogglePos = CustomControlPos(0.09f, 0.30f, 1.0f),
             mouseTogglePos = CustomControlPos(0.91f, 0.30f, 1.0f),
             escKeyPos = CustomControlPos(0.24f, 0.89f, 1.0f),
@@ -191,7 +214,7 @@ data class SystemOverlayProfile(
     val layoutPreset: String = OverlayLayoutPreset.PC_GAMEPAD.key,
     val buttonStyle: String = "storm_neon",
     val uiThemeKey: String = "",
-    val shaderOverlay: Int = NativeCore.FILTER_CRT_SCANLINES,
+    val shaderOverlay: Int = NativeCore.FILTER_NEAREST,
     val retroArchShaderPath: String = "",
     val showVirtualControls: Boolean = true,
     val showQuickKeysBar: Boolean = true,
@@ -210,7 +233,7 @@ data class SystemOverlayProfile(
     val portraitLayout: OrientationControlsLayout = OrientationControlsLayout.defaultPortrait(),
     val landscapeLayout: OrientationControlsLayout = OrientationControlsLayout.defaultLandscape(),
     val portraitScreen: ScreenRectConfig = ScreenRectConfig(),
-    val landscapeScreen: ScreenRectConfig = ScreenRectConfig(centerY = 0.50f, widthFraction = 0.72f, heightFraction = 0.88f),
+    val landscapeScreen: ScreenRectConfig = ScreenRectConfig(centerY = 0.50f, widthFraction = 0.72f, heightFraction = 1.0f),
     val defaultSkinKey: String = "",
     val bezelId: String = "",
     val bezelOpacity: Float = 1.0f,

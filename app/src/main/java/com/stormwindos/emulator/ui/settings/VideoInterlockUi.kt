@@ -82,7 +82,7 @@ fun computeVideoInterlockState(
         fsrMode = fsrMode.coerceIn(0, 2),
         isVulkan = isVulkan,
         displayRefreshHz = displayRefreshHz,
-        fsrQualityMode = fsrQualityMode.coerceIn(0, 3),
+        fsrQualityMode = fsrQualityMode.coerceIn(0, 5),
         fsrSharpnessPct = (fsrSharpness * 100f).toInt().coerceIn(0, 100),
     )
 }
@@ -92,11 +92,13 @@ private fun formatFsrActiveSummary(state: VideoInterlockState): String {
     val modeLabel = stringResource(
         if (state.fsrMode == 2) R.string.filter_fsr3 else R.string.filter_fsr1,
     )
-    val qualityRes = when (state.fsrQualityMode.coerceIn(0, 3)) {
-        0 -> R.string.vid_fsr_q_ultra
-        1 -> R.string.vid_fsr_q_quality
-        2 -> R.string.vid_fsr_q_balanced
-        else -> R.string.vid_fsr_q_performance
+    val qualityRes = when (state.fsrQualityMode.coerceIn(0, 5)) {
+        0 -> R.string.vid_fsr_q_native
+        1 -> R.string.vid_fsr_q_super
+        2 -> R.string.vid_fsr_q_quality
+        3 -> R.string.vid_fsr_q_balanced
+        4 -> R.string.vid_fsr_q_performance
+        else -> R.string.vid_fsr_q_ultra_perf
     }
     val qualityLabel = stringResource(qualityRes)
     return "$modeLabel - $qualityLabel, ${state.fsrSharpnessPct}%"

@@ -412,10 +412,10 @@ object BezelLayoutMath {
             val lRes = if (controlsVisible) leftControlReservePx.coerceAtLeast(4f) else 4f
             val rRes = if (controlsVisible) rightControlReservePx.coerceAtLeast(4f) else 4f
             val bRes = if (controlsVisible && hotkeysVisible) bottomHotkeysReservePx.coerceAtLeast(4f) else 4f
-            availLeft = (safeL + lRes).coerceAtMost(cw * 0.42f)
-            availRight = (cw - safeR - rRes).coerceAtLeast(availLeft + 64f)
-            availTop = (safeT + topReserve).coerceAtMost(ch * 0.30f)
-            availBottom = (ch - safeB - bRes).coerceAtLeast(availTop + 64f)
+            availLeft = 0f
+            availRight = cw
+            availTop = 0f
+            availBottom = ch
         } else {
             availLeft = safeL + 4f
             availRight = (cw - safeR - 4f).coerceAtLeast(availLeft + 64f)

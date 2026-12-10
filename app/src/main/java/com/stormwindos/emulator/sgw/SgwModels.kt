@@ -17,6 +17,12 @@ enum class SgwPlatform(val defaultPlatformId: Int, val label: String) {
     TANDY_VIS(596, "Tandy Memorex VIS"),
     SPECTRAVIDEO_SV318(279, "SpectraVideo SV-318/328");
 
+    val linkedGroup: String
+        get() = name.lowercase()
+
+    fun matchesFilter(filterPlatform: SgwPlatform): Boolean =
+        this == filterPlatform || linkedGroup == filterPlatform.linkedGroup
+
     fun toConsoleSystem(): ConsoleSystem = when (this) {
         MS_DOS -> ConsoleSystem.MS_DOS
         MSX -> ConsoleSystem.MSX

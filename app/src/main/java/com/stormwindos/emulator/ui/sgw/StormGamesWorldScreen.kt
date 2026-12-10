@@ -215,15 +215,21 @@ fun StormGamesWorldScreen(
 
     val rawItemsForTab = remember(snapshot, selectedTab, installedRoms, installedMetaByPath) {
         when (selectedTab) {
-            SgwStoreTab.UPDATES -> snapshot.updates.map { upd ->
-                SgwDisplayItem(
-                    key = "upd_${upd.localRom.path}_${upd.remoteEntry.entryKey}",
-                    entry = upd.remoteEntry,
-                    installStatus = SgwEntryStatus.UPDATE_AVAILABLE,
-                    updateCandidate = upd,
-                    modTags = extractEntryModTags(upd.remoteEntry),
-                )
-            }
+            SgwStoreTab.UPDATES -> snapshot.updates
+                .distinctBy { upd ->
+                    val r = upd.remoteEntry
+                    val tr = SgwVersionMatcher.isTranslatedCatalogEntry(r)
+                    "${r.platform.name}|${if (r.id > 0) r.id else r.normalizedTitle}|$tr|${if (tr) r.translationReleaseId ?: 0 else 0}"
+                }
+                .map { upd ->
+                    SgwDisplayItem(
+                        key = "upd_${upd.remoteEntry.entryKey}",
+                        entry = upd.remoteEntry,
+                        installStatus = SgwEntryStatus.UPDATE_AVAILABLE,
+                        updateCandidate = upd,
+                        modTags = extractEntryModTags(upd.remoteEntry),
+                    )
+                }
             else -> {
                 val list = when (selectedTab) {
                     SgwStoreTab.ALL -> snapshot.allMainGames
@@ -1139,7 +1145,7 @@ private fun SgwGameCard(
 
                 if (entry.hasRetroAchievements) {
                     StormColorPill(
-                        text = "RA",
+                        text = "RetroAchievements",
                         bg = Color(0x33F59E0B),
                         textColor = Color(0xFFFBBF24),
                         fontSize = 9.5.sp,

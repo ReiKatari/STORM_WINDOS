@@ -117,6 +117,7 @@ public sealed class StormWindosUiState
                 {
                     SelectRom(Library.AllRoms[0]);
                 }
+                RecomputeLibraryUpdates();
                 StateChanged?.Invoke();
             }
             if (Avalonia.Threading.Dispatcher.UIThread.CheckAccess())

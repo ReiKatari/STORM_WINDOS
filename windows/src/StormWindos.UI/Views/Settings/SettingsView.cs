@@ -1046,8 +1046,10 @@ public class SettingsView : Grid
             WindosLoc.T("FsrQuality0"),
             WindosLoc.T("FsrQuality1"),
             WindosLoc.T("FsrQuality2"),
-            WindosLoc.T("FsrQuality3")
-        ], Math.Clamp(s.FsrQualityMode, 0, 3), i =>
+            WindosLoc.T("FsrQuality3"),
+            WindosLoc.T("FsrQuality4"),
+            WindosLoc.T("FsrQuality5")
+        ], Math.Clamp(s.FsrQualityMode, 0, 5), i =>
         {
             s.FsrQualityMode = i;
             if (canTuneFsr && interlockBannerText != null)
@@ -1191,7 +1193,7 @@ public class SettingsView : Grid
         string baseText = s.VideoFilter == StormVideoFilter.Fsr3
             ? WindosLoc.T("FsrInterlockActiveFsr3")
             : WindosLoc.T("FsrInterlockActiveFsr1");
-        string qualityLabel = WindosLoc.T($"FsrQuality{Math.Clamp(s.FsrQualityMode, 0, 3)}");
+        string qualityLabel = WindosLoc.T($"FsrQuality{Math.Clamp(s.FsrQualityMode, 0, 5)}");
         string summary = $"{baseText} | {qualityLabel} | {s.FsrSharpness}%";
         return s.FrameGeneration
             ? $"{summary} + {WindosLoc.T("FsrInterlockFrameGenActive")}"

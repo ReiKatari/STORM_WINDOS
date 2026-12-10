@@ -261,10 +261,10 @@ public class BentoHeroCard : AuroraGlassCard
         {
             if (s.ShowPlatformBadge)
             {
-                _badgesRow.Children.Add(BentoRomCard.CreateTagBadge("DOS", StormWindosUiState.GetPlatformBadgeColor(WindosPlatform.MsDos), true));
-                _badgesRow.Children.Add(BentoRomCard.CreateTagBadge("MSX", StormWindosUiState.GetPlatformBadgeColor(WindosPlatform.Msx), true));
-                _badgesRow.Children.Add(BentoRomCard.CreateTagBadge("WIN 3x", StormWindosUiState.GetPlatformBadgeColor(WindosPlatform.Windows3x), true));
-                _badgesRow.Children.Add(BentoRomCard.CreateTagBadge("WIN 9x", StormWindosUiState.GetPlatformBadgeColor(WindosPlatform.Windows9x), true));
+                _badgesRow.Children.Add(BentoRomCard.CreateTagBadge("Microsoft MS-DOS", StormWindosUiState.GetPlatformBadgeColor(WindosPlatform.MsDos), true));
+                _badgesRow.Children.Add(BentoRomCard.CreateTagBadge("Microsoft MSX", StormWindosUiState.GetPlatformBadgeColor(WindosPlatform.Msx), true));
+                _badgesRow.Children.Add(BentoRomCard.CreateTagBadge("Microsoft Windows 3x", StormWindosUiState.GetPlatformBadgeColor(WindosPlatform.Windows3x), true));
+                _badgesRow.Children.Add(BentoRomCard.CreateTagBadge("Microsoft Windows 9x", StormWindosUiState.GetPlatformBadgeColor(WindosPlatform.Windows9x), true));
             }
             _badgesRow.IsVisible = _badgesRow.Children.Count > 0;
             string cleanVer = WindosLoc.AppVersion.TrimStart('v', 'V');
@@ -296,7 +296,7 @@ public class BentoHeroCard : AuroraGlassCard
         }
         if (s.ShowRaBadge)
         {
-            _badgesRow.Children.Add(BentoRomCard.CreateTagBadge("RA", Color.Parse("#F59E0B"), true));
+            _badgesRow.Children.Add(BentoRomCard.CreateTagBadge("RetroAchievements", Color.Parse("#F59E0B"), true));
         }
         _badgesRow.IsVisible = _badgesRow.Children.Count > 0;
 

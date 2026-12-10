@@ -3,12 +3,15 @@ package com.stormwindos.emulator.data
 import android.app.ActivityManager
 import android.content.Context
 import android.content.SharedPreferences
+import android.net.Uri
 import android.os.Build
 import android.os.Environment
+import android.provider.DocumentsContract
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.core.os.LocaleListCompat
+import androidx.documentfile.provider.DocumentFile
 import androidx.preference.PreferenceManager
 import com.stormwindos.emulator.model.AppOrientation
 import com.stormwindos.emulator.model.ConsoleSystem
@@ -20,6 +23,9 @@ import com.stormwindos.emulator.model.RomViewMode
 import com.stormwindos.emulator.model.SystemOverlayProfile
 import com.stormwindos.emulator.sgw.SgwInstalledMeta
 import com.stormwindos.emulator.vulkandriver.InstalledVulkanDriver
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.serialization.json.Json
 import ru.stormgames.windos.NativeCore
 import java.io.File
@@ -28,6 +34,11 @@ import java.util.Locale
 object WindosPrefs {
     private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
     private lateinit var prefs: SharedPreferences
+    private val romCacheLock = Any()
+    private val _cachedRomsFlow = MutableStateFlow<List<RomEntry>>(emptyList())
+    val cachedRomsFlow: StateFlow<List<RomEntry>> = _cachedRomsFlow.asStateFlow()
+    private val _sgwInstalledMetaFlow = MutableStateFlow<Map<String, SgwInstalledMeta>>(emptyMap())
+    val sgwInstalledMetaFlow: StateFlow<Map<String, SgwInstalledMeta>> = _sgwInstalledMetaFlow.asStateFlow()
 
     val stormCompilerEnabledState = mutableStateOf(true)
     val stormCompilerModeState = mutableIntStateOf(NativeCore.COMPILER_AUTO)
@@ -117,13 +128,13 @@ object WindosPrefs {
         -> SystemOverlayProfile(
             layoutPreset = OverlayLayoutPreset.PC_GAMEPAD.key,
             buttonStyle = "dos_crt",
-            shaderOverlay = NativeCore.FILTER_CRT_SCANLINES,
+            shaderOverlay = NativeCore.FILTER_NEAREST,
             defaultSkinKey = defaultSkinKeyFor(system),
         )
         ConsoleSystem.TANDY_VIS -> SystemOverlayProfile(
             layoutPreset = OverlayLayoutPreset.TANDY_VIS_REMOTE.key,
             buttonStyle = "tandy_vis",
-            shaderOverlay = NativeCore.FILTER_CRT_SCANLINES,
+            shaderOverlay = NativeCore.FILTER_NEAREST,
             defaultSkinKey = defaultSkinKeyFor(system),
             directTouchMouse = true,
         )
@@ -134,13 +145,13 @@ object WindosPrefs {
         -> SystemOverlayProfile(
             layoutPreset = OverlayLayoutPreset.MSX_COMPUTER.key,
             buttonStyle = "msx_neon",
-            shaderOverlay = NativeCore.FILTER_CRT_SCANLINES,
+            shaderOverlay = NativeCore.FILTER_NEAREST,
             defaultSkinKey = defaultSkinKeyFor(system),
         )
         ConsoleSystem.SPECTRAVIDEO_SV318 -> SystemOverlayProfile(
             layoutPreset = OverlayLayoutPreset.SVI_JOYSTICK.key,
             buttonStyle = "zemmix_svi",
-            shaderOverlay = NativeCore.FILTER_CRT_SCANLINES,
+            shaderOverlay = NativeCore.FILTER_NEAREST,
             defaultSkinKey = defaultSkinKeyFor(system),
         )
         ConsoleSystem.WINDOWS_3X,
@@ -148,7 +159,7 @@ object WindosPrefs {
         -> SystemOverlayProfile(
             layoutPreset = OverlayLayoutPreset.WINDOWS_MOUSE.key,
             buttonStyle = "win_glass",
-            shaderOverlay = NativeCore.FILTER_SHARP_BILINEAR,
+            shaderOverlay = NativeCore.FILTER_NEAREST,
             defaultSkinKey = defaultSkinKeyFor(system),
             directTouchMouse = true,
         )
@@ -254,6 +265,8 @@ object WindosPrefs {
         }
         installedVulkanDriversState.value = loadInstalledVulkanDrivers()
         activeVulkanDriverIdState.value = prefs.getString("active_vulkan_driver_id", "") ?: ""
+        _cachedRomsFlow.value = getCachedRoms()
+        _sgwInstalledMetaFlow.value = getSgwInstalledMeta()
     }
 
     private fun detectDeviceCapabilities(context: Context) {
@@ -478,22 +491,115 @@ object WindosPrefs {
         saveStringList("rom_folders", distinct)
     }
 
-    fun getCachedRoms(): List<RomEntry> = runCatching {
-        val raw = prefs.getString("cached_roms_json", null) ?: return emptyList()
-        json.decodeFromString<List<RomEntry>>(raw)
-    }.getOrDefault(emptyList())
-
-    fun saveCachedRoms(roms: List<RomEntry>) {
-        prefs.edit().putString("cached_roms_json", json.encodeToString(roms)).apply()
+    fun getCachedRoms(): List<RomEntry> {
+        if (!::prefs.isInitialized) return emptyList()
+        synchronized(romCacheLock) {
+            return runCatching {
+                val raw = prefs.getString("cached_roms_json", null) ?: return emptyList()
+                json.decodeFromString<List<RomEntry>>(raw)
+            }.getOrDefault(emptyList())
+        }
     }
 
-    fun getSgwInstalledMeta(): Map<String, SgwInstalledMeta> = runCatching {
-        val raw = prefs.getString("sgw_installed_meta_json", null) ?: return emptyMap()
-        json.decodeFromString<Map<String, SgwInstalledMeta>>(raw)
-    }.getOrDefault(emptyMap())
+    fun saveCachedRoms(roms: List<RomEntry>) {
+        if (!::prefs.isInitialized) return
+        synchronized(romCacheLock) {
+            prefs.edit().putString("cached_roms_json", json.encodeToString(roms)).apply()
+            _cachedRomsFlow.value = roms
+        }
+    }
+
+    fun pruneMissingCachedRoms(context: Context): List<RomEntry> {
+        if (!::prefs.isInitialized) return emptyList()
+        val cached = getCachedRoms()
+        val meta = getSgwInstalledMeta()
+        val existingRoms = cached.filter { doesRomExistOnDisk(context, it.path) }
+        if (existingRoms.size != cached.size) {
+            saveCachedRoms(existingRoms)
+        }
+        val existingPaths = existingRoms.mapTo(HashSet(existingRoms.size)) { it.path }
+        val staleMetaKeys = meta.keys.filter { key ->
+            key !in existingPaths && !doesRomExistOnDisk(context, key)
+        }
+        if (staleMetaKeys.isNotEmpty()) {
+            val cleaned = meta.toMutableMap()
+            staleMetaKeys.forEach { cleaned.remove(it) }
+            saveSgwInstalledMetaMap(cleaned)
+        }
+        return existingRoms
+    }
+
+    private fun doesRomExistOnDisk(context: Context, pathOrUri: String): Boolean {
+        if (pathOrUri.isBlank()) return false
+        if (!pathOrUri.startsWith("content://") && !pathOrUri.startsWith("file://")) {
+            val f = File(pathOrUri)
+            return f.exists() && f.isFile && f.length() > 0L
+        }
+        val uri = runCatching { Uri.parse(pathOrUri) }.getOrNull() ?: return false
+        if (uri.scheme == null || uri.scheme == "file") {
+            val p = uri.path ?: return false
+            val f = File(p)
+            return f.exists() && f.isFile && f.length() > 0L
+        }
+        val docExists = runCatching {
+            DocumentFile.fromSingleUri(context, uri)?.let { it.exists() && it.isFile }
+        }.getOrNull()
+        if (docExists == true) return true
+        val fdExists = runCatching {
+            context.contentResolver.openFileDescriptor(uri, "r")?.use { it.statSize > 0L } ?: false
+        }.getOrDefault(false)
+        if (fdExists) return true
+        if (uri.scheme == "content" && uri.authority == "com.android.externalstorage.documents") {
+            val docId = runCatching { DocumentsContract.getDocumentId(uri) }.getOrNull()
+            if (docId != null && docId.startsWith("primary:")) {
+                val rel = docId.removePrefix("primary:").trimStart('/')
+                val f = File("/storage/emulated/0", rel)
+                return f.exists() && f.isFile && f.length() > 0L
+            }
+        }
+        return false
+    }
+
+    fun getSgwInstalledMeta(): Map<String, SgwInstalledMeta> {
+        if (!::prefs.isInitialized) return emptyMap()
+        synchronized(romCacheLock) {
+            return runCatching {
+                val raw = prefs.getString("sgw_installed_meta_json", null) ?: return emptyMap()
+                json.decodeFromString<Map<String, SgwInstalledMeta>>(raw)
+            }.getOrDefault(emptyMap())
+        }
+    }
+
+    fun putSgwInstalledMeta(romPath: String, meta: SgwInstalledMeta) {
+        if (!::prefs.isInitialized || romPath.isBlank()) return
+        synchronized(romCacheLock) {
+            val map = getSgwInstalledMeta().toMutableMap()
+            map[romPath] = meta
+            saveSgwInstalledMetaMap(map)
+        }
+    }
+
+    fun removeSgwInstalledMeta(romPath: String) {
+        if (!::prefs.isInitialized || romPath.isBlank()) return
+        synchronized(romCacheLock) {
+            val map = getSgwInstalledMeta().toMutableMap()
+            if (map.remove(romPath) != null) {
+                saveSgwInstalledMetaMap(map)
+            }
+        }
+    }
+
+    fun saveSgwInstalledMetaMap(map: Map<String, SgwInstalledMeta>) {
+        if (!::prefs.isInitialized) return
+        synchronized(romCacheLock) {
+            val copy = map.toMap()
+            prefs.edit().putString("sgw_installed_meta_json", json.encodeToString(copy)).apply()
+            _sgwInstalledMetaFlow.value = copy
+        }
+    }
 
     fun saveSgwInstalledMeta(map: Map<String, SgwInstalledMeta>) {
-        prefs.edit().putString("sgw_installed_meta_json", json.encodeToString(map)).apply()
+        saveSgwInstalledMetaMap(map)
     }
 
     fun getInstalledVulkanDrivers(): List<InstalledVulkanDriver> = installedVulkanDriversState.value

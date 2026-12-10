@@ -1659,7 +1659,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
         }
         val fsrMode = WindosPrefs.fsrModeState.intValue.coerceIn(0, 2)
         val rcas = WindosPrefs.rcasSharpnessState.value.coerceIn(0f, 1f)
-        val fsrQ = WindosPrefs.fsrQualityState.intValue.coerceIn(0, 3)
+        val fsrQ = WindosPrefs.fsrQualityState.intValue.coerceIn(0, 5)
         runCatching { NativeCore.nativeSetPostProcess(fsrMode, rcas, fsrQ, false) }
 
         val dMode = WindosPrefs.depth3dModeState.intValue.coerceIn(0, 3)

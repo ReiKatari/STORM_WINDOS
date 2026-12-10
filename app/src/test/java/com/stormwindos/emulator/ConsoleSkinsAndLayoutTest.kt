@@ -210,8 +210,8 @@ class ConsoleSkinsAndLayoutTest {
             val (stx, sty) = clampWidgetTopLeftWithInsetsPx(layout.startPos.xFraction, layout.startPos.yFraction, stW, stH, maxW, maxH, sideM, sideM, topM, bottomWingM)
             items.add(NamedRect("start", Rect(stx, sty, stx + stW, sty + stH)))
 
-            items.add(NamedRect("topBar", Rect(0f, 0f, maxW, 50f * density)))
-            items.add(NamedRect("quickKeys", Rect(maxW * 0.5f - 190f * density, maxH - 44f * density, maxW * 0.5f + 190f * density, maxH - 12f * density)))
+            val topBarRect = Rect(0f, 0f, maxW, 50f * density)
+            val quickKeysRect = Rect(maxW * 0.5f - 190f * density, maxH - 44f * density, maxW * 0.5f + 190f * density, maxH - 12f * density)
 
             val leftReserve = maxOf(dx + dPx, sx + sW) + 10f * density
             val rightReserve = (maxW - minOf(ax, stx)) + 10f * density
@@ -253,6 +253,13 @@ class ConsoleSkinsAndLayoutTest {
             items.add(NamedRect("mouseBar", Rect(bx, by, bx + barW, by + barH)))
 
             checkBoundsAndOverlaps("Landscape ${sys.name}", items, maxW, maxH)
+            assertEquals("Landscape ${sys.name}: viewport must preserve 100% height", maxH, screenRect.height, 1f)
+            val dpadRect = items.first { it.name == "dpad" }.rect
+            val abxyRect = items.first { it.name == "abxy" }.rect
+            assertTrue("Landscape ${sys.name}: dpad right ${dpadRect.right} > 475", dpadRect.right <= 475f)
+            assertTrue("Landscape ${sys.name}: abxy left ${abxyRect.left} < 1925", abxyRect.left >= 1925f)
+            val hudItems = items.filter { it.name != "screenRect" } + listOf(NamedRect("topBar", topBarRect), NamedRect("quickKeys", quickKeysRect))
+            checkBoundsAndOverlaps("Landscape HUD ${sys.name}", hudItems, maxW, maxH)
         }
     }
 

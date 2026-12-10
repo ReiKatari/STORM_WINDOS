@@ -1666,12 +1666,14 @@ private fun SettingsScreen(
                             )
 
                             val fsrQualities = listOf(
-                                Triple(0, R.string.vid_fsr_q_ultra, R.string.vid_fsr_q_ultra_desc),
-                                Triple(1, R.string.vid_fsr_q_quality, R.string.vid_fsr_q_quality_desc),
-                                Triple(2, R.string.vid_fsr_q_balanced, R.string.vid_fsr_q_balanced_desc),
-                                Triple(3, R.string.vid_fsr_q_performance, R.string.vid_fsr_q_performance_desc),
+                                Triple(0, R.string.vid_fsr_q_native, R.string.vid_fsr_q_native_desc),
+                                Triple(1, R.string.vid_fsr_q_super, R.string.vid_fsr_q_super_desc),
+                                Triple(2, R.string.vid_fsr_q_quality, R.string.vid_fsr_q_quality_desc),
+                                Triple(3, R.string.vid_fsr_q_balanced, R.string.vid_fsr_q_balanced_desc),
+                                Triple(4, R.string.vid_fsr_q_performance, R.string.vid_fsr_q_performance_desc),
+                                Triple(5, R.string.vid_fsr_q_ultra_perf, R.string.vid_fsr_q_ultra_perf_desc),
                             )
-                            val curQ = fsrQualities.getOrElse(fsrQ.coerceIn(0, 3)) { fsrQualities[1] }
+                            val curQ = fsrQualities.getOrElse(fsrQ.coerceIn(0, 5)) { fsrQualities[1] }
                             StormPreferenceCardRow(
                                 title = stringResource(R.string.vid_fsr_quality),
                                 summary = "${stringResource(curQ.second)} - ${stringResource(curQ.third)}",
@@ -2552,12 +2554,14 @@ private fun SettingsScreen(
             title = stringResource(R.string.vid_fsr_quality),
             icon = Icons.Filled.GridView,
             options = listOf(
-                StormChoiceOption(title = stringResource(R.string.vid_fsr_q_ultra), subtitle = stringResource(R.string.vid_fsr_q_ultra_desc)),
+                StormChoiceOption(title = stringResource(R.string.vid_fsr_q_native), subtitle = stringResource(R.string.vid_fsr_q_native_desc)),
+                StormChoiceOption(title = stringResource(R.string.vid_fsr_q_super), subtitle = stringResource(R.string.vid_fsr_q_super_desc)),
                 StormChoiceOption(title = stringResource(R.string.vid_fsr_q_quality), subtitle = stringResource(R.string.vid_fsr_q_quality_desc)),
                 StormChoiceOption(title = stringResource(R.string.vid_fsr_q_balanced), subtitle = stringResource(R.string.vid_fsr_q_balanced_desc)),
                 StormChoiceOption(title = stringResource(R.string.vid_fsr_q_performance), subtitle = stringResource(R.string.vid_fsr_q_performance_desc)),
+                StormChoiceOption(title = stringResource(R.string.vid_fsr_q_ultra_perf), subtitle = stringResource(R.string.vid_fsr_q_ultra_perf_desc)),
             ),
-            selectedIndex = WindosPrefs.fsrQualityState.intValue.coerceIn(0, 3),
+            selectedIndex = WindosPrefs.fsrQualityState.intValue.coerceIn(0, 5),
             onSelect = { idx ->
                 WindosPrefs.fsrQualityState.intValue = idx
                 prefs.edit().putInt("fsr_quality", idx).apply()
