@@ -189,7 +189,7 @@ public sealed class SgwCatalogService
     public const string PrimaryHost = "https://stormgamesworld.ru";
     public const string SgwHostname = "stormgamesworld.ru";
     public const string SgwFallbackIp = "87.255.6.63";
-    public const string UserAgentHeader = "STORM-WINDOS/1.6.9 (Windows)";
+    public const string UserAgentHeader = "STORM-WINDOS/1.7.1 (Windows)";
     public const int FallbackMsDosPlatformId = 136;
     public const int FallbackMsxPlatformId = 712;
     public const int FallbackMsx2PlatformId = 713;
@@ -251,6 +251,8 @@ public sealed class SgwCatalogService
     private readonly object _metaLock = new();
     private readonly Lazy<WindosRomLibrary> _boxartResolver = new(() => new WindosRomLibrary());
     private Dictionary<string, SgwInstalledMeta>? _installedCache;
+    private static readonly Lazy<HttpClient> s_coverHttp = new(() => CreateHttpClient(TimeSpan.FromSeconds(20), DecompressionMethods.All));
+    private static volatile IReadOnlyList<SgwCatalogGame>? s_lastCatalogGames;
 
     public string? LastCatalogError { get; private set; }
 
@@ -405,6 +407,7 @@ public sealed class SgwCatalogService
                 var cached = TryReadCatalogCache(allowExpired: false);
                 if (cached != null && cached.Count > 0)
                 {
+                    s_lastCatalogGames = cached;
                     return cached;
                 }
             }
@@ -414,6 +417,7 @@ public sealed class SgwCatalogService
                 var live = await FetchFromHostAsync(PrimaryHost, ct).ConfigureAwait(false);
                 if (live.Count > 0)
                 {
+                    s_lastCatalogGames = live;
                     SaveCatalogCache(PrimaryHost, live);
                     return live;
                 }
@@ -427,7 +431,12 @@ public sealed class SgwCatalogService
                 LastCatalogError = ex.Message;
             }
 
-            return TryReadCatalogCache(allowExpired: true) ?? [];
+            var fallback = TryReadCatalogCache(allowExpired: true);
+            if (fallback != null && fallback.Count > 0)
+            {
+                s_lastCatalogGames = fallback;
+            }
+            return fallback ?? [];
         }
         finally
         {
@@ -1851,6 +1860,10 @@ public sealed class SgwCatalogService
             {
                 MigrateCoverIfNeeded(replacingRom, newRecord, library);
             }
+            if (string.IsNullOrWhiteSpace(newRecord.CoverLocalPath))
+            {
+                await CacheSgwCoverForRecordAsync(game, newRecord, library, ct).ConfigureAwait(false);
+            }
 
             RecordInstalledMeta(targetPath, newRecord, game, replacingRom?.FilePath);
             WindosSettingsStore.Save(settings);
@@ -1904,7 +1917,115 @@ public sealed class SgwCatalogService
             }
         }
 
+        // Final CoverUrl fallback if region check skipped it earlier
+        if (!string.IsNullOrWhiteSpace(game.CoverUrl) && coverConflicts)
+        {
+            if (await TryDownloadCatalogCoverAsync(game.CoverUrl, localPath, ct).ConfigureAwait(false))
+            {
+                return localPath;
+            }
+        }
+
         return null;
+    }
+
+    public static string? TryFindCachedCoverUrlForRom(WindosRomRecord rom)
+    {
+        var games = s_lastCatalogGames ?? TryReadCatalogCacheStatic(allowExpired: true);
+        if (games == null || games.Count == 0) return null;
+
+        bool romIsMsx = WindosArchiveHelper.IsMsxPlatform(rom.Platform);
+        var keys = new[]
+        {
+            NormalizeTitle(rom.GetDisplayTitle()),
+            NormalizeTitle(rom.Title),
+            NormalizeTitle(Path.GetFileNameWithoutExtension(rom.FileName)),
+        }.Where(k => !string.IsNullOrWhiteSpace(k)).Distinct(StringComparer.Ordinal).ToList();
+
+        if (keys.Count == 0) return null;
+
+        SgwCatalogGame? best = null;
+        int bestScore = -1;
+        foreach (var g in games)
+        {
+            if (string.IsNullOrWhiteSpace(g.CoverUrl)) continue;
+            if (WindosArchiveHelper.IsMsxPlatform(g.Platform) != romIsMsx) continue;
+
+            string gTitle = NormalizeTitle(g.Title);
+            string gOrig = NormalizeTitle(g.OriginalTitle);
+            bool titleMatch = keys.Any(k => k == gTitle || (gOrig.Length > 0 && k == gOrig));
+            if (!titleMatch) continue;
+
+            int score = g.Platform == rom.Platform ? 2 : 1;
+            if (score > bestScore)
+            {
+                bestScore = score;
+                best = g;
+                if (score == 2) break;
+            }
+        }
+        return best?.CoverUrl;
+    }
+
+    public static async Task<bool> TryDownloadSgwCoverAsync(string url, string localPath, CancellationToken ct)
+    {
+        if (string.IsNullOrWhiteSpace(url)) return false;
+        string? dir = Path.GetDirectoryName(localPath);
+        if (!string.IsNullOrWhiteSpace(dir)) Directory.CreateDirectory(dir);
+        string tmpPath = $"{localPath}.{Guid.NewGuid():N}.tmp";
+        try
+        {
+            using var req = new HttpRequestMessage(HttpMethod.Get, url)
+            {
+                Version = HttpVersion.Version11,
+                VersionPolicy = HttpVersionPolicy.RequestVersionExact,
+            };
+            using var resp = await s_coverHttp.Value.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false);
+            if (!resp.IsSuccessStatusCode) return false;
+            byte[] bytes = await resp.Content.ReadAsByteArrayAsync(ct).ConfigureAwait(false);
+            if (bytes.Length < 128 || bytes[0] == '<') return false;
+            await File.WriteAllBytesAsync(tmpPath, bytes, ct).ConfigureAwait(false);
+            File.Move(tmpPath, localPath, overwrite: true);
+            return true;
+        }
+        catch
+        {
+            try { if (File.Exists(tmpPath)) File.Delete(tmpPath); } catch { }
+            return false;
+        }
+    }
+
+    private async Task CacheSgwCoverForRecordAsync(SgwCatalogGame game, WindosRomRecord newRecord, WindosRomLibrary library, CancellationToken ct)
+    {
+        try
+        {
+            string expectedPath = library.GetExpectedCoverCachePath(newRecord);
+            if (File.Exists(expectedPath) && new FileInfo(expectedPath).Length > 256)
+            {
+                newRecord.CoverLocalPath = expectedPath;
+                return;
+            }
+
+            var regions = SplitRegionStrings(game.Regions);
+            string regionKey = BuildRegionCacheKey(regions);
+            string sgwCached = Path.Combine(CatalogCoversDirectory, $"sgw_{game.GameId}_{regionKey}.img");
+            if (File.Exists(sgwCached) && new FileInfo(sgwCached).Length > 256)
+            {
+                Directory.CreateDirectory(StormWindosPaths.CoversDirectory);
+                File.Copy(sgwCached, expectedPath, overwrite: true);
+                newRecord.CoverLocalPath = expectedPath;
+                return;
+            }
+
+            if (!string.IsNullOrWhiteSpace(game.CoverUrl) &&
+                await TryDownloadCatalogCoverAsync(game.CoverUrl, expectedPath, ct).ConfigureAwait(false))
+            {
+                newRecord.CoverLocalPath = expectedPath;
+            }
+        }
+        catch
+        {
+        }
     }
 
     private async Task<bool> TryDownloadCatalogCoverAsync(string url, string localPath, CancellationToken ct)
@@ -2731,6 +2852,11 @@ public sealed class SgwCatalogService
 
     private static bool HasConflictingCoverRegion(string coverUrl, IReadOnlyList<string> gameRegions)
     {
+        if (string.IsNullOrWhiteSpace(coverUrl) || gameRegions.Count == 0) return false;
+        if (Uri.TryCreate(coverUrl, UriKind.Absolute, out var uri) && IsSgwHost(uri.Host))
+        {
+            return false;
+        }
         var normGame = gameRegions
             .Select(NormalizeRegionTag)
             .Where(r => !string.IsNullOrEmpty(r) && r != "WW" && r != "RU")
@@ -2973,6 +3099,9 @@ public sealed class SgwCatalogService
     }
 
     private List<SgwCatalogGame>? TryReadCatalogCache(bool allowExpired)
+        => TryReadCatalogCacheStatic(allowExpired);
+
+    private static List<SgwCatalogGame>? TryReadCatalogCacheStatic(bool allowExpired)
     {
         try
         {

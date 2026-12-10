@@ -744,7 +744,7 @@ public sealed class CatalogView : Grid
         }
         if (game.HasRetroAchievements)
         {
-            badges.Children.Add(BentoRomCard.CreateTagBadge("RetroAchievements", Color.Parse("#F59E0B"), true));
+            badges.Children.Add(BentoRomCard.CreateTagBadge("RA", Color.Parse("#F59E0B"), true));
         }
         infoCol.Children.Add(badges);
 

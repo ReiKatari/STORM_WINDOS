@@ -89,7 +89,7 @@ public sealed partial class WindosRomLibrary
 
     public WindosRomLibrary()
     {
-        _httpClient.DefaultRequestHeaders.UserAgent.ParseAdd("STORM-WINDOS/1.5.0 (Windows)");
+        _httpClient.DefaultRequestHeaders.UserAgent.ParseAdd("STORM-WINDOS/1.7.1 (Windows)");
         try
         {
             var initial = WindosSettingsStore.Load();
@@ -732,7 +732,7 @@ public sealed partial class WindosRomLibrary
             {
                 WindosPlatform.Msx => new[] { "msx", "msx2" },
                 WindosPlatform.Msx2 or WindosPlatform.Msx2Plus or WindosPlatform.MsxTurboR => new[] { "msx2", "msx" },
-                WindosPlatform.SpectraVideoSv318 => new[] { "svi", "msx" },
+                WindosPlatform.SpectraVideoSv318 => new[] { "svi", "msx", "msx2" },
                 _ => new[] { "dos" },
             };
 
@@ -811,6 +811,19 @@ public sealed partial class WindosRomLibrary
             SaveCache();
             CoverArtUpdated?.Invoke(rom);
             return localPath;
+        }
+
+        if (useLibretro)
+        {
+            string? sgwCoverUrl = SgwCatalogService.TryFindCachedCoverUrlForRom(rom);
+            if (!string.IsNullOrWhiteSpace(sgwCoverUrl) &&
+                await SgwCatalogService.TryDownloadSgwCoverAsync(sgwCoverUrl, localPath, ct).ConfigureAwait(false))
+            {
+                rom.CoverLocalPath = localPath;
+                SaveCache();
+                CoverArtUpdated?.Invoke(rom);
+                return localPath;
+            }
         }
 
         return null;
@@ -920,12 +933,16 @@ public sealed partial class WindosRomLibrary
     private static string[] BuildLibretroImageUrls(string sysKey, string fileName, string folder = "Named_Boxarts")
     {
         string repo = RepoNameForKey(sysKey);
-        string encoded = Uri.EscapeDataString(fileName);
+        string branch = sysKey == "svi" ? "main" : "master";
+        string sanitized = SanitizeLibretroFileName(fileName);
+        string encoded = Uri.EscapeDataString(sanitized);
+        string thumbnailsRepo = repo.Replace("_", "%20", StringComparison.Ordinal);
         return
         [
-            $"https://cdn.jsdelivr.net/gh/libretro-thumbnails/{repo}@master/{folder}/{encoded}",
-            $"https://fastly.jsdelivr.net/gh/libretro-thumbnails/{repo}@master/{folder}/{encoded}",
-            $"https://raw.githubusercontent.com/libretro-thumbnails/{repo}/master/{folder}/{encoded}",
+            $"https://raw.githubusercontent.com/libretro-thumbnails/{repo}/{branch}/{folder}/{encoded}",
+            $"https://thumbnails.libretro.com/{thumbnailsRepo}/{folder}/{encoded}",
+            $"https://cdn.jsdelivr.net/gh/libretro-thumbnails/{repo}@{branch}/{folder}/{encoded}",
+            $"https://fastly.jsdelivr.net/gh/libretro-thumbnails/{repo}@{branch}/{folder}/{encoded}"
         ];
     }
 
@@ -971,7 +988,7 @@ public sealed partial class WindosRomLibrary
         {
             WindosPlatform.Msx => new[] { "msx", "msx2" },
             WindosPlatform.Msx2 or WindosPlatform.Msx2Plus or WindosPlatform.MsxTurboR => new[] { "msx2", "msx" },
-            WindosPlatform.SpectraVideoSv318 => new[] { "svi", "msx" },
+            WindosPlatform.SpectraVideoSv318 => new[] { "svi", "msx", "msx2" },
             _ => new[] { "dos" },
         };
 
@@ -1471,12 +1488,12 @@ public sealed partial class WindosRomLibrary
         return s;
     }
 
-    private static string SanitizeLibretroFileName(string name)
+    internal static string SanitizeLibretroFileName(string name)
     {
         var sb = new StringBuilder(name.Length);
         foreach (char c in name)
         {
-            sb.Append(c is '&' or '*' or '/' or ':' or '`' or '<' or '>' or '?' or '\\' or '|' ? '_' : c);
+            sb.Append(c is '&' or '*' or '/' or ':' or '`' or '<' or '>' or '?' or '\\' or '|' or '"' ? '_' : c);
         }
         return sb.ToString().Trim();
     }

@@ -236,7 +236,7 @@ class StormGamesWorldViewModel(application: Application) : AndroidViewModel(appl
     val snapshot: StateFlow<SgwCatalogSnapshot> = sharedSnapshot
     val isLoading: StateFlow<Boolean> = sharedLoading
 
-    private val _selectedTab = MutableStateFlow(SgwStoreTab.MS_DOS)
+    private val _selectedTab = MutableStateFlow(SgwStoreTab.ALL)
     val selectedTab: StateFlow<SgwStoreTab> = _selectedTab.asStateFlow()
 
     private val _searchQuery = MutableStateFlow("")

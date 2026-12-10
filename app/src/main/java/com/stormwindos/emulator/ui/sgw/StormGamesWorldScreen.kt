@@ -410,10 +410,20 @@ fun StormGamesWorldScreen(
                             else "$opLabel: ${downloadProgress.fileName}"
                         }
                         totalCatalogCount > 0 -> {
-                            val activeLabel = selectedTab.toSgwPlatform()?.let { plat ->
-                                "${plat.label}: ${snapshot.gamesByPlatform[plat].orEmpty().size}"
-                            } ?: "${stringResource(R.string.sgw_tab_translations)}: ${snapshot.translations.size}"
-                            "$totalCatalogCount - $activeLabel"
+                            val activeLabel = when {
+                                selectedTab == SgwStoreTab.ALL -> "${stringResource(R.string.sgw_filter_all)}: $totalCatalogCount"
+                                selectedTab == SgwStoreTab.UPDATES -> stringResource(R.string.sgw_tab_updates, snapshot.updates.size)
+                                selectedTab.toSgwPlatform() != null -> {
+                                    val plat = selectedTab.toSgwPlatform()!!
+                                    "${plat.label}: ${snapshot.gamesByPlatform[plat].orEmpty().size}"
+                                }
+                                else -> "${stringResource(R.string.sgw_tab_translations)}: ${snapshot.translations.size}"
+                            }
+                            if (selectedTab == SgwStoreTab.ALL) {
+                                "$activeLabel - ${stringResource(R.string.sgw_tab_translations)}: ${snapshot.translations.size}"
+                            } else {
+                                "$totalCatalogCount - $activeLabel"
+                            }
                         }
                         else -> stringResource(R.string.sgw_store_subtitle)
                     }
@@ -1145,7 +1155,7 @@ private fun SgwGameCard(
 
                 if (entry.hasRetroAchievements) {
                     StormColorPill(
-                        text = "RetroAchievements",
+                        text = "RA",
                         bg = Color(0x33F59E0B),
                         textColor = Color(0xFFFBBF24),
                         fontSize = 9.5.sp,

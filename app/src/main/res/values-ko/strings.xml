@@ -110,7 +110,7 @@
     <string name="vid_api">그래픽 API</string>
     <string name="vid_scale">내부 해상도 배율 (1x-4x)</string>
     <string name="vid_upscaler">업스케일링 알고리즘</string>
-    <string name="vid_shaders">RetroArch 셰이더 (.slangp)</string>
+    <string name="vid_shaders">RetroArch 셰이더</string>
     <string name="vid_import_shader">.slangp 가져오기</string>
     <string name="vid_aspect">화면 비율</string>
     <string name="vid_aspect_orig">원본</string>
@@ -246,7 +246,7 @@
     <string name="update_error_fmt">다운로드 오류: %s</string>
     <string name="shader_off_name">사용 안 함 (내장)</string>
     <string name="shader_off_desc">내장 STORM CRT / LCD 셰이더 사용</string>
-    <string name="shader_custom_desc">사용자 지정 RetroArch 프리셋 (.slangp)</string>
+    <string name="shader_custom_desc">사용자 지정 RetroArch 프리셋</string>
     <string name="shader_imported_shader">가져온 RetroArch 셰이더</string>
     <string name="shader_imported_preset">가져온 RetroArch 프리셋</string>
     <string name="shader_desc_lcd_gba">선명한 SVGA / XGA 모니터 서브픽셀 그리드</string>
@@ -280,7 +280,7 @@
     <string name="overlay_title">화면, 오버레이 및 셰이더</string>
     <string name="overlay_subtitle">MS-DOS, MSX 패밀리 및 Windows용 독립 프로필</string>
     <string name="overlay_editor_btn_fmt">화면 및 버튼 편집기 (%s)</string>
-    <string name="overlay_ra_shader_fmt">RetroArch .slangp 셰이더 (%s)</string>
+    <string name="overlay_ra_shader_fmt">RetroArch 셰이더 (%s)</string>
     <string name="overlay_librashader_active">librashader 활성 (GLES3 + Vulkan)</string>
     <string name="overlay_builtin_fallback">내장 폴백</string>
     <string name="overlay_shader_added_fmt">RetroArch 셰이더 추가됨: %s</string>

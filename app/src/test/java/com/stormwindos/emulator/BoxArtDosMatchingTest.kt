@@ -100,5 +100,20 @@ class BoxArtDosMatchingTest {
         assertTrue(urls[1].startsWith("https://fastly.jsdelivr.net/"))
         assertTrue(urls[2].startsWith("https://thumbnails.libretro.com/"))
         assertTrue(urls[3].startsWith("https://raw.githubusercontent.com/"))
+
+        val ampRepos = listOf(
+            "DOS",
+            "Microsoft_-_MSX",
+            "Microsoft_-_MSX2",
+            "Spectravideo_-_SVI-318_-_SVI-328",
+        )
+        for (repo in ampRepos) {
+            val ampUrls = BoxArtRepository.buildImageUrlsForRepo(repo, "Command & Conquer: Red Alert (USA).png", "Named_Boxarts")
+            assertEquals(4, ampUrls.size)
+            for (url in ampUrls) {
+                assertFalse("Ampersand must be sanitized to '_' before URL encoding: $url", url.contains("%26") || url.contains("&"))
+                assertTrue("Expected sanitized '_' in Libretro URL: $url", url.contains("Command%20_%20Conquer_%20Red%20Alert%20(USA).png"))
+            }
+        }
     }
 }

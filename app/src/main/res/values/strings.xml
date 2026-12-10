@@ -110,7 +110,7 @@
     <string name="vid_api">Graphics API</string>
     <string name="vid_scale">Internal Resolution Scale</string>
     <string name="vid_upscaler">Upscaling Algorithm</string>
-    <string name="vid_shaders">RetroArch Shaders (.slangp)</string>
+    <string name="vid_shaders">RetroArch Shaders</string>
     <string name="vid_import_shader">Import .slangp</string>
     <string name="vid_aspect">Aspect Ratio</string>
     <string name="vid_aspect_orig">Original</string>
@@ -246,7 +246,7 @@
     <string name="update_error_fmt">Download error: %s</string>
     <string name="shader_off_name">Disabled (Built-in)</string>
     <string name="shader_off_desc">Use built-in STORM CRT / LCD display shader</string>
-    <string name="shader_custom_desc">Custom RetroArch preset (.slangp)</string>
+    <string name="shader_custom_desc">Custom RetroArch preset</string>
     <string name="shader_imported_shader">Imported RetroArch shader</string>
     <string name="shader_imported_preset">Imported RetroArch preset</string>
     <string name="shader_desc_lcd_gba">Crisp SVGA / XGA monitor subpixel grid</string>
@@ -280,7 +280,7 @@
     <string name="overlay_title">Screen, Overlay &amp; Shaders</string>
     <string name="overlay_subtitle">Independent profiles for MS-DOS, MSX family and Windows</string>
     <string name="overlay_editor_btn_fmt">Screen &amp; Buttons Editor (%s)</string>
-    <string name="overlay_ra_shader_fmt">RetroArch .slangp Shader (%s)</string>
+    <string name="overlay_ra_shader_fmt">RetroArch Shader (%s)</string>
     <string name="overlay_librashader_active">librashader active (GLES3 + Vulkan)</string>
     <string name="overlay_builtin_fallback">Built-in fallback</string>
     <string name="overlay_shader_added_fmt">RetroArch shader added: %s</string>

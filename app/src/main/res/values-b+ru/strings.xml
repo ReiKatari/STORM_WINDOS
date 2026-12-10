@@ -110,7 +110,7 @@
     <string name="vid_api">Графический API</string>
     <string name="vid_scale">Увеличение разрешения (1x-4x)</string>
     <string name="vid_upscaler">Алгоритм апскейлинга</string>
-    <string name="vid_shaders">Шейдеры RetroArch (.slangp)</string>
+    <string name="vid_shaders">Галерея шейдеров</string>
     <string name="vid_import_shader">Импорт .slangp</string>
     <string name="vid_aspect">Соотношение сторон</string>
     <string name="vid_aspect_orig">Оригинал</string>
@@ -246,7 +246,7 @@
     <string name="update_error_fmt">Ошибка загрузки: %s</string>
     <string name="shader_off_name">Отключен (Встроенный)</string>
     <string name="shader_off_desc">Использовать встроенный шейдер STORM CRT / LCD</string>
-    <string name="shader_custom_desc">Пользовательский пресет RetroArch (.slangp)</string>
+    <string name="shader_custom_desc">Пользовательский пресет RetroArch</string>
     <string name="shader_imported_shader">Импортированный шейдер RetroArch</string>
     <string name="shader_imported_preset">Импортированный пресет RetroArch</string>
     <string name="shader_desc_lcd_gba">Четкая субпиксельная сетка монитора SVGA / XGA</string>
@@ -280,7 +280,7 @@
     <string name="overlay_title">Экран, оверлей и шейдеры</string>
     <string name="overlay_subtitle">Независимые профили для MS-DOS, семейства MSX и Windows</string>
     <string name="overlay_editor_btn_fmt">Редактор экрана и кнопок (%s)</string>
-    <string name="overlay_ra_shader_fmt">Шейдер RetroArch .slangp (%s)</string>
+    <string name="overlay_ra_shader_fmt">Шейдер RetroArch (%s)</string>
     <string name="overlay_librashader_active">librashader активен (GLES3 + Vulkan)</string>
     <string name="overlay_builtin_fallback">Встроенный fallback</string>
     <string name="overlay_shader_added_fmt">Шейдер RetroArch добавлен: %s</string>

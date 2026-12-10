@@ -1,0 +1,19 @@
+Arkanoid (1986)(Taito)[CLOAD + RUN].png
+Donkey Kong (1986)(Ocean Software)[h Buggy Software][CLOAD + RUN].png
+Frantic Freddy (1983)(Spectravideo)[BLOAD'CAS-',R].png
+Frantic Freddy (1983)(Spectravideo)[a][BLOAD'CAS-',R].png
+International Karate (1986)(Endurance Games)[cr Darksloke][CLOAD + RUN].png
+Kung Fu Master (1984)(Spectravideo)[BLOAD'CAS-',R].png
+Mini Golf (1984)(Spectravideo)[CLOAD + RUN].png
+New York Bomb Blitz (1984)(Spectravideo)[CLOAD + RUN].png
+Nomis (1983)(Spectravideo)[CLOAD + RUN].png
+Pengwyn (1983)(Postern)[CLOAD + RUN].png
+Planet Patrol (1983)(Spectravideo)[BLOAD'CAS-',R].png
+Planet Patrol (1983)(Spectravideo)[a][BLOAD'CAS-',R].png
+Sasa (1984)(Spectravideo)[BLOAD'CAS-',R].png
+Spectron (1983)(Spectravideo)[CLOAD + RUN].png
+Super Cross Force (1983)(Spectravideo)[BLOAD'CAS-',R].png
+Tele Bunnie (1984)(Spectravideo)[BLOAD'CAS-',R].png
+Tetra Horror (1984)(Spectravideo)[BLOAD'CAS-',R].png
+Turboat (1984)(Spectravideo)[BLOAD'CAS-',R].png
+Zaxxon (1982)(Coleco)[h Buggy Software][CLOAD + RUN].png

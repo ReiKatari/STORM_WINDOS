@@ -38,7 +38,7 @@ import java.util.concurrent.TimeUnit
  */
 object BoxArtRepository {
     private const val TAG = "BoxArtRepository"
-    private const val USER_AGENT = "STORM-WINDOS/1.6.9 (Android)"
+    private const val USER_AGENT = "STORM-WINDOS/1.7.1 (Android)"
     private const val FUZZY_MATCH_THRESHOLD = 0.58
 
     private const val REPO_DOS = "DOS"
@@ -147,14 +147,18 @@ object BoxArtRepository {
     private fun buildImageUrls(system: ConsoleSystem, fileName: String, folder: String = "Named_Boxarts"): List<String> =
         buildImageUrlsForRepo(repoNameFor(system), fileName, folder)
 
+    private fun branchForRepo(repo: String): String = if (repo == REPO_SVI) "main" else "master"
+
     internal fun buildImageUrlsForRepo(repo: String, fileName: String, folder: String = "Named_Boxarts"): List<String> {
-        val encoded = encodePathSegment(fileName)
+        val branch = branchForRepo(repo)
+        val sanitized = sanitizeLibretroFileName(fileName)
+        val encoded = encodePathSegment(sanitized)
         val thumbnailsRepo = repo.replace("_", "%20")
         return listOf(
-            "https://cdn.jsdelivr.net/gh/libretro-thumbnails/$repo@master/$folder/$encoded",
-            "https://fastly.jsdelivr.net/gh/libretro-thumbnails/$repo@master/$folder/$encoded",
+            "https://raw.githubusercontent.com/libretro-thumbnails/$repo/$branch/$folder/$encoded",
             "https://thumbnails.libretro.com/$thumbnailsRepo/$folder/$encoded",
-            "https://raw.githubusercontent.com/libretro-thumbnails/$repo/master/$folder/$encoded",
+            "https://cdn.jsdelivr.net/gh/libretro-thumbnails/$repo@$branch/$folder/$encoded",
+            "https://fastly.jsdelivr.net/gh/libretro-thumbnails/$repo@$branch/$folder/$encoded",
         )
     }
 
@@ -269,6 +273,18 @@ object BoxArtRepository {
         if (repoNameFor(platform) == REPO_DOS) {
             val cross = findCuratedCrossPlatformMatch(candidates)
             if (cross != null && downloadFromLibretroFolders(cross.repo, cross.fileName, outFile) == DownloadResult.SUCCESS) {
+                return@withContext outFile
+            }
+        }
+        for (probeName in directProbeTitleNames(title, normalizedRegions)) {
+            val sanitized = sanitizeLibretroFileName(probeName)
+            if (downloadFromLibretroFolders(repoNameFor(platform), "$sanitized.png", outFile) == DownloadResult.SUCCESS) {
+                return@withContext outFile
+            }
+        }
+        val rawExplicit = explicitCoverUrl?.trim()?.takeIf { it.isNotBlank() && it != validExplicit }
+        if (rawExplicit != null) {
+            if (downloadImageToFile(rawExplicit, outFile, httpClientOverride = SgwApiClient.imageHttpClient) != null) {
                 return@withContext outFile
             }
         }
@@ -450,7 +466,8 @@ object BoxArtRepository {
         val romNorm = SgwVersionMatcher.normalizeTitle(rom.fileName)
             .ifBlank { SgwVersionMatcher.normalizeTitle(rom.title) }
         val pool = snapshot.gamesByPlatform[com.stormwindos.emulator.sgw.SgwPlatform.fromConsoleSystem(rom.system)].orEmpty() +
-            snapshot.allMainGames.filter { it.platform.toConsoleSystem().isMsx == rom.system.isMsx }
+            snapshot.allMainGames.filter { it.platform.toConsoleSystem().isMsx == rom.system.isMsx } +
+            snapshot.translations.filter { it.platform.toConsoleSystem().isMsx == rom.system.isMsx }
         val match = pool.firstOrNull { entry ->
             !entry.coverUrl.isNullOrBlank() && (
                 (installedMeta != null && installedMeta.gameId > 0 && entry.id == installedMeta.gameId) ||
@@ -1183,37 +1200,47 @@ object BoxArtRepository {
 
     private fun directProbeNames(rom: RomEntry, preferredRegions: List<String>): List<String> {
         val raw = rom.fileName.substringBeforeLast('.').trim()
+        val out = LinkedHashSet<String>()
+        out.add(raw)
+        out.addAll(directProbeTitleNames(raw, preferredRegions))
+        return out.filter { it.isNotBlank() }
+    }
+
+    private fun directProbeTitleNames(rawTitle: String, preferredRegions: List<String>): List<String> {
+        val raw = rawTitle.trim()
         val clean = raw.replace(Regex("""\[[^\]]*\]"""), " ")
             .replace(Regex("""\([^)]*\)"""), " ")
             .replace(Regex("""\s+"""), " ")
             .trim()
             .replace(":", " -")
         val out = LinkedHashSet<String>()
-        out.add(raw)
-        for (reg in preferredRegions) {
-            when (reg) {
-                "USA" -> {
-                    out.add("$clean (USA)")
-                    out.add("$clean (USA, Europe)")
+        if (raw.isNotBlank()) out.add(raw)
+        if (clean.isNotBlank()) {
+            for (reg in preferredRegions) {
+                when (reg) {
+                    "USA" -> {
+                        out.add("$clean (USA)")
+                        out.add("$clean (USA, Europe)")
+                    }
+                    "EUROPE" -> out.add("$clean (Europe)")
+                    "JAPAN" -> out.add("$clean (Japan)")
+                    "AUSTRALIA" -> out.add("$clean (Australia)")
+                    "WORLD" -> out.add("$clean (World)")
                 }
-                "EUROPE" -> out.add("$clean (Europe)")
-                "JAPAN" -> out.add("$clean (Japan)")
-                "AUSTRALIA" -> out.add("$clean (Australia)")
-                "WORLD" -> out.add("$clean (World)")
             }
+            out.add("$clean (USA, Europe)")
+            out.add("$clean (USA)")
+            out.add("$clean (Europe)")
+            out.add("$clean (World)")
+            out.add("$clean (Japan)")
         }
-        out.add("$clean (USA, Europe)")
-        out.add("$clean (USA)")
-        out.add("$clean (Europe)")
-        out.add("$clean (World)")
-        out.add("$clean (Japan)")
         return out.filter { it.isNotBlank() }
     }
 
-    private fun sanitizeLibretroFileName(name: String): String {
+    internal fun sanitizeLibretroFileName(name: String): String {
         val sb = StringBuilder(name.length)
         for (c in name) {
-            sb.append(if (c in "&*/:`<>?\\|") '_' else c)
+            sb.append(if (c in "&*/:`<>?\\|\"") '_' else c)
         }
         return sb.toString().trim()
     }

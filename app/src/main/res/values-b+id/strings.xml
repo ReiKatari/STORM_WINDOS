@@ -110,7 +110,7 @@
     <string name="vid_api">API Grafis</string>
     <string name="vid_scale">Skala Resolusi Internal</string>
     <string name="vid_upscaler">Algoritma Penskalaan</string>
-    <string name="vid_shaders">Shader RetroArch (.slangp)</string>
+    <string name="vid_shaders">Shader RetroArch</string>
     <string name="vid_import_shader">Impor .slangp</string>
     <string name="vid_aspect">Rasio Aspek</string>
     <string name="vid_aspect_orig">Asli</string>
@@ -246,7 +246,7 @@
     <string name="update_error_fmt">Kesalahan unduhan: %s</string>
     <string name="shader_off_name">Nonaktif (Bawaan)</string>
     <string name="shader_off_desc">Gunakan shader tampilan STORM CRT / LCD bawaan</string>
-    <string name="shader_custom_desc">Preset RetroArch kustom (.slangp)</string>
+    <string name="shader_custom_desc">Preset RetroArch kustom</string>
     <string name="shader_imported_shader">Shader RetroArch diimpor</string>
     <string name="shader_imported_preset">Preset RetroArch diimpor</string>
     <string name="shader_desc_lcd_gba">Kisi subpiksel monitor SVGA / XGA tajam</string>
@@ -280,7 +280,7 @@
     <string name="overlay_title">Layar, Overlay &amp; Shader</string>
     <string name="overlay_subtitle">Profil terpisah untuk MS-DOS, MSX, dan Windows</string>
     <string name="overlay_editor_btn_fmt">Editor Layar &amp; Tombol (%s)</string>
-    <string name="overlay_ra_shader_fmt">Shader RetroArch .slangp (%s)</string>
+    <string name="overlay_ra_shader_fmt">Shader RetroArch (%s)</string>
     <string name="overlay_librashader_active">librashader aktif (GLES3 + Vulkan)</string>
     <string name="overlay_builtin_fallback">Cadangan bawaan</string>
     <string name="overlay_shader_added_fmt">Shader RetroArch ditambahkan: %s</string>

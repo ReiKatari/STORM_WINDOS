@@ -110,7 +110,7 @@
     <string name="vid_api">ग्राफ़िक्स API</string>
     <string name="vid_scale">आंतरिक रिज़ॉल्यूशन स्केल</string>
     <string name="vid_upscaler">अपस्केलिंग एल्गोरिथम</string>
-    <string name="vid_shaders">RetroArch शेडर्स (.slangp)</string>
+    <string name="vid_shaders">RetroArch शेडर्स</string>
     <string name="vid_import_shader">.slangp आयात करें</string>
     <string name="vid_aspect">आस्पेक्ट रेशियो</string>
     <string name="vid_aspect_orig">मूल</string>
@@ -246,7 +246,7 @@
     <string name="update_error_fmt">डाउनलोड त्रुटि: %s</string>
     <string name="shader_off_name">बंद (अंतर्निर्मित)</string>
     <string name="shader_off_desc">बिल्ट-इन STORM CRT / LCD शेडर उपयोग करें</string>
-    <string name="shader_custom_desc">कस्टम RetroArch प्रीसेट (.slangp)</string>
+    <string name="shader_custom_desc">कस्टम RetroArch प्रीसेट</string>
     <string name="shader_imported_shader">आयातित RetroArch शेडर</string>
     <string name="shader_imported_preset">आयातित RetroArch प्रीसेट</string>
     <string name="shader_desc_lcd_gba">स्पष्ट SVGA / XGA मॉनिटर सबपिक्सेल ग्रिड</string>
@@ -280,7 +280,7 @@
     <string name="overlay_title">स्क्रीन, ओवरले और शेडर्स</string>
     <string name="overlay_subtitle">MS-DOS, MSX परिवार और Windows के लिए स्वतंत्र प्रोफ़ाइल</string>
     <string name="overlay_editor_btn_fmt">स्क्रीन और बटन संपादक (%s)</string>
-    <string name="overlay_ra_shader_fmt">RetroArch .slangp शेडर (%s)</string>
+    <string name="overlay_ra_shader_fmt">RetroArch शेडर (%s)</string>
     <string name="overlay_librashader_active">librashader सक्रिय (GLES3 + Vulkan)</string>
     <string name="overlay_builtin_fallback">अंतर्निर्मित फ़ॉलबैक</string>
     <string name="overlay_shader_added_fmt">RetroArch शेडर जोड़ा गया: %s</string>
