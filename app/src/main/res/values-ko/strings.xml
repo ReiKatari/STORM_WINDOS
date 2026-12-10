@@ -438,8 +438,8 @@
     <string name="filter_fsr3">AMD FSR 3.1 (템포럴 + 리액티브 + RCAS)</string>
     <string name="vid_builtin_filter">비디오 필터 및 후처리</string>
     <string name="vid_gpu_info_title">그래픽 API 및 GPU 정보</string>
-    <string name="vid_min_vk_fmt">Vulkan %1$s (최소 1.1)</string>
-    <string name="vid_vk_not_supported">Vulkan: 지원되지 않음 (최소 1.1)</string>
+    <string name="vid_min_vk_fmt">Vulkan %1$s (최소 1.0)</string>
+    <string name="vid_vk_not_supported">Vulkan: 지원되지 않음 (최소 1.0)</string>
     <string name="vid_min_gles_fmt">OpenGL ES %1$s (최소 3.0)</string>
     <string name="vid_driver_mgr_btn">GPU 드라이버 관리자 (Turnip / Adreno)</string>
     <string name="vid_driver_active_system">활성: 시스템 기본값</string>
@@ -1349,7 +1349,7 @@
     <string name="search">검색</string>
     <string name="shader_gallery_cat_favorites">즐겨찾기</string>
     <string name="vid_renderer_opengl_desc">모든 기기에서 최대 호환성 (최소 OpenGL ES 3.0)</string>
-    <string name="vid_renderer_vulkan_desc">고성능 및 librashader 파이프라인 (최소 Vulkan 1.1, OpenGL 폴백)</string>
+    <string name="vid_renderer_vulkan_desc">고성능 및 librashader 파이프라인 (최소 Vulkan 1.0, OpenGL 폴백)</string>
     <string name="vid_fsr_mode_off_desc">AMD FSR 업스케일링 없는 기본 출력</string>
     <string name="vid_fsr_mode_1_desc">공간 적응형 EASU 스케일링 + RCAS 선명화</string>
     <string name="vid_fsr_mode_3_desc">시간축 안티앨리어싱 스케일링 + RCAS 윤곽 복원</string>

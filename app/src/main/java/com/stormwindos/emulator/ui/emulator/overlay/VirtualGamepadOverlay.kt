@@ -547,7 +547,9 @@ fun VirtualGamepadOverlay(
     }
 
     val layout = if (isLandscape) profile.landscapeLayout else profile.portraitLayout
-    val buttonStyle = remember(profile.buttonStyle) { ButtonThemeManager.resolve(profile.buttonStyle) }
+    val buttonStyle = remember(profile.buttonStyle, profile.customAccentColorHex) {
+        OverlayCustomizationKit.applyAccentTint(ButtonThemeManager.resolve(profile.buttonStyle), profile.customAccentColorHex)
+    }
     val activePreset = remember(system, profile.layoutPreset) { resolveEffectivePreset(system, profile.layoutPreset) }
     val accent = buttonStyle.glow
     val alpha = profile.overlayAlpha.coerceIn(0.2f, 1.0f)
@@ -831,7 +833,13 @@ fun VirtualGamepadOverlay(
                                     HoldActionButton("TRG2", buttonStyle.btnBTop, 62) { setBit(NativeCore.KEY_B, it) }
                                 }
                                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                    HoldActionButton("SEL", Color(0xFF38BDF8), 48) { setBit(NativeCore.KEY_SELECT, it) }
+                                    HoldActionButton("SEL", Color(0xFF38BDF8), 48) { down ->
+                                        if (system.isWindows || system == ConsoleSystem.MS_DOS || system == ConsoleSystem.IBM_PCJR || system == ConsoleSystem.TANDY_VIS) {
+                                            if (down) onToggleKeyboard()
+                                        } else {
+                                            setBit(NativeCore.KEY_SELECT, down)
+                                        }
+                                    }
                                     HoldActionButton("PAU", Color(0xFF22C55E), 48) { setBit(NativeCore.KEY_START, it) }
                                 }
                             }
@@ -932,7 +940,13 @@ fun VirtualGamepadOverlay(
                             .size(width = sW, height = sH)
                             .alpha((alpha * layout.selectPos.alpha).coerceIn(0.15f, 1.0f)),
                     ) {
-                        HoldPillControlButton("SEL", accent) { setBit(NativeCore.KEY_SELECT, it) }
+                        HoldPillControlButton("SEL", accent) { down ->
+                            if (system.isWindows || system == ConsoleSystem.MS_DOS || system == ConsoleSystem.IBM_PCJR || system == ConsoleSystem.TANDY_VIS) {
+                                if (down) onToggleKeyboard()
+                            } else {
+                                setBit(NativeCore.KEY_SELECT, down)
+                            }
+                        }
                     }
                 }
                 if ("start" !in profile.hiddenControls) {

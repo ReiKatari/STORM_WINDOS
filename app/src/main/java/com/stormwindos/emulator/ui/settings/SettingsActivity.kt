@@ -1517,7 +1517,7 @@ private fun SettingsScreen(
                                 onClick = { showRendererChoice = true },
                             )
 
-                            val vkVer = gfxTelemetry.vulkanDeviceApi.ifBlank { gfxTelemetry.vulkanInstanceApi }.ifBlank { "1.1" }
+                            val vkVer = gfxTelemetry.vulkanDeviceApi.ifBlank { gfxTelemetry.vulkanInstanceApi }.ifBlank { "1.0" }
                             Column(
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -2336,7 +2336,7 @@ private fun SettingsScreen(
                         val totalGb = mi.totalMem / (1024.0 * 1024.0 * 1024.0)
                         String.format(Locale.US, "%.1f / %.1f GB", availGb, totalGb)
                     }
-                    val vkVer = gfxTelemetry.vulkanDeviceApi.ifBlank { gfxTelemetry.vulkanInstanceApi }.ifBlank { "1.1" }
+                    val vkVer = gfxTelemetry.vulkanDeviceApi.ifBlank { gfxTelemetry.vulkanInstanceApi }.ifBlank { "1.0" }
                     val glesApiInfo = stringResource(R.string.vid_min_gles_fmt, gfxTelemetry.glesVersion)
                     val vkApiInfo = if (vkSupported) {
                         stringResource(R.string.vid_min_vk_fmt, vkVer)

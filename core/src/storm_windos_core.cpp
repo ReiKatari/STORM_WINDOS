@@ -701,7 +701,18 @@ static int16_t RETRO_CALLCONV storm_input_state_cb(unsigned port, unsigned devic
     }
 
     if (device == RETRO_DEVICE_KEYBOARD) {
-        if (id < RETROK_LAST) return ctx->key_state[id] ? 1 : 0;
+        if (id < RETROK_LAST && ctx->key_state[id]) return 1;
+        // SpectraVideo SV-318/328 & MSX games frequently read keyboard arrows/Space/Enter alongside joystick port 1
+        if (ctx->platform == STORM_PLATFORM_SPECTRAVIDEO_SV318) {
+            uint32_t m = ctx->gamepad_mask[0];
+            if (id == RETROK_UP && (m & (1u << RETRO_DEVICE_ID_JOYPAD_UP))) return 1;
+            if (id == RETROK_DOWN && (m & (1u << RETRO_DEVICE_ID_JOYPAD_DOWN))) return 1;
+            if (id == RETROK_LEFT && (m & (1u << RETRO_DEVICE_ID_JOYPAD_LEFT))) return 1;
+            if (id == RETROK_RIGHT && (m & (1u << RETRO_DEVICE_ID_JOYPAD_RIGHT))) return 1;
+            if (id == RETROK_SPACE && (m & ((1u << RETRO_DEVICE_ID_JOYPAD_A) | (1u << RETRO_DEVICE_ID_JOYPAD_B)))) return 1;
+            if (id == RETROK_RETURN && (m & (1u << RETRO_DEVICE_ID_JOYPAD_START))) return 1;
+            if (id == RETROK_1 && (m & (1u << RETRO_DEVICE_ID_JOYPAD_SELECT))) return 1;
+        }
         return 0;
     }
 
@@ -838,7 +849,8 @@ static void configure_backend_options(StormWindosContext* ctx) {
         ctx->active_options["bluemsx_msxtype"] = mname;
         ctx->active_options["bluemsx_vdp_synctype"] = "Auto";
         ctx->active_options["bluemsx_ym2413_enable"] = "enabled";
-        ctx->active_options["bluemsx_nospritelimits"] = (cmode >= STORM_COMPILER_TURBO) ? "ON" : "OFF";
+        ctx->active_options["bluemsx_nospritelimits"] = "ON";
+        ctx->active_options["bluemsx_sound_mode"] = "Auto";
         ctx->active_options["bluemsx_overscan"] = "disabled";
         ctx->active_options["bluemsx_rtc_source"] = "Host Clock";
         ctx->active_options["bluemsx_auto_rewind_cas"] = "ON";
@@ -869,18 +881,21 @@ static void configure_backend_options(StormWindosContext* ctx) {
             ctx->active_options["dosbox_pure_voodoo"] = "12mb";
             ctx->active_options["dosbox_pure_memory_size"] = "64";
             ctx->active_options["dosbox_pure_cpu_type"] = "pentium_mmx";
-            ctx->active_options["dosbox_pure_cycles"] = (cmode >= STORM_COMPILER_PERFORMANCE) ? "max" : "auto";
-            ctx->active_options["dosbox_pure_cycles_scale"] = (cmode >= STORM_COMPILER_ULTRA) ? "1.2" : (cmode >= STORM_COMPILER_PERFORMANCE ? "1.05" : "1.0");
+            ctx->active_options["dosbox_pure_cycles"] = "max";
+            ctx->active_options["dosbox_pure_cycles_scale"] = "1.2";
+            ctx->active_options["dosbox_pure_menu_time"] = "0";
             break;
         case STORM_PLATFORM_WINDOWS_3X:
             ctx->machine_name = "486DX2 + S3 Trio64 SVGA (Win 3x)";
             ctx->active_options["dosbox_pure_machine"] = "svga";
             ctx->active_options["dosbox_pure_svga"] = "svga_s3";
-            ctx->active_options["dosbox_pure_svgamem"] = "2";
+            ctx->active_options["dosbox_pure_svgamem"] = "4";
             ctx->active_options["dosbox_pure_voodoo"] = "off";
-            ctx->active_options["dosbox_pure_memory_size"] = "16";
-            ctx->active_options["dosbox_pure_cpu_type"] = "486_slow";
-            ctx->active_options["dosbox_pure_cycles"] = (cmode >= STORM_COMPILER_TURBO) ? "max" : "auto";
+            ctx->active_options["dosbox_pure_memory_size"] = "32";
+            ctx->active_options["dosbox_pure_cpu_type"] = "pentium_mmx";
+            ctx->active_options["dosbox_pure_cycles"] = "max";
+            ctx->active_options["dosbox_pure_cycles_scale"] = "1.2";
+            ctx->active_options["dosbox_pure_menu_time"] = "0";
             break;
         case STORM_PLATFORM_IBM_PCJR:
             ctx->machine_name = "IBM PCjr (8088 + Tandy 3-Voice + PCjr Video)";
@@ -898,11 +913,12 @@ static void configure_backend_options(StormWindosContext* ctx) {
             ctx->machine_name = "Tandy Memorex VIS (286/386 + Modular Windows 3.1)";
             ctx->active_options["dosbox_pure_machine"] = "svga";
             ctx->active_options["dosbox_pure_svga"] = "svga_s3";
-            ctx->active_options["dosbox_pure_svgamem"] = "1";
+            ctx->active_options["dosbox_pure_svgamem"] = "4";
             ctx->active_options["dosbox_pure_voodoo"] = "off";
-            ctx->active_options["dosbox_pure_memory_size"] = "4";
-            ctx->active_options["dosbox_pure_cpu_type"] = "386_slow";
-            ctx->active_options["dosbox_pure_cycles"] = "2750";
+            ctx->active_options["dosbox_pure_memory_size"] = "16";
+            ctx->active_options["dosbox_pure_cpu_type"] = "pentium_slow";
+            ctx->active_options["dosbox_pure_cycles"] = "max";
+            ctx->active_options["dosbox_pure_menu_time"] = "0";
             break;
         default:
             ctx->machine_name = "MS-DOS PC (SVGA + SB16 + GUS + 3dfx)";

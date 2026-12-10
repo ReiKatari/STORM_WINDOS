@@ -438,8 +438,8 @@
     <string name="filter_fsr3">AMD FSR 3.1 (テンポラル + リアクティブ + RCAS)</string>
     <string name="vid_builtin_filter">ビデオフィルター・後処理</string>
     <string name="vid_gpu_info_title">グラフィックスAPIとGPU情報</string>
-    <string name="vid_min_vk_fmt">Vulkan %1$s (最小 1.1)</string>
-    <string name="vid_vk_not_supported">Vulkan: 非対応 (最小 1.1)</string>
+    <string name="vid_min_vk_fmt">Vulkan %1$s (最小 1.0)</string>
+    <string name="vid_vk_not_supported">Vulkan: 非対応 (最小 1.0)</string>
     <string name="vid_min_gles_fmt">OpenGL ES %1$s (最小 3.0)</string>
     <string name="vid_driver_mgr_btn">GPUドライバーマネージャー (Turnip / Adreno)</string>
     <string name="vid_driver_active_system">有効: システム標準</string>
@@ -1349,7 +1349,7 @@
     <string name="search">検索</string>
     <string name="shader_gallery_cat_favorites">お気に入り</string>
     <string name="vid_renderer_opengl_desc">全端末で最大の互換性 (最小 OpenGL ES 3.0)</string>
-    <string name="vid_renderer_vulkan_desc">高スループット &amp; librashader (最小 Vulkan 1.1、OpenGLフォールバック)</string>
+    <string name="vid_renderer_vulkan_desc">高スループット &amp; librashader (最小 Vulkan 1.0、OpenGLフォールバック)</string>
     <string name="vid_fsr_mode_off_desc">AMD FSR アップスケールなしの標準出力</string>
     <string name="vid_fsr_mode_1_desc">空間適応型 EASU スケーリング + RCAS シャープネス</string>
     <string name="vid_fsr_mode_3_desc">時間軸アンチエイリアススケーリング + RCAS エッジ再構成</string>

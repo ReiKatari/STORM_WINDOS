@@ -2,7 +2,13 @@ package com.stormwindos.emulator.ui.emulator.overlay
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -206,14 +212,10 @@ fun VirtualKeyboardOverlay(
         modifier = modifier
             .background(Color(0xEC100C20))
             .border(1.dp, accent.copy(alpha = 0.55f), RoundedCornerShape(topStart = 14.dp, topEnd = 14.dp))
-            .pointerInput(Unit) {
-                awaitPointerEventScope {
-                    while (true) {
-                        val ev = awaitPointerEvent()
-                        ev.changes.forEach { it.consume() }
-                    }
-                }
-            }
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+            ) { /* absorb backdrop taps without blocking child keys */ }
             .padding(horizontal = 6.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(5.dp),
     ) {
@@ -273,14 +275,25 @@ fun VirtualKeyboardOverlay(
                         }
 
                         else -> {
-                            var down by remember(key.label) { mutableStateOf(false) }
+                            var down by remember(key.label, isCyrillic) { mutableStateOf(false) }
+                            val keyScale by animateFloatAsState(
+                                targetValue = if (down) 0.90f else 1f,
+                                animationSpec = tween(durationMillis = 65),
+                                label = "vkScale",
+                            )
+                            val keyBg by animateColorAsState(
+                                targetValue = if (down) accent.copy(alpha = 0.92f) else Color(0xFF1D1836),
+                                animationSpec = tween(durationMillis = 65),
+                                label = "vkBg",
+                            )
                             Box(
                                 modifier = Modifier
                                     .weight(key.weight)
+                                    .graphicsLayer(scaleX = keyScale, scaleY = keyScale)
                                     .clip(RoundedCornerShape(7.dp))
-                                    .background(if (down) accent else Color(0xFF1D1836))
-                                    .border(1.dp, accent.copy(alpha = 0.45f), RoundedCornerShape(7.dp))
-                                    .pointerInput(key.retroKey, key.unicodeChar) {
+                                    .background(keyBg)
+                                    .border(if (down) 1.5.dp else 1.dp, if (down) Color.White else accent.copy(alpha = 0.50f), RoundedCornerShape(7.dp))
+                                    .pointerInput(key.retroKey, key.unicodeChar, isCyrillic) {
                                         awaitPointerEventScope {
                                             while (true) {
                                                 val ev = awaitPointerEvent()
@@ -293,10 +306,15 @@ fun VirtualKeyboardOverlay(
                                             }
                                         }
                                     }
-                                    .padding(vertical = 8.dp),
+                                    .padding(vertical = 9.dp),
                                 contentAlignment = Alignment.Center,
                             ) {
-                                Text(key.label, color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
+                                Text(
+                                    key.label,
+                                    color = if (down) Color(0xFF06080E) else Color.White,
+                                    fontSize = 10.sp,
+                                    fontWeight = if (down) FontWeight.ExtraBold else FontWeight.SemiBold,
+                                )
                             }
                         }
                     }

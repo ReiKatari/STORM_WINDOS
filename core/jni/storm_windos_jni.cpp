@@ -199,7 +199,10 @@ Java_ru_stormgames_windos_NativeCore_nativeUnloadGame(JNIEnv*, jclass, jlong han
 JNIEXPORT void JNICALL
 Java_ru_stormgames_windos_NativeCore_nativeReset(JNIEnv*, jclass, jlong handle) {
     auto* ctx = reinterpret_cast<StormWindosContext*>(handle);
-    if (ctx) storm_windos_reset(ctx);
+    if (ctx) {
+        storm_windos_reset(ctx);
+        storm::pp_bump_frame_seq();
+    }
 }
 
 JNIEXPORT jstring JNICALL
@@ -221,6 +224,7 @@ Java_ru_stormgames_windos_NativeCore_nativeRunFrame(JNIEnv*, jclass, jlong handl
     auto* ctx = reinterpret_cast<StormWindosContext*>(handle);
     if (!ctx) return;
     storm_windos_run_frame(ctx);
+    storm::pp_bump_frame_seq();
     int16_t audio_tmp[4096 * 2];
     int32_t frames = 0;
     do {

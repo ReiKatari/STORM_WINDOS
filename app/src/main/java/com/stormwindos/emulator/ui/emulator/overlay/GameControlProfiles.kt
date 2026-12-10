@@ -357,19 +357,19 @@ object GameControlCatalog {
 
             GameProfileTemplateId.POINT_CLICK -> {
                 portrait = listOf(
-                    CustomOverlayWidget("lmb", CustomWidgetType.MOUSE_LEFT, "Click", true, CustomControlIcon.MOUSE, true, 0.17f, 0.73f, 62f, CustomWidgetShape.CIRCLE, 0xFF22C55E),
-                    CustomOverlayWidget("rmb", CustomWidgetType.MOUSE_RIGHT, "Alt", true, CustomControlIcon.EYE, true, 0.35f, 0.73f, 54f, CustomWidgetShape.CIRCLE, 0xFF3B82F6),
-                    CustomOverlayWidget("bag", CustomWidgetType.KEY, "Bag", true, CustomControlIcon.BAG, true, 0.59f, 0.66f, 50f, CustomWidgetShape.ROUNDED, 0xFFF59E0B, 'i'.code, 'i'.code),
-                    CustomOverlayWidget("look", CustomWidgetType.KEY, "Look", true, CustomControlIcon.EYE, true, 0.83f, 0.66f, 50f, CustomWidgetShape.ROUNDED, 0xFF00E5FF, 'l'.code, 'l'.code),
-                    CustomOverlayWidget("skip", CustomWidgetType.KEY, "Skip", true, CustomControlIcon.SPACE, true, 0.57f, 0.82f, 48f, CustomWidgetShape.PILL, 0xFF8B5CF6, NativeCore.RETROK_SPACE, 32),
-                    CustomOverlayWidget("menu", CustomWidgetType.KEY, "Esc", true, CustomControlIcon.ESCAPE, true, 0.83f, 0.82f, 48f, CustomWidgetShape.PILL, 0xFFEF4444, NativeCore.RETROK_ESCAPE, 27),
+                    CustomOverlayWidget("lmb", CustomWidgetType.MOUSE_LEFT, "Click", true, CustomControlIcon.MOUSE, true, 0.16f, 0.76f, 60f, CustomWidgetShape.CIRCLE, 0xFF22C55E),
+                    CustomOverlayWidget("rmb", CustomWidgetType.MOUSE_RIGHT, "Alt", true, CustomControlIcon.EYE, true, 0.36f, 0.76f, 54f, CustomWidgetShape.CIRCLE, 0xFF3B82F6),
+                    CustomOverlayWidget("bag", CustomWidgetType.KEY, "Bag", true, CustomControlIcon.BAG, true, 0.62f, 0.70f, 48f, CustomWidgetShape.ROUNDED, 0xFFF59E0B, 'i'.code, 'i'.code),
+                    CustomOverlayWidget("look", CustomWidgetType.KEY, "Look", true, CustomControlIcon.EYE, true, 0.84f, 0.70f, 48f, CustomWidgetShape.ROUNDED, 0xFF00E5FF, 'l'.code, 'l'.code),
+                    CustomOverlayWidget("skip", CustomWidgetType.KEY, "Skip", true, CustomControlIcon.SPACE, true, 0.62f, 0.86f, 46f, CustomWidgetShape.PILL, 0xFF8B5CF6, NativeCore.RETROK_SPACE, 32),
+                    CustomOverlayWidget("menu", CustomWidgetType.KEY, "Esc", true, CustomControlIcon.ESCAPE, true, 0.84f, 0.86f, 46f, CustomWidgetShape.PILL, 0xFFEF4444, NativeCore.RETROK_ESCAPE, 27),
                 )
                 landscape = listOf(
-                    CustomOverlayWidget("lmb", CustomWidgetType.MOUSE_LEFT, "Click", true, CustomControlIcon.MOUSE, true, 0.12f, 0.72f, 60f, CustomWidgetShape.CIRCLE, 0xFF22C55E),
-                    CustomOverlayWidget("rmb", CustomWidgetType.MOUSE_RIGHT, "Alt", true, CustomControlIcon.EYE, true, 0.23f, 0.72f, 52f, CustomWidgetShape.CIRCLE, 0xFF3B82F6),
-                    CustomOverlayWidget("bag", CustomWidgetType.KEY, "Bag", true, CustomControlIcon.BAG, true, 0.77f, 0.66f, 50f, CustomWidgetShape.ROUNDED, 0xFFF59E0B, 'i'.code, 'i'.code),
-                    CustomOverlayWidget("skip", CustomWidgetType.KEY, "Skip", true, CustomControlIcon.SPACE, true, 0.88f, 0.66f, 52f, CustomWidgetShape.PILL, 0xFF8B5CF6, NativeCore.RETROK_SPACE, 32),
-                    CustomOverlayWidget("menu", CustomWidgetType.KEY, "Esc", true, CustomControlIcon.ESCAPE, true, 0.88f, 0.84f, 48f, CustomWidgetShape.PILL, 0xFFEF4444, NativeCore.RETROK_ESCAPE, 27),
+                    CustomOverlayWidget("lmb", CustomWidgetType.MOUSE_LEFT, "Click", true, CustomControlIcon.MOUSE, true, 0.08f, 0.74f, 58f, CustomWidgetShape.CIRCLE, 0xFF22C55E),
+                    CustomOverlayWidget("rmb", CustomWidgetType.MOUSE_RIGHT, "Alt", true, CustomControlIcon.EYE, true, 0.08f, 0.48f, 50f, CustomWidgetShape.CIRCLE, 0xFF3B82F6),
+                    CustomOverlayWidget("bag", CustomWidgetType.KEY, "Bag", true, CustomControlIcon.BAG, true, 0.92f, 0.44f, 46f, CustomWidgetShape.ROUNDED, 0xFFF59E0B, 'i'.code, 'i'.code),
+                    CustomOverlayWidget("skip", CustomWidgetType.KEY, "Skip", true, CustomControlIcon.SPACE, true, 0.92f, 0.64f, 48f, CustomWidgetShape.PILL, 0xFF8B5CF6, NativeCore.RETROK_SPACE, 32),
+                    CustomOverlayWidget("menu", CustomWidgetType.KEY, "Esc", true, CustomControlIcon.ESCAPE, true, 0.92f, 0.84f, 46f, CustomWidgetShape.PILL, 0xFFEF4444, NativeCore.RETROK_ESCAPE, 27),
                 )
             }
 

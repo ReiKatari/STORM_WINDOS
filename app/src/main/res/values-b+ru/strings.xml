@@ -438,8 +438,8 @@
     <string name="filter_fsr3">AMD FSR 3.1 (Темпоральное + Реактивная маска + RCAS)</string>
     <string name="vid_builtin_filter">Видеофильтр и постобработка</string>
     <string name="vid_gpu_info_title">Графический API и GPU</string>
-    <string name="vid_min_vk_fmt">Vulkan %1$s (минимум 1.1)</string>
-    <string name="vid_vk_not_supported">Vulkan: не поддерживается (минимум 1.1)</string>
+    <string name="vid_min_vk_fmt">Vulkan %1$s (минимум 1.0)</string>
+    <string name="vid_vk_not_supported">Vulkan: не поддерживается (минимум 1.0)</string>
     <string name="vid_min_gles_fmt">OpenGL ES %1$s (минимум 3.0)</string>
     <string name="vid_driver_mgr_btn">Менеджер драйверов GPU (Turnip / Adreno)</string>
     <string name="vid_driver_active_system">Активен: системный драйвер</string>
@@ -1349,7 +1349,7 @@
     <string name="search">Поиск</string>
     <string name="shader_gallery_cat_favorites">Избранные</string>
     <string name="vid_renderer_opengl_desc">Максимальная совместимость на всех устройствах (минимум OpenGL ES 3.0)</string>
-    <string name="vid_renderer_vulkan_desc">Низкие накладные расходы и librashader (минимум Vulkan 1.1, откат на OpenGL)</string>
+    <string name="vid_renderer_vulkan_desc">Низкие накладные расходы и librashader (минимум Vulkan 1.0, откат на OpenGL)</string>
     <string name="vid_fsr_mode_off_desc">Стандартный вывод без апскейлинга AMD FSR</string>
     <string name="vid_fsr_mode_1_desc">Пространственный адаптивный апскейлинг EASU + проход резкости RCAS</string>
     <string name="vid_fsr_mode_3_desc">Временное сглаживание + реконструкция краёв RCAS для плавной картинки</string>

@@ -848,6 +848,25 @@ fun OverlayPickerDialog(
 
                     // Opacity, Scale, Mouse Sensitivity & Toggles
                     val opacityPct = (profile.overlayAlpha * 100f).roundToInt().coerceIn(20, 100)
+                    // Flexible Controls Customization: Accent Color, Stick Style, Hotkey Style & Button Icons
+                    OverlayCustomizationSection(
+                        customAccentHex = profile.customAccentColorHex,
+                        stickStyle = profile.stickStyle,
+                        hotkeyStyle = profile.hotkeyStyle,
+                        buttonIconOverrides = profile.buttonIconOverrides,
+                        onAccentChanged = { hex -> updateProfile { it.copy(customAccentColorHex = hex) } },
+                        onStickStyleChanged = { sk -> updateProfile { it.copy(stickStyle = sk) } },
+                        onHotkeyStyleChanged = { hk -> updateProfile { it.copy(hotkeyStyle = hk) } },
+                        onButtonIconChanged = { btnId, iconKey ->
+                            updateProfile { p ->
+                                val next = p.buttonIconOverrides.toMutableMap()
+                                if (iconKey.isBlank()) next.remove(btnId) else next[btnId] = iconKey
+                                p.copy(buttonIconOverrides = next)
+                            }
+                        },
+                    )
+
+
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                         Text(stringResource(R.string.overlay_opacity), color = colors.text, fontSize = 13.sp)
                         Text("${opacityPct}%", color = colors.green, fontFamily = WatermelonMono, fontSize = 12.sp)
