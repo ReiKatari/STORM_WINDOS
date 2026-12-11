@@ -1048,7 +1048,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun copyDeviceDiagnostics() {
         val cleanVer = BuildConfig.VERSION_NAME.trim().removePrefix("v").removePrefix("V").ifBlank { "1.4.0" }
-        val vkSupported = packageManager.hasSystemFeature(PackageManager.FEATURE_VULKAN_HARDWARE_VERSION)
+        val vkSupported = (packageManager.hasSystemFeature(PackageManager.FEATURE_VULKAN_HARDWARE_VERSION) || packageManager.hasSystemFeature(PackageManager.FEATURE_VULKAN_HARDWARE_LEVEL) || java.io.File("/system/lib64/libvulkan.so").exists() || java.io.File("/system/lib/libvulkan.so").exists())
         val vkStatus = getString(if (vkSupported) R.string.v780_diagnostics_vulkan_supported else R.string.v780_diagnostics_vulkan_unsupported)
         val diag = buildString {
             appendLine("STORM WINDOS $cleanVer")

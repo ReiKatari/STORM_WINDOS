@@ -1,5 +1,7 @@
 package com.stormwindos.emulator.ui.emulator.overlay
 
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateOffsetAsState
 import androidx.compose.animation.core.spring
@@ -37,6 +39,8 @@ import androidx.compose.material.icons.rounded.Album
 import androidx.compose.material.icons.rounded.CameraAlt
 import androidx.compose.material.icons.rounded.DashboardCustomize
 import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.ExpandMore
+import androidx.compose.material.icons.rounded.ExpandLess
 import androidx.compose.material.icons.rounded.FastForward
 import androidx.compose.material.icons.rounded.FastRewind
 import androidx.compose.material.icons.rounded.History
@@ -142,196 +146,129 @@ fun OverlayTopIconBar(
         null
     }
 
-    BoxWithConstraints(
+    var hotkeysExpanded by remember { mutableStateOf(false) }
+    Column(
         modifier = modifier
             .fillMaxWidth()
             .stormTopSystemBarPadding()
             .stormHorizontalSafePadding()
-            .padding(top = 6.dp, start = 8.dp, end = 8.dp)
-            .alpha(safeAlpha),
+            .padding(top = 6.dp, start = 12.dp, end = 12.dp)
+            .alpha(safeAlpha.coerceIn(0.45f, 1.0f)),
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        val visibleCount = listOf(
-            "menu" !in hidden,
-            "qsave" !in hidden,
-            "qload" !in hidden,
-            "rewind" !in hidden,
-            "ff" !in hidden,
-            "screenshot" !in hidden,
-            "mouse" !in hidden,
-            "kbd" !in hidden,
-            "disk" !in hidden && diskCount > 1,
-            true,
-            true,
-        ).count { it }.coerceAtLeast(1)
-        val availDp = maxWidth.value.coerceAtLeast(280f)
-        val autoGapDp = if (availDp < visibleCount * 45f) 4.dp else 7.dp
-        val fitScale = ((availDp - (visibleCount - 1) * autoGapDp.value) / (visibleCount * 38f)).coerceIn(0.76f, 1.0f)
+        // Hidden-by-default compact top toggle bar (Menu + Expand Hotkeys) matching STORM SATURN
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .horizontalScroll(rememberScrollState()),
-            horizontalArrangement = if (availDp >= visibleCount * 42f) {
-                Arrangement.spacedBy(autoGapDp, Alignment.CenterHorizontally)
-            } else {
-                Arrangement.spacedBy(autoGapDp, Alignment.Start)
-            },
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            val barScale = fitScale
-        if ("menu" !in hidden) {
-            val pos = layout?.menuBtnPos
-            OverlayIconButton(
-                contentDescription = stringResource(R.string.qbtn_menu),
-                style = style,
-                highlighted = false,
-                scale = (pos?.scale ?: 1.0f) * barScale,
-                itemAlpha = pos?.alpha ?: 1.0f,
-                onClick = onOpenMenu,
-            ) { tint ->
-                Icon(Icons.Rounded.Menu, contentDescription = null, tint = tint, modifier = Modifier.size(19.dp))
+            if ("menu" !in hidden) {
+                OverlayIconButton(
+                    contentDescription = stringResource(R.string.qbtn_menu),
+                    style = style,
+                    highlighted = false,
+                    scale = 1.0f,
+                    onClick = onOpenMenu,
+                ) { tint ->
+                    Icon(Icons.Rounded.Menu, contentDescription = null, tint = tint, modifier = Modifier.size(20.dp))
+                }
             }
-        }
-
-        if ("qsave" !in hidden) {
-            val pos = layout?.quickSaveBtnPos
             OverlayIconButton(
-                contentDescription = stringResource(R.string.save),
+                contentDescription = "Hotkeys",
                 style = style,
-                highlighted = false,
-                scale = (pos?.scale ?: 1.0f) * barScale,
-                itemAlpha = pos?.alpha ?: 1.0f,
-                onClick = onQuickSave,
+                highlighted = hotkeysExpanded,
+                scale = 1.0f,
+                onClick = { hotkeysExpanded = !hotkeysExpanded },
             ) { tint ->
-                Icon(Icons.Rounded.Save, contentDescription = null, tint = tint, modifier = Modifier.size(18.dp))
-            }
-        }
-
-        if ("qload" !in hidden) {
-            val pos = layout?.quickLoadBtnPos
-            OverlayIconButton(
-                contentDescription = stringResource(R.string.load),
-                style = style,
-                highlighted = false,
-                scale = (pos?.scale ?: 1.0f) * barScale,
-                itemAlpha = pos?.alpha ?: 1.0f,
-                onClick = onQuickLoad,
-            ) { tint ->
-                Icon(Icons.Rounded.History, contentDescription = null, tint = tint, modifier = Modifier.size(19.dp))
-            }
-        }
-
-        if ("rewind" !in hidden) {
-            OverlayHoldIconButton(
-                contentDescription = stringResource(R.string.qbtn_rewind),
-                style = style,
-                highlighted = rewindActive,
-                scale = barScale,
-                itemAlpha = 1.0f,
-                onPressChange = onRewindChange,
-            ) { tint ->
-                Icon(Icons.Rounded.FastRewind, contentDescription = null, tint = tint, modifier = Modifier.size(19.dp))
-            }
-        }
-
-        if ("ff" !in hidden) {
-            val pos = layout?.fastForwardBtnPos
-            OverlayIconButton(
-                contentDescription = stringResource(R.string.qbtn_ff),
-                style = style,
-                highlighted = fastForwardActive,
-                scale = (pos?.scale ?: 1.0f) * barScale,
-                itemAlpha = pos?.alpha ?: 1.0f,
-                onClick = onToggleFastForward,
-            ) { tint ->
-                Icon(Icons.Rounded.FastForward, contentDescription = null, tint = tint, modifier = Modifier.size(19.dp))
-            }
-        }
-
-        if ("screenshot" !in hidden) {
-            val pos = layout?.screenshotBtnPos
-            OverlayIconButton(
-                contentDescription = stringResource(R.string.qbtn_screenshot),
-                style = style,
-                highlighted = false,
-                scale = (pos?.scale ?: 1.0f) * barScale,
-                itemAlpha = pos?.alpha ?: 1.0f,
-                onClick = onTakeScreenshot,
-            ) { tint ->
-                Icon(Icons.Rounded.CameraAlt, contentDescription = null, tint = tint, modifier = Modifier.size(18.dp))
-            }
-        }
-
-        if ("mouse" !in hidden) {
-            val pos = layout?.mouseTogglePos
-            OverlayIconButton(
-                contentDescription = stringResource(R.string.ctrl_direct_touch_mouse),
-                style = style,
-                highlighted = touchMouseEnabled,
-                scale = (pos?.scale ?: 1.0f) * barScale,
-                itemAlpha = pos?.alpha ?: 1.0f,
-                onClick = onToggleMouse,
-            ) { tint ->
-                Icon(Icons.Rounded.Mouse, contentDescription = null, tint = tint, modifier = Modifier.size(18.dp))
-            }
-        }
-
-        if ("kbd" !in hidden) {
-            val pos = layout?.kbdTogglePos
-            OverlayIconButton(
-                contentDescription = stringResource(R.string.qbtn_kbd),
-                style = style,
-                highlighted = showVirtualKeyboard,
-                scale = (pos?.scale ?: 1.0f) * barScale,
-                itemAlpha = pos?.alpha ?: 1.0f,
-                onClick = onToggleKeyboard,
-            ) { tint ->
-                StormKeyboardVectorIcon(
+                Icon(
+                    imageVector = if (hotkeysExpanded) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
+                    contentDescription = null,
                     tint = tint,
-                    active = showVirtualKeyboard,
-                    modifier = Modifier.size(22.dp),
+                    modifier = Modifier.size(20.dp),
                 )
             }
         }
-
-        if ("disk" !in hidden && diskCount > 1) {
-            val pos = layout?.diskBtnPos
-            OverlayIconButton(
-                contentDescription = stringResource(R.string.qbtn_disk),
-                style = style,
-                highlighted = false,
-                scale = (pos?.scale ?: 1.0f) * barScale,
-                itemAlpha = pos?.alpha ?: 1.0f,
-                onClick = onSwapDisk,
-            ) { tint ->
-                Icon(Icons.Rounded.Album, contentDescription = null, tint = tint, modifier = Modifier.size(18.dp))
+        if (hotkeysExpanded) {
+            Spacer(Modifier.height(6.dp))
+            Column(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(Color(0xDC0A0E18))
+                    .border(1.2.dp, style.glow.copy(alpha = 0.50f), RoundedCornerShape(16.dp))
+                    .padding(horizontal = 10.dp, vertical = 8.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                // Row 1: Save, Load, Rewind, FastForward, Screenshot
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    if ("qsave" !in hidden) {
+                        OverlayIconButton(stringResource(R.string.save), style, false, 1.0f, onClick = onQuickSave) { tint ->
+                            Icon(Icons.Rounded.Save, contentDescription = null, tint = tint, modifier = Modifier.size(19.dp))
+                        }
+                    }
+                    if ("qload" !in hidden) {
+                        OverlayIconButton(stringResource(R.string.load), style, false, 1.0f, onClick = onQuickLoad) { tint ->
+                            Icon(Icons.Rounded.History, contentDescription = null, tint = tint, modifier = Modifier.size(19.dp))
+                        }
+                    }
+                    if ("rewind" !in hidden) {
+                        OverlayHoldIconButton(stringResource(R.string.qbtn_rewind), style, rewindActive, 1.0f, onPressChange = onRewindChange) { tint ->
+                            Icon(Icons.Rounded.FastRewind, contentDescription = null, tint = tint, modifier = Modifier.size(19.dp))
+                        }
+                    }
+                    if ("ff" !in hidden) {
+                        OverlayIconButton(stringResource(R.string.qbtn_ff), style, fastForwardActive, 1.0f, onClick = onToggleFastForward) { tint ->
+                            Icon(Icons.Rounded.FastForward, contentDescription = null, tint = tint, modifier = Modifier.size(19.dp))
+                        }
+                    }
+                    if ("screenshot" !in hidden) {
+                        OverlayIconButton(stringResource(R.string.qbtn_screenshot), style, false, 1.0f, onClick = onTakeScreenshot) { tint ->
+                            Icon(Icons.Rounded.CameraAlt, contentDescription = null, tint = tint, modifier = Modifier.size(19.dp))
+                        }
+                    }
+                }
+                // Row 2: Mouse, Keyboard, Disk, Mode, Edit
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    if ("mouse" !in hidden) {
+                        OverlayIconButton(stringResource(R.string.ctrl_direct_touch_mouse), style, touchMouseEnabled, 1.0f, onClick = onToggleMouse) { tint ->
+                            Icon(Icons.Rounded.Mouse, contentDescription = null, tint = tint, modifier = Modifier.size(19.dp))
+                        }
+                    }
+                    if ("kbd" !in hidden) {
+                        OverlayIconButton(stringResource(R.string.qbtn_kbd), style, showVirtualKeyboard, 1.0f, onClick = onToggleKeyboard) { tint ->
+                            StormKeyboardVectorIcon(tint = tint, active = showVirtualKeyboard, modifier = Modifier.size(22.dp))
+                        }
+                    }
+                    if ("disk" !in hidden && diskCount > 1) {
+                        OverlayIconButton(stringResource(R.string.qbtn_disk), style, false, 1.0f, onClick = onSwapDisk) { tint ->
+                            Icon(Icons.Rounded.Album, contentDescription = null, tint = tint, modifier = Modifier.size(19.dp))
+                        }
+                    }
+                    OverlayIconButton(
+                        contentDescription = stringResource(R.string.overlay_switch_mode_desc),
+                        style = style,
+                        highlighted = useCustomOverlay,
+                        scale = 1.0f,
+                        onClick = onToggleOverlayMode,
+                        onLongClick = onOpenProfileManager,
+                    ) { tint ->
+                        Icon(
+                            imageVector = Icons.Rounded.DashboardCustomize,
+                            contentDescription = null,
+                            tint = if (hasCustomProfile && useCustomOverlay) Color(0xFF22C55E) else tint,
+                            modifier = Modifier.size(19.dp),
+                        )
+                    }
+                    OverlayIconButton(stringResource(R.string.profile_edit_layout), style, false, 1.0f, onClick = onEditCustomProfile) { tint ->
+                        Icon(Icons.Rounded.Edit, contentDescription = null, tint = tint, modifier = Modifier.size(18.dp))
+                    }
+                }
             }
-        }
-
-        OverlayIconButton(
-            contentDescription = stringResource(R.string.overlay_switch_mode_desc),
-            style = style,
-            highlighted = useCustomOverlay,
-            scale = barScale,
-            onClick = onToggleOverlayMode,
-            onLongClick = onOpenProfileManager,
-        ) { tint ->
-            Icon(
-                imageVector = Icons.Rounded.DashboardCustomize,
-                contentDescription = null,
-                tint = if (hasCustomProfile && useCustomOverlay) Color(0xFF22C55E) else tint,
-                modifier = Modifier.size(18.dp),
-            )
-        }
-
-        OverlayIconButton(
-            contentDescription = stringResource(R.string.profile_edit_layout),
-            style = style,
-            highlighted = false,
-            scale = barScale,
-            onClick = onEditCustomProfile,
-        ) { tint ->
-            Icon(Icons.Rounded.Edit, contentDescription = null, tint = tint, modifier = Modifier.size(17.dp))
-        }
         }
     }
 }

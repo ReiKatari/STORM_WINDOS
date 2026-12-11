@@ -409,8 +409,15 @@ struct VkFuncs {
         }
         enumerateInstanceExtensionProperties = reinterpret_cast<PFN_vkEnumerateInstanceExtensionProperties>(
             getInstanceProcAddr(VK_NULL_HANDLE, "vkEnumerateInstanceExtensionProperties"));
+        if (!enumerateInstanceExtensionProperties && !using_direct_icd && lib) {
+            enumerateInstanceExtensionProperties = reinterpret_cast<PFN_vkEnumerateInstanceExtensionProperties>(
+                dlsym(lib, "vkEnumerateInstanceExtensionProperties"));
+        }
         createInstance = reinterpret_cast<PFN_vkCreateInstance>(
             getInstanceProcAddr(VK_NULL_HANDLE, "vkCreateInstance"));
+        if (!createInstance && !using_direct_icd && lib) {
+            createInstance = reinterpret_cast<PFN_vkCreateInstance>(dlsym(lib, "vkCreateInstance"));
+        }
         if (!createInstance) {
             dlclose(lib);
             lib = nullptr;
@@ -452,7 +459,11 @@ struct VkFuncs {
 
     bool load_instance(VkInstance inst) {
         auto g = [&](auto& fn, const char* name) {
-            fn = reinterpret_cast<std::decay_t<decltype(fn)>>(getInstanceProcAddr(inst, name));
+            auto p = reinterpret_cast<std::decay_t<decltype(fn)>>(getInstanceProcAddr(inst, name));
+            if (!p && !using_direct_icd && lib) {
+                p = reinterpret_cast<std::decay_t<decltype(fn)>>(dlsym(lib, name));
+            }
+            fn = p;
         };
         g(getDeviceProcAddr, "vkGetDeviceProcAddr");
         g(destroyInstance, "vkDestroyInstance");
@@ -549,6 +560,9 @@ struct VkFuncs {
         auto d = [&](auto& fn, const char* name) {
             auto p = reinterpret_cast<std::decay_t<decltype(fn)>>(vkGetDeviceProcAddr_dispatch(device, name));
             if (p) fn = p;
+            if (!fn && !using_direct_icd && lib) {
+                fn = reinterpret_cast<std::decay_t<decltype(fn)>>(dlsym(lib, name));
+            }
         };
         d(destroyDevice, "vkDestroyDevice");
         d(getDeviceQueue, "vkGetDeviceQueue");
@@ -847,14 +861,19 @@ public:
             std::vector<VkQueueFamilyProperties> qfs(qfc);
             vk_.getPhysicalDeviceQueueFamilyProperties(candidate, &qfc, qfs.data());
             uint32_t picked_qf = UINT32_MAX;
+            uint32_t first_gfx_qf = UINT32_MAX;
             for (uint32_t i = 0; i < qfc; ++i) {
-                VkBool32 present_ok = VK_FALSE;
-                vk_.getPhysicalDeviceSurfaceSupportKHR(candidate, i, surface_, &present_ok);
-                if ((qfs[i].queueFlags & VK_QUEUE_GRAPHICS_BIT) && present_ok) {
-                    picked_qf = i;
-                    break;
+                if (qfs[i].queueFlags & VK_QUEUE_GRAPHICS_BIT) {
+                    if (first_gfx_qf == UINT32_MAX) first_gfx_qf = i;
+                    VkBool32 present_ok = VK_FALSE;
+                    if (!vk_.getPhysicalDeviceSurfaceSupportKHR ||
+                        (vk_.getPhysicalDeviceSurfaceSupportKHR(candidate, i, surface_, &present_ok) == VK_SUCCESS && present_ok)) {
+                        picked_qf = i;
+                        break;
+                    }
                 }
             }
+            if (picked_qf == UINT32_MAX) picked_qf = first_gfx_qf;
             if (picked_qf == UINT32_MAX) continue;
 
             float prio = 1.0f;
@@ -1486,6 +1505,20 @@ private:
         for (uint32_t i = 0; i < mem_props_.memoryTypeCount; ++i) {
             if ((bits & (1u << i)) && (mem_props_.memoryTypes[i].propertyFlags & flags) == flags) {
                 return i;
+            }
+        }
+        if (flags & VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT) {
+            for (uint32_t i = 0; i < mem_props_.memoryTypeCount; ++i) {
+                if ((bits & (1u << i)) && (mem_props_.memoryTypes[i].propertyFlags & VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT)) {
+                    return i;
+                }
+            }
+        }
+        if (flags & VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT) {
+            for (uint32_t i = 0; i < mem_props_.memoryTypeCount; ++i) {
+                if (bits & (1u << i)) {
+                    return i;
+                }
             }
         }
         return UINT32_MAX;

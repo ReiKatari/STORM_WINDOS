@@ -1310,7 +1310,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
 
     private fun createVulkanSurfaceView(): SurfaceView = SurfaceView(this).apply {
         holder.addCallback(object : SurfaceHolder.Callback {
-            override fun surfaceCreated(holder: SurfaceHolder) {
+            private fun tryInitVulkanSurface(holder: SurfaceHolder, fallbackOnFail: Boolean) {
                 val driverPath = WindosPrefs.getActiveVulkanDriverPath()
                 val hookDir = applicationInfo.nativeLibraryDir
                 val tmpDir = cacheDir.absolutePath
@@ -1326,7 +1326,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                     syncPostProcessConfig()
                     pendingVkRender.set(true)
                     refreshTelemetryAsync(true)
-                } else {
+                } else if (fallbackOnFail) {
                     vulkanReady.set(false)
                     useVulkanState.value = false
                     activeBackendLabelState.value = "GLES3"
@@ -1335,10 +1335,20 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                 }
             }
 
+            override fun surfaceCreated(holder: SurfaceHolder) {
+                val frame = holder.surfaceFrame
+                if (frame != null && frame.width() > 0 && frame.height() > 0) {
+                    tryInitVulkanSurface(holder, fallbackOnFail = false)
+                }
+            }
+
             override fun surfaceChanged(holder: SurfaceHolder, format: Int, width: Int, height: Int) {
                 glSurfaceW = width.coerceAtLeast(1)
                 glSurfaceH = height.coerceAtLeast(1)
                 refreshDisplayHz()
+                if (!vulkanReady.get() && useVulkanState.value && width > 0 && height > 0) {
+                    tryInitVulkanSurface(holder, fallbackOnFail = true)
+                }
                 if (vulkanReady.get()) {
                     vkLock.withLock { NativeCore.nativeVkResize(glSurfaceW, glSurfaceH) }
                     pendingVkRender.set(true)
@@ -1414,7 +1424,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
         }
         if (ok) {
             vkFailureStreak.set(0)
-        } else if (vkFailureStreak.incrementAndGet() >= 3) {
+        } else if (vkFailureStreak.incrementAndGet() >= 20) {
             fallbackToGles3FromVulkan()
         }
     }
@@ -1739,12 +1749,16 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                             repeat(ffSteps) {
                                 NativeCore.nativeRunFrame(nativeHandle)
                             }
-                            if (!ff && (++rewindCaptureCounter >= 12)) {
+                            val allowAutoRewind = activeSystem != ConsoleSystem.WINDOWS_3X &&
+                                activeSystem != ConsoleSystem.WINDOWS_9X &&
+                                activeSystem != ConsoleSystem.TANDY_VIS &&
+                                activeSystem != ConsoleSystem.MSX_TURBO_R
+                            if (!ff && allowAutoRewind && (++rewindCaptureCounter >= 30)) {
                                 rewindCaptureCounter = 0
                                 val snap = NativeCore.nativeSaveState(nativeHandle)
-                                if (snap != null && snap.isNotEmpty() && snap.size <= 4 * 1024 * 1024) {
+                                if (snap != null && snap.isNotEmpty() && snap.size <= 2 * 1024 * 1024) {
                                     synchronized(rewindLock) {
-                                        if (rewindRing.size >= 36) rewindRing.removeFirstOrNull()
+                                        if (rewindRing.size >= 24) rewindRing.removeFirstOrNull()
                                         rewindRing.addLast(snap)
                                     }
                                 }

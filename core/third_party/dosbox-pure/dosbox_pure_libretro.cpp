@@ -2873,9 +2873,41 @@ static void init_dosbox(bool forcemenu = false, bool reinit = false, const std::
 		if (!force_puremenu && storm_boot_drive && *storm_boot_drive && !Drives['C'-'A']->FileExists("AUTOBOOT.DBP"))
 		{
 			std::string& data = static_cast<Section_line*>(autoexec)->data;
-			data += "echo off\nBOOT ";
-			data += storm_boot_drive;
-			data += ":\nZ:PUREMENU -FINISH\n";
+			if (!strcmp(storm_boot_drive, "AUTO_HDD"))
+			{
+				const bool has_os_boot = Drives['C'-'A'] && (
+					Drives['C'-'A']->FileExists("IO.SYS") ||
+					Drives['C'-'A']->FileExists("MSDOS.SYS") ||
+					Drives['C'-'A']->FileExists("IBMBIO.COM") ||
+					Drives['C'-'A']->FileExists("KERNEL.SYS") ||
+					Drives['C'-'A']->FileExists("WINBOOT.SYS"));
+				if (has_os_boot)
+				{
+					data += "echo off\nBOOT C:\nZ:PUREMENU -FINISH\n";
+				}
+				else if (Drives['C'-'A'] && Drives['C'-'A']->FileExists("WINDOWS\\WIN.COM"))
+				{
+					data += "echo off\nC:\nSET PATH=C:\\WINDOWS;C:\\WINDOWS\\SYSTEM;C:\\;Z:\\\nC:\\WINDOWS\\WIN.COM\nZ:PUREMENU -FINISH\n";
+				}
+				else if (imageDiskList['C'-'A'])
+				{
+					data += "echo off\nBOOT C:\nZ:PUREMENU -FINISH\n";
+				}
+				else if (imageDiskList['D'-'A'])
+				{
+					data += "echo off\nBOOT D:\nZ:PUREMENU -FINISH\n";
+				}
+				else
+				{
+					data += "echo off\nZ:PUREMENU -BOOT\n";
+				}
+			}
+			else
+			{
+				data += "echo off\nBOOT ";
+				data += storm_boot_drive;
+				data += ":\nZ:PUREMENU -FINISH\n";
+			}
 		}
 		else if (!force_puremenu && storm_boot_target && *storm_boot_target && !Drives['C'-'A']->FileExists("AUTOBOOT.DBP"))
 		{
