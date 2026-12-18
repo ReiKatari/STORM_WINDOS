@@ -106,7 +106,7 @@ public static class WindosBezelCatalog
     private static HttpClient CreateHttp()
     {
         var c = new HttpClient { Timeout = TimeSpan.FromSeconds(25) };
-        c.DefaultRequestHeaders.UserAgent.Add(new ProductInfoHeaderValue("STORM-WINDOS", "1.10.3"));
+        c.DefaultRequestHeaders.UserAgent.Add(new ProductInfoHeaderValue("STORM-WINDOS", "1.10.4"));
         return c;
     }
 

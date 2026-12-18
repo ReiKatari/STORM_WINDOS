@@ -175,12 +175,12 @@ data class OrientationControlsLayout(
         )
 
         fun defaultLandscape(): OrientationControlsLayout = OrientationControlsLayout(
-            dpadPos = CustomControlPos(0.092f, 0.620f, 0.88f),
-            abxyPos = CustomControlPos(0.900f, 0.580f, 0.88f),
-            selectPos = CustomControlPos(0.092f, 0.880f, 1.0f),
-            startPos = CustomControlPos(0.900f, 0.880f, 1.0f),
-            kbdTogglePos = CustomControlPos(0.09f, 0.30f, 1.0f),
-            mouseTogglePos = CustomControlPos(0.91f, 0.30f, 1.0f),
+            dpadPos = CustomControlPos(0.068f, 0.620f, 0.88f),
+            abxyPos = CustomControlPos(0.930f, 0.580f, 0.88f),
+            selectPos = CustomControlPos(0.068f, 0.880f, 1.0f),
+            startPos = CustomControlPos(0.930f, 0.880f, 1.0f),
+            kbdTogglePos = CustomControlPos(0.068f, 0.30f, 1.0f),
+            mouseTogglePos = CustomControlPos(0.930f, 0.30f, 1.0f),
             escKeyPos = CustomControlPos(0.24f, 0.89f, 1.0f),
             enterKeyPos = CustomControlPos(0.76f, 0.89f, 1.0f),
             menuBtnPos = CustomControlPos(0.055f, 0.11f, 1.0f),

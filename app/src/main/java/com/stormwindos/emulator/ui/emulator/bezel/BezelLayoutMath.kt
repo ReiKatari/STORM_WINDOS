@@ -411,11 +411,10 @@ object BezelLayoutMath {
         if (isLandscape) {
             val lRes = if (controlsVisible) leftControlReservePx.coerceAtLeast(4f) else 4f
             val rRes = if (controlsVisible) rightControlReservePx.coerceAtLeast(4f) else 4f
-            val bRes = if (controlsVisible && hotkeysVisible) bottomHotkeysReservePx.coerceAtLeast(4f) else 4f
             availLeft = safeL + lRes
             availRight = (cw - safeR - rRes).coerceAtLeast(availLeft + 64f)
-            availTop = (safeT + if (hotkeysVisible) min(topBarReservePx * 0.55f, 32f) else 4f)
-            availBottom = (ch - safeB - bRes).coerceAtLeast(availTop + 64f)
+            availTop = safeT
+            availBottom = (ch - safeB).coerceAtLeast(availTop + 64f)
         } else {
             availLeft = safeL + 4f
             availRight = (cw - safeR - 4f).coerceAtLeast(availLeft + 64f)
@@ -430,7 +429,12 @@ object BezelLayoutMath {
         val boxW = (availRight - availLeft).coerceAtLeast(64f)
         val boxH = (availBottom - availTop).coerceAtLeast(64f)
         val (outW, outH) = fitAspect(boxW, boxH, nw, nh, cfg.aspectMode)
-        val left = availLeft + (boxW - outW) * 0.5f
+        val left = if (isLandscape) {
+            val centered = safeL + (safeW - outW) * 0.5f
+            centered.coerceIn(availLeft, (availRight - outW).coerceAtLeast(availLeft))
+        } else {
+            availLeft + (boxW - outW) * 0.5f
+        }
         val top = availTop + (boxH - outH) * 0.5f
         return Rect(left, top, left + outW, top + outH)
     }

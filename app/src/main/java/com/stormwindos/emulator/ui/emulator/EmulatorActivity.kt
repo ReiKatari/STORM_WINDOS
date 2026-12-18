@@ -440,8 +440,15 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                     requestVideoRender()
                 }
 
-                LaunchedEffect(overlayProfile.bezelId) {
-                    activeBezelGraphicsState.value = BezelRepository.loadBezelGraphics(this@EmulatorActivity, overlayProfile.bezelId)
+                val autoSkinBezel = WindosPrefs.autoSkinBezelOrientationState.value
+                LaunchedEffect(overlayProfile.bezelId, activeSystem, autoSkinBezel) {
+                    val targetBezelId = if (autoSkinBezel && overlayProfile.bezelId.isBlank()) {
+                        val platDir = if (activeSystem == ConsoleSystem.SPECTRAVIDEO_SV318) "spectravideo" else activeSystem.name.lowercase()
+                        "${platDir}__hardware_art"
+                    } else {
+                        overlayProfile.bezelId
+                    }
+                    activeBezelGraphicsState.value = BezelRepository.loadBezelGraphics(this@EmulatorActivity, targetBezelId)
                 }
 
                 LaunchedEffect(
@@ -526,7 +533,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                         requestVideoRender()
                     }
 
-                    val activeBezel = activeBezelGraphicsState.value
+                    val activeBezel = if (autoSkinBezel && !isLandscape) null else activeBezelGraphicsState.value
                     val bezelPlan = remember(
                         activeBezel,
                         wPx,
@@ -568,14 +575,14 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                         )
                     }
 
-                    val topBarResPx = if (isLandscape) with(density) { 50.dp.toPx() } else 0f
+                    val topBarResPx = 0f
                     val portraitDockResPx = if (!isLandscape && overlayProfile.showVirtualControls && showHotkeyBarTouch) {
                         with(density) { 54.dp.toPx() }
                     } else {
                         0f
                     }
                     val effPortraitCtrlTop = (portraitCtrlTop - portraitDockResPx).coerceAtLeast(safeTopPx + 120f)
-                    val bottomHotkeysResPx = with(density) { 44.dp.toPx() }
+                    val bottomHotkeysResPx = if (!isLandscape) with(density) { 44.dp.toPx() } else 0f
                     val screenRect = remember(
                         wPx, hPx, isLandscape, activeScreenCfg, bezelPlan, overlayProfile.bezelAutoFitScreen,
                         videoWidthState.intValue, videoHeightState.intValue,
@@ -663,7 +670,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                     val isFullscreenMode = activeScreenCfg.screenPreset == 1 ||
                         activeScreenCfg.screenPreset == 2 ||
                         (activeScreenCfg.useCustom && activeScreenCfg.widthFraction >= 0.96f && activeScreenCfg.heightFraction >= 0.88f)
-                    val chassisEnabled = WindosPrefs.enable3dChassisState.value
+                    val chassisEnabled = if (autoSkinBezel) !isLandscape else WindosPrefs.enable3dChassisState.value
                     val effectiveSkinId = if (activeBezel != null || !chassisEnabled || (isFullscreenMode && activeScreenCfg.hideSkinInFullscreen)) {
                         WindosSkinId.NONE
                     } else {
@@ -677,6 +684,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                             isLandscape = isLandscape,
                             dimmingPct = skinDim,
                             modifier = Modifier.fillMaxSize(),
+                            skinKeyOverride = skinKey,
                         )
                     }
 
@@ -924,7 +932,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                     StormRewindRadialMenu(
                         state = rwRadialState,
                         currentSpeed = WindosPrefs.rewindSpeedState.value,
-                        accentColor = Color(activeSystem.accentHex),
+                        accentColor = Color(0xFF00E5FF),
                         viewportW = wPx.toFloat(),
                         viewportH = hPx.toFloat(),
                         safeLeftPx = safeLeftPx,
@@ -941,7 +949,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                         state = ffRadialState,
                         title = getString(R.string.pause_fast_forward),
                         currentSpeed = WindosPrefs.fastForwardMultiplierState.value,
-                        accentColor = Color(0xFFF59E0B),
+                        accentColor = Color(0xFFEF4444),
                         viewportW = wPx.toFloat(),
                         viewportH = hPx.toFloat(),
                         safeLeftPx = safeLeftPx,

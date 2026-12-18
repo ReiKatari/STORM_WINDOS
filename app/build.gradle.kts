@@ -69,8 +69,8 @@ android {
         applicationId = "com.stormwindos.emulator"
         minSdk = 26
         targetSdk = 36
-        versionCode = 11003
-        versionName = "1.10.3"
+        versionCode = 11004
+        versionName = "1.10.4"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         ndk {

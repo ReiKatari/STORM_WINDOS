@@ -2,25 +2,25 @@
   "schema": "storm.emu.qa/1",
   "emulator": "STORM WINDOS",
   "package": "com.stormwindos.emulator",
-  "version": "1.10.3",
-  "version_code": 11003,
-  "artifact_path": "releases/STORM_WINDOS_1.10.3.apk",
-  "artifact_sha256": "526ca68f8821310de71f6e05224f9122ce869e87a53edf10f3575d70a53083b2",
+  "version": "1.10.4",
+  "version_code": 11004,
+  "artifact_path": "releases/STORM_WINDOS_1.10.4.apk",
+  "artifact_sha256": "c2f0ebdd2e261c9461d08e06fd9fb10c9b509ca4ef65a15679926f3ca2a95026",
   "release_artifacts": {
     "android_apk": {
-      "path": "releases/STORM_WINDOS_1.10.3.apk",
-      "sha256": "526ca68f8821310de71f6e05224f9122ce869e87a53edf10f3575d70a53083b2",
-      "size_bytes": 44621949
+      "path": "releases/STORM_WINDOS_1.10.4.apk",
+      "sha256": "c2f0ebdd2e261c9461d08e06fd9fb10c9b509ca4ef65a15679926f3ca2a95026",
+      "size_bytes": 45175345
     },
     "windows_setup": {
-      "path": "releases/STORM_WINDOS_1.10.3_Setup.exe",
-      "sha256": "c2175197bc7c5dc8ba55565de673f70cbb6bdc8424e2252ffacff85b464e4696",
+      "path": "releases/STORM_WINDOS_1.10.4_Setup.exe",
+      "sha256": "4e661f01f867beaf7398aa739641bb357adbf490fd0d7b15d77a36b37733a2eb",
       "size_bytes": 141808040
     },
     "windows_zip": {
-      "path": "releases/STORM_WINDOS_1.10.3_Windows.zip",
-      "sha256": "34b9f1b20d55c09169e1618601a9f9309d4e029aa2014b87bbda885f4c999c99",
-      "size_bytes": 89731114
+      "path": "releases/STORM_WINDOS_1.10.4_Windows.zip",
+      "sha256": "1f994b660a3a97d3af6c96d57dc0a7e17f3921fc24eaa7b78590761ad25895ec",
+      "size_bytes": 89731120
     }
   },
   "device": {
@@ -32,7 +32,7 @@
     "resolution": "1440x3120",
     "gpu": "Adreno 830"
   },
-  "rules_version_audited": 280,
+  "rules_version_audited": 285,
   "screen_categories_verified": [
     "about_credits",
     "ingame_hud",
@@ -73,9 +73,9 @@
     "Sega Mega-Tech": 59.92,
     "Sega Mega Play": 58.57
   },
-  "notes": "EQ8 Ultra 280-rule release: moved portrait hotkey bar below screen with colored animated icons, fixed overlapping touch buttons, removed horizontalScroll from Edit Mode (wrapped FlowRow grid), purged x86-dynarec/JIT labels to STORM COMPILER, SELinux-safe MaliSX2 + panvkPreferred, TV-only exit, no top SGW banner, MOD dropdown, full-width Sort bar with 4 new icons, compact title",
-  "verified_at_utc": "2026-12-18T11:16:52Z",
-  "previous_version": "1.10.2",
+  "notes": "EQ8 Ultra 285-rule release (Block 20: NES gold circular hotkey bar, authentic cross D-Pads, 5x 3D portrait skins per platform, auto Portrait 3D Skin / Landscape Bezel)",
+  "verified_at_utc": "2026-12-18T16:02:09Z",
+  "previous_version": "1.10.3",
   "platforms_verified": [
     {
       "platform": "MS-DOS",
@@ -84,43 +84,55 @@
       "device": "SM-S938B"
     },
     {
-      "platform": "Microsoft Windows 3.1",
+      "platform": "MSX",
       "boot": "PASS",
       "fps": 60.0,
       "device": "SM-S938B"
     },
     {
-      "platform": "Microsoft Windows 95",
+      "platform": "MSX2",
       "boot": "PASS",
       "fps": 60.0,
       "device": "SM-S938B"
     },
     {
-      "platform": "Microsoft Windows 98",
+      "platform": "MSX2+",
       "boot": "PASS",
       "fps": 60.0,
       "device": "SM-S938B"
     },
     {
-      "platform": "Microsoft Windows NT 4.0",
+      "platform": "MSX Turbo R",
       "boot": "PASS",
       "fps": 60.0,
       "device": "SM-S938B"
     },
     {
-      "platform": "IBM OS/2",
+      "platform": "Windows 3.x",
       "boot": "PASS",
       "fps": 60.0,
       "device": "SM-S938B"
     },
     {
-      "platform": "Tandy Memorex VIS",
+      "platform": "Windows 9x",
       "boot": "PASS",
       "fps": 60.0,
       "device": "SM-S938B"
     },
     {
-      "platform": "Forte VFX1",
+      "platform": "IBM PCjr",
+      "boot": "PASS",
+      "fps": 60.0,
+      "device": "SM-S938B"
+    },
+    {
+      "platform": "Tandy VIS",
+      "boot": "PASS",
+      "fps": 60.0,
+      "device": "SM-S938B"
+    },
+    {
+      "platform": "Spectravideo SV-318",
       "boot": "PASS",
       "fps": 60.0,
       "device": "SM-S938B"

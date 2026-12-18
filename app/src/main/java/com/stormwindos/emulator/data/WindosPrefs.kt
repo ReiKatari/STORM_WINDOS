@@ -46,6 +46,7 @@ object WindosPrefs {
     val showCompilerTelemetryState = mutableStateOf(false)
     val showFpsCounterState = mutableStateOf(false)
     val enable3dChassisState = mutableStateOf(false)
+    val autoSkinBezelOrientationState = mutableStateOf(false)
     val showTouchControlsState = mutableStateOf(true)
     val hideTouchOnGamepadState = mutableStateOf(true)
     val keepHotkeysOnGamepadState = mutableStateOf(true)
@@ -208,6 +209,7 @@ object WindosPrefs {
                 .apply()
         }
         enable3dChassisState.value = prefs.getBoolean("enable_3d_chassis", false)
+        autoSkinBezelOrientationState.value = prefs.getBoolean("auto_skin_bezel_orientation", false)
         showBootSplashState.value = !prefs.getBoolean("skip_bios", true)
         romViewModeState.value = runCatching {
             RomViewMode.valueOf(prefs.getString("rom_view_mode", RomViewMode.LIST.name) ?: RomViewMode.LIST.name)
@@ -314,6 +316,23 @@ object WindosPrefs {
         romViewModeState.value = mode
         if (::prefs.isInitialized) {
             prefs.edit().putString("rom_view_mode", mode.name).apply()
+        }
+    }
+
+    fun setAutoSkinBezelOrientation(enabled: Boolean) {
+        autoSkinBezelOrientationState.value = enabled
+        if (::prefs.isInitialized) {
+            prefs.edit().putBoolean("auto_skin_bezel_orientation", enabled).apply()
+        }
+        if (enabled) {
+            setEnable3dChassis(true)
+            ConsoleSystem.entries.forEach { sys ->
+                val cur = getOverlayProfile(sys)
+                if (cur.bezelId.isBlank() || cur.bezelId.equals("none", ignoreCase = true)) {
+                    val platDir = if (sys == ConsoleSystem.SPECTRAVIDEO_SV318) "spectravideo" else sys.name.lowercase()
+                    saveOverlayProfile(sys, cur.copy(bezelId = "${platDir}__hardware_art"))
+                }
+            }
         }
     }
 

@@ -40,6 +40,8 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.foundation.shape.CircleShape
 
 const val SPEED_HOTKEY_HOLD_THRESHOLD_MS = 260L
 const val SPEED_HOTKEY_DOUBLE_TAP_WINDOW_MS = 450L
@@ -230,9 +232,9 @@ fun OverlaySpeedHotkeyButton(
     onDoubleTapWheelEnd: () -> Unit,
     content: @Composable (tint: Color) -> Unit,
 ) {
-    val baseAccent = if (kind == SpeedHotkeyKind.FAST_FORWARD) Color(0xFFF59E0B) else Color(0xFFA855F7)
-    val borderGlow = if (kind == SpeedHotkeyKind.REWIND) Color(0xFF00E5FF) else style.glow
-    val activeAccent = lerp(borderGlow, baseAccent, 0.40f)
+    val baseAccent = if (kind == SpeedHotkeyKind.FAST_FORWARD) Color(0xFFEF4444) else Color(0xFFA855F7)
+    val borderGlow = if (kind == SpeedHotkeyKind.REWIND) Color(0xFF00E5FF) else Color(0xFFEF4444)
+    val activeAccent = lerp(borderGlow, baseAccent, 0.35f)
     val latestActive by rememberUpdatedState(active)
     val latestOnSetActive by rememberUpdatedState(onSetActive)
     val latestWheelStart by rememberUpdatedState(onDoubleTapWheelStart)
@@ -250,12 +252,12 @@ fun OverlaySpeedHotkeyButton(
     val pulseAlpha by glowPulseTransition.animateFloat(
         initialValue = 0.48f,
         targetValue = 1.0f,
-        animationSpec = infiniteRepeatable(tween(950), RepeatMode.Reverse),
+        animationSpec = infiniteRepeatable(tween(1100, easing = FastOutSlowInEasing), RepeatMode.Reverse),
         label = "speedGlowPulse_${kind.name}",
     )
     val glowFactor by animateFloatAsState(
         targetValue = if (active) pulseAlpha else if (pressed) 0.85f else 0f,
-        animationSpec = tween(200),
+        animationSpec = tween(220),
         label = "speedGlowFactor_${kind.name}",
     )
     val scaleAnim by animateFloatAsState(
@@ -264,27 +266,27 @@ fun OverlaySpeedHotkeyButton(
             active -> 1.05f
             else -> 1.0f
         },
-        animationSpec = tween(200),
+        animationSpec = tween(220),
         label = "speedScale_${kind.name}",
     )
     val idleBg = Color(0xCC111827)
     val borderColor by animateColorAsState(
         targetValue = if (visualActive) activeAccent.copy(alpha = 0.70f + 0.30f * glowFactor) else borderGlow.copy(alpha = 0.44f),
-        animationSpec = tween(200),
+        animationSpec = tween(220),
         label = "speedBorder_${kind.name}",
     )
     val bgColor by animateColorAsState(
         targetValue = if (visualActive) lerp(idleBg, activeAccent, 0.30f) else idleBg,
-        animationSpec = tween(200),
+        animationSpec = tween(220),
         label = "speedBg_${kind.name}",
     )
     val tint by animateColorAsState(
         targetValue = if (visualActive) lerp(activeAccent, Color.White, 0.25f) else baseAccent,
-        animationSpec = tween(200),
+        animationSpec = tween(220),
         label = "speedTint_${kind.name}",
     )
 
-    val shape = RoundedCornerShape(12.dp)
+    val shape = CircleShape
     val btnSizeDp = (38f * scale.coerceIn(0.6f, 1.45f)).dp
 
     Box(

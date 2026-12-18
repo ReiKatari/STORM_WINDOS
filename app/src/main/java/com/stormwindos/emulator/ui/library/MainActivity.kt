@@ -225,7 +225,8 @@ class MainActivity : AppCompatActivity() {
             ShaderRepository.ensureExtracted(this@MainActivity)
         }
 
-        filterState.value = WindosPrefs.romFilterState.value
+        WindosPrefs.romFilterState.value = RomFilter.ALL
+        filterState.value = RomFilter.ALL
         val initialSort = WindosPrefs.romSortModeState.value
         sortModeState.value = initialSort
         sortAscendingState.value = initialSort == RomSortMode.TITLE || initialSort == RomSortMode.PLATFORM

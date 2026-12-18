@@ -186,6 +186,7 @@ import java.io.FileOutputStream
 import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.roundToInt
+import com.stormwindos.emulator.ui.emulator.skin.Skin3DRepository
 
 private enum class SettingsPage {
     HOME,
@@ -1673,6 +1674,15 @@ private fun SettingsScreen(
                             ) { c ->
                                 WindosPrefs.setEnable3dChassis(c)
                             }
+                            WatermelonRowSeparator()
+                            SettingsSwitchSubRow(
+                                title = stringResource(R.string.auto_skin_bezel_title),
+                                subtitle = stringResource(R.string.auto_skin_bezel_sub),
+                                checked = WindosPrefs.autoSkinBezelOrientationState.value,
+                                horizontalPad = 0.dp,
+                            ) { c ->
+                                WindosPrefs.setAutoSkinBezelOrientation(c)
+                            }
                         }
                     }
 
@@ -1973,6 +1983,14 @@ private fun SettingsScreen(
                         ) { bezelDialogSystem = controlsSystemTab }
                         WatermelonRowSeparator()
                         SettingsSwitchSubRow(
+                            title = stringResource(R.string.auto_skin_bezel_title),
+                            subtitle = stringResource(R.string.auto_skin_bezel_sub),
+                            checked = WindosPrefs.autoSkinBezelOrientationState.value,
+                        ) { c ->
+                            WindosPrefs.setAutoSkinBezelOrientation(c)
+                        }
+                        WatermelonRowSeparator()
+                        SettingsSwitchSubRow(
                             title = stringResource(R.string.ctrl_enable_3d_chassis),
                             subtitle = stringResource(R.string.ctrl_enable_3d_chassis_sub),
                             checked = WindosPrefs.enable3dChassisState.value,
@@ -1987,7 +2005,7 @@ private fun SettingsScreen(
                             subtitle = if (!chassisEnabled) {
                                 stringResource(R.string.off_label)
                             } else {
-                                "${WindosSkinId.fromKey(WindosPrefs.getSkinKey(controlsSystemTab), controlsSystemTab).localizedLabel(context)} (${WindosPrefs.getSkinDimming(controlsSystemTab)}%)"
+                                "${Skin3DRepository.displayLabel(context, controlsSystemTab, WindosPrefs.getSkinKey(controlsSystemTab))} (${WindosPrefs.getSkinDimming(controlsSystemTab)}%)"
                             },
                         ) { skinDialogSystem = controlsSystemTab }
                         WatermelonRowSeparator()

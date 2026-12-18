@@ -226,6 +226,17 @@ fun BezelPickerDialog(
                             .padding(12.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
+                        val autoSkinBezel = WindosPrefs.autoSkinBezelOrientationState.value
+                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(stringResource(R.string.auto_skin_bezel_title), color = colors.text, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold)
+                                Text(stringResource(R.string.auto_skin_bezel_sub), color = colors.text2, fontSize = 10.sp)
+                            }
+                            WatermelonSwitch(
+                                checked = autoSkinBezel,
+                                onCheckedChange = { WindosPrefs.setAutoSkinBezelOrientation(it) },
+                            )
+                        }
                         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(stringResource(R.string.bezel_autofit_title), color = colors.text, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold)

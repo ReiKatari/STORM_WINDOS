@@ -37,6 +37,12 @@ import com.stormwindos.emulator.R
 import com.stormwindos.emulator.data.WindosPrefs
 import com.stormwindos.emulator.model.ConsoleSystem
 import com.stormwindos.emulator.model.ScreenRectConfig
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.IntSize
+import kotlin.math.roundToInt
 
 enum class SkinChassisStyle {
     NONE,
@@ -207,6 +213,141 @@ enum class WindosSkinId(
     }
 }
 
+
+internal data class Skin3DCutout(
+    val left: Float,
+    val top: Float,
+    val right: Float,
+    val bottom: Float,
+)
+
+internal data class Skin3DManifestEntry(
+    val id: String,
+    val platform: String,
+    val style: String,
+    val assetFile: String,
+    val dual: Boolean,
+    val cutout: Skin3DCutout?,
+)
+
+object Skin3DRepository {
+    val STYLES: List<String> = listOf(
+        "classic_3d",
+        "pearl_white_3d",
+        "cobalt_matte_3d",
+        "obsidian_3d",
+        "atomic_smoke_3d",
+    )
+
+    private val bitmapCache = android.util.LruCache<String, ImageBitmap>(24)
+    @Volatile private var manifestCache: Map<String, Skin3DManifestEntry>? = null
+
+    fun is3DStyleKey(key: String?): Boolean {
+        if (key.isNullOrBlank()) return false
+        val low = key.trim().lowercase()
+        return low in STYLES || STYLES.any { low.endsWith("__$it") }
+    }
+
+    fun styleTitleRes(style: String): Int = when (style.lowercase()) {
+        "pearl_white_3d" -> R.string.skin_3d_pearl_white
+        "cobalt_matte_3d" -> R.string.skin_3d_cobalt_matte
+        "obsidian_3d" -> R.string.skin_3d_obsidian
+        "atomic_smoke_3d" -> R.string.skin_3d_atomic_smoke
+        else -> R.string.skin_3d_classic
+    }
+
+    fun extractStyle(skinKey: String?): String {
+        val low = skinKey?.trim()?.lowercase().orEmpty()
+        for (st in STYLES) {
+            if (low == st || low.endsWith("__$st")) return st
+        }
+        return when {
+            listOf("white", "pearl", "silver", "light", "beige").any { it in low } -> "pearl_white_3d"
+            listOf("blue", "cobalt", "indigo", "cyan", "glacier", "ice", "teal", "sky", "aqua", "mint").any { it in low } -> "cobalt_matte_3d"
+            listOf("black", "matte", "obsidian", "carbon", "graphite", "dark", "deluxe", "midnight").any { it in low } -> "obsidian_3d"
+            listOf("clear", "transparent", "crystal", "atomic", "smoke", "aurora", "neon", "style").any { it in low } -> "atomic_smoke_3d"
+            else -> "classic_3d"
+        }
+    }
+
+    fun resolvePlatformDir(system: ConsoleSystem?, skinKey: String? = null): String {
+        return when (system) {
+            ConsoleSystem.SPECTRAVIDEO_SV318 -> "spectravideo"
+            ConsoleSystem.MSX -> "msx"
+            ConsoleSystem.MSX2 -> "msx2"
+            ConsoleSystem.MSX2_PLUS -> "msx2_plus"
+            ConsoleSystem.MSX_TURBO_R -> "msx_turbo_r"
+            ConsoleSystem.WINDOWS_3X -> "windows_3x"
+            ConsoleSystem.WINDOWS_9X -> "windows_9x"
+            ConsoleSystem.IBM_PCJR -> "ibm_pcjr"
+            ConsoleSystem.TANDY_VIS -> "tandy_vis"
+            else -> "ms_dos"
+        }
+    }
+
+    fun displayLabel(context: Context, system: ConsoleSystem, skinKey: String?): String {
+        if (is3DStyleKey(skinKey)) {
+            return context.getString(styleTitleRes(extractStyle(skinKey)))
+        }
+        return WindosSkinId.fromKey(skinKey, system).localizedLabel(context)
+    }
+
+    private fun ensureManifest(context: Context): Map<String, Skin3DManifestEntry> {
+        manifestCache?.let { return it }
+        val parsed = runCatching {
+            val raw = context.assets.open("skins3d/skins3d_manifest.json").bufferedReader().use { it.readText() }
+            val root = org.json.JSONObject(raw)
+            val arr = root.optJSONArray("skins") ?: org.json.JSONArray()
+            val map = LinkedHashMap<String, Skin3DManifestEntry>(arr.length())
+            for (i in 0 until arr.length()) {
+                val obj = arr.optJSONObject(i) ?: continue
+                val plat = obj.optString("platform").trim()
+                val style = obj.optString("style").trim()
+                val asset = obj.optString("assetFile").trim()
+                if (plat.isEmpty() || style.isEmpty() || asset.isEmpty()) continue
+                val cArr = obj.optJSONArray("cutouts")
+                val c0 = cArr?.optJSONObject(0)?.let {
+                    Skin3DCutout(
+                        left = it.optDouble("left", 0.06).toFloat(),
+                        top = it.optDouble("top", 0.11).toFloat(),
+                        right = it.optDouble("right", 0.94).toFloat(),
+                        bottom = it.optDouble("bottom", 0.41).toFloat(),
+                    )
+                }
+                val entry = Skin3DManifestEntry(
+                    id = obj.optString("id", "${plat}__${style}"),
+                    platform = plat,
+                    style = style,
+                    assetFile = asset,
+                    dual = obj.optBoolean("dual", false),
+                    cutout = c0,
+                )
+                map["$plat/$style"] = entry
+            }
+            map
+        }.getOrElse { emptyMap() }
+        if (parsed.isNotEmpty()) {
+            manifestCache = parsed
+        }
+        return parsed
+    }
+
+    fun loadSkinBitmap(context: Context, platformDir: String, style: String): ImageBitmap? {
+        val cacheKey = "$platformDir/$style"
+        bitmapCache.get(cacheKey)?.let { return it }
+        val manifest = ensureManifest(context)
+        val candidatePath = manifest[cacheKey]?.assetFile ?: "$platformDir/$style.webp"
+        val bmp = runCatching {
+            context.assets.open("skins3d/$candidatePath").use { stream ->
+                android.graphics.BitmapFactory.decodeStream(stream)?.asImageBitmap()
+            }
+        }.getOrNull() ?: return null
+        bmp.prepareToDraw()
+        bitmapCache.put(cacheKey, bmp)
+        return bmp
+    }
+}
+
 @Composable
 fun ConsoleSkinOverlayView(
     skin: WindosSkinId,
@@ -214,8 +355,20 @@ fun ConsoleSkinOverlayView(
     isLandscape: Boolean,
     dimmingPct: Int,
     modifier: Modifier = Modifier,
+    skinKeyOverride: String? = null,
 ) {
-    if (skin == WindosSkinId.NONE) return
+    if (skin == WindosSkinId.NONE && !Skin3DRepository.is3DStyleKey(skinKeyOverride)) return
+    val context = LocalContext.current
+    val effectiveKey = skinKeyOverride?.takeIf { it.isNotBlank() && !it.equals("none", ignoreCase = true) } ?: skin.key
+    val platformDir = remember(skin.system, effectiveKey) {
+        Skin3DRepository.resolvePlatformDir(skin.system, effectiveKey)
+    }
+    val style3D = remember(effectiveKey) { Skin3DRepository.extractStyle(effectiveKey) }
+    val webpSkinBitmap by produceState<ImageBitmap?>(initialValue = null, platformDir, style3D) {
+        value = withContext(Dispatchers.IO) {
+            Skin3DRepository.loadSkinBitmap(context, platformDir, style3D)
+        }
+    }
     val alpha = (dimmingPct.coerceIn(20, 100) / 100f)
     val phosphorMode = WindosPrefs.monitorPhosphorState.value
 
@@ -244,7 +397,7 @@ fun ConsoleSkinOverlayView(
 
         val cachedChassisBitmap by produceState<ImageBitmap?>(
             initialValue = null,
-            skin, wInt, hInt, holeRect, dimmingPct,
+            skin, wInt, hInt, holeRect, dimmingPct, webpSkinBitmap,
         ) {
             delay(48L)
             val rendered = withContext(Dispatchers.Default) {
@@ -263,41 +416,53 @@ fun ConsoleSkinOverlayView(
                     val holePath = Path().apply {
                         addRoundRect(RoundRect(holeRect, CornerRadius(cornerR, cornerR)))
                     }
+                    val photoBmp = webpSkinBitmap
                     clipPath(holePath, clipOp = ClipOp.Difference) {
-                        drawRect(
-                            brush = Brush.verticalGradient(
-                                colors = listOf(outerCol, innerCol, outerCol.copy(alpha = alpha * 0.95f)),
-                            ),
-                            size = size,
-                        )
+                        if (photoBmp != null) {
+                            val dimFilter = if (alpha < 0.999f) {
+                                ColorFilter.colorMatrix(ColorMatrix().apply { setToScale(alpha, alpha, alpha, 1f) })
+                            } else null
+                            drawImage(
+                                image = photoBmp,
+                                dstSize = IntSize(wInt, hInt),
+                                colorFilter = dimFilter,
+                            )
+                        } else {
+                            drawRect(
+                                brush = Brush.verticalGradient(
+                                    colors = listOf(outerCol, innerCol, outerCol.copy(alpha = alpha * 0.95f)),
+                                ),
+                                size = size,
+                            )
 
-                        drawChassisDetails(
-                            style = skin.chassisStyle,
-                            holeRect = holeRect,
-                            accentCol = accentCol,
-                            innerCol = innerCol,
-                            alpha = alpha,
-                        )
+                            drawChassisDetails(
+                                style = skin.chassisStyle,
+                                holeRect = holeRect,
+                                accentCol = accentCol,
+                                innerCol = innerCol,
+                                alpha = alpha,
+                            )
 
-                        // Engraved system nameplate below screen (only when bezel has clean clearance)
-                        if (skin.badgeText.isNotBlank() && holeRect.bottom + 28f < size.height) {
-                            drawIntoCanvas { canvas ->
-                                val paint = android.graphics.Paint().apply {
-                                    isAntiAlias = true
-                                    color = accentCol.toArgb()
-                                    textSize = 16f
-                                    textAlign = android.graphics.Paint.Align.LEFT
-                                    typeface = android.graphics.Typeface.create(
-                                        android.graphics.Typeface.MONOSPACE,
-                                        android.graphics.Typeface.BOLD,
+                            // Engraved system nameplate below screen (only when bezel has clean clearance)
+                            if (skin.badgeText.isNotBlank() && holeRect.bottom + 28f < size.height) {
+                                drawIntoCanvas { canvas ->
+                                    val paint = android.graphics.Paint().apply {
+                                        isAntiAlias = true
+                                        color = accentCol.toArgb()
+                                        textSize = 16f
+                                        textAlign = android.graphics.Paint.Align.LEFT
+                                        typeface = android.graphics.Typeface.create(
+                                            android.graphics.Typeface.MONOSPACE,
+                                            android.graphics.Typeface.BOLD,
+                                        )
+                                    }
+                                    canvas.nativeCanvas.drawText(
+                                        skin.badgeText,
+                                        holeRect.left + 10f,
+                                        (holeRect.bottom + 24f).coerceAtMost(size.height - 8f),
+                                        paint,
                                     )
                                 }
-                                canvas.nativeCanvas.drawText(
-                                    skin.badgeText,
-                                    holeRect.left + 10f,
-                                    (holeRect.bottom + 24f).coerceAtMost(size.height - 8f),
-                                    paint,
-                                )
                             }
                         }
 

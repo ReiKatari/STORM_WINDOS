@@ -106,6 +106,16 @@ import ru.stormgames.windos.NativeCore
 import kotlin.math.hypot
 import kotlin.math.roundToInt
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.material.icons.filled.CameraAlt
+import androidx.compose.material.icons.filled.ControlCamera
+import androidx.compose.material.icons.filled.FastForward
+import androidx.compose.material.icons.filled.Gamepad
+import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.Menu
+import androidx.compose.material.icons.filled.Save
+import androidx.compose.material.icons.filled.SportsEsports
+import androidx.compose.material.icons.filled.SwapHoriz
+import androidx.compose.material.icons.filled.Upload
 
 private fun resolveEffectivePreset(system: ConsoleSystem, presetKey: String): OverlayLayoutPreset {
     val parsed = OverlayLayoutPreset.fromKey(presetKey)
@@ -197,12 +207,18 @@ fun OverlayTopIconBar(
     val leftMode = profile?.let { if (it.leftControlMode in 0..2) it.leftControlMode else if (it.useAnalogLeftStick) 1 else 0 } ?: 0
     val leftHanded = profile?.leftHanded ?: false
 
+    val crimsonAccent = Color(0xFFEF4444)
     val hotkeyScale = (profile?.overlayScale ?: 1.0f).coerceIn(0.70f, 1.40f)
-    val desiredBtnDp = (46.dp * hotkeyScale).coerceIn(38.dp, 54.dp)
-    val symmetricBtnDp = minOf(desiredBtnDp, 48.dp).coerceIn(36.dp, 54.dp)
-    val wingScale = (symmetricBtnDp.value / 38f).coerceIn(0.95f, 1.42f)
+    val desiredBtnDp = (46.dp * hotkeyScale).coerceIn(36.dp, 54.dp)
+    val symmetricBtnDp = minOf(desiredBtnDp, 46.dp).coerceIn(36.dp, 54.dp)
+    val wingScale = (symmetricBtnDp.value / 38f).coerceIn(0.94f, 1.42f)
     val dockBarRect = androidx.compose.ui.geometry.Rect(0f, 0f, 1080f, 52f)
     var extrasExpanded by remember { mutableStateOf(false) }
+    val stickModeIcon = when (leftMode) {
+        2 -> Icons.Filled.ControlCamera
+        1 -> Icons.Filled.SportsEsports
+        else -> Icons.Filled.Gamepad
+    }
 
     if (!isLandscape) {
         // PortraitDockBar: unified full-width edge-to-edge sharp rectangular hotkey bar strictly BELOW gameRect.bottom (STORM NES / SNES standard)
@@ -228,35 +244,52 @@ fun OverlayTopIconBar(
                 densityPx = density.density,
             )
             val dockWDp = with(density) { computedDock.width.toDp() }
+            val portCount = (
+                (if ("menu" !in hidden && (profile?.showMenuBtn != false)) 1 else 0) +
+                    (if ("qsave" !in hidden && (profile?.showQuickSaveBtn != false)) 1 else 0) +
+                    (if ("qload" !in hidden && (profile?.showQuickLoadBtn != false)) 1 else 0) +
+                    (if ("ff" !in hidden && (profile?.showFastForwardBtn != false)) 1 else 0) +
+                    (if ("rewind" !in hidden && (profile?.showRewindBtn != false)) 1 else 0) +
+                    (if ("kbd" !in hidden) 1 else 0) +
+                    (if ("mouse" !in hidden) 1 else 0) + 1
+                ).coerceAtLeast(1)
+            val availW = (dockWDp - 16.dp).coerceAtLeast(80.dp)
+            val desiredGap = (6.dp * hotkeyScale).coerceIn(4.dp, 8.dp)
+            val desiredPortBtn = (34.dp * hotkeyScale).coerceIn(28.dp, 38.dp)
+            val portGap = if (portCount <= 1) 0.dp else ((availW - desiredPortBtn * portCount) / (portCount - 1)).coerceIn(4.dp, desiredGap)
+            val maxFitPortBtn = if (portCount <= 1) availW else (availW - portGap * (portCount - 1)) / portCount
+            val portBtnDp = if (maxFitPortBtn >= 28.dp) minOf(desiredPortBtn, maxFitPortBtn).coerceIn(28.dp, 38.dp) else maxFitPortBtn.coerceAtLeast(22.dp)
+            val portScale = (portBtnDp.value / 38f).coerceIn(0.65f, 1.0f)
+
             Column(
                 modifier = Modifier
                     .offset { IntOffset(computedDock.left.roundToInt(), computedDock.top.roundToInt()) }
                     .size(dockWDp, if (extrasExpanded) 86.dp else 46.dp)
                     .background(Color(0xEB0B0F1A), RectangleShape)
-                    .border(0.8.dp, style.glow.copy(alpha = 0.35f), RectangleShape)
-                    .padding(horizontal = 4.dp, vertical = 4.dp)
+                    .border(0.8.dp, crimsonAccent.copy(alpha = 0.28f), RectangleShape)
+                    .padding(horizontal = 8.dp, vertical = 4.dp)
                     .alpha(safeAlpha.coerceIn(0.55f, 1.0f)),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceEvenly,
+                    horizontalArrangement = Arrangement.spacedBy(portGap, Alignment.CenterHorizontally),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     if ("menu" !in hidden && (profile?.showMenuBtn != false)) {
-                        StormDrawerIconButton(stringResource(R.string.qbtn_menu), style, Color.White, false, 0.92f, onClick = onOpenMenu) { tint ->
-                            Icon(Icons.Rounded.Menu, contentDescription = null, tint = tint, modifier = Modifier.size(18.dp))
+                        StormDrawerIconButton(stringResource(R.string.qbtn_menu), style, Color.White, false, portScale, onClick = onOpenMenu) { tint ->
+                            Icon(Icons.Filled.Menu, contentDescription = null, tint = tint, modifier = Modifier.size(18.dp))
                         }
                     }
                     if ("qsave" !in hidden && (profile?.showQuickSaveBtn != false)) {
-                        StormDrawerIconButton(stringResource(R.string.save), style, Color(0xFF38BDF8), false, 0.92f, onClick = onQuickSave) { tint ->
-                            Icon(Icons.Rounded.Save, contentDescription = null, tint = tint, modifier = Modifier.size(17.dp))
+                        StormDrawerIconButton(stringResource(R.string.save), style, Color(0xFF38BDF8), false, portScale, onClick = onQuickSave) { tint ->
+                            Icon(Icons.Filled.Save, contentDescription = null, tint = tint, modifier = Modifier.size(17.dp))
                         }
                     }
                     if ("qload" !in hidden && (profile?.showQuickLoadBtn != false)) {
-                        StormDrawerIconButton(stringResource(R.string.load), style, Color(0xFFA855F7), false, 0.92f, onClick = onQuickLoad) { tint ->
-                            Icon(Icons.Rounded.History, contentDescription = null, tint = tint, modifier = Modifier.size(17.dp))
+                        StormDrawerIconButton(stringResource(R.string.load), style, Color(0xFFA855F7), false, portScale, onClick = onQuickLoad) { tint ->
+                            Icon(Icons.Filled.Upload, contentDescription = null, tint = tint, modifier = Modifier.size(17.dp))
                         }
                     }
                     if ("ff" !in hidden && (profile?.showFastForwardBtn != false)) {
@@ -265,7 +298,7 @@ fun OverlayTopIconBar(
                             contentDescription = stringResource(R.string.qbtn_ff),
                             style = style,
                             active = fastForwardActive,
-                            scale = 0.92f,
+                            scale = portScale,
                             onSetActive = { next ->
                                 if (onFastForwardChange != null) onFastForwardChange(next)
                                 else if (next != fastForwardActive) onToggleFastForward()
@@ -274,7 +307,7 @@ fun OverlayTopIconBar(
                             onDoubleTapWheelMove = onFastForwardRadialMove,
                             onDoubleTapWheelEnd = onFastForwardRadialEnd,
                         ) { tint ->
-                            Icon(Icons.Rounded.FastForward, contentDescription = null, tint = tint, modifier = Modifier.size(17.dp))
+                            Icon(Icons.Filled.FastForward, contentDescription = null, tint = tint, modifier = Modifier.size(17.dp))
                         }
                     }
                     if ("rewind" !in hidden && (profile?.showRewindBtn != false)) {
@@ -283,26 +316,26 @@ fun OverlayTopIconBar(
                             contentDescription = stringResource(R.string.qbtn_rewind),
                             style = style,
                             active = rewindActive,
-                            scale = 0.92f,
+                            scale = portScale,
                             onSetActive = onRewindChange,
                             onDoubleTapWheelStart = onRewindRadialStart,
                             onDoubleTapWheelMove = onRewindRadialMove,
                             onDoubleTapWheelEnd = onRewindRadialEnd,
                         ) { tint ->
-                            Icon(Icons.Rounded.FastRewind, contentDescription = null, tint = tint, modifier = Modifier.size(17.dp))
+                            Icon(Icons.Filled.History, contentDescription = null, tint = tint, modifier = Modifier.size(17.dp))
                         }
                     }
                     if ("kbd" !in hidden) {
-                        StormDrawerIconButton(stringResource(R.string.qbtn_kbd), style, Color(0xFF00E5FF), showVirtualKeyboard, 0.92f, onClick = onToggleKeyboard) { tint ->
-                            StormKeyboardVectorIcon(tint = tint, active = showVirtualKeyboard, modifier = Modifier.size(19.dp))
+                        StormDrawerIconButton(stringResource(R.string.qbtn_kbd), style, Color(0xFF00E5FF), showVirtualKeyboard, portScale, onClick = onToggleKeyboard) { tint ->
+                            StormKeyboardVectorIcon(tint = tint, active = showVirtualKeyboard, modifier = Modifier.size(18.dp))
                         }
                     }
                     if ("mouse" !in hidden) {
-                        StormDrawerIconButton(stringResource(R.string.ctrl_direct_touch_mouse), style, Color(0xFF22C55E), touchMouseEnabled, 0.92f, onClick = onToggleMouse) { tint ->
+                        StormDrawerIconButton(stringResource(R.string.ctrl_direct_touch_mouse), style, Color(0xFF22C55E), touchMouseEnabled, portScale, onClick = onToggleMouse) { tint ->
                             Icon(Icons.Rounded.Mouse, contentDescription = null, tint = tint, modifier = Modifier.size(17.dp))
                         }
                     }
-                    StormDrawerIconButton("More", style, Color(0xFFF59E0B), extrasExpanded, 0.92f, onClick = { extrasExpanded = !extrasExpanded }) { tint ->
+                    StormDrawerIconButton("More", style, crimsonAccent, extrasExpanded, portScale, onClick = { extrasExpanded = !extrasExpanded }) { tint ->
                         Icon(
                             imageVector = if (extrasExpanded) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
                             contentDescription = null,
@@ -314,27 +347,27 @@ fun OverlayTopIconBar(
                 if (extrasExpanded) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceEvenly,
+                        horizontalArrangement = Arrangement.spacedBy(portGap, Alignment.CenterHorizontally),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         if ("screenshot" !in hidden && (profile?.showScreenshotBtn == true)) {
-                            StormDrawerIconButton(stringResource(R.string.qbtn_screenshot), style, Color(0xFF00E5FF), false, 0.92f, onClick = onTakeScreenshot) { tint ->
-                                Icon(Icons.Rounded.CameraAlt, contentDescription = null, tint = tint, modifier = Modifier.size(17.dp))
+                            StormDrawerIconButton(stringResource(R.string.qbtn_screenshot), style, Color(0xFF00E5FF), false, portScale, onClick = onTakeScreenshot) { tint ->
+                                Icon(Icons.Filled.CameraAlt, contentDescription = null, tint = tint, modifier = Modifier.size(17.dp))
                             }
                         }
-                        StormDrawerIconButton("ControlMode", style, style.glow, leftMode != 0, 0.92f, onClick = onCycleLeftControlMode) { tint ->
+                        StormDrawerIconButton("ControlMode", style, crimsonAccent, leftMode != 0, portScale, onClick = onCycleLeftControlMode) { tint ->
                             Icon(
-                                imageVector = if (leftMode == 2) Icons.Rounded.TouchApp else Icons.Rounded.SportsEsports,
+                                imageVector = stickModeIcon,
                                 contentDescription = null,
                                 tint = tint,
                                 modifier = Modifier.size(17.dp),
                             )
                         }
-                        StormDrawerIconButton("LeftHanded", style, style.glow, leftHanded, 0.92f, onClick = onToggleLeftHanded) { tint ->
-                            Icon(Icons.Rounded.SwapHoriz, contentDescription = null, tint = tint, modifier = Modifier.size(17.dp))
+                        StormDrawerIconButton("LeftHanded", style, crimsonAccent, leftHanded, portScale, onClick = onToggleLeftHanded) { tint ->
+                            Icon(Icons.Filled.SwapHoriz, contentDescription = null, tint = tint, modifier = Modifier.size(17.dp))
                         }
                         if ("disk" !in hidden && diskCount > 1) {
-                            StormDrawerIconButton(stringResource(R.string.qbtn_disk), style, Color(0xFFFACC15), false, 0.92f, onClick = onSwapDisk) { tint ->
+                            StormDrawerIconButton(stringResource(R.string.qbtn_disk), style, Color(0xFFFACC15), false, portScale, onClick = onSwapDisk) { tint ->
                                 Icon(Icons.Rounded.Album, contentDescription = null, tint = tint, modifier = Modifier.size(17.dp))
                             }
                         }
@@ -343,7 +376,7 @@ fun OverlayTopIconBar(
                             style = style,
                             accentColor = Color(0xFF22C55E),
                             highlighted = useCustomOverlay,
-                            scale = 0.92f,
+                            scale = portScale,
                             onClick = onToggleOverlayMode,
                             onLongClick = onOpenProfileManager,
                         ) { tint ->
@@ -354,7 +387,7 @@ fun OverlayTopIconBar(
                                 modifier = Modifier.size(17.dp),
                             )
                         }
-                        StormDrawerIconButton(stringResource(R.string.profile_edit_layout), style, Color(0xFFF97316), false, 0.92f, onClick = onEditCustomProfile) { tint ->
+                        StormDrawerIconButton(stringResource(R.string.profile_edit_layout), style, crimsonAccent, false, portScale, onClick = onEditCustomProfile) { tint ->
                             Icon(Icons.Rounded.Edit, contentDescription = null, tint = tint, modifier = Modifier.size(16.dp))
                         }
                     }
@@ -368,7 +401,8 @@ fun OverlayTopIconBar(
                 .fillMaxWidth()
                 .stormTopSystemBarPadding()
                 .stormHorizontalSafePadding()
-                .padding(top = 6.dp, start = 8.dp, end = 8.dp)
+                .padding(horizontal = 6.dp)
+                .padding(top = 6.dp)
                 .alpha(safeAlpha.coerceIn(0.55f, 1.0f)),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.Top,
@@ -377,19 +411,19 @@ fun OverlayTopIconBar(
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     if ("menu" !in hidden && (profile?.showMenuBtn != false)) {
                         StormDrawerIconButton(stringResource(R.string.qbtn_menu), style, Color.White, false, wingScale, onClick = onOpenMenu) { tint ->
-                            Icon(Icons.Rounded.Menu, contentDescription = null, tint = tint, modifier = Modifier.size(20.dp))
+                            Icon(Icons.Filled.Menu, contentDescription = null, tint = tint, modifier = Modifier.size(20.dp))
                         }
                     }
                     if ("qsave" !in hidden && (profile?.showQuickSaveBtn != false)) {
                         StormDrawerIconButton(stringResource(R.string.save), style, Color(0xFF38BDF8), false, wingScale, onClick = onQuickSave) { tint ->
-                            Icon(Icons.Rounded.Save, contentDescription = null, tint = tint, modifier = Modifier.size(19.dp))
+                            Icon(Icons.Filled.Save, contentDescription = null, tint = tint, modifier = Modifier.size(19.dp))
                         }
                     }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     if ("qload" !in hidden && (profile?.showQuickLoadBtn != false)) {
                         StormDrawerIconButton(stringResource(R.string.load), style, Color(0xFFA855F7), false, wingScale, onClick = onQuickLoad) { tint ->
-                            Icon(Icons.Rounded.History, contentDescription = null, tint = tint, modifier = Modifier.size(19.dp))
+                            Icon(Icons.Filled.Upload, contentDescription = null, tint = tint, modifier = Modifier.size(19.dp))
                         }
                     }
                     if ("ff" !in hidden && (profile?.showFastForwardBtn != false)) {
@@ -407,7 +441,7 @@ fun OverlayTopIconBar(
                             onDoubleTapWheelMove = onFastForwardRadialMove,
                             onDoubleTapWheelEnd = onFastForwardRadialEnd,
                         ) { tint ->
-                            Icon(Icons.Rounded.FastForward, contentDescription = null, tint = tint, modifier = Modifier.size(19.dp))
+                            Icon(Icons.Filled.FastForward, contentDescription = null, tint = tint, modifier = Modifier.size(19.dp))
                         }
                     }
                 }
@@ -429,7 +463,7 @@ fun OverlayTopIconBar(
                             onDoubleTapWheelMove = onRewindRadialMove,
                             onDoubleTapWheelEnd = onRewindRadialEnd,
                         ) { tint ->
-                            Icon(Icons.Rounded.FastRewind, contentDescription = null, tint = tint, modifier = Modifier.size(19.dp))
+                            Icon(Icons.Filled.History, contentDescription = null, tint = tint, modifier = Modifier.size(19.dp))
                         }
                     }
                     if ("kbd" !in hidden) {
@@ -444,8 +478,8 @@ fun OverlayTopIconBar(
                             Icon(Icons.Rounded.Mouse, contentDescription = null, tint = tint, modifier = Modifier.size(19.dp))
                         }
                     }
-                    StormDrawerIconButton("LeftHanded", style, style.glow, leftHanded, wingScale, onClick = onToggleLeftHanded) { tint ->
-                        Icon(Icons.Rounded.SwapHoriz, contentDescription = null, tint = tint, modifier = Modifier.size(19.dp))
+                    StormDrawerIconButton("LeftHanded", style, crimsonAccent, leftHanded, wingScale, onClick = onToggleLeftHanded) { tint ->
+                        Icon(Icons.Filled.SwapHoriz, contentDescription = null, tint = tint, modifier = Modifier.size(19.dp))
                     }
                 }
             }
@@ -471,7 +505,8 @@ private fun StormDrawerIconButton(
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
     val visualActive = highlighted || isPressed
-    val activeAccent = lerp(style.glow, accentColor, 0.35f)
+    val borderGlow = Color(0xFFEF4444)
+    val activeAccent = lerp(borderGlow, accentColor, 0.35f)
     val idleBg = Color(0xCC111827)
     val bgColor by animateColorAsState(
         targetValue = if (visualActive) lerp(idleBg, activeAccent, 0.30f) else idleBg,
@@ -479,7 +514,7 @@ private fun StormDrawerIconButton(
         label = "windosHkBg_$contentDescription",
     )
     val borderColor by animateColorAsState(
-        targetValue = if (visualActive) activeAccent else style.glow.copy(alpha = 0.44f),
+        targetValue = if (visualActive) activeAccent else borderGlow.copy(alpha = 0.44f),
         animationSpec = tween(220),
         label = "windosHkBorder_$contentDescription",
     )
@@ -502,7 +537,7 @@ private fun StormDrawerIconButton(
         animationSpec = tween(220),
         label = "windosHkScale_$contentDescription",
     )
-    val shape = RoundedCornerShape(12.dp)
+    val shape = CircleShape
     val btnSizeDp = (38f * scale.coerceIn(0.6f, 1.45f)).dp
 
     Box(
@@ -711,7 +746,7 @@ fun VirtualGamepadOverlay(
         val insetBottomPx = safeInsets.getBottom(density).toFloat()
         val maxW = constraints.maxWidth.toFloat().coerceAtLeast(1f)
         val maxH = constraints.maxHeight.toFloat().coerceAtLeast(1f)
-        val safeMarginPx = with(density) { 10.dp.toPx() }
+        val safeMarginPx = with(density) { (if (isLandscape) 6.dp else 10.dp).toPx() }
         val leftSafePx = insetLeftPx + safeMarginPx
         val rightSafePx = insetRightPx + safeMarginPx
         val landscapeHotkeyReservePx = if (isLandscape) with(density) { 108.dp.toPx() } else with(density) { 48.dp.toPx() }
