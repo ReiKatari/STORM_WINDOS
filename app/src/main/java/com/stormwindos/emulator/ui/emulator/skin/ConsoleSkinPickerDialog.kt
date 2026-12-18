@@ -60,46 +60,11 @@ import com.stormwindos.emulator.data.WindosPrefs
 import com.stormwindos.emulator.model.ConsoleSystem
 import com.stormwindos.emulator.model.ScreenRectConfig
 import com.stormwindos.emulator.ui.common.StormModalDialog
+import com.stormwindos.emulator.ui.common.StormPlatformDropdown
 import com.stormwindos.emulator.ui.common.WatermelonSwitch
 import com.stormwindos.emulator.ui.theme.SpaceGrotesk
 import com.stormwindos.emulator.ui.theme.WatermelonMono
 import com.stormwindos.emulator.ui.theme.watermelon
-
-private enum class SkinSystemCategory(
-    @StringRes val labelRes: Int,
-    val systems: List<ConsoleSystem>,
-) {
-    IBM_PC_DOS(
-        R.string.skin_category_ibm_pc,
-        listOf(
-            ConsoleSystem.MS_DOS,
-            ConsoleSystem.IBM_PCJR,
-            ConsoleSystem.TANDY_VIS,
-        ),
-    ),
-    MSX_FAMILY(
-        R.string.windos_cat_msx_family,
-        listOf(
-            ConsoleSystem.MSX,
-            ConsoleSystem.MSX2,
-            ConsoleSystem.MSX2_PLUS,
-            ConsoleSystem.MSX_TURBO_R,
-            ConsoleSystem.SPECTRAVIDEO_SV318,
-        ),
-    ),
-    WORKSTATION(
-        R.string.skin_category_workstation,
-        listOf(
-            ConsoleSystem.WINDOWS_3X,
-            ConsoleSystem.WINDOWS_9X,
-        ),
-    );
-
-    companion object {
-        fun forSystem(system: ConsoleSystem): SkinSystemCategory =
-            entries.firstOrNull { system in it.systems } ?: IBM_PC_DOS
-    }
-}
 
 @Composable
 fun ConsoleSkinPickerDialog(
@@ -108,7 +73,6 @@ fun ConsoleSkinPickerDialog(
 ) {
     val colors = watermelon
     val context = LocalContext.current
-    var activeCategory by remember { mutableStateOf(SkinSystemCategory.forSystem(initialSystem)) }
     var activeTab by remember { mutableStateOf(initialSystem) }
     var refreshTick by remember { mutableIntStateOf(0) }
 
@@ -117,16 +81,21 @@ fun ConsoleSkinPickerDialog(
     val dimming = remember(activeTab, refreshTick) { WindosPrefs.getSkinDimming(activeTab) }
     val skins = remember(activeTab) { WindosSkinId.skinsForSystem(activeTab) }
 
-    StormModalDialog(onDismissRequest = onDismiss, showBottomBackButton = true, maxWidth = 540.dp) {
+    StormModalDialog(
+        onDismissRequest = onDismiss,
+        showBottomBackButton = true,
+        maxWidth = 720.dp,
+        fillMaxHeightFraction = 1f,
+    ) {
         Surface(
             shape = RoundedCornerShape(18.dp),
             color = colors.surface,
             elevation = 20.dp,
             modifier = Modifier
-                .fillMaxWidth()
+                .fillMaxSize()
                 .border(1.dp, colors.line, RoundedCornerShape(18.dp)),
         ) {
-            Column(modifier = Modifier.fillMaxWidth()) {
+            Column(modifier = Modifier.fillMaxSize()) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier
@@ -147,16 +116,6 @@ fun ConsoleSkinPickerDialog(
                     Column(modifier = Modifier.weight(1f)) {
                         Text(stringResource(R.string.skin_title), color = colors.text, fontFamily = SpaceGrotesk, fontSize = 16.sp, fontWeight = FontWeight.Bold)
                         Text(stringResource(R.string.skin_subtitle), color = colors.text2, fontSize = 11.sp)
-                    }
-                    Box(
-                        modifier = Modifier
-                            .size(30.dp)
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(colors.surface2)
-                            .clickable(onClick = onDismiss),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(Icons.Filled.Close, contentDescription = null, tint = colors.text2, modifier = Modifier.size(16.dp))
                     }
                 }
 
@@ -196,91 +155,14 @@ fun ConsoleSkinPickerDialog(
 
                 Spacer(Modifier.height(8.dp))
 
-                // 3 Hardware Category Tabs (10 Systems total)
-                Column(
-                    verticalArrangement = Arrangement.spacedBy(5.dp),
+                // Unified Platform Dropdown with Bespoke Left Icon
+                StormPlatformDropdown(
+                    selectedSystem = activeTab,
+                    onSelect = { activeTab = it },
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 14.dp),
-                ) {
-                    SkinSystemCategory.entries.chunked(2).forEach { catRow ->
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                            modifier = Modifier.fillMaxWidth(),
-                        ) {
-                            catRow.forEach { cat ->
-                                val selected = cat == activeCategory
-                                Box(
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .heightIn(min = 34.dp)
-                                        .clip(RoundedCornerShape(9.dp))
-                                        .background(if (selected) colors.green else colors.surface2)
-                                        .border(1.dp, if (selected) colors.green else colors.line, RoundedCornerShape(9.dp))
-                                        .clickable {
-                                            activeCategory = cat
-                                            if (activeTab !in cat.systems) {
-                                                activeTab = cat.systems.first()
-                                            }
-                                        }
-                                        .padding(vertical = 6.dp, horizontal = 6.dp),
-                                    contentAlignment = Alignment.Center,
-                                ) {
-                                    Text(
-                                        text = stringResource(cat.labelRes),
-                                        color = if (selected) Color(0xFF05060A) else colors.text,
-                                        fontFamily = SpaceGrotesk,
-                                        fontSize = 10.5.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        textAlign = TextAlign.Center,
-                                        maxLines = 2,
-                                        overflow = TextOverflow.Ellipsis,
-                                    )
-                                }
-                            }
-                            if (catRow.size == 1) {
-                                Spacer(Modifier.weight(1f))
-                            }
-                        }
-                    }
-
-                    // Systems inside active category
-                    activeCategory.systems.chunked(2).forEach { rowSystems ->
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                            modifier = Modifier.fillMaxWidth(),
-                        ) {
-                            rowSystems.forEach { sys ->
-                                val selected = sys == activeTab
-                                Box(
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .heightIn(min = 34.dp)
-                                        .clip(RoundedCornerShape(8.dp))
-                                        .background(if (selected) colors.greenDim else colors.surface2)
-                                        .border(1.dp, if (selected) colors.green else colors.line, RoundedCornerShape(8.dp))
-                                        .clickable { activeTab = sys }
-                                        .padding(vertical = 6.dp, horizontal = 6.dp),
-                                    contentAlignment = Alignment.Center,
-                                ) {
-                                    Text(
-                                        text = sys.fullName,
-                                        color = if (selected) colors.green else colors.text,
-                                        fontFamily = WatermelonMono,
-                                        fontSize = 10.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        textAlign = TextAlign.Center,
-                                        maxLines = 2,
-                                        overflow = TextOverflow.Ellipsis,
-                                    )
-                                }
-                            }
-                            if (rowSystems.size == 1) {
-                                Spacer(Modifier.weight(1f))
-                            }
-                        }
-                    }
-                }
+                )
 
                 // Dimming slider
                 Column(
@@ -316,8 +198,7 @@ fun ConsoleSkinPickerDialog(
                     columns = GridCells.Fixed(2),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .weight(1f, fill = false)
-                        .heightIn(max = 360.dp),
+                        .weight(1f, fill = true),
                     contentPadding = PaddingValues(12.dp),
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -383,7 +264,6 @@ fun ConsoleSkinPickerDialog(
                                 textAlign = TextAlign.Center,
                                 maxLines = 2,
                                 minLines = 2,
-                                overflow = TextOverflow.Ellipsis,
                                 lineHeight = 14.sp,
                                 modifier = Modifier.fillMaxWidth(),
                             )

@@ -1,7 +1,14 @@
 package com.stormwindos.emulator.ui.settings
 
 import android.content.Context
+import android.hardware.input.InputManager
+import android.view.InputDevice
 import android.view.KeyEvent
+import androidx.compose.material.icons.filled.Album
+import androidx.compose.material.icons.filled.CameraAlt
+import androidx.compose.material.icons.filled.FastRewind
+import androidx.compose.material.icons.filled.SwapHoriz
+import com.stormwindos.emulator.model.GamepadAxisBinding
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -98,38 +105,62 @@ enum class WindosPhysicalAction(
     QUICK_LOAD("key_bind_qload", 0, KeyEvent.KEYCODE_F9, isHotkey = true),
     FAST_FORWARD("key_bind_ff", 0, KeyEvent.KEYCODE_TAB, isHotkey = true),
     HOLD_FAST_FORWARD("key_bind_ff_hold", 0, KeyEvent.KEYCODE_F6, isHotkey = true),
+    REWIND("key_bind_rewind", 0, KeyEvent.KEYCODE_F7, isHotkey = true),
+    SCREENSHOT("key_bind_screenshot", 0, KeyEvent.KEYCODE_F8, isHotkey = true),
+    DISK_SWAP("key_bind_disk_swap", 0, KeyEvent.KEYCODE_F11, isHotkey = true),
     OPEN_MENU("key_bind_open_menu", 0, KeyEvent.KEYCODE_F12, isHotkey = true),
     PAUSE_MENU("key_bind_menu", 0, KeyEvent.KEYCODE_BUTTON_MODE, isHotkey = true),
 }
 
 object WindosInputPrefs {
-    fun getKeyCode(context: Context, action: WindosPhysicalAction): Int {
+    private fun keyFor(action: WindosPhysicalAction, port: Int): String =
+        if (port == 1) "p2_${action.prefKey}" else action.prefKey
+
+    private fun defaultFor(action: WindosPhysicalAction, port: Int): Int =
+        if (port == 1 && action.isHotkey) 0 else action.defaultKeyCode
+
+    fun getKeyCode(context: Context, action: WindosPhysicalAction, port: Int = 0): Int {
         val sp = PreferenceManager.getDefaultSharedPreferences(context.applicationContext)
-        return sp.getInt(action.prefKey, action.defaultKeyCode)
+        return sp.getInt(keyFor(action, port), defaultFor(action, port))
     }
 
-    fun setKeyCode(context: Context, action: WindosPhysicalAction, keyCode: Int) {
+    fun setKeyCode(context: Context, action: WindosPhysicalAction, keyCode: Int, port: Int = 0) {
         PreferenceManager.getDefaultSharedPreferences(context.applicationContext)
             .edit()
-            .putInt(action.prefKey, keyCode)
+            .putInt(keyFor(action, port), keyCode)
             .apply()
     }
 
-    fun clearKeyCode(context: Context, action: WindosPhysicalAction) {
-        setKeyCode(context, action, 0)
+    fun clearKeyCode(context: Context, action: WindosPhysicalAction, port: Int = 0) {
+        setKeyCode(context, action, 0, port)
     }
 
-    fun resetDefaults(context: Context) {
+    fun resetDefaults(context: Context, port: Int = 0) {
         val edit = PreferenceManager.getDefaultSharedPreferences(context.applicationContext).edit()
-        WindosPhysicalAction.entries.forEach { edit.putInt(it.prefKey, it.defaultKeyCode) }
+        WindosPhysicalAction.entries.forEach { edit.putInt(keyFor(it, port), defaultFor(it, port)) }
         edit.apply()
     }
 
-    fun clearAll(context: Context) {
+    fun clearAll(context: Context, port: Int = 0) {
         val edit = PreferenceManager.getDefaultSharedPreferences(context.applicationContext).edit()
-        WindosPhysicalAction.entries.forEach { edit.putInt(it.prefKey, 0) }
+        WindosPhysicalAction.entries.forEach { edit.putInt(keyFor(it, port), 0) }
         edit.apply()
     }
+
+    fun listConnectedGamepads(): List<InputDevice> = runCatching {
+        InputDevice.getDeviceIds().toList().mapNotNull { id ->
+            val d = InputDevice.getDevice(id) ?: return@mapNotNull null
+            if (d.isVirtual) return@mapNotNull null
+            val src = d.sources
+            val isPad = ((src and InputDevice.SOURCE_GAMEPAD) == InputDevice.SOURCE_GAMEPAD) ||
+                ((src and InputDevice.SOURCE_JOYSTICK) == InputDevice.SOURCE_JOYSTICK)
+            if (isPad && d.hasKeys(KeyEvent.KEYCODE_BUTTON_A, KeyEvent.KEYCODE_BUTTON_B, KeyEvent.KEYCODE_DPAD_UP).any { it }) {
+                d
+            } else {
+                null
+            }
+        }
+    }.getOrDefault(emptyList())
 }
 
 private val CONSOLE_ACTIONS = WindosPhysicalAction.entries.filter { !it.isHotkey }
@@ -137,6 +168,8 @@ private val HOTKEY_ACTIONS = WindosPhysicalAction.entries.filter { it.isHotkey }
 
 @Composable
 fun PhysicalInputSetupContent(
+    activePort: Int = 0,
+    onPortChange: (Int) -> Unit = {},
     awaitingAction: WindosPhysicalAction?,
     onStartBind: (WindosPhysicalAction) -> Unit,
     onCancelBind: () -> Unit,
@@ -147,15 +180,97 @@ fun PhysicalInputSetupContent(
     val activeStyle = remember {
         ButtonThemeManager.resolve(WindosPrefs.getOverlayProfile(ConsoleSystem.MS_DOS).buttonStyle)
     }
+    val p1Accent = Color(0xFF00E5FF)
+    val p2Accent = Color(0xFF10B981)
+    val portAccent = if (activePort == 1) p2Accent else p1Accent
+    val swapPlayers = WindosPrefs.swapPlayersState.value
+    val connectedPads = remember(refreshTick, awaitingAction) { WindosInputPrefs.listConnectedGamepads() }
 
-    val mappedCount = remember(refreshTick, awaitingAction) {
-        WindosPhysicalAction.entries.count { WindosInputPrefs.getKeyCode(context, it) != 0 }
+    val mappedCount = remember(refreshTick, awaitingAction, activePort) {
+        WindosPhysicalAction.entries.count { WindosInputPrefs.getKeyCode(context, it, activePort) != 0 }
     }
 
     Column(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
+        // Player 1 (Cyan) / Player 2 (Emerald) Port Selector + 1P <-> 2P Swap
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            listOf(
+                Triple(0, stringResource(R.string.player_1_label), p1Accent),
+                Triple(1, stringResource(R.string.player_2_label), p2Accent),
+            ).forEach { (portIdx, label, accent) ->
+                val selected = activePort == portIdx
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(11.dp))
+                        .background(if (selected) accent.copy(alpha = 0.22f) else colors.surface2)
+                        .border(if (selected) 1.5.dp else 1.dp, if (selected) accent else colors.line, RoundedCornerShape(11.dp))
+                        .clickable { onPortChange(portIdx) }
+                        .padding(vertical = 10.dp, horizontal = 8.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = label,
+                        color = if (selected) accent else colors.text,
+                        fontFamily = SpaceGrotesk,
+                        fontSize = 12.5.sp,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                    )
+                }
+            }
+            Box(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(11.dp))
+                    .background(if (swapPlayers) colors.greenDim else colors.surface2)
+                    .border(1.dp, if (swapPlayers) colors.green else colors.line, RoundedCornerShape(11.dp))
+                    .clickable { WindosPrefs.setSwapPlayers(!swapPlayers) }
+                    .padding(horizontal = 10.dp, vertical = 10.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Icon(Icons.Filled.SwapHoriz, contentDescription = stringResource(R.string.swap_players_btn), tint = if (swapPlayers) colors.green else colors.text2, modifier = Modifier.size(16.dp))
+                    Text("1P<->2P", color = if (swapPlayers) colors.green else colors.text, fontFamily = SpaceGrotesk, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                }
+            }
+        }
+
+        // Live Connected BT/USB Controllers Card
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(12.dp))
+                .background(colors.surface2)
+                .border(1.dp, portAccent.copy(alpha = 0.38f), RoundedCornerShape(12.dp))
+                .clickable { refreshTick++ }
+                .padding(horizontal = 12.dp, vertical = 9.dp),
+        ) {
+            Icon(Icons.Filled.SportsEsports, contentDescription = null, tint = portAccent, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.width(9.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = "${stringResource(R.string.connected_controllers_label)}: ${connectedPads.size}",
+                    color = colors.text,
+                    fontFamily = SpaceGrotesk,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold,
+                )
+                if (connectedPads.isNotEmpty()) {
+                    val names = connectedPads.mapIndexed { idx, d ->
+                        val assigned = if (swapPlayers) (1 - idx.coerceAtMost(1)) else idx.coerceAtMost(1)
+                        "P${assigned + 1}: ${d.name}"
+                    }.joinToString(" | ")
+                    Text(names, color = portAccent, fontSize = 10.5.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                }
+            }
+        }
         if (awaitingAction != null) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -206,11 +321,11 @@ fun PhysicalInputSetupContent(
             totalCount = WindosPhysicalAction.entries.size,
             style = activeStyle,
             onAutoMap = {
-                WindosInputPrefs.resetDefaults(context)
+                WindosInputPrefs.resetDefaults(context, activePort)
                 refreshTick++
             },
             onClearAll = {
-                WindosInputPrefs.clearAll(context)
+                WindosInputPrefs.clearAll(context, activePort)
                 refreshTick++
             },
         )
@@ -218,10 +333,10 @@ fun PhysicalInputSetupContent(
         InputSectionHeader(
             title = stringResource(R.string.input_group_console),
             icon = Icons.Filled.SportsEsports,
-            accent = activeStyle.glow,
+            accent = portAccent,
         )
         CONSOLE_ACTIONS.forEach { action ->
-            val keyCode = remember(refreshTick, awaitingAction) { WindosInputPrefs.getKeyCode(context, action) }
+            val keyCode = remember(refreshTick, awaitingAction, activePort) { WindosInputPrefs.getKeyCode(context, action, activePort) }
             InputRow3D(
                 action = action,
                 keyCode = keyCode,
@@ -229,7 +344,7 @@ fun PhysicalInputSetupContent(
                 isBeingConfigured = awaitingAction == action,
                 onClick = { onStartBind(action) },
                 onClearClick = {
-                    WindosInputPrefs.clearKeyCode(context, action)
+                    WindosInputPrefs.clearKeyCode(context, action, activePort)
                     refreshTick++
                 },
             )
@@ -240,10 +355,10 @@ fun PhysicalInputSetupContent(
         InputSectionHeader(
             title = stringResource(R.string.input_group_hotkeys),
             icon = Icons.Filled.Bolt,
-            accent = colors.green,
+            accent = portAccent,
         )
         HOTKEY_ACTIONS.forEach { action ->
-            val keyCode = remember(refreshTick, awaitingAction) { WindosInputPrefs.getKeyCode(context, action) }
+            val keyCode = remember(refreshTick, awaitingAction, activePort) { WindosInputPrefs.getKeyCode(context, action, activePort) }
             InputRow3D(
                 action = action,
                 keyCode = keyCode,
@@ -251,7 +366,7 @@ fun PhysicalInputSetupContent(
                 isBeingConfigured = awaitingAction == action,
                 onClick = { onStartBind(action) },
                 onClearClick = {
-                    WindosInputPrefs.clearKeyCode(context, action)
+                    WindosInputPrefs.clearKeyCode(context, action, activePort)
                     refreshTick++
                 },
             )
@@ -518,6 +633,9 @@ private fun ConsoleButtonCap3D(
         WindosPhysicalAction.QUICK_LOAD -> CapSpec(colors.surface3 to colors.surface2, RoundedCornerShape(11.dp), null, Icons.Filled.FolderOpen)
         WindosPhysicalAction.FAST_FORWARD -> CapSpec(colors.surface3 to colors.surface2, RoundedCornerShape(11.dp), null, Icons.Filled.FastForward)
         WindosPhysicalAction.HOLD_FAST_FORWARD -> CapSpec(colors.surface3 to colors.surface2, RoundedCornerShape(11.dp), "FF+", null)
+        WindosPhysicalAction.REWIND -> CapSpec(colors.surface3 to colors.surface2, RoundedCornerShape(11.dp), null, Icons.Filled.FastRewind)
+        WindosPhysicalAction.SCREENSHOT -> CapSpec(colors.surface3 to colors.surface2, RoundedCornerShape(11.dp), null, Icons.Filled.CameraAlt)
+        WindosPhysicalAction.DISK_SWAP -> CapSpec(colors.surface3 to colors.surface2, RoundedCornerShape(11.dp), null, Icons.Filled.Album)
         WindosPhysicalAction.OPEN_MENU,
         WindosPhysicalAction.PAUSE_MENU -> CapSpec(colors.surface3 to colors.surface2, RoundedCornerShape(11.dp), null, Icons.Filled.Menu)
     }
@@ -749,6 +867,9 @@ private fun PhysicalKeycapChip3D(keyCode: Int) {
 }
 
 private fun formatKeyCodeChip(keyCode: Int): Pair<ImageVector, String> {
+    if (GamepadAxisBinding.isAxis(keyCode)) {
+        return Icons.Filled.Gamepad to GamepadAxisBinding.label(keyCode)
+    }
     val raw = KeyEvent.keyCodeToString(keyCode)
     val isGamepad = raw.contains("BUTTON_") || raw.contains("DPAD_")
     val clean = raw
@@ -783,6 +904,9 @@ fun actionLabel(action: WindosPhysicalAction): String = when (action) {
     WindosPhysicalAction.QUICK_LOAD -> stringResource(R.string.key_qload)
     WindosPhysicalAction.FAST_FORWARD -> stringResource(R.string.pause_fast_forward)
     WindosPhysicalAction.HOLD_FAST_FORWARD -> stringResource(R.string.key_hold_fast_forward)
+    WindosPhysicalAction.REWIND -> stringResource(R.string.qbtn_rewind)
+    WindosPhysicalAction.SCREENSHOT -> stringResource(R.string.qbtn_screenshot)
+    WindosPhysicalAction.DISK_SWAP -> stringResource(R.string.qbtn_disk)
     WindosPhysicalAction.OPEN_MENU -> stringResource(R.string.key_open_menu)
     WindosPhysicalAction.PAUSE_MENU -> stringResource(R.string.key_pause_menu)
 }

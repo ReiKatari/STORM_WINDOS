@@ -71,7 +71,7 @@
     <string name="set_controls_summary">Размеры экрана для DOS/MSX/Windows, 3D-оболочки ПК, оверлеи, клавиатура и мышь</string>
     <string name="set_multiplayer_title">Мультиплеер</string>
     <string name="set_multiplayer_summary">Сеть IPX по LAN/Wi-Fi (2-8 игроков), COM-модем и локальная петля</string>
-    <string name="set_ra_title">RetroAchievements</string>
+    <string name="set_ra_title">С достижениями</string>
     <string name="set_library_title">Папки и список игр</string>
     <string name="set_library_summary">Раздельное включение обложек Libretro/RA и бейджей (выключено по умолчанию)</string>
     <string name="set_general_title">Основные</string>
@@ -82,8 +82,8 @@
     <string name="sec_badges">Бейджи на карточках (выключено по умолчанию)</string>
     <string name="toggle_libretro_covers">Обложки Libretro (BoxArt)</string>
     <string name="toggle_libretro_covers_sub">Официальные обложки из базы Libretro DOS / MSX / MSX2 (GitHub + jsDelivr)</string>
-    <string name="toggle_ra_covers">Обложки RetroAchievements</string>
-    <string name="toggle_ra_covers_sub">Загружать обложки с RetroAchievements по хешу ROM</string>
+    <string name="toggle_ra_covers">Бейджи RetroAchievements</string>
+    <string name="toggle_ra_covers_sub">Загружать официальные бейджи с RetroAchievements по хешу ROM</string>
     <string name="toggle_platform_badge">Значок платформы (DOS / MSX / WIN)</string>
     <string name="toggle_region_badge">Бейдж региона (USA / EUR / JPN / RUS)</string>
     <string name="toggle_hw_badges">Аппаратные бейджи (RTC / SOLAR / RUMBLE / GYRO)</string>
@@ -103,7 +103,7 @@
     <string name="opt_accuracy">Максимальная точность</string>
     <string name="opt_device_info_fmt">Устройство: %1$s | ОЗУ: %2$d МБ | Рекомендуется: %3$s</string>
     <string name="sys_run_ahead">Упреждение ввода (Run-Ahead)</string>
-    <string name="sys_rewind">Перемотка времени (Rewind)</string>
+    <string name="sys_rewind">Перемотка времени</string>
     <string name="sys_skip_bios">Пропускать заставку BIOS</string>
     <string name="sys_overclock">Разгон процессора (CPU)</string>
     <string name="sys_frame_skip">Пропуск кадров (Frame Skip)</string>
@@ -551,7 +551,7 @@
     <string name="sgw_meta_region">Регион</string>
     <string name="sgw_meta_version">Версия</string>
     <string name="sgw_meta_codename">Кодовое имя</string>
-    <string name="sgw_meta_title_id">Title ID</string>
+    <string name="sgw_meta_title_id">ID игры</string>
     <string name="sgw_meta_translator">Переводчик</string>
     <string name="sgw_meta_translation_version">Версия перевода</string>
     <string name="sgw_meta_size">Размер файла</string>
@@ -579,7 +579,7 @@
     <string name="library_filter_recent">Недавно играли</string>
     <string name="library_filter_unplayed">Не запускались</string>
     <string name="library_filter_has_saves">С сохранениями</string>
-    <string name="library_filter_ra">RetroAchievements</string>
+    <string name="library_filter_ra">С достижениями</string>
     <string name="library_continue_playing">Продолжить игру</string>
     <string name="library_all_games">Все игры</string>
     <string name="library_games_count">Всего игр: %1$d</string>
@@ -650,7 +650,7 @@
     <string name="feature_quick_resume_from_save_ready">Продолжить с быстрого сохранения</string>
     <string name="feature_quick_resume_last_played">Последний запуск · %1$s</string>
     <string name="feature_quick_resume_no_save_hint">Обычный запуск - быстрого сохранения пока нет</string>
-    <string name="ok">OK</string>
+    <string name="ok">ОК</string>
     <string name="ra_not_logged_in">Войдите в RetroAchievements, чтобы просматривать достижения этой игры</string>
     <string name="ra_offline_softcore">Очередь офлайн-достижений (Softcore)</string>
     <string name="rom_action_details">Информация об игре</string>
@@ -829,7 +829,7 @@
     <string name="shader_name_vibrant">Насыщенный HD</string>
     <string name="shader_name_pocket">Монохромный терминал</string>
     <string name="upscaler_nearest">Ближайший (Чётко)</string>
-    <string name="upscaler_xbrz">xBRZ HD</string>
+    <string name="upscaler_xbrz">Сглаживание xBRZ HD</string>
     <string name="upscaler_scale2x">Scale2x (EPX сглаживание)</string>
     <string name="upscaler_mmpx">MMPX Чёткий</string>
     <string name="upscaler_lcd_hd">LCD Субпиксели HD</string>
@@ -842,7 +842,7 @@
     <string name="region_usa">USA</string>
     <string name="region_europe">EUR</string>
     <string name="region_japan">JPN</string>
-    <string name="region_russia">RUS</string>
+    <string name="region_russia">РУС</string>
     <string name="region_world">WW</string>
     <string name="hw_rtc">Часы RTC</string>
     <string name="hw_rumble">Вибрация</string>
@@ -917,15 +917,15 @@
     <string name="ram_region_sram">SRAM</string>
     <string name="ram_addr_fmt">ОЗУ %s</string>
     <string name="rom_tech_info_title">Технические данные ROM</string>
-    <string name="layout_center_x">X=50%</string>
-    <string name="vk_api_fmt">Vulkan API: %s</string>
+    <string name="layout_center_x">По центру X</string>
+    <string name="vk_api_fmt">API Vulkan: %s</string>
     <string name="vk_req_arm64">Требуется Android 9+ (64-бит arm64-v8a)</string>
     <string name="vk_device_api_fmt">API устройства %s</string>
     <string name="vk_instance_api_fmt">API экземпляра %s</string>
     <string name="vk_storm_driver_desc">Единый пакет драйверов Qualcomm Adreno 6xx/7xx/8xx (зеркала STORM GAMES WORLD + GitHub).</string>
     <string name="vk_custom_driver_fallback">Кастомный драйвер Vulkan</string>
     <string name="err_generic">Ошибка</string>
-    <string name="ra_label_ok">OK</string>
+    <string name="ra_label_ok">ОК</string>
     <string name="bios_ok_fmt">%s Готов</string>
     <string name="err_network_unavailable">Сеть недоступна</string>
     <string name="err_http_fmt">Ошибка HTTP %d</string>
@@ -959,7 +959,7 @@
     <string name="err_ra_reachable_not_signed_fmt">Сервер доступен (%d мс) - Вход не выполнен</string>
     <string name="err_ra_conn_failed">Не удалось подключиться</string>
     <string name="err_dns_resolve_fmt">Не удалось определить адрес узла: %s</string>
-    <string name="sgw_http_status_fmt">HTTP %d</string>
+    <string name="sgw_http_status_fmt">Ошибка HTTP %d</string>
     <string name="filter_dos">Microsoft MS-DOS</string>
     <string name="filter_msx">MSX</string>
     <string name="filter_msx2">MSX2</string>
@@ -1004,7 +1004,7 @@
     <string name="overlay_preset_zemmix">Геймпад Daewoo Zemmix</string>
     <string name="overlay_preset_svi">Геймпад SpectraVideo</string>
     <string name="overlay_preset_soviet_pc">Советский ПК (терминал)</string>
-    <string name="overlay_preset_workstation">Рабочая станция NT / OS-2</string>
+    <string name="overlay_preset_workstation">Панель рабочей станции</string>
     <string name="skin_category_ibm_pc">DOS / PCjr / VIS</string>
     <string name="skin_category_workstation">Windows 3x / 9x</string>
     <string name="compiler_dialog_title">STORM COMPILER</string>
@@ -1048,7 +1048,7 @@
     <string name="rom_config_audio_output">Вывод звука</string>
     <string name="rom_config_audio_enabled">Включён</string>
     <string name="rom_config_audio_muted">Без звука</string>
-    <string name="rom_config_ra_title">RetroAchievements</string>
+    <string name="rom_config_ra_title">С достижениями</string>
     <string name="rom_config_ra_enabled">Включены для этой игры</string>
     <string name="rom_config_ra_disabled">Отключены для этой игры</string>
     <string name="rom_config_compiler_mode">Режим STORM COMPILER</string>
@@ -1178,7 +1178,7 @@
     <string name="windos_btn_style_win_glass">Win3x / 9x Стекло</string>
     <string name="windos_backend_msx">MSX / Z80</string>
     <string name="opt_lite_desc">1x разрешение, перемотка и FSR 3 выключены - для слабых устройств</string>
-    <string name="opt_balanced_desc">Плавные 60 FPS с перемоткой назад и умеренным нагревом</string>
+    <string name="opt_balanced_desc">Оптимальный баланс скорости 60 FPS, перемотки (16 МБ) и чёткой графики</string>
     <string name="opt_performance_desc">Максимальная отзывчивость с упреждением (Run-Ahead)</string>
     <string name="opt_accuracy_desc">Точная аппаратная синхронизация и аудиофильтрация Hermite</string>
     <string name="badge_show_hardware_sub">Показывать бейджи версии, коллекции eXo и MOD/RUS на карточках</string>
@@ -1383,16 +1383,16 @@
     <string name="layout_start">Старт</string>
     <string name="layout_enter">Ввод</string>
     <string name="layout_esc">Esc</string>
-    <string name="compiler_profile_auto">Авто</string>
-    <string name="compiler_profile_auto_desc">Автоматически подбирает x86-динарек, кэш и SIMD под характеристики устройства</string>
-    <string name="compiler_profile_compatibility">Совместимость</string>
-    <string name="compiler_profile_compatibility_desc">Безопасное обычное ядро x86 и кэш 8 МБ для максимальной совместимости</string>
+    <string name="compiler_profile_auto">Авто (Адаптивный)</string>
+    <string name="compiler_profile_auto_desc">Автоматически выбирает оптимальный профиль STORM COMPILER под устройство и игру</string>
+    <string name="compiler_profile_compatibility">Совместимость (Точный)</string>
+    <string name="compiler_profile_compatibility_desc">Безопасное скалярное выполнение со строгой точностью без агрессивных пропусков простоев</string>
     <string name="compiler_profile_balanced">Сбалансированный</string>
-    <string name="compiler_profile_balanced_desc">Динамический рекомпилятор, кэш 32 МБ, быстрая диспетчеризация и SIMD</string>
-    <string name="compiler_profile_performance">Производительность</string>
-    <string name="compiler_profile_performance_desc">Ускоренный динарек с кэшем 64 МБ, суперблоками и максимальными циклами</string>
-    <string name="compiler_profile_ultra">Ультра</string>
-    <string name="compiler_profile_ultra_desc">Максимальное связывание блоков, кэш 128 МБ, MRU-кэш и ускорение циклов 1.2x</string>
+    <string name="compiler_profile_balanced_desc">SIMD-пайплайн графики (NEON/SSE2) и безопасное обнаружение циклов простоя</string>
+    <string name="compiler_profile_performance">Производительность (Турбо)</string>
+    <string name="compiler_profile_performance_desc">Кэш сегментов FastMem, агрессивный пропуск простоев и быстрый диспетчер</string>
+    <string name="compiler_profile_ultra">Ультра (Максимум)</string>
+    <string name="compiler_profile_ultra_desc">Максимальный конвейер STORM COMPILER: FastMem + SIMD NEON/SSE2 + дельта-строки и оптимизация простоев</string>
     <string name="qbtn_screenshot">Снимок</string>
     <string name="qbtn_disk">Диск / CD</string>
     <string name="qbtn_kbd">Клавиатура</string>
@@ -1419,8 +1419,6 @@
     <string name="video_interlock_locked_by_depth3d">Заблокировано при активном 3D-режиме глубины</string>
     <string name="video_interlock_disable_skin">Откл. 3D-скин</string>
     <string name="video_interlock_disable_bezel">Откл. безель</string>
-
-    <!-- Step 1.3 Part B: 4-Mode Unified Multiplayer -->
     <string name="np4_hub_title">Мультиплеер (4 режима)</string>
     <string name="np4_mode_local">Локальная</string>
     <string name="np4_mode_lan">Сеть LAN</string>
@@ -1453,4 +1451,23 @@
     <string name="np4_error_fmt">Ошибка релея: %1$s</string>
     <string name="np4_packets_fmt">Отпр. %1$d / Получ. %2$d</string>
     <string name="np4_local_started">Локальный мультиплеер активен</string>
+    <string name="connected_controllers_label">Подключённые геймпады: %s</string>
+    <string name="delete_game_action">Удалить игру</string>
+    <string name="delete_game_confirm_title">Удалить игру с устройства?</string>
+    <string name="delete_game_confirm_msg">Безвозвратно удалить «%1$s» (%2$s) с накопителя?</string>
+    <string name="delete_game_ok">Игра удалена: %s</string>
+    <string name="delete_game_fail">Не удалось удалить файл игры</string>
+    <string name="kbd_alt_layout_key">РУС</string>
+    <string name="kbd_space_key">ПРОБЕЛ</string>
+    <string name="player_1_label">Игрок 1</string>
+    <string name="player_2_label">Игрок 2</string>
+    <string name="rewind_speed_menu_title">Скорость перемотки</string>
+    <string name="rewind_speed_title">Скорость перемотки</string>
+    <string name="rewind_speed_sub">Текущая скорость перемотки: %s</string>
+    <string name="rom_filter_all">Все</string>
+    <string name="sgw_direct_play_title">Прямой запуск из STORM GAMES WORLD</string>
+    <string name="sgw_direct_play_sub">Показывать игры каталога в библиотеке и запускать напрямую без ручного скачивания</string>
+    <string name="storage_volumes_sub">Поиск карт памяти MicroSD и USB OTG накопителей для папок с играми</string>
+    <string name="swap_players_btn">Поменять 1P &lt;-&gt; 2P</string>
+    <string name="input_assigned_controller">Назначенный контроллер</string>
 </resources>

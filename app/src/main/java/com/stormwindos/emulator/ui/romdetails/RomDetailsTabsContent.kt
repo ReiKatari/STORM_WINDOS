@@ -393,12 +393,14 @@ fun RomConfigTab(
             WatermelonSectionLabel(stringResource(R.string.rom_config_section_profile), modifier = Modifier.padding(top = 4.dp))
             WatermelonCard {
                 Column {
-                    ConfigRow(
-                        title = stringResource(R.string.rom_config_custom_name),
-                        subtitle = rom.title,
-                        onClick = { showRenameDialog = true },
-                    )
-                    WatermelonRowSeparator()
+                    if (!rom.isCloudSgw) {
+                        ConfigRow(
+                            title = stringResource(R.string.rom_config_custom_name),
+                            subtitle = rom.title,
+                            onClick = { showRenameDialog = true },
+                        )
+                        WatermelonRowSeparator()
+                    }
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -450,13 +452,6 @@ fun RomConfigTab(
                         title = stringResource(R.string.info_platform),
                         subtitle = rom.system.fullName,
                         onClick = { showPlatformDialog = true },
-                    )
-                    WatermelonRowSeparator()
-                    ConfigRow(
-                        title = stringResource(R.string.rom_config_core_backend),
-                        subtitle = backendSummary,
-                        titleColor = if (backendOverride != -1) colors.green else colors.text,
-                        onClick = { showBackendDialog = true },
                     )
                     WatermelonRowSeparator()
                     ConfigRow(
@@ -732,28 +727,6 @@ fun RomConfigTab(
                 ConsoleSystem.entries.getOrNull(idx)?.let(onSetSystemOverride)
             },
             onDismiss = { showPlatformDialog = false },
-        )
-    }
-
-    if (showBackendDialog) {
-        val items = listOf(
-            -1 to StormChoiceOption(stringResource(R.string.use_global_preference_with_value, globalBackendLabel)),
-            NativeCore.CORE_AUTO to StormChoiceOption(stringResource(R.string.backend_auto), stringResource(R.string.core_mode_auto_desc)),
-            NativeCore.CORE_DOSBOX_PURE to StormChoiceOption(stringResource(R.string.backend_dosbox_pure), stringResource(R.string.core_mode_fast_x86_desc)),
-            NativeCore.CORE_PC86 to StormChoiceOption(stringResource(R.string.backend_pc86), stringResource(R.string.core_mode_hardware_pc_desc)),
-        )
-        StormSettingsChoiceDialog(
-            title = stringResource(R.string.rom_config_core_backend),
-            subtitle = rom.system.fullName,
-            options = items.map { it.second },
-            selectedIndex = items.indexOfFirst { it.first == backendOverride }.coerceAtLeast(0),
-            onSelect = { idx ->
-                val chosen = items[idx].first
-                backendOverride = chosen
-                if (chosen == -1) prefs.edit().remove(backendKey).apply()
-                else prefs.edit().putInt(backendKey, chosen).apply()
-            },
-            onDismiss = { showBackendDialog = false },
         )
     }
 

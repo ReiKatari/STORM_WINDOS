@@ -38,7 +38,7 @@ import java.util.concurrent.TimeUnit
  */
 object BoxArtRepository {
     private const val TAG = "BoxArtRepository"
-    private const val USER_AGENT = "STORM-WINDOS/1.7.1 (Android)"
+    private const val USER_AGENT = "STORM-WINDOS/1.10.0 (Android)"
     private const val FUZZY_MATCH_THRESHOLD = 0.58
 
     private const val REPO_DOS = "DOS"
@@ -406,6 +406,10 @@ object BoxArtRepository {
         } else {
             failedLibretro.remove(key)
             failedRa.remove(key)
+        }
+
+        if (rom.isCloudSgw && !rom.sgwCoverUrl.isNullOrBlank()) {
+            cacheSgwCoverForRom(context, rom, rom.sgwCoverUrl)?.let { return@withContext it }
         }
 
         if (useLibretro) {

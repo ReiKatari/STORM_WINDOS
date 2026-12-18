@@ -91,6 +91,13 @@ public sealed class StormWindosUiState
     public event Action? RomUpdatesChanged;
     public event Action<int>? SettingsTabRequested;
     public event Action? CatalogUpdatesRequested;
+    public event Action<WindosRomRecord>? DeleteRomRequested;
+
+    public void RequestDeleteRom(WindosRomRecord rom)
+    {
+        if (rom == null || rom.IsCloudSgw) return;
+        DeleteRomRequested?.Invoke(rom);
+    }
 
     private StormWindosUiState()
     {
@@ -369,6 +376,25 @@ public sealed class StormWindosUiState
         StateChanged?.Invoke();
     }
 
+    public bool DeleteLocalRom(WindosRomRecord rom)
+    {
+        if (rom == null || rom.IsCloudSgw) return false;
+        if (IsEmulationActive && string.Equals(Emulator.ActiveRomKey, Path.GetFileNameWithoutExtension(rom.FilePath), StringComparison.OrdinalIgnoreCase))
+        {
+            StopEmulation();
+        }
+        bool ok = Library.DeleteRom(rom);
+        if (ok)
+        {
+            if (SelectedRom != null && string.Equals(SelectedRom.FilePath, rom.FilePath, StringComparison.OrdinalIgnoreCase))
+            {
+                SelectRom(Library.AllRoms.FirstOrDefault());
+            }
+            StateChanged?.Invoke();
+        }
+        return ok;
+    }
+
     public bool StartEmulation(WindosRomRecord? rom = null)
     {
         var target = rom ?? SelectedRom;
@@ -376,6 +402,48 @@ public sealed class StormWindosUiState
         {
             NotifyStatus(WindosLoc.T("UiSelectOrDropRom"));
             return false;
+        }
+
+        if (target.IsCloudSgw && !File.Exists(target.FilePath))
+        {
+            string cacheDir = Path.Combine(StormWindos.Core.Paths.StormWindosPaths.CacheDirectory, "sgw_stream_cache");
+            Directory.CreateDirectory(cacheDir);
+            string safeName = StormWindos.Core.Paths.StormWindosPaths.SanitizeFileKey(
+                string.IsNullOrWhiteSpace(target.FileName) ? $"{target.Title}.zip" : target.FileName);
+            string cachedFile = Path.Combine(cacheDir, $"{target.SgwGameId}_{safeName}");
+            if (File.Exists(cachedFile) && new FileInfo(cachedFile).Length > 0)
+            {
+                target.FilePath = cachedFile;
+            }
+            else
+            {
+                NotifyStatus($"{WindosLoc.T("CatalogDoneMsgFmt").Replace("{0}", target.GetDisplayTitle())}...");
+                _ = Task.Run(async () =>
+                {
+                    try
+                    {
+                        using var http = new HttpClient { Timeout = TimeSpan.FromMinutes(10) };
+                        http.DefaultRequestHeaders.UserAgent.ParseAdd(SgwCatalogService.UserAgentHeader);
+                        using var resp = await http.GetAsync(target.SgwDownloadUrl, HttpCompletionOption.ResponseHeadersRead).ConfigureAwait(false);
+                        resp.EnsureSuccessStatusCode();
+                        string tmp = cachedFile + ".part";
+                        await using (var src = await resp.Content.ReadAsStreamAsync().ConfigureAwait(false))
+                        await using (var dst = File.Create(tmp))
+                        {
+                            await src.CopyToAsync(dst).ConfigureAwait(false);
+                        }
+                        File.Move(tmp, cachedFile, overwrite: true);
+                        target.FilePath = cachedFile;
+                        await Avalonia.Threading.Dispatcher.UIThread.InvokeAsync(() => StartEmulation(target));
+                    }
+                    catch (Exception ex)
+                    {
+                        await Avalonia.Threading.Dispatcher.UIThread.InvokeAsync(() =>
+                            NotifyStatus($"{WindosLoc.Format("UiLaunchFailedFmt", target.FileName)}: {ex.Message}"));
+                    }
+                });
+                return false;
+            }
         }
 
         SelectRom(target);
@@ -580,7 +648,39 @@ public sealed class StormWindosUiState
 
     public IReadOnlyList<WindosRomRecord> GetFilteredRoms()
     {
-        var list = Library.Query(SearchQuery, GbcaPlatformFilter.All, ActiveSort);
+        var localList = Library.Query(SearchQuery, GbcaPlatformFilter.All, ActiveSort).ToList();
+        var list = localList;
+        if (Settings.SgwDirectPlayEnabled && CatalogGames.Count > 0)
+        {
+            var localNames = new HashSet<string>(localList.Select(r => r.FileName.ToLowerInvariant()), StringComparer.Ordinal);
+            var localTitles = new HashSet<string>(localList.Select(r => $"{r.Platform}:{r.GetCleanTitleBeforeYear().ToLowerInvariant()}"), StringComparer.Ordinal);
+            string qLow = SearchQuery.Trim().ToLowerInvariant();
+            foreach (var g in CatalogGames)
+            {
+                if (string.IsNullOrWhiteSpace(g.DownloadUrl)) continue;
+                string fn = string.IsNullOrWhiteSpace(g.TranslationFileName) ? $"{g.Title}.zip" : g.TranslationFileName;
+                if (localNames.Contains(fn.ToLowerInvariant())) continue;
+                string tk = $"{g.Platform}:{g.Title.ToLowerInvariant()}";
+                if (localTitles.Contains(tk)) continue;
+                if (!string.IsNullOrEmpty(qLow) &&
+                    !g.Title.Contains(qLow, StringComparison.OrdinalIgnoreCase) &&
+                    !fn.Contains(qLow, StringComparison.OrdinalIgnoreCase)) continue;
+                localTitles.Add(tk);
+                list.Add(new WindosRomRecord
+                {
+                    FilePath = string.Empty,
+                    FileName = fn,
+                    Platform = g.Platform,
+                    Title = g.Title,
+                    RomSize = (uint)Math.Clamp(g.FileSizeBytes, 0L, uint.MaxValue),
+                    IsCloudSgw = true,
+                    SgwGameId = g.GameId,
+                    SgwDownloadUrl = g.DownloadUrl,
+                    SgwCoverUrl = g.CoverUrl,
+                    SgwTranslatorTeam = g.EffectiveTranslator,
+                });
+            }
+        }
         if (ActivePlatformFilter.HasValue)
         {
             var plat = ActivePlatformFilter.Value;

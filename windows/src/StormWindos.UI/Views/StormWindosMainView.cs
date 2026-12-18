@@ -49,6 +49,9 @@ public class StormWindosMainView : Grid
     private readonly StormStatusBar _statusBar;
     private readonly DropImportOverlay _dropOverlay;
     private readonly AuroraModalHost _modalHost;
+    private readonly Border _topToastBanner;
+    private readonly TextBlock _topToastText;
+    private long _topToastUntilTickMs;
 
     private AuroraSearchBox? _searchBox;
     private Button? _fileMenuBtn;
@@ -142,6 +145,51 @@ public class StormWindosMainView : Grid
         DetachedFromVisualTree += (_, _) => CancelUpdateCheck();
         Children.Add(_modalHost);
         Grid.SetRowSpan(_modalHost, totalRows);
+
+        _topToastText = new TextBlock
+        {
+            FontSize = 12,
+            FontWeight = FontWeight.Bold,
+            Foreground = Brushes.White,
+            TextWrapping = TextWrapping.Wrap,
+            TextAlignment = TextAlignment.Center
+        };
+        _topToastBanner = new Border
+        {
+            IsVisible = false,
+            IsHitTestVisible = false,
+            HorizontalAlignment = HorizontalAlignment.Center,
+            VerticalAlignment = VerticalAlignment.Top,
+            Margin = new Thickness(0, 48, 0, 0),
+            Padding = new Thickness(16, 8),
+            CornerRadius = new CornerRadius(12),
+            Background = new SolidColorBrush(Color.FromArgb(232, 14, 18, 30)),
+            BorderBrush = new SolidColorBrush(Color.Parse("#10B981")),
+            BorderThickness = new Thickness(1.2),
+            BoxShadow = new BoxShadows(new BoxShadow { Blur = 14, OffsetY = 4, Color = Color.FromArgb(140, 0, 0, 0) }),
+            Child = _topToastText
+        };
+        Children.Add(_topToastBanner);
+        Grid.SetRowSpan(_topToastBanner, totalRows);
+
+        StormWindosUiState.Instance.StatusNotification += msg =>
+        {
+            if (string.IsNullOrWhiteSpace(msg)) return;
+            Dispatcher.UIThread.Post(() =>
+            {
+                _topToastUntilTickMs = Environment.TickCount64 + 3400;
+                _topToastText.Text = msg;
+                _topToastBanner.IsVisible = true;
+                DispatcherTimer.RunOnce(() =>
+                {
+                    if (Environment.TickCount64 >= _topToastUntilTickMs)
+                    {
+                        _topToastBanner.IsVisible = false;
+                    }
+                }, TimeSpan.FromMilliseconds(3500));
+            });
+        };
+        StormWindosUiState.Instance.DeleteRomRequested += ShowDeleteRomConfirmModal;
 
         DragDrop.SetAllowDrop(this, true);
         AddHandler(DragDrop.DragEnterEvent, (_, _) => _dropOverlay.IsVisible = true);
@@ -377,7 +425,7 @@ public class StormWindosMainView : Grid
     private void ShowAboutModal()
     {
         string cleanVer = WindosLoc.AppVersion.TrimStart('v', 'V');
-        if (cleanVer == "1.0.0") cleanVer = "1.4.0";
+        if (cleanVer == "1.0.0") cleanVer = "1.10.2";
 
         var card = new AuroraGlassCard { Width = 500, Padding = new Thickness(22), SpotlightEnabled = true };
         var sp = new StackPanel { Spacing = 10 };
@@ -495,7 +543,7 @@ public class StormWindosMainView : Grid
         try
         {
             string verRaw = WindosLoc.AppVersion.TrimStart('v', 'V');
-            if (verRaw == "1.0.0") verRaw = "1.4.0";
+            if (verRaw == "1.0.0") verRaw = "1.10.2";
             var curVer = AuroraDualMirrorUpdater.TryParseSemanticVersion(verRaw, out var parsed) ? parsed : new Version(1, 1, 0);
             var updater = new AuroraDualMirrorUpdater();
             var res = await updater.CheckStormWindosUpdateAsync(curVer, StormWindosUiState.Instance.Settings.DefaultUpdateSource, ct);
@@ -577,6 +625,47 @@ public class StormWindosMainView : Grid
         var viewer = new CoverViewerModal(rom);
         viewer.CloseRequested += () => _modalHost.Dismiss();
         _modalHost.Show(viewer);
+    }
+
+    private void ShowDeleteRomConfirmModal(WindosRomRecord rom)
+    {
+        if (rom == null || rom.IsCloudSgw) return;
+        var card = new AuroraGlassCard { Width = 440, Padding = new Thickness(20), SpotlightEnabled = true };
+        var sp = new StackPanel { Spacing = 12 };
+        sp.Children.Add(new TextBlock
+        {
+            Text = WindosUiLoc.T("DeleteGameConfirmTitle"),
+            FontSize = 16,
+            FontWeight = FontWeight.Bold,
+            Foreground = StormThemeBrushes.PrimaryText,
+            TextWrapping = TextWrapping.Wrap
+        });
+        sp.Children.Add(new TextBlock
+        {
+            Text = WindosUiLoc.Format("DeleteGameConfirmMsgFmt", rom.GetDisplayTitle(), rom.FileName),
+            FontSize = 12.5,
+            Foreground = StormThemeBrushes.BodyText,
+            TextWrapping = TextWrapping.Wrap
+        });
+        var btns = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10, HorizontalAlignment = HorizontalAlignment.Right };
+        var cancelBtn = new AuroraVolumetricButton { Height = 34, MinWidth = 105, Padding = new Thickness(14, 0) };
+        cancelBtn.Content = new TextBlock { Text = WindosLoc.T("ActionCancel"), FontWeight = FontWeight.SemiBold, VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Center };
+        cancelBtn.Click += (_, _) => _modalHost.Dismiss();
+        var confirmBtn = new AuroraVolumetricButton { IsHero = true, Height = 34, MinWidth = 115, Padding = new Thickness(14, 0) };
+        confirmBtn.Content = new TextBlock { Text = WindosUiLoc.T("DeleteGameAction"), FontWeight = FontWeight.Bold, Foreground = Brushes.White, VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Center };
+        confirmBtn.Click += (_, _) =>
+        {
+            _modalHost.Dismiss();
+            bool ok = StormWindosUiState.Instance.DeleteLocalRom(rom);
+            StormWindosUiState.Instance.NotifyStatus(ok
+                ? WindosUiLoc.Format("DeleteGameOkFmt", rom.GetDisplayTitle())
+                : WindosUiLoc.T("DeleteGameFail"));
+        };
+        btns.Children.Add(cancelBtn);
+        btns.Children.Add(confirmBtn);
+        sp.Children.Add(btns);
+        card.Content = sp;
+        _modalHost.Show(card);
     }
 
     private void OnNavSectionChanged(NavSectionKind section)

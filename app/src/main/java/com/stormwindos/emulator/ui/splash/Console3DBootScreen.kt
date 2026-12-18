@@ -221,13 +221,13 @@ fun Console3DBootScreen(
     system: ConsoleSystem = ConsoleSystem.MS_DOS,
     romTitle: String = "",
     statusText: String = stringResource(R.string.boot_initializing),
-    versionLabel: String = "1.4.0",
+    versionLabel: String = "1.10.0",
     holdDurationMs: Long = 850L,
     onFinished: () -> Unit,
 ) {
     val spec = remember(system) { resolveSystemBootSpec(system) }
     val cleanVersion = remember(versionLabel) {
-        versionLabel.trim().removePrefix("v").removePrefix("V").ifBlank { "1.4.0" }
+        versionLabel.trim().removePrefix("v").removePrefix("V").ifBlank { "1.10.0" }
     }
     val revealAnim = remember { Animatable(0f) }
     val fadeOutAnim = remember { Animatable(1f) }
@@ -426,7 +426,7 @@ fun Console3DBootScreen(
 
             Spacer(Modifier.height(24.dp))
 
-            // Brand Title + Clean 1.4.0 Version Badge
+            // Brand Title + Clean 1.10.0 Version Badge
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -579,7 +579,7 @@ private fun DrawScope.drawSystemBootArtwork(spec: SystemBootSpec, pulse: Float) 
 
         BootChassisKind.WINDOWS_WORKSTATION -> {
             if (spec.isOs2Motif) {
-                // IBM OS-2 Warp concentric geometric rings + orbital slash
+                // Retro workstation concentric geometric rings + orbital slash
                 drawCircle(
                     color = spec.primaryColor.copy(alpha = 0.22f),
                     radius = 34f,

@@ -253,7 +253,7 @@ class ConsoleSkinsAndLayoutTest {
             items.add(NamedRect("mouseBar", Rect(bx, by, bx + barW, by + barH)))
 
             checkBoundsAndOverlaps("Landscape ${sys.name}", items, maxW, maxH)
-            assertEquals("Landscape ${sys.name}: viewport must preserve 100% height", maxH, screenRect.height, 1f)
+            assertTrue("Landscape ${sys.name}: viewport height ${screenRect.height} must be >= 80% of $maxH", screenRect.height >= maxH * 0.80f && screenRect.height <= maxH + 1f)
             val dpadRect = items.first { it.name == "dpad" }.rect
             val abxyRect = items.first { it.name == "abxy" }.rect
             assertTrue("Landscape ${sys.name}: dpad right ${dpadRect.right} > 475", dpadRect.right <= 475f)

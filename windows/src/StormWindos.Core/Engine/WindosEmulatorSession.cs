@@ -57,10 +57,9 @@ public readonly record struct GbcaFrameMetrics(
 );
 
 /// <summary>
-/// Thread-safe emulation session driving storm_windos_core.dll across all 21 supported systems
-/// (MS-DOS, IBM PC/PCjr, Tandy VIS, Forte VFX1, Soviet XT, Windows 3x/9x/NT/2000/XP, IBM OS-2,
-/// MSX/MSX2/MSX2+/Turbo R, Daewoo Zemmix, SpectraVideo SV-318/328), with keyboard, mouse, XInput,
-/// WinMM audio, savestates, disk swap, VR head tracking, and STORM COMPILER telemetry.
+/// Thread-safe emulation session driving storm_windos_core.dll across all 10 supported systems
+/// (MS-DOS, IBM PCjr, Tandy Memorex VIS, Windows 3x/9x, MSX/MSX2/MSX2+/Turbo R, SpectraVideo SV-318/328),
+/// with keyboard, mouse, P1+P2 XInput, WinMM audio, savestates, rewind ring, disk swap, VR head tracking, and STORM COMPILER telemetry.
 /// </summary>
 public sealed unsafe partial class WindosEmulatorSession : IDisposable
 {
@@ -88,7 +87,9 @@ public sealed unsafe partial class WindosEmulatorSession : IDisposable
     private uint _keyboardMask;
     private uint _overlayMask;
     private float _fastForwardMult = 1.0f;
+    private float _fastForwardStepAccum;
     private bool _fastForwardActive;
+    private volatile bool _rewindActive;
 
     private byte[] _frameBgra = new byte[640 * 480 * 4];
     private byte[] _prevFrameBgra = new byte[640 * 480 * 4];
@@ -108,10 +109,20 @@ public sealed unsafe partial class WindosEmulatorSession : IDisposable
     private string _activeRomKey = string.Empty;
     private int _currentDiskIndex;
     private StormWindosCompilerStats _lastCompilerStats;
+    private GbcaAppSettings? _settings;
+    private readonly List<byte[]> _rewindRing = [];
+    private long _rewindTotalBytes;
+    private int _rewindSampleTick;
+    private float _rewindHoldAccum;
+    private readonly Dictionary<string, bool> _prevHotkeyState = new(StringComparer.Ordinal);
+    private bool _xinputFfToggleActive;
+
+    public event Action<string>? XInputHotkeyTriggered;
 
     public bool IsRunning => _isRunning;
     public bool IsPaused => _isPaused;
     public bool IsFastForward => _fastForwardActive;
+    public bool IsRewind => _rewindActive;
     public bool IsHardcoreMode => false;
     public float FastForwardMultiplier => _fastForwardMult;
     public nint NativeContext => _ctx;
@@ -154,18 +165,14 @@ public sealed unsafe partial class WindosEmulatorSession : IDisposable
         if (_ctx == IntPtr.Zero) return;
         lock (_coreLock)
         {
-            StormCoreBackend resolvedBackend = ResolveBackendForPlatform(ActivePlatform, settings);
-            bool usePc86Bios = resolvedBackend == StormCoreBackend.BochsPc86 || IsPc86FamilyPlatform(ActivePlatform);
-
+            _settings = settings;
             string sysDir = !string.IsNullOrWhiteSpace(settings.CustomBiosDirectory) && Directory.Exists(settings.CustomBiosDirectory)
                 ? settings.CustomBiosDirectory
-                : (usePc86Bios && Directory.Exists(StormWindosPaths.Pc86BiosDirectory)
-                    ? StormWindosPaths.Pc86BiosDirectory
-                    : StormWindosPaths.MsxSystemDirectory);
+                : StormWindosPaths.MsxSystemDirectory;
             NativeCoreBindings.storm_windos_set_system_dir(_ctx, sysDir);
             NativeCoreBindings.storm_windos_set_save_dir(_ctx, StormWindosPaths.SavesDirectory);
             NativeCoreBindings.storm_windos_set_compiler_mode(_ctx, (int)GbcaAppSettings.ProfileToMode(settings.GetEffectiveCompilerProfile()));
-            NativeCoreBindings.storm_windos_set_backend_override(_ctx, (int)resolvedBackend);
+            NativeCoreBindings.storm_windos_set_backend_override(_ctx, 0);
             NativeCoreBindings.storm_windos_set_vr_mode(_ctx, settings.Depth3dMode == 3 ? 2 : 0);
             NativeCoreBindings.storm_windos_set_upscale(_ctx, Math.Clamp(settings.ResolutionScale, 1, 4), (int)settings.UpscaleMode);
 
@@ -183,45 +190,11 @@ public sealed unsafe partial class WindosEmulatorSession : IDisposable
         }
     }
 
-    private static bool IsMsxFamilyPlatform(WindosPlatform platform) => platform is
-        WindosPlatform.Msx or
-        WindosPlatform.Msx2 or
-        WindosPlatform.Msx2Plus or
-        WindosPlatform.MsxTurboR or
-        WindosPlatform.SpectraVideoSv318;
-
-    private static bool IsPc86FamilyPlatform(WindosPlatform platform) => false;
-
     private static StormCoreBackend ResolveBackendForPlatform(WindosPlatform platform, GbcaAppSettings settings)
     {
-        if (settings.PerSystemBackends != null &&
-            (settings.PerSystemBackends.TryGetValue(platform.ToString(), out var perSys) ||
-             settings.PerSystemBackends.TryGetValue(((int)platform).ToString(), out perSys)) &&
-            perSys != StormCoreBackend.Auto)
-        {
-            return perSys;
-        }
-
-        if (IsMsxFamilyPlatform(platform))
-        {
-            return settings.PreferredCoreMsx != StormCoreBackend.Auto
-                ? settings.PreferredCoreMsx
-                : settings.PreferredCoreGlobal;
-        }
-
-        if (IsPc86FamilyPlatform(platform))
-        {
-            return settings.PreferredCorePc86 != StormCoreBackend.Auto
-                ? settings.PreferredCorePc86
-                : settings.PreferredCoreGlobal;
-        }
-
-        if (settings.PreferredCoreDos != StormCoreBackend.Auto)
-        {
-            return settings.PreferredCoreDos;
-        }
-
-        return settings.PreferredCoreGlobal;
+        _ = platform;
+        _ = settings;
+        return StormCoreBackend.Auto;
     }
 
     public void SetBackendOverride(StormCoreBackend backend)
@@ -383,6 +356,10 @@ public sealed unsafe partial class WindosEmulatorSession : IDisposable
 
         lock (_coreLock)
         {
+            _rewindRing.Clear();
+            _rewindTotalBytes = 0;
+            _prevHotkeyState.Clear();
+            _xinputFfToggleActive = false;
             if (_ctx != IntPtr.Zero)
             {
                 NativeCoreBindings.storm_windos_unload_game(_ctx);
@@ -393,7 +370,12 @@ public sealed unsafe partial class WindosEmulatorSession : IDisposable
     public void SetPaused(bool paused)
     {
         _isPaused = paused;
-        if (paused) _audioOut.ResetQueue();
+        if (paused)
+        {
+            _rewindActive = false;
+            _rewindHoldAccum = 0f;
+            _audioOut.ResetQueue();
+        }
     }
 
     public void Reset()
@@ -423,8 +405,41 @@ public sealed unsafe partial class WindosEmulatorSession : IDisposable
 
     public void SetFastForward(bool enabled, float multiplier = 3.0f)
     {
+        if (enabled)
+        {
+            _rewindActive = false;
+            _rewindHoldAccum = 0f;
+        }
         _fastForwardActive = enabled;
         _fastForwardMult = Math.Clamp(multiplier, 1.5f, 8.0f);
+        if (!enabled) _fastForwardStepAccum = 0f;
+    }
+
+    public bool SetRewind(bool enabled)
+    {
+        if (!enabled)
+        {
+            _rewindActive = false;
+            _rewindHoldAccum = 0f;
+            return false;
+        }
+        if (_ctx == IntPtr.Zero || IsHardcoreMode || (_settings != null && !_settings.RewindEnabled))
+        {
+            _rewindActive = false;
+            return false;
+        }
+        lock (_coreLock)
+        {
+            if (_rewindRing.Count == 0)
+            {
+                _rewindActive = false;
+                return false;
+            }
+        }
+        _fastForwardActive = false;
+        _fastForwardStepAccum = 0f;
+        _rewindActive = true;
+        return true;
     }
 
     public bool StepFrame()
@@ -476,8 +491,55 @@ public sealed unsafe partial class WindosEmulatorSession : IDisposable
         }
     }
 
-    public bool RewindStep() => false;
-    public int GetRewindAvailableFrames() => 0;
+    public bool RewindStep()
+    {
+        if (_ctx == IntPtr.Zero || IsHardcoreMode) return false;
+        lock (_coreLock)
+        {
+            if (_rewindRing.Count == 0) return false;
+            byte[] snap = _rewindRing[_rewindRing.Count - 1];
+            _rewindRing.RemoveAt(_rewindRing.Count - 1);
+            _rewindTotalBytes = Math.Max(0, _rewindTotalBytes - snap.Length);
+            fixed (byte* p = snap)
+            {
+                bool ok = NativeCoreBindings.storm_windos_load_state(_ctx, p, (nuint)snap.Length) != 0;
+                if (ok)
+                {
+                    NativeCoreBindings.storm_windos_run_frame(_ctx);
+                    CopyCoreFrameLocked(out _, out _);
+                }
+                return ok;
+            }
+        }
+    }
+
+    public int GetRewindAvailableFrames()
+    {
+        lock (_coreLock) return _rewindRing.Count;
+    }
+
+    private void CaptureRewindSnapshotLocked()
+    {
+        if (_settings == null || !_settings.RewindEnabled || IsHardcoreMode || _ctx == IntPtr.Zero) return;
+        if (++_rewindSampleTick < 6) return;
+        _rewindSampleTick = 0;
+
+        nuint sz = NativeCoreBindings.storm_windos_get_state_size(_ctx);
+        if (sz == 0 || sz > 16u * 1024u * 1024u) return;
+        byte[] buf = new byte[(int)sz];
+        fixed (byte* p = buf)
+        {
+            if (NativeCoreBindings.storm_windos_save_state(_ctx, p, sz) == 0) return;
+        }
+        long maxBytes = (long)Math.Clamp(_settings.RewindBufferMb, 8, 64) * 1024L * 1024L;
+        while (_rewindRing.Count > 0 && _rewindTotalBytes + buf.Length > maxBytes)
+        {
+            _rewindTotalBytes -= _rewindRing[0].Length;
+            _rewindRing.RemoveAt(0);
+        }
+        _rewindRing.Add(buf);
+        _rewindTotalBytes += buf.Length;
+    }
 
     public int CopyCurrentFrameBgra(ref byte[] dst, out int width, out int height)
     {
@@ -554,19 +616,108 @@ public sealed unsafe partial class WindosEmulatorSession : IDisposable
                 }
 
                 long start = Stopwatch.GetTimestamp();
-                int steps = _fastForwardActive ? Math.Max(1, (int)Math.Round(_fastForwardMult)) : 1;
+                var curSettings = _settings;
+                bool swapPlayers = curSettings?.SwapPlayers == true;
+                var snap0 = _gamepad.PollController(swapPlayers ? 1u : 0u);
+                var snap1 = _gamepad.PollController(swapPlayers ? 0u : 1u);
+
+                // Evaluate assignable XInput hotkeys from P1 controller
+                bool rewindingFromXInput = false;
+                if (curSettings != null && snap0.Connected)
+                {
+                    foreach (var kv in curSettings.XInputHotkeyBindings)
+                    {
+                        bool prev = _prevHotkeyState.TryGetValue(kv.Key, out bool pVal) && pVal;
+                        bool nowPressed = XInputGamepadService.IsBindingPressed(kv.Value, snap0, prev);
+                        _prevHotkeyState[kv.Key] = nowPressed;
+                        if (string.Equals(kv.Key, "Rewind", StringComparison.Ordinal))
+                        {
+                            rewindingFromXInput = nowPressed;
+                            if (nowPressed) _fastForwardActive = false;
+                        }
+                        else if (string.Equals(kv.Key, "FastForward", StringComparison.Ordinal))
+                        {
+                            bool isToggle = string.Equals(curSettings.FastForwardMode, "toggle", StringComparison.OrdinalIgnoreCase);
+                            if (isToggle)
+                            {
+                                if (nowPressed && !prev)
+                                {
+                                    _xinputFfToggleActive = !_xinputFfToggleActive;
+                                    SetFastForward(_xinputFfToggleActive, _fastForwardMult);
+                                }
+                            }
+                            else
+                            {
+                                SetFastForward(nowPressed, _fastForwardMult);
+                            }
+                        }
+                        else if (nowPressed && !prev)
+                        {
+                            XInputHotkeyTriggered?.Invoke(kv.Key);
+                        }
+                    }
+                }
+
+                bool rewindingNow = _rewindActive || rewindingFromXInput;
+                int steps = 1;
+                if (_fastForwardActive && !rewindingNow)
+                {
+                    _fastForwardStepAccum += Math.Clamp(_fastForwardMult, 1.5f, 8.0f);
+                    steps = Math.Max(1, (int)_fastForwardStepAccum);
+                    _fastForwardStepAccum = Math.Max(0f, _fastForwardStepAccum - steps);
+                }
+                else
+                {
+                    _fastForwardStepAccum = 0f;
+                }
 
                 lock (_coreLock)
                 {
-                    uint xboxMask = _gamepad.PollButtonMask(out float fLx, out float fLy);
-                    short lx = (short)Math.Clamp(fLx * 32767f, short.MinValue, short.MaxValue);
-                    short ly = (short)Math.Clamp(fLy * 32767f, short.MinValue, short.MaxValue);
-                    uint gpMask = _keyboardMask | _overlayMask | xboxMask;
-                    NativeCoreBindings.storm_windos_set_gamepad_state(_ctx, 0, gpMask, lx, ly, 0, 0);
+                    short lx0 = (short)Math.Clamp(snap0.LeftX * 32767f, short.MinValue, short.MaxValue);
+                    short ly0 = (short)Math.Clamp(snap0.LeftY * 32767f, short.MinValue, short.MaxValue);
+                    uint p0Mask = _keyboardMask | _overlayMask | snap0.ButtonMask;
+                    NativeCoreBindings.storm_windos_set_gamepad_state(_ctx, 0, p0Mask, lx0, ly0, 0, 0);
 
-                    for (int s = 0; s < steps; s++)
+                    if (snap1.Connected)
                     {
-                        NativeCoreBindings.storm_windos_run_frame(_ctx);
+                        short lx1 = (short)Math.Clamp(snap1.LeftX * 32767f, short.MinValue, short.MaxValue);
+                        short ly1 = (short)Math.Clamp(snap1.LeftY * 32767f, short.MinValue, short.MaxValue);
+                        NativeCoreBindings.storm_windos_set_gamepad_state(_ctx, 1, snap1.ButtonMask, lx1, ly1, 0, 0);
+                    }
+                    else
+                    {
+                        NativeCoreBindings.storm_windos_set_gamepad_state(_ctx, 1, 0, 0, 0, 0, 0);
+                    }
+
+                    if (rewindingNow && curSettings != null && curSettings.RewindEnabled && !IsHardcoreMode)
+                    {
+                        float rwM = Math.Clamp(curSettings.RewindSpeed, 0.5f, 4.0f);
+                    float rwRate = rwM <= 0.55f ? 0.10f
+                        : rwM <= 1.05f ? 0.25f
+                        : rwM <= 1.55f ? 0.50f
+                        : rwM <= 2.05f ? 1.00f
+                        : rwM <= 3.05f ? 2.00f
+                        : 3.50f;
+                    _rewindHoldAccum += rwRate;
+                        while (_rewindHoldAccum >= 1.0f)
+                        {
+                            _rewindHoldAccum -= 1.0f;
+                            if (!RewindStep())
+                            {
+                                _rewindActive = false;
+                                _rewindHoldAccum = 0f;
+                                break;
+                            }
+                        }
+                    }
+                    else
+                    {
+                        _rewindHoldAccum = 0f;
+                        for (int s = 0; s < steps; s++)
+                        {
+                            NativeCoreBindings.storm_windos_run_frame(_ctx);
+                        }
+                        CaptureRewindSnapshotLocked();
                     }
 
                     CopyCoreFrameLocked(out int w, out int h);
@@ -576,7 +727,7 @@ public sealed unsafe partial class WindosEmulatorSession : IDisposable
                     fixed (short* pAud = _audioScratch)
                     {
                         int framesRead = NativeCoreBindings.storm_windos_read_audio(_ctx, pAud, 4096);
-                        if (framesRead > 0 && !_fastForwardActive)
+                        if (framesRead > 0 && !_fastForwardActive && !rewindingNow)
                         {
                             _audioOut.SubmitSamples(_audioScratch, framesRead);
                         }

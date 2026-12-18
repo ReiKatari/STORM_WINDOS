@@ -21,7 +21,7 @@ extern "C" {
   #define STORM_WINDOS_API __attribute__((visibility("default")))
 #endif
 
-#define STORM_WINDOS_VERSION_STRING "1.9.0"
+#define STORM_WINDOS_VERSION_STRING "1.10.2"
 
 /* Target platforms (10 supported systems) */
 enum {

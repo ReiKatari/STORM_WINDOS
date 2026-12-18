@@ -110,6 +110,25 @@ public static class StormWindosPaths
         return new string(chars);
     }
 
+    public static IReadOnlyList<string> GetRemovableDrivePaths()
+    {
+        var drives = new List<string>();
+        if (!OperatingSystem.IsWindows()) return drives;
+        try
+        {
+            foreach (var d in DriveInfo.GetDrives())
+            {
+                if (!d.IsReady) continue;
+                if (d.DriveType == DriveType.Removable || d.DriveType == DriveType.CDRom)
+                {
+                    drives.Add(d.RootDirectory.FullName);
+                }
+            }
+        }
+        catch { }
+        return drives;
+    }
+
     public static IReadOnlyList<string> DiscoverRomDirectories()
     {
         var discovered = new List<string> { RomsDirectory };
@@ -118,8 +137,8 @@ public static class StormWindosPaths
             string userProfile = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
             string documents = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
             string downloads = Path.Combine(userProfile, "Downloads");
-            string[] candidates =
-            [
+            var candidates = new List<string>
+            {
                 Path.Combine(downloads, "DOS"),
                 Path.Combine(downloads, "MS-DOS"),
                 Path.Combine(downloads, "MSX"),
@@ -127,7 +146,30 @@ public static class StormWindosPaths
                 Path.Combine(documents, "ROMs", "MSX"),
                 @"Q:\PERSONAL COMPUTERS\Microsoft MS-DOS\GAMES",
                 @"F:\TRANSLATE GAMES\PERSONAL COMPUTERS\Microsoft MS-DOS",
-            ];
+            };
+            try
+            {
+                foreach (var drive in DriveInfo.GetDrives())
+                {
+                    if (!drive.IsReady) continue;
+                    string root = drive.RootDirectory.FullName;
+                    bool isRemovable = drive.DriveType == DriveType.Removable;
+                    string[] subDirs =
+                    [
+                        "GAMES", "ROMS", "ROMs", "DOS", "MS-DOS", "MSX", "MSX2",
+                        "Windows 3x", "Windows 9x", "STORM WINDOS\\roms", "STORM_WINDOS\\roms",
+                    ];
+                    foreach (string sub in subDirs)
+                    {
+                        candidates.Add(Path.Combine(root, sub));
+                    }
+                    if (isRemovable)
+                    {
+                        candidates.Add(root);
+                    }
+                }
+            }
+            catch { }
             foreach (string candidate in candidates)
             {
                 if (Directory.Exists(candidate) && !discovered.Contains(candidate, StringComparer.OrdinalIgnoreCase))

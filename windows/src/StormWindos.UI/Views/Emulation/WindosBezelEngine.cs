@@ -95,7 +95,7 @@ internal sealed class DownloadedBezelMetaDto
 }
 
 /// <summary>
-/// Manages offline bundled, online community-downloaded (TheBezelProject, Duimon, nosh01),
+/// Manages offline bundled, online community-downloaded (Duimon, nosh01),
 /// and user-imported graphic bezels across all 21 platforms.
 /// </summary>
 public static class WindosBezelCatalog
@@ -106,7 +106,7 @@ public static class WindosBezelCatalog
     private static HttpClient CreateHttp()
     {
         var c = new HttpClient { Timeout = TimeSpan.FromSeconds(25) };
-        c.DefaultRequestHeaders.UserAgent.Add(new ProductInfoHeaderValue("STORM-WINDOS", "1.4.0"));
+        c.DefaultRequestHeaders.UserAgent.Add(new ProductInfoHeaderValue("STORM-WINDOS", "1.10.2"));
         return c;
     }
 
@@ -167,8 +167,8 @@ public static class WindosBezelCatalog
         {
             foreach (var item in mf.Bezels)
             {
-                string fPath = string.IsNullOrWhiteSpace(item.AssetFile) ? string.Empty : Path.Combine(baseDir, item.AssetFile);
-                string pPath = string.IsNullOrWhiteSpace(item.PortraitAssetFile) ? string.Empty : Path.Combine(baseDir, item.PortraitAssetFile);
+                string fPath = string.IsNullOrWhiteSpace(item.AssetFile) ? string.Empty : Path.Combine(baseDir, item.AssetFile.Replace('/', Path.DirectorySeparatorChar));
+                string pPath = string.IsNullOrWhiteSpace(item.PortraitAssetFile) ? string.Empty : Path.Combine(baseDir, item.PortraitAssetFile.Replace('/', Path.DirectorySeparatorChar));
                 if (!File.Exists(fPath) && !File.Exists(pPath)) continue;
 
                 BezelNormalizedRect? portCut = null;

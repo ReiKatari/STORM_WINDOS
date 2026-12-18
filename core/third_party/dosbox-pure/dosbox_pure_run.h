@@ -114,9 +114,16 @@ struct DBP_Run
 			{
 				// The path to the image needs to be passed to boot for pcjr carts
 				const std::string& imgpath = dbp_images[dbp_image_index].path;
-				line[12] = ' ';
-				memcpy(line+13, imgpath.c_str(), imgpath.size());
-				memcpy(line+13+imgpath.size(), "\n", 2);
+				if (imgpath.find(' ') != std::string::npos)
+				{
+					snprintf(line, 255, "@Z:BOOT -l A \"%s\"\n", imgpath.c_str());
+				}
+				else
+				{
+					line[12] = ' ';
+					memcpy(line+13, imgpath.c_str(), imgpath.size());
+					memcpy(line+13+imgpath.size(), "\n", 2);
+				}
 			}
 			return true;
 		}
@@ -185,7 +192,14 @@ struct DBP_Run
 		std::string path;
 		if (!is_install)
 		{
-			path = DBP_GetSaveFile(SFT_SYSTEMDIR).append(dbp_osimages[osidx_or_size]);
+			if (osidx_or_size < 0)
+			{
+				path = dbp_custom_os_path;
+			}
+			else if (osidx_or_size < (int)dbp_osimages.size())
+			{
+				path = DBP_GetSaveFile(SFT_SYSTEMDIR).append(dbp_osimages[osidx_or_size]);
+			}
 		}
 		else if (osidx_or_size)
 		{

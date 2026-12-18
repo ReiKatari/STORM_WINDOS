@@ -19,7 +19,8 @@
 namespace storm {
 
 extern bool librashader_apply_gl(GLuint src_tex, uint32_t src_w, uint32_t src_h,
-                                 int vp_x, int vp_y, uint32_t vp_w, uint32_t vp_h, int rotation_deg);
+                                 int vp_x, int vp_y, uint32_t vp_w, uint32_t vp_h, int rotation_deg,
+                                 float target_fps, GLuint out_fbo);
 extern void librashader_reset_gl();
 
 static std::mutex g_gles_ver_mu;
@@ -708,6 +709,8 @@ public:
             glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
             glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
             glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_BASE_LEVEL, 0);
+            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAX_LEVEL, 0);
         }
 
         static const float quad_flipped[] = {
@@ -859,7 +862,8 @@ public:
 
         // First try full RetroArch .slangp multi-pass shader via librashader if preset is active!
         if (librashader_apply_gl(input_tex, static_cast<uint32_t>(w), static_cast<uint32_t>(h),
-                                 vp_x, vp_y, static_cast<uint32_t>(vp_w), static_cast<uint32_t>(vp_h), rotation_deg_)) {
+                                 vp_x, vp_y, static_cast<uint32_t>(vp_w), static_cast<uint32_t>(vp_h),
+                                 rotation_deg_, 60.0f, 0)) {
             return;
         }
 
@@ -1126,6 +1130,8 @@ private:
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, filter);
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_BASE_LEVEL, 0);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAX_LEVEL, 0);
         glBindFramebuffer(GL_FRAMEBUFFER, fbo);
         glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, tex, 0);
         GLenum st = glCheckFramebufferStatus(GL_FRAMEBUFFER);

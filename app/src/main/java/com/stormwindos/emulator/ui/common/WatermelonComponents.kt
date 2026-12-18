@@ -81,6 +81,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import android.content.res.Configuration
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalView
@@ -282,15 +284,23 @@ fun Modifier.stormAllSystemBarsPadding(): Modifier = composed {
     this.windowInsetsPadding(stormAllSystemBarsInsets())
 }
 
-val StormBackButtonSize: Dp = 44.dp
+val StormBackButtonSize: Dp = 42.dp
+val StormBackButtonLandscapeSize: Dp = 38.dp
 val StormBackButtonIconSize: Dp = 20.dp
-val StormBackButtonTopPadding: Dp = 12.dp
-val StormBackButtonBottomPadding: Dp = 16.dp
-val StormModalBackBarReservedHeight: Dp = StormBackButtonSize + StormBackButtonBottomPadding + 16.dp
+val StormBackButtonTopPadding: Dp = 6.dp
+val StormBackButtonBottomPadding: Dp = 6.dp
+val StormModalBackBarReservedHeight: Dp = StormBackButtonSize + StormBackButtonTopPadding + StormBackButtonBottomPadding + 6.dp
+
+@Composable
+fun rememberCompactBackButtonSize(): Dp {
+    val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
+    return if (isLandscape) StormBackButtonLandscapeSize else StormBackButtonSize
+}
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun StormDialogImmersiveEffect() {
+fun StormDialogImmersiveEffect(onBack: (() -> Unit)? = null) {
+    StormDialogGamepadInputEffect(onBack = onBack)
     val view = LocalView.current
     val context = LocalContext.current
     val dialogWindow = (view.parent as? DialogWindowProvider)?.window
@@ -370,7 +380,7 @@ fun StormPopupImmersiveEffect() {
 fun UnifiedBackButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    size: Dp = StormBackButtonSize,
+    size: Dp = rememberCompactBackButtonSize(),
     iconSize: Dp = StormBackButtonIconSize,
 ) {
     val colors = watermelon
@@ -399,7 +409,7 @@ fun StormBottomBackBar(
     backgroundColor: Color = watermelon.bg,
     showDivider: Boolean = true,
     applyNavigationBarPadding: Boolean = true,
-    size: Dp = StormBackButtonSize,
+    size: Dp = rememberCompactBackButtonSize(),
     iconSize: Dp = StormBackButtonIconSize,
 ) {
     Column(modifier = modifier.fillMaxWidth().background(backgroundColor)) {
@@ -428,6 +438,9 @@ fun StormModalDialog(
     content: @Composable BoxScope.() -> Unit,
 ) {
     val colors = watermelon
+    val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
+    val resolvedHeightFraction = if (isLandscape) 1f else fillMaxHeightFraction
+    val resolvedMaxWidth = if (isLandscape) maxOf(maxWidth, 720.dp) else maxWidth
     Dialog(
         onDismissRequest = onDismissRequest,
         properties = DialogProperties(
@@ -449,12 +462,13 @@ fun StormModalDialog(
         ) {
             Column(
                 modifier = Modifier
-                    .widthIn(max = maxWidth)
+                    .widthIn(max = resolvedMaxWidth)
                     .fillMaxWidth()
+                    .let { m -> if (isLandscape) m.fillMaxHeight() else m }
                     .stormTopSystemBarPadding()
                     .stormHorizontalSafePadding()
                     .navigationBarsPadding()
-                    .padding(bottom = 16.dp)
+                    .padding(bottom = 6.dp)
                     .clickable(
                         interactionSource = remember { MutableInteractionSource() },
                         indication = null,
@@ -465,12 +479,17 @@ fun StormModalDialog(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .weight(1f, fill = false)
+                        .weight(1f, fill = isLandscape)
                         .let { base ->
-                            if (fillMaxHeightFraction != null) base.fillMaxHeight(fillMaxHeightFraction) else base
+                            if (resolvedHeightFraction != null) base.fillMaxHeight(resolvedHeightFraction) else base
                         }
-                        .padding(start = 14.dp, end = 14.dp, top = 20.dp, bottom = 12.dp),
-                    contentAlignment = Alignment.BottomCenter,
+                        .padding(
+                            start = if (isLandscape) 10.dp else 14.dp,
+                            end = if (isLandscape) 10.dp else 14.dp,
+                            top = if (isLandscape) 4.dp else 14.dp,
+                            bottom = 6.dp,
+                        ),
+                    contentAlignment = if (isLandscape) Alignment.TopCenter else Alignment.BottomCenter,
                     content = content,
                 )
                 if (showBottomBackButton) {
@@ -625,6 +644,7 @@ fun SettingsDialogScaffold(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val colors = watermelon
+    val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
     Dialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(
@@ -646,12 +666,13 @@ fun SettingsDialogScaffold(
         ) {
             Column(
                 modifier = Modifier
-                    .widthIn(max = maxWidth)
+                    .widthIn(max = if (isLandscape) maxOf(maxWidth, 780.dp) else maxWidth)
                     .fillMaxWidth()
+                    .let { m -> if (isLandscape) m.fillMaxHeight() else m }
                     .stormTopSystemBarPadding()
                     .stormHorizontalSafePadding()
                     .navigationBarsPadding()
-                    .padding(bottom = 16.dp)
+                    .padding(bottom = 6.dp)
                     .clickable(
                         interactionSource = remember { MutableInteractionSource() },
                         indication = null,
@@ -662,9 +683,14 @@ fun SettingsDialogScaffold(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .weight(1f, fill = false)
-                        .fillMaxHeight(0.85f)
-                        .padding(start = 14.dp, end = 14.dp, top = 20.dp, bottom = 12.dp)
+                        .weight(1f, fill = isLandscape)
+                        .fillMaxHeight(if (isLandscape) 1f else 0.90f)
+                        .padding(
+                            start = if (isLandscape) 10.dp else 14.dp,
+                            end = if (isLandscape) 10.dp else 14.dp,
+                            top = if (isLandscape) 4.dp else 14.dp,
+                            bottom = 6.dp,
+                        )
                         .clip(RoundedCornerShape(20.dp))
                         .background(colors.surface)
                         .border(1.2.dp, colors.line, RoundedCornerShape(20.dp)),

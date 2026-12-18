@@ -531,6 +531,7 @@ target_compile_definitions(bluemsx_core PRIVATE
     SINGLE_THREADED
     VIDEO_COLOR_TYPE_RGB565
     Z80_CUSTOM_CONFIGURATION
+    STORM_DISABLE_BLUEMSX_VKBD
 )
 if(MSVC)
     target_compile_options(bluemsx_core PRIVATE /FIbluemsx_prefix.h)
@@ -1062,6 +1063,9 @@ if(ANDROID)
         "${CMAKE_CURRENT_SOURCE_DIR}/jni/storm_gles3_renderer.cpp"
         "${CMAKE_CURRENT_SOURCE_DIR}/jni/storm_vulkan_renderer.cpp"
         "${CMAKE_CURRENT_SOURCE_DIR}/jni/storm_librashader.cpp"
+        "${CMAKE_CURRENT_SOURCE_DIR}/jni/storm_slang_previewer.cpp"
+        "${CMAKE_CURRENT_SOURCE_DIR}/jni/storm_adpf.cpp"
+        "${CMAKE_CURRENT_SOURCE_DIR}/jni/storm_cpu_policy.cpp"
         "${CMAKE_CURRENT_SOURCE_DIR}/jni/storm_audio_oboe.cpp"
     )
 endif()

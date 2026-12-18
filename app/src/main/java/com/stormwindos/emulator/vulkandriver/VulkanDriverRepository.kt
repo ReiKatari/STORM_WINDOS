@@ -27,13 +27,13 @@ object VulkanDriverRepository {
     private const val CACHE_TTL_MS = 30L * 60L * 1000L
     private const val RELEASES_PER_PAGE = 12
     private const val MAX_CONCURRENT_REQUESTS = 4
-    const val USER_AGENT = "STORM-WINDOS/1.4.0 (Android)"
+    const val USER_AGENT = "STORM-WINDOS/1.10.0 (Android)"
 
     val STORM_DRIVER_MIRRORS: List<String> = listOf(
-        "https://stormgamesworld.ru/uploads/programs/STORM_DRIVER/STORM_DRIVER_12.0.0.zip",
-        "https://github.com/ReiKatari/STORM_DRIVER/releases/download/12.0.0/STORM_DRIVER_12.0.0.zip",
-        "https://media.githubusercontent.com/media/ReiKatari/STORM_GAMES_WORLD/main/Files/STORM_DRIVER_12.0.0.zip",
-        "https://github.com/ReiKatari/STORM_GAMES_WORLD/raw/main/Files/STORM_DRIVER_12.0.0.zip",
+        "https://stormgamesworld.ru/uploads/programs/STORM_DRIVER/STORM_DRIVER_13.0.0.zip",
+        "https://github.com/ReiKatari/STORM_DRIVER/releases/download/13.0.0/STORM_DRIVER_13.0.0.zip",
+        "https://media.githubusercontent.com/media/ReiKatari/STORM_GAMES_WORLD/main/Files/STORM_DRIVER_13.0.0.zip",
+        "https://github.com/ReiKatari/STORM_GAMES_WORLD/raw/main/Files/STORM_DRIVER_13.0.0.zip",
     )
 
     val ALL_REPOSITORIES: List<VulkanDriverRepoSpec> = listOf(

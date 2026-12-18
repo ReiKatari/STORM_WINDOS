@@ -719,17 +719,6 @@ static int16_t RETRO_CALLCONV storm_input_state_cb(unsigned port, unsigned devic
 
     if (device == RETRO_DEVICE_KEYBOARD) {
         if (id < RETROK_LAST && ctx->key_state[id]) return 1;
-        // SpectraVideo SV-318/328 & MSX games frequently read keyboard arrows/Space/Enter alongside joystick port 1
-        if (ctx->platform == STORM_PLATFORM_SPECTRAVIDEO_SV318) {
-            uint32_t m = effective_joy_mask(0);
-            if (id == RETROK_UP && (m & (1u << RETRO_DEVICE_ID_JOYPAD_UP))) return 1;
-            if (id == RETROK_DOWN && (m & (1u << RETRO_DEVICE_ID_JOYPAD_DOWN))) return 1;
-            if (id == RETROK_LEFT && (m & (1u << RETRO_DEVICE_ID_JOYPAD_LEFT))) return 1;
-            if (id == RETROK_RIGHT && (m & (1u << RETRO_DEVICE_ID_JOYPAD_RIGHT))) return 1;
-            if (id == RETROK_SPACE && (m & ((1u << RETRO_DEVICE_ID_JOYPAD_A) | (1u << RETRO_DEVICE_ID_JOYPAD_B)))) return 1;
-            if (id == RETROK_RETURN && (m & (1u << RETRO_DEVICE_ID_JOYPAD_START))) return 1;
-            if (id == RETROK_1 && (m & (1u << RETRO_DEVICE_ID_JOYPAD_SELECT))) return 1;
-        }
         return 0;
     }
 
@@ -834,9 +823,6 @@ static std::string select_msx_machine(const std::string& sys_dir, int32_t plat, 
 
 static void sanitize_user_options(StormWindosContext* ctx) {
     if (ctx->platform == STORM_PLATFORM_IBM_PCJR) {
-        ctx->core_options.erase("dosbox_pure_cpu_type");
-        ctx->core_options.erase("dosbox_pure_cycles");
-        ctx->core_options.erase("dosbox_pure_memory_size");
         ctx->core_options.erase("dosbox_pure_sblaster_type");
         ctx->core_options.erase("dosbox_pure_gus");
     }
@@ -866,7 +852,7 @@ static void configure_backend_options(StormWindosContext* ctx) {
         ctx->active_options["bluemsx_msxtype"] = mname;
         ctx->active_options["bluemsx_vdp_synctype"] = "Auto";
         ctx->active_options["bluemsx_ym2413_enable"] = "enabled";
-        ctx->active_options["bluemsx_nospritelimits"] = (ctx->platform == STORM_PLATFORM_MSX_TURBO_R) ? "OFF" : "ON";
+        ctx->active_options["bluemsx_nospritelimits"] = "ON";
         ctx->active_options["bluemsx_sound_mode"] = "Auto";
         ctx->active_options["bluemsx_overscan"] = "disabled";
         ctx->active_options["bluemsx_rtc_source"] = "Host Clock";
@@ -904,16 +890,16 @@ static void configure_backend_options(StormWindosContext* ctx) {
             ctx->active_options["dosbox_pure_menu_time"] = "0";
             break;
         case STORM_PLATFORM_WINDOWS_3X:
-            ctx->machine_name = "486DX2 + S3 Trio64 SVGA (Win 3x)";
+            ctx->machine_name = "Pentium + S3 Trio64 SVGA (Win 3x)";
             ctx->active_options["dosbox_pure_machine"] = "svga";
             ctx->active_options["dosbox_pure_svga"] = "svga_s3";
-            ctx->active_options["dosbox_pure_svgamem"] = "2";
+            ctx->active_options["dosbox_pure_svgamem"] = "4";
             ctx->active_options["dosbox_pure_voodoo"] = "off";
             ctx->active_options["dosbox_pure_gus"] = "false";
-            ctx->active_options["dosbox_pure_memory_size"] = "16";
-            ctx->active_options["dosbox_pure_cpu_type"] = "pentium_slow";
-            ctx->active_options["dosbox_pure_cycles"] = "auto";
-            ctx->active_options["dosbox_pure_cycles_scale"] = "1.0";
+            ctx->active_options["dosbox_pure_memory_size"] = "64";
+            ctx->active_options["dosbox_pure_cpu_type"] = "pentium";
+            ctx->active_options["dosbox_pure_cycles"] = "max";
+            ctx->active_options["dosbox_pure_cycles_scale"] = (cmode >= STORM_COMPILER_ULTRA) ? "1.2" : "1.0";
             ctx->active_options["dosbox_pure_menu_time"] = "0";
             break;
         case STORM_PLATFORM_IBM_PCJR:
@@ -924,21 +910,21 @@ static void configure_backend_options(StormWindosContext* ctx) {
             ctx->active_options["dosbox_pure_sblaster_type"] = "none";
             ctx->active_options["dosbox_pure_gus"] = "false";
             ctx->active_options["dosbox_pure_voodoo"] = "off";
-            ctx->active_options["dosbox_pure_memory_size"] = "none";
+            ctx->active_options["dosbox_pure_memory_size"] = "1";
             ctx->active_options["dosbox_pure_cpu_type"] = "auto";
-            ctx->active_options["dosbox_pure_cycles"] = "450";
+            ctx->active_options["dosbox_pure_cycles"] = "auto";
             ctx->active_options["dosbox_pure_menu_time"] = "0";
             break;
         case STORM_PLATFORM_TANDY_VIS:
-            ctx->machine_name = "Tandy Memorex VIS (286/386 + Modular Windows 3.1)";
+            ctx->machine_name = "Tandy Memorex VIS (Modular Windows 3.1)";
             ctx->active_options["dosbox_pure_machine"] = "svga";
             ctx->active_options["dosbox_pure_svga"] = "svga_s3";
-            ctx->active_options["dosbox_pure_svgamem"] = "2";
+            ctx->active_options["dosbox_pure_svgamem"] = "4";
             ctx->active_options["dosbox_pure_voodoo"] = "off";
             ctx->active_options["dosbox_pure_gus"] = "false";
-            ctx->active_options["dosbox_pure_memory_size"] = "16";
-            ctx->active_options["dosbox_pure_cpu_type"] = "pentium_slow";
-            ctx->active_options["dosbox_pure_cycles"] = "auto";
+            ctx->active_options["dosbox_pure_memory_size"] = "32";
+            ctx->active_options["dosbox_pure_cpu_type"] = "pentium";
+            ctx->active_options["dosbox_pure_cycles"] = "max";
             ctx->active_options["dosbox_pure_cycles_scale"] = "1.0";
             ctx->active_options["dosbox_pure_menu_time"] = "0";
             break;
@@ -1317,8 +1303,40 @@ STORM_WINDOS_API int32_t storm_windos_load_game(StormWindosContext* ctx, const c
     configure_backend_options(ctx);
 
     if (ctx->backend == STORM_CORE_DOSBOX_PURE) {
-        if (!ctx->os_disk_image.empty()) {
-            ctx->active_options["storm_os_disk"] = ctx->os_disk_image;
+        std::string effective_os_disk = ctx->os_disk_image;
+        bool game_is_hdd = ends_with(low, ".vhd") || ends_with(low, ".hdd") || ends_with(low, ".vhdx");
+        if (!game_is_hdd && (ends_with(low, ".img") || ends_with(low, ".ima"))) {
+            std::error_code sz_ec;
+            auto img_sz = fs::file_size(fs::u8path(path), sz_ec);
+            if (!sz_ec && img_sz > 3ull * 1024ull * 1024ull) {
+                game_is_hdd = true;
+            }
+        }
+        if (effective_os_disk.empty() && !game_is_hdd && !ctx->system_dir.empty() &&
+            (plat == STORM_PLATFORM_WINDOWS_9X || plat == STORM_PLATFORM_TANDY_VIS)) {
+            std::error_code os_ec;
+            fs::path sys_p = fs::u8path(ctx->system_dir);
+            if (fs::is_directory(sys_p, os_ec)) {
+                for (const auto& ent : fs::directory_iterator(sys_p, os_ec)) {
+                    if (!ent.is_regular_file(os_ec)) continue;
+                    std::string fn_low = to_lower_ascii(ent.path().filename().u8string());
+                    if (!(ends_with(fn_low, ".img") || ends_with(fn_low, ".vhd") || ends_with(fn_low, ".ima"))) continue;
+                    if (plat == STORM_PLATFORM_WINDOWS_9X && contains_any(fn_low, {"win98", "win95", "win9x", "w98", "w95"})) {
+                        effective_os_disk = ent.path().u8string();
+                        break;
+                    }
+                    if (plat == STORM_PLATFORM_TANDY_VIS && contains_any(fn_low, {"vis", "modwin", "modular"})) {
+                        effective_os_disk = ent.path().u8string();
+                        break;
+                    }
+                }
+            }
+        }
+        if (!effective_os_disk.empty()) {
+            ctx->active_options["storm_os_disk"] = effective_os_disk;
+        }
+        if (plat == STORM_PLATFORM_TANDY_VIS) {
+            ctx->active_options["storm_vis_auto"] = "true";
         }
         if (ends_with(low, ".zip") && low.find('#') == std::string::npos) {
             ZipInspectResult zr = inspect_zip_file(path);
@@ -1342,6 +1360,8 @@ STORM_WINDOS_API int32_t storm_windos_load_game(StormWindosContext* ctx, const c
             }
         } else if (ends_with(low, ".vhd") || ends_with(low, ".hdd")) {
             ctx->active_options["storm_boot_drive"] = "AUTO_HDD";
+        } else if (ends_with(low, ".jrc")) {
+            ctx->active_options["storm_boot_drive"] = "A";
         } else if (ends_with(low, ".img") || ends_with(low, ".ima") || ends_with(low, ".flp")) {
             std::error_code sz_ec;
             auto img_sz = fs::file_size(fs::u8path(path), sz_ec);
@@ -1402,7 +1422,9 @@ STORM_WINDOS_API int32_t storm_windos_load_game(StormWindosContext* ctx, const c
         ok = bmsx_retro_load_game(&game_info);
         if (ok) {
             bmsx_retro_get_system_av_info(&av_info);
-            bmsx_retro_set_controller_port_device(0, RETRO_DEVICE_JOYPAD);
+            const unsigned port0_dev = (ctx->platform == STORM_PLATFORM_SPECTRAVIDEO_SV318)
+                ? RETRO_DEVICE_SUBCLASS(RETRO_DEVICE_JOYPAD, 1) : RETRO_DEVICE_JOYPAD;
+            bmsx_retro_set_controller_port_device(0, port0_dev);
             bmsx_retro_set_controller_port_device(1, RETRO_DEVICE_JOYPAD);
         } else {
             bmsx_retro_deinit();

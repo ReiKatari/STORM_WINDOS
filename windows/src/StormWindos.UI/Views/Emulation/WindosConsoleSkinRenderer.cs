@@ -61,9 +61,8 @@ public sealed record ConsoleSkinPalette(
 }
 
 /// <summary>
-/// SkiaSharp procedural 3D hardware bezel renderer for all 50 WindosHardwareSkin variants + None.
-/// Covers classic x86 PCs, IBM 5150/PCjr, Tandy VIS, Forte VFX1 VR, Soviet PCs,
-/// MSX/MSX2/MSX2+/Turbo R, Daewoo Zemmix, SpectraVideo SVI, Windows 3x/9x/NT/2000/XP, OS-2, and STORM editions.
+/// SkiaSharp procedural 3D hardware bezel renderer for WindosHardwareSkin variants + None.
+/// Covers MS-DOS, IBM PCjr, Tandy Memorex VIS, MSX/MSX2/MSX2+/Turbo R, SpectraVideo SVI, Windows 3x/9x, and STORM editions.
 /// </summary>
 public static class WindosConsoleSkinRenderer
 {
@@ -127,8 +126,8 @@ public static class WindosConsoleSkinRenderer
             => WindosPlatform.Windows3x,
 
         WindosHardwareSkin.Win95DesktopTower or WindosHardwareSkin.Win98SeMultimedia or WindosHardwareSkin.StormAuroraWindos or
-        WindosHardwareSkin.WinNtWorkstation or WindosHardwareSkin.Win2000ProDeck or WindosHardwareSkin.WinXpLunaStation or
-        WindosHardwareSkin.WinXpSilverRoyale or WindosHardwareSkin.IbmOs2WarpDeck or WindosHardwareSkin.StormQuantumPc86 or
+        WindosHardwareSkin.Win95Osr2Tower or WindosHardwareSkin.Win98GoldEdition or WindosHardwareSkin.Win9xVoodoo2Rig or
+        WindosHardwareSkin.Win9xTrinitronFd or WindosHardwareSkin.Win9xCompaqPresario or WindosHardwareSkin.Win9xAwe64Studio or
         WindosHardwareSkin.DosPentiumMmx
             => WindosPlatform.Windows9x,
 
@@ -186,9 +185,9 @@ public static class WindosConsoleSkinRenderer
         WindosHardwareSkin.Win3xWorkstation or WindosHardwareSkin.Win3xProgmanTeal or WindosHardwareSkin.Win3xThinkPad700C or
         WindosHardwareSkin.Win3xCompaqDeskpro or WindosHardwareSkin.Win3xAstBravo or WindosHardwareSkin.Win3xDell486 or
         WindosHardwareSkin.Win3xGateway2000 or WindosHardwareSkin.Win3xWorkgroups or WindosHardwareSkin.Win3xHotdogStand or
-        WindosHardwareSkin.Win95DesktopTower or WindosHardwareSkin.Win98SeMultimedia or
-        WindosHardwareSkin.WinNtWorkstation or WindosHardwareSkin.Win2000ProDeck or WindosHardwareSkin.WinXpLunaStation or
-        WindosHardwareSkin.WinXpSilverRoyale or WindosHardwareSkin.IbmOs2WarpDeck
+        WindosHardwareSkin.Win95DesktopTower or WindosHardwareSkin.Win98SeMultimedia or WindosHardwareSkin.Win95Osr2Tower or
+        WindosHardwareSkin.Win98GoldEdition or WindosHardwareSkin.Win9xVoodoo2Rig or WindosHardwareSkin.Win9xTrinitronFd or
+        WindosHardwareSkin.Win9xCompaqPresario or WindosHardwareSkin.Win9xAwe64Studio
             => HardwareSkinCategory.WindowsAndOs2,
 
         WindosHardwareSkin.TandyVisModular or WindosHardwareSkin.VisMemorexMd2500 or WindosHardwareSkin.VisRadioShackAv or
@@ -199,7 +198,7 @@ public static class WindosConsoleSkinRenderer
         WindosHardwareSkin.Msx2PlusAuroraEdition or WindosHardwareSkin.Msx2PlusYjkNeon or WindosHardwareSkin.Msx2PlusStormCyber or
         WindosHardwareSkin.MsxTurboRAurora or WindosHardwareSkin.MsxTurboRStormViolet or
         WindosHardwareSkin.SviStormEmber or WindosHardwareSkin.SviStormCyber or WindosHardwareSkin.Win3xStormTeal or
-        WindosHardwareSkin.StormAuroraWindos or WindosHardwareSkin.StormQuantumPc86
+        WindosHardwareSkin.StormAuroraWindos
             => HardwareSkinCategory.VrVisAndStorm,
 
         _ => HardwareSkinCategory.All,
@@ -340,6 +339,14 @@ public static class WindosConsoleSkinRenderer
         WindosHardwareSkin.Win3xWorkgroups => new("Workgroups 3.11 Slate", SKColor.Parse("#263344"), SKColor.Parse("#121A24"), SKColor.Parse("#22D3EE"), SKColor.Parse("#0B1018"), SKColor.Parse("#22D3EE"), SKColor.Parse("#1E3A5F"), SKColor.Parse("#ECFEFF"), SKColor.Parse("#22D3EE"), HardwareShellForm.WindowsCrt, false, true, "WFW 3.11"),
         WindosHardwareSkin.Win3xHotdogStand => new("Hotdog Stand Retro", SKColor.Parse("#991B1B"), SKColor.Parse("#520A0A"), SKColor.Parse("#FACC15"), SKColor.Parse("#1A0505"), SKColor.Parse("#FACC15"), SKColor.Parse("#DC2626"), SKColor.Parse("#FEF9C3"), SKColor.Parse("#FACC15"), HardwareShellForm.WindowsCrt, false, false, "WIN 3.1 RETRO"),
         WindosHardwareSkin.Win3xStormTeal => new("STORM WIN3X AURORA", SKColor.Parse("#0D202A"), SKColor.Parse("#061017"), SKColor.Parse("#00E5FF"), SKColor.Parse("#040B10"), SKColor.Parse("#00E5FF"), SKColor.Parse("#14B8A6"), SKColor.Parse("#CCFBF1"), SKColor.Parse("#00E5FF"), HardwareShellForm.Aurora, true, true, "STORM WIN 3X"),
+
+        // Windows 9x expanded (105..110)
+        WindosHardwareSkin.Win95Osr2Tower => new("Windows 95 OSR2 Tower", SKColor.Parse("#C8C2B4"), SKColor.Parse("#8C8678"), SKColor.Parse("#0284C7"), SKColor.Parse("#14191D"), SKColor.Parse("#38BDF8"), SKColor.Parse("#0369A1"), SKColor.Parse("#F8FAFC"), SKColor.Parse("#22C55E"), HardwareShellForm.WindowsCrt, false, false, "WINDOWS 95 OSR2"),
+        WindosHardwareSkin.Win98GoldEdition => new("Windows 98 Gold Edition", SKColor.Parse("#283446"), SKColor.Parse("#141C28"), SKColor.Parse("#F59E0B"), SKColor.Parse("#0A0E14"), SKColor.Parse("#F59E0B"), SKColor.Parse("#1E3A8A"), SKColor.Parse("#FEF3C7"), SKColor.Parse("#22C55E"), HardwareShellForm.WindowsCrt, false, true, "WINDOWS 98"),
+        WindosHardwareSkin.Win9xVoodoo2Rig => new("Pentium II Voodoo2 Rig", SKColor.Parse("#181A22"), SKColor.Parse("#0C0D12"), SKColor.Parse("#60A5FA"), SKColor.Parse("#08090C"), SKColor.Parse("#60A5FA"), SKColor.Parse("#1D4ED8"), SKColor.Parse("#DBEAFE"), SKColor.Parse("#10B981"), HardwareShellForm.WindowsCrt, false, true, "PENTIUM II 3DFX"),
+        WindosHardwareSkin.Win9xTrinitronFd => new("Sony Trinitron FD Silver", SKColor.Parse("#8E959E"), SKColor.Parse("#535860"), SKColor.Parse("#2563EB"), SKColor.Parse("#14171D"), SKColor.Parse("#38BDF8"), SKColor.Parse("#334155"), SKColor.Parse("#F8FAFC"), SKColor.Parse("#22C55E"), HardwareShellForm.WindowsCrt, false, true, "SONY TRINITRON"),
+        WindosHardwareSkin.Win9xCompaqPresario => new("Compaq Presario MMX", SKColor.Parse("#363C46"), SKColor.Parse("#1D2129"), SKColor.Parse("#10B981"), SKColor.Parse("#0B0D12"), SKColor.Parse("#10B981"), SKColor.Parse("#065F46"), SKColor.Parse("#ECFDF5"), SKColor.Parse("#10B981"), HardwareShellForm.WindowsCrt, false, true, "COMPAQ PRESARIO"),
+        WindosHardwareSkin.Win9xAwe64Studio => new("Sound Blaster AWE64 Rig", SKColor.Parse("#2A261E"), SKColor.Parse("#15130E"), SKColor.Parse("#FBBF24"), SKColor.Parse("#0D0B07"), SKColor.Parse("#FBBF24"), SKColor.Parse("#78350F"), SKColor.Parse("#FEF3C7"), SKColor.Parse("#F59E0B"), HardwareShellForm.WindowsCrt, false, true, "AWE64 STUDIO"),
 
         _ => new("None", SKColors.Transparent, SKColors.Transparent, SKColor.Parse("#11131A"), SKColor.Parse("#11131A"), SKColor.Parse("#38BDF8"), SKColor.Parse("#38BDF8"), SKColors.White, SKColor.Parse("#22C55E"), HardwareShellForm.DosCrt, false, false, "STORM WINDOS"),
     };

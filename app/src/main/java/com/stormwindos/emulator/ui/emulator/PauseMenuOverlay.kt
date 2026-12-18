@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -573,8 +574,8 @@ fun PauseMenuOverlay(
     } else {
         460.dp
     }
-    val horizontalEdge = if (isLandscape) 16.dp else 12.dp
-    val compactHeight = displayedTiles.size > 12
+    val horizontalEdge = if (isLandscape) 12.dp else 12.dp
+    val compactHeight = isLandscape || displayedTiles.size > 12
     val firstTileFocusRequester = remember { FocusRequester() }
     val resolvedCoverPath = remember(rom.path, rom.coverPath) {
         BoxArtRepository.getCachedBoxArtPath(context, rom, allowLibretro = true, allowRa = true)
@@ -587,16 +588,17 @@ fun PauseMenuOverlay(
             .background(Color.Black.copy(alpha = if (colors.isDark) 0.84f else 0.68f))
             .focusProperties { canFocus = false }
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { onResume() },
-        contentAlignment = if (isLandscape) Alignment.Center else Alignment.BottomCenter,
+        contentAlignment = Alignment.BottomCenter,
     ) {
         Column(
             modifier = Modifier
-                .widthIn(max = panelMaxWidth)
+                .widthIn(max = if (isLandscape) maxOf(panelMaxWidth, 720.dp) else panelMaxWidth)
                 .fillMaxWidth()
+                .let { m -> if (isLandscape) m.fillMaxHeight() else m }
                 .stormTopSystemBarPadding()
                 .stormHorizontalSafePadding()
                 .navigationBarsPadding()
-                .padding(bottom = if (isLandscape) 4.dp else 12.dp)
+                .padding(top = if (isLandscape) 4.dp else 8.dp, bottom = 6.dp)
                 .focusProperties { canFocus = false }
                 .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {},
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -856,14 +858,14 @@ fun PauseMenuOverlay(
                 }
             }
 
-            // 3. Flat DuckStation / STORM DS Compact Tile Grid (Zero Section Headers)
+            // 3. Flat Compact Tile Grid (fills available vertical height in landscape!)
             LazyVerticalGrid(
                 columns = GridCells.Fixed(gridColumns),
                 horizontalArrangement = Arrangement.spacedBy(7.dp),
                 verticalArrangement = Arrangement.spacedBy(7.dp),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .weight(1f, fill = false)
+                    .weight(1f, fill = isLandscape)
                     .padding(horizontal = horizontalEdge, vertical = 4.dp),
             ) {
                 items(displayedTiles, key = { it.key }) { tile ->
@@ -876,7 +878,7 @@ fun PauseMenuOverlay(
                 }
             }
 
-            // 4. Bottom Controls Row (Back Button in Landscape + Quick Slot in Landscape + Extended Switch + Customize)
+            // 4. Bottom Controls Row (Quick Slot in Landscape + Extended Switch + Customize)
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -885,14 +887,9 @@ fun PauseMenuOverlay(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 if (isLandscape) {
-                    UnifiedBackButton(
-                        onClick = onResume,
-                        size = 38.dp,
-                        iconSize = 18.dp,
-                    )
                     Row(
                         modifier = Modifier
-                            .height(38.dp)
+                            .height(36.dp)
                             .clip(RoundedCornerShape(11.dp))
                             .background(colors.surface2)
                             .border(1.dp, colors.line, RoundedCornerShape(11.dp))
@@ -988,13 +985,11 @@ fun PauseMenuOverlay(
                 }
             }
 
-            if (!isLandscape) {
-                Spacer(Modifier.height(4.dp))
-                UnifiedBackButton(
-                    onClick = onResume,
-                    modifier = Modifier.align(Alignment.CenterHorizontally),
-                )
-            }
+            Spacer(Modifier.height(4.dp))
+            UnifiedBackButton(
+                onClick = onResume,
+                modifier = Modifier.align(Alignment.CenterHorizontally),
+            )
         }
     }
 
@@ -1700,20 +1695,19 @@ private fun PauseCustomizerDialog(
     onDismiss: () -> Unit,
 ) {
     val colors = watermelon
-    StormModalDialog(onDismissRequest = onDismiss, showBottomBackButton = true, maxWidth = 520.dp) {
+    StormModalDialog(onDismissRequest = onDismiss, showBottomBackButton = true, maxWidth = 640.dp, fillMaxHeightFraction = 1f) {
         Surface(
             shape = RoundedCornerShape(18.dp),
             color = colors.surface,
-            modifier = Modifier.fillMaxWidth().border(1.dp, colors.line, RoundedCornerShape(18.dp)),
+            modifier = Modifier.fillMaxSize().border(1.dp, colors.line, RoundedCornerShape(18.dp)),
         ) {
-            Column(modifier = Modifier.padding(16.dp)) {
+            Column(modifier = Modifier.fillMaxSize().padding(14.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                     Text(stringResource(R.string.pause_customize), color = colors.text, fontFamily = SpaceGrotesk, fontWeight = FontWeight.Bold, fontSize = 16.sp, modifier = Modifier.weight(1f))
-                    Icon(Icons.Filled.Close, contentDescription = null, tint = colors.text, modifier = Modifier.size(20.dp).clickable(onClick = onDismiss))
                 }
-                Spacer(Modifier.height(10.dp))
+                Spacer(Modifier.height(8.dp))
                 Column(
-                    modifier = Modifier.heightIn(max = 380.dp).verticalScroll(rememberScrollState()),
+                    modifier = Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     allTiles.forEach { tile ->

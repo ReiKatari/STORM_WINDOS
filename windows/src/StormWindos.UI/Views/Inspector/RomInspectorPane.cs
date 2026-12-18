@@ -39,6 +39,8 @@ public class RomInspectorPane : Border
     private readonly AuroraVolumetricButton _sgwUpdateBtn;
     private readonly TextBlock _sgwUpdateBtnText;
     private readonly TextBlock _sgwUpdateHint;
+    private readonly AuroraVolumetricButton _deleteGameBtn;
+    private readonly TextBlock _deleteGameBtnText;
     private readonly List<Border> _dividers = [];
     private readonly List<TextBlock> _metaLabels = [];
     private readonly List<(Button Btn, TextBlock Label)> _tabButtons = [];
@@ -150,6 +152,31 @@ public class RomInspectorPane : Border
             TextAlignment = TextAlignment.Center
         };
         stack.Children.Add(_sgwUpdateHint);
+
+        _deleteGameBtn = new AuroraVolumetricButton
+        {
+            IsVisible = false,
+            Height = 32,
+            HorizontalAlignment = HorizontalAlignment.Stretch
+        };
+        _deleteGameBtnText = new TextBlock
+        {
+            Text = WindosUiLoc.T("DeleteGameAction"),
+            FontSize = 11.5,
+            FontWeight = FontWeight.SemiBold,
+            Foreground = new SolidColorBrush(Color.Parse("#EF4444")),
+            HorizontalAlignment = HorizontalAlignment.Center,
+            VerticalAlignment = VerticalAlignment.Center
+        };
+        _deleteGameBtn.Content = _deleteGameBtnText;
+        _deleteGameBtn.Click += (_, _) =>
+        {
+            if (_currentRom != null && !_currentRom.IsCloudSgw)
+            {
+                StormWindosUiState.Instance.RequestDeleteRom(_currentRom);
+            }
+        };
+        stack.Children.Add(_deleteGameBtn);
 
         var div1 = new Border { Height = 1, Background = StormThemeBrushes.SubtleBorder, Margin = new Thickness(0, 2) };
         _dividers.Add(div1);
@@ -288,6 +315,7 @@ public class RomInspectorPane : Border
         _headerTitle.Text = WindosLoc.T("InspectorTitle");
         ToolTip.SetTip(_coverFrame, WindosLoc.T("HeroViewFullCoverTip"));
         _playBtnText.Text = WindosLoc.T("HeroLaunchGame");
+        _deleteGameBtnText.Text = WindosUiLoc.T("DeleteGameAction");
         _slotsHeader.Text = WindosLoc.T("InspectorQuickSlots");
         _profileHeader.Text = WindosLoc.T("InspectorSystemProfile");
         if (_metaLabels.Count >= 3)
@@ -338,15 +366,17 @@ public class RomInspectorPane : Border
         if (rom == null)
         {
             string cleanVer = WindosLoc.AppVersion.TrimStart('v', 'V');
-            if (cleanVer == "1.0.0") cleanVer = "1.4.0";
+            if (cleanVer == "1.0.0") cleanVer = "1.10.2";
             _titleText.Text = $"STORM WINDOS {cleanVer}";
             _metaText.Text = WindosLoc.T("InspectorSelectInList");
             _coverImage.Source = null;
             _coverFrame.IsVisible = false;
             _sgwUpdateBtn.IsVisible = false;
             _sgwUpdateHint.IsVisible = false;
+            _deleteGameBtn.IsVisible = false;
             return;
         }
+        _deleteGameBtn.IsVisible = !rom.IsCloudSgw;
 
         var upd = StormWindosUiState.Instance.GetUpdateForRom(rom);
         if (upd != null)
@@ -366,7 +396,7 @@ public class RomInspectorPane : Border
             _sgwUpdateHint.IsVisible = false;
         }
 
-        if (s.ShowPlatformBadge)
+        if (false && s.ShowPlatformBadge)
         {
             _badgesRow.Children.Add(BentoRomCard.CreateTagBadge(rom.PlatformFullName, StormWindosUiState.GetPlatformBadgeColor(rom.Platform), true));
         }

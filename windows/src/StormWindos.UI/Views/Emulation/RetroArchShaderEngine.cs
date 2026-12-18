@@ -75,7 +75,7 @@ public static class RetroArchShaderEngine
     private static HttpClient CreateHttp()
     {
         var c = new HttpClient { Timeout = TimeSpan.FromSeconds(15) };
-        c.DefaultRequestHeaders.UserAgent.Add(new ProductInfoHeaderValue("STORM-WINDOS", "1.4.0"));
+        c.DefaultRequestHeaders.UserAgent.Add(new ProductInfoHeaderValue("STORM-WINDOS", "1.10.2"));
         return c;
     }
 
@@ -123,6 +123,52 @@ public static class RetroArchShaderEngine
         new("vhs_slang", "vhs/vhs.slangp", "libretro/slang-shaders", "master", "vhs/vhs.slangp", "vhs", "Slang"),
     ];
 
+    public static string NormalizePresetPath(string? path)
+    {
+        if (string.IsNullOrWhiteSpace(path)) return string.Empty;
+        string trimmed = path.Trim();
+        try
+        {
+            if (File.Exists(trimmed))
+            {
+                return Path.GetFullPath(trimmed).Replace('\\', '/').ToLowerInvariant();
+            }
+        }
+        catch { }
+        return trimmed.Replace('\\', '/').ToLowerInvariant();
+    }
+
+    public static bool PathsEqual(string? a, string? b)
+    {
+        string na = NormalizePresetPath(a);
+        string nb = NormalizePresetPath(b);
+        return !string.IsNullOrEmpty(na) && string.Equals(na, nb, StringComparison.Ordinal);
+    }
+
+    public static string CanonicalPresetDedupeKey(string path)
+    {
+        string stem = Path.GetFileNameWithoutExtension(path).Trim().ToLowerInvariant();
+        return stem switch
+        {
+            "dot" or "dot_glsl" or "dot-matrix" => "alias:dot",
+            "lcd3x" or "lcd3x-sharp" => "alias:lcd3x",
+            "lcd-grid-v2" => "alias:lcd-grid-v2",
+            "crt-lottes" => "alias:crt-lottes",
+            "crt-lottes-fast" => "alias:crt-lottes-fast",
+            "crt-geom" => "alias:crt-geom",
+            "crt-easymode" => "alias:crt-easymode",
+            "zfast-crt" => "alias:zfast-crt",
+            "crt-scanlines" => "alias:crt-scanlines",
+            "xbrz-freescale" or "xbrz-smooth" => "alias:xbrz",
+            "hq2x" or "hq4x" => "alias:hqx",
+            "sabr" or "sabr-v3" => "alias:sabr",
+            "vhs" or "vhs-retro" => "alias:vhs",
+            "fsr3-temporal-rcas" or "fsr31-super-quality" => "alias:fsr3",
+            "adaptive-sharpen" => "alias:adaptive-sharpen",
+            _ => $"stem:{stem}",
+        };
+    }
+
     public static List<string> ListAvailablePresets()
     {
         var files = new List<string>();
@@ -132,7 +178,31 @@ public static class RetroArchShaderEngine
             files.AddRange(Directory.EnumerateFiles(dir, "*.slangp", SearchOption.AllDirectories));
             files.AddRange(Directory.EnumerateFiles(dir, "*.glslp", SearchOption.AllDirectories));
         }
-        return files.Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(f => Path.GetFileName(f), StringComparer.OrdinalIgnoreCase).ToList();
+
+        // Prefer subdirectory RetroArch presets and .slangp over root duplicate wrappers
+        var ordered = files
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .OrderByDescending(f => f.EndsWith(".slangp", StringComparison.OrdinalIgnoreCase) ? 1 : 0)
+            .ThenByDescending(f => Path.GetRelativePath(ShadersRootDir, f).Contains(Path.DirectorySeparatorChar) || Path.GetRelativePath(ShadersRootDir, f).Contains('/') ? 1 : 0)
+            .ThenBy(f => f, StringComparer.OrdinalIgnoreCase);
+
+        var seenPaths = new HashSet<string>(StringComparer.Ordinal);
+        var seenKeys = new HashSet<string>(StringComparer.Ordinal);
+        var deduped = new List<string>();
+        foreach (string f in ordered)
+        {
+            string norm = NormalizePresetPath(f);
+            if (!seenPaths.Add(norm)) continue;
+            bool isCustom = f.StartsWith(CustomShadersDir, StringComparison.OrdinalIgnoreCase) ||
+                            f.StartsWith(OnlineShadersDir, StringComparison.OrdinalIgnoreCase);
+            if (!isCustom)
+            {
+                string key = CanonicalPresetDedupeKey(f);
+                if (!seenKeys.Add(key)) continue;
+            }
+            deduped.Add(f);
+        }
+        return deduped.OrderBy(f => Path.GetFileName(f), StringComparer.OrdinalIgnoreCase).ToList();
     }
 
     public static List<WinShaderPassChoice> ListAvailablePassShaders()

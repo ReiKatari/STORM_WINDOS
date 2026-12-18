@@ -40,9 +40,10 @@ public enum GbcaSortMode
 }
 
 /// <summary>
-/// Scans user game folders for DOS, PC, Windows 3x/9x/NT/2000/XP, OS-2, MSX, Soviet XT, Daewoo Zemmix,
-/// SpectraVideo, and eXo collection images using storm_windos_detect_platform_file,
-/// tracks Favorites and Recently Played, and fetches/caches official boxart via Libretro index or RetroAchievements.
+/// Scans user game folders for MS-DOS, IBM PCjr, Tandy VIS, Windows 3x/9x,
+/// MSX/MSX2/MSX2+/Turbo R, SpectraVideo SV-318/328, and eXo collection images
+/// using storm_windos_detect_platform_file, tracks Favorites and Recently Played,
+/// and fetches/caches official boxart via Libretro index or RetroAchievements.
 /// </summary>
 public sealed partial class WindosRomLibrary
 {
@@ -89,7 +90,7 @@ public sealed partial class WindosRomLibrary
 
     public WindosRomLibrary()
     {
-        _httpClient.DefaultRequestHeaders.UserAgent.ParseAdd("STORM-WINDOS/1.9.0 (Windows)");
+        _httpClient.DefaultRequestHeaders.UserAgent.ParseAdd("STORM-WINDOS/1.10.2 (Windows)");
         try
         {
             var initial = WindosSettingsStore.Load();
@@ -533,6 +534,29 @@ public sealed partial class WindosRomLibrary
         SaveCache();
         LibraryChanged?.Invoke();
         return rec;
+    }
+
+    public bool DeleteRom(WindosRomRecord rom)
+    {
+        if (rom == null || rom.IsCloudSgw || string.IsNullOrWhiteSpace(rom.FilePath)) return false;
+        try
+        {
+            if (File.Exists(rom.FilePath))
+            {
+                File.Delete(rom.FilePath);
+            }
+            lock (_syncLock)
+            {
+                _roms.RemoveAll(r => string.Equals(r.FilePath, rom.FilePath, StringComparison.OrdinalIgnoreCase));
+            }
+            SaveCache();
+            LibraryChanged?.Invoke();
+            return true;
+        }
+        catch
+        {
+            return false;
+        }
     }
 
     public IReadOnlyList<WindosRomRecord> Query(

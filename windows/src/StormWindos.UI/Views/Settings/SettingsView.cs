@@ -442,7 +442,7 @@ public class SettingsView : Grid
         // Unified STORM CORE Status / Architecture Card
         string coreVer = NativeCoreBindings.IsAvailable
             ? NativeCoreBindings.GetVersionString().TrimStart('v', 'V')
-            : "1.4.0";
+            : "1.10.2";
         var coreCard = new Border
         {
             Padding = new Thickness(12, 10),
@@ -627,6 +627,10 @@ public class SettingsView : Grid
             rwCheck.Opacity = 0.5;
         }
         p.Children.Add(rwCheck);
+        float[] rwSpeeds = [0.5f, 1.0f, 1.5f, 2.0f, 3.0f, 4.0f];
+        string[] rwSpeedLabels = ["0.5x", "1.0x", "1.5x", "2.0x", "3.0x", "4.0x"];
+        int rwSpeedIdx = Array.FindIndex(rwSpeeds, v => Math.Abs(v - s.RewindSpeed) < 0.25f);
+        p.Children.Add(CreateCombo(WindosUiLoc.T("RewindSpeedLabel"), rwSpeedLabels, Math.Max(0, rwSpeedIdx), i => s.RewindSpeed = rwSpeeds[Math.Clamp(i, 0, rwSpeeds.Length - 1)]));
         p.Children.Add(CreateSlider(WindosLoc.T("SetRunAheadLabel"), 0, 2, s.RunAheadFrames, WindosLoc.T("UnitFrames"), v => s.RunAheadFrames = (int)v));
         p.Children.Add(CreateSlider(WindosLoc.T("SetRewindBufLabel"), 8, 64, s.RewindBufferMb, WindosLoc.T("UnitMb"), v => s.RewindBufferMb = (int)v));
         p.Children.Add(CreateSlider(WindosLoc.T("SetFastForwardLabel"), 1, 8, s.FastForwardMultiplier, "x", v => s.FastForwardMultiplier = (float)v));
@@ -824,6 +828,35 @@ public class SettingsView : Grid
             }
         };
         actions.Children.Add(addBtn);
+
+        var scanBtn = new AuroraVolumetricButton
+        {
+            Height = 32,
+            Padding = new Thickness(12, 0),
+            Margin = new Thickness(0, 0, 8, 4)
+        };
+        scanBtn.Content = new TextBlock
+        {
+            Text = WindosUiLoc.T("ScanRemovableDrivesBtn"),
+            FontSize = 11.5,
+            FontWeight = FontWeight.SemiBold,
+            Foreground = StormThemeBrushes.PrimaryText,
+            VerticalAlignment = VerticalAlignment.Center
+        };
+        scanBtn.Click += (_, _) =>
+        {
+            foreach (string driveRoot in StormWindosPaths.GetRemovableDrivePaths())
+            {
+                if (!s.RomDirectories.Contains(driveRoot, StringComparer.OrdinalIgnoreCase))
+                {
+                    s.RomDirectories.Add(driveRoot);
+                }
+            }
+            CommitSave();
+            _ = StormWindosUiState.Instance.Library.RescanAsync(s.RomDirectories);
+            LoadTab(_activeTabIndex);
+        };
+        actions.Children.Add(scanBtn);
 
         var rescanBtn = new AuroraVolumetricButton
         {
@@ -1375,8 +1408,16 @@ public class SettingsView : Grid
         covActions.Children.Add(clearBtn);
         p.Children.Add(covActions);
 
+        p.Children.Add(CreateCheck(WindosUiLoc.T("SgwDirectPlayChk"), s.SgwDirectPlayEnabled, v =>
+        {
+            s.SgwDirectPlayEnabled = v;
+            if (v && StormWindosUiState.Instance.CatalogGames.Count == 0)
+            {
+                _ = StormWindosUiState.Instance.RefreshCatalogAndUpdatesAsync(forceRefresh: false);
+            }
+        }));
+
         p.Children.Add(CreateSectionTitle(WindosLoc.T("SecBadgesTitle")));
-        p.Children.Add(CreateCheck(WindosLoc.T("OptPlatformBadge"), s.ShowPlatformBadge, v => s.ShowPlatformBadge = v));
         p.Children.Add(CreateCheck(WindosLoc.T("OptRegionBadge"), s.ShowRegionBadge, v => s.ShowRegionBadge = v));
         p.Children.Add(CreateCheck(WindosLoc.T("OptHardwareBadges"), s.ShowHardwareBadges, v => s.ShowHardwareBadges = v));
         p.Children.Add(CreateCheck(WindosLoc.T("OptRaBadge"), s.ShowRaBadge, v => s.ShowRaBadge = v));
@@ -1568,7 +1609,9 @@ public class SettingsView : Grid
             s.Enable3dChassis = v;
             StormWindosUiState.Instance.NotifySkinOrOverlayChanged();
         }));
-        var allSkins = Enum.GetValues<WindosHardwareSkin>();
+        var allSkins = Enum.GetValues<WindosHardwareSkin>()
+            .Where(sk => sk == WindosHardwareSkin.None || WindosConsoleSkinRenderer.GetPlatform(sk) != null)
+            .ToArray();
         string[] skinNames = allSkins.Select(sk => sk == WindosHardwareSkin.None ? WindosLoc.T("SkinNoneLabel") : WindosConsoleSkinRenderer.GetPalette(sk).DisplayName).ToArray();
         foreach (var desc in WindosUiLoc.AllPlatforms)
         {
@@ -1679,13 +1722,29 @@ public class SettingsView : Grid
         p.Children.Add(resetKeysBtn);
 
         p.Children.Add(CreateSectionTitle(WindosLoc.T("SetSecXinput")));
+        var gp = StormWindosUiState.Instance.Emulator.Gamepad;
+        bool p1Conn = gp.IsControllerConnected(s.SwapPlayers ? 1u : 0u);
+        bool p2Conn = gp.IsControllerConnected(s.SwapPlayers ? 0u : 1u);
         p.Children.Add(new TextBlock
         {
-            Text = $"{WindosLoc.T("SetXinputStatusLabel")} {(StormWindosUiState.Instance.Emulator.Gamepad.IsSupported ? WindosLoc.T("SetXinputActive") : WindosLoc.T("SetXinputUnavail"))}",
+            Text = $"{WindosLoc.T("SetXinputStatusLabel")} {(gp.IsSupported ? WindosLoc.T("SetXinputActive") : WindosLoc.T("SetXinputUnavail"))}",
             FontSize = 11.5,
             Foreground = StormThemeBrushes.SecondaryText,
             TextWrapping = TextWrapping.Wrap
         });
+        p.Children.Add(new TextBlock
+        {
+            Text = $"{WindosUiLoc.T("Player1Label")}: {(p1Conn ? "XInput #1" : WindosUiLoc.T("GamepadNoController"))}  |  {WindosUiLoc.T("Player2Label")}: {(p2Conn ? "XInput #2" : WindosUiLoc.T("GamepadNoController"))}",
+            FontSize = 11.5,
+            FontWeight = FontWeight.SemiBold,
+            Foreground = StormThemeBrushes.Accent,
+            TextWrapping = TextWrapping.Wrap
+        });
+        p.Children.Add(CreateCheck(WindosUiLoc.T("SwapPlayersChk"), s.SwapPlayers, v =>
+        {
+            s.SwapPlayers = v;
+            LoadTab(_activeTabIndex);
+        }));
         p.Children.Add(CreateCheck(WindosLoc.T("SetShowTouchControls"), s.ShowTouchControls, v => { s.ShowTouchControls = v; StormWindosUiState.Instance.NotifySkinOrOverlayChanged(); }));
         p.Children.Add(CreateCheck(WindosLoc.T("SetHideTouchOnGamepad"), s.HideTouchOnGamepad, v => { s.HideTouchOnGamepad = v; StormWindosUiState.Instance.NotifySkinOrOverlayChanged(); }));
         p.Children.Add(CreateCombo(WindosLoc.T("SetFastForwardMode"), [WindosLoc.T("FastForwardHold"), WindosLoc.T("FastForwardToggle")],
@@ -1693,6 +1752,39 @@ public class SettingsView : Grid
             i => s.FastForwardMode = i == 1 ? "toggle" : "hold"));
         p.Children.Add(CreateCheck(WindosLoc.T("SetXinputRumble"), s.RumbleToXInput, v => s.RumbleToXInput = v));
         p.Children.Add(CreateCheck(WindosLoc.T("SetRtcSync"), s.UseHostRtc, v => s.UseHostRtc = v));
+
+        p.Children.Add(CreateSectionTitle(WindosUiLoc.T("XInputHotkeysTitle")));
+        string[] xinputChoices =
+        [
+            "", "LeftTrigger", "RightTrigger",
+            "RightStickLeft", "RightStickRight", "RightStickUp", "RightStickDown",
+            "LeftThumb", "RightThumb", "LeftShoulder", "RightShoulder", "Back", "Start"
+        ];
+        string[] xinputLabels =
+        [
+            WindosLoc.T("SkinNoneLabel"), "LT (Left Trigger)", "RT (Right Trigger)",
+            "Right Stick Left", "Right Stick Right", "Right Stick Up", "Right Stick Down",
+            "L3 (Left Stick)", "R3 (Right Stick)", "LB", "RB", "Back / Select", "Start"
+        ];
+        (string Key, string Label)[] xHotkeys =
+        [
+            ("Rewind", WindosLoc.T("KeyRewindLabel")),
+            ("FastForward", WindosLoc.T("KeyFfLabel")),
+            ("QuickSave", WindosLoc.T("MenuQuickSave")),
+            ("QuickLoad", WindosLoc.T("MenuQuickLoad")),
+            ("Pause", WindosLoc.T("BindOpenMenu")),
+            ("Screenshot", WindosLoc.T("HudScreenshotBtn")),
+            ("SwapDisk", WindosLoc.T("SwapDiskLabel")),
+        ];
+        foreach (var (hkKey, hkLabel) in xHotkeys)
+        {
+            string cur = s.XInputHotkeyBindings.TryGetValue(hkKey, out var v) ? v : string.Empty;
+            int idx = Math.Max(0, Array.FindIndex(xinputChoices, c => string.Equals(c, cur, StringComparison.OrdinalIgnoreCase)));
+            p.Children.Add(CreateCombo(hkLabel, xinputLabels, idx, i =>
+            {
+                s.XInputHotkeyBindings[hkKey] = xinputChoices[Math.Clamp(i, 0, xinputChoices.Length - 1)];
+            }));
+        }
     }
 
     private static Border Create3DPhysicalKeyBadge(string keyName, bool highlighted)
@@ -2154,7 +2246,7 @@ public class SettingsView : Grid
         var aboutCol = new StackPanel { Spacing = 8 };
         aboutCol.Children.Add(new TextBlock
         {
-            Text = WindosLoc.Format("SetAboutMplDescFmt", WindosLoc.AppVersion.TrimStart('v', 'V') == "1.0.0" ? "1.4.0" : WindosLoc.AppVersion.TrimStart('v', 'V')),
+            Text = WindosLoc.Format("SetAboutMplDescFmt", WindosLoc.AppVersion.TrimStart('v', 'V') == "1.0.0" ? "1.10.2" : WindosLoc.AppVersion.TrimStart('v', 'V')),
             FontSize = 11.5,
             Foreground = StormThemeBrushes.BodyText,
             TextWrapping = TextWrapping.Wrap

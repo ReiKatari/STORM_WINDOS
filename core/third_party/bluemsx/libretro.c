@@ -1446,6 +1446,7 @@ void retro_run(void)
       }
    }
 
+#ifndef STORM_DISABLE_BLUEMSX_VKBD
    /* OSK toggle via SELECT (only for machines with keyboard: MSX, SVI, SC-3000, SF-7000) */
    if (!is_coleco && (!is_sega || is_sega_kb)) {
       int sel = !!(joypad_bits[0] & (1 << RETRO_DEVICE_ID_JOYPAD_SELECT));
@@ -1455,6 +1456,7 @@ void retro_run(void)
       if (vkbd_active)
          joypad_bits[0] &= ~(1 << RETRO_DEVICE_ID_JOYPAD_SELECT);
    }
+#endif
 
    /* Reset with F12 like blueMSX standalone*/
    /* Ref: https://www.msxblue.com/manual/shortcuts_c.htm */

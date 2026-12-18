@@ -7,7 +7,6 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -73,6 +72,8 @@ import com.stormwindos.emulator.data.ShaderScaleMode
 import com.stormwindos.emulator.model.ConsoleSystem
 import com.stormwindos.emulator.ui.common.SettingsDialogScaffold
 import com.stormwindos.emulator.ui.common.StormChoiceOption
+import com.stormwindos.emulator.ui.common.StormDropdownOption
+import com.stormwindos.emulator.ui.common.StormIconDropdown
 import com.stormwindos.emulator.ui.common.StormSettingsChoiceDialog
 import com.stormwindos.emulator.ui.theme.SpaceGrotesk
 import com.stormwindos.emulator.ui.theme.WatermelonMono
@@ -464,30 +465,16 @@ fun RetroArchShaderEditorDialog(
                                 presetPath = activePass?.relativePath,
                             )
                             ShaderSearchInputRow(query = subQuery, onQueryChange = { subQuery = it })
-                            Row(
-                                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                            ) {
-                                passCategories.forEach { cat ->
-                                    val sel = subCategory == cat
-                                    Box(
-                                        modifier = Modifier
-                                            .clip(RoundedCornerShape(9.dp))
-                                            .background(if (sel) colors.greenDim else colors.surface2)
-                                            .border(1.dp, if (sel) colors.green else colors.line, RoundedCornerShape(9.dp))
-                                            .clickable { subCategory = cat }
-                                            .padding(horizontal = 10.dp, vertical = 6.dp),
-                                    ) {
-                                        Text(
-                                            text = if (cat == "all") stringResource(R.string.shader_gallery_cat_all) else cat,
-                                            color = if (sel) colors.green else colors.text,
-                                            fontFamily = SpaceGrotesk,
-                                            fontSize = 11.5.sp,
-                                            fontWeight = if (sel) FontWeight.Bold else FontWeight.Medium,
-                                        )
-                                    }
-                                }
-                            }
+                            val allCatLabel = stringResource(R.string.shader_gallery_cat_all)
+                            StormIconDropdown(
+                                selectedValue = subCategory,
+                                options = passCategories.map { cat ->
+                                    StormDropdownOption(cat, if (cat == "all") allCatLabel else cat)
+                                },
+                                onSelect = { subCategory = it },
+                                compact = true,
+                                modifier = Modifier.fillMaxWidth(),
+                            )
                             Column(
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -598,24 +585,15 @@ fun RetroArchShaderEditorDialog(
                                 presetPath = activePreset?.path,
                             )
                             ShaderSearchInputRow(query = subQuery, onQueryChange = { subQuery = it })
-                            Row(
-                                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                            ) {
-                                presetCats.forEach { (catId, catLabel) ->
-                                    val sel = subCategory == catId
-                                    Box(
-                                        modifier = Modifier
-                                            .clip(RoundedCornerShape(9.dp))
-                                            .background(if (sel) colors.greenDim else colors.surface2)
-                                            .border(1.dp, if (sel) colors.green else colors.line, RoundedCornerShape(9.dp))
-                                            .clickable { subCategory = catId }
-                                            .padding(horizontal = 10.dp, vertical = 6.dp),
-                                    ) {
-                                        Text(catLabel, color = if (sel) colors.green else colors.text, fontFamily = SpaceGrotesk, fontSize = 11.5.sp, fontWeight = if (sel) FontWeight.Bold else FontWeight.Medium)
-                                    }
-                                }
-                            }
+                            StormIconDropdown(
+                                selectedValue = subCategory,
+                                options = presetCats.map { (catId, catLabel) ->
+                                    StormDropdownOption(catId, catLabel)
+                                },
+                                onSelect = { subCategory = it },
+                                compact = true,
+                                modifier = Modifier.fillMaxWidth(),
+                            )
                             Column(
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -730,30 +708,16 @@ fun RetroArchShaderEditorDialog(
                                 presetPath = activeOnline?.presetRepoPath,
                             )
                             ShaderSearchInputRow(query = subQuery, onQueryChange = { subQuery = it })
-                            Row(
-                                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                            ) {
-                                onlineCats.forEach { cat ->
-                                    val sel = subCategory == cat
-                                    Box(
-                                        modifier = Modifier
-                                            .clip(RoundedCornerShape(9.dp))
-                                            .background(if (sel) colors.greenDim else colors.surface2)
-                                            .border(1.dp, if (sel) colors.green else colors.line, RoundedCornerShape(9.dp))
-                                            .clickable { subCategory = cat }
-                                            .padding(horizontal = 10.dp, vertical = 6.dp),
-                                    ) {
-                                        Text(
-                                            text = if (cat == "all") stringResource(R.string.shader_gallery_cat_all) else cat,
-                                            color = if (sel) colors.green else colors.text,
-                                            fontFamily = SpaceGrotesk,
-                                            fontSize = 11.5.sp,
-                                            fontWeight = if (sel) FontWeight.Bold else FontWeight.Medium,
-                                        )
-                                    }
-                                }
-                            }
+                            val onlineAllCatLabel = stringResource(R.string.shader_gallery_cat_all)
+                            StormIconDropdown(
+                                selectedValue = subCategory,
+                                options = onlineCats.map { cat ->
+                                    StormDropdownOption(cat, if (cat == "all") onlineAllCatLabel else cat)
+                                },
+                                onSelect = { subCategory = it },
+                                compact = true,
+                                modifier = Modifier.fillMaxWidth(),
+                            )
                             if (loadingOnline) {
                                 Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) {
                                     CircularProgressIndicator(color = colors.green, strokeWidth = 2.5.dp, modifier = Modifier.size(28.dp))

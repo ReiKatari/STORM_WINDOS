@@ -223,6 +223,15 @@ data class SystemOverlayProfile(
     val showVirtualControls: Boolean = true,
     val showQuickKeysBar: Boolean = true,
     val useAnalogLeftStick: Boolean = true,
+    val leftControlMode: Int = 0, // 0 = D-Pad, 1 = Virtual Stick, 2 = Floating Stick
+    val leftHanded: Boolean = false,
+    val dockCollapsed: Boolean = true,
+    val showMenuBtn: Boolean = true,
+    val showRewindBtn: Boolean = true,
+    val showFastForwardBtn: Boolean = true,
+    val showQuickSaveBtn: Boolean = true,
+    val showQuickLoadBtn: Boolean = true,
+    val showScreenshotBtn: Boolean = false,
     val showRightStick: Boolean = false,
     val rightStickMode: RightStickMode = RightStickMode.MOUSE_LOOK,
     val rightStickCustomKeys: List<Int> = listOf(
@@ -268,6 +277,11 @@ data class RomEntry(
     val region: String = "",
     val softPatchUri: String = "",
     val isExoCollection: Boolean = false,
+    val isCloudSgw: Boolean = false,
+    val sgwId: Int = 0,
+    val sgwDownloadUrl: String = "",
+    val sgwCoverUrl: String = "",
+    val sgwTranslatorTeam: String = "",
 ) {
     val isExo: Boolean get() = isExoCollection
     val uriString: String get() = path
@@ -277,4 +291,40 @@ data class RomEntry(
     val romSize: Long get() = fileSizeBytes
     val cleanTitleBeforeYear: String
         get() = title.replace(Regex("""\s*[\(\[].*?[\)\]]"""), "").trim().ifBlank { title }
+}
+
+/**
+ * Encodes a controller analog axis + polarity into a single Int stored alongside Android KeyEvent keycodes.
+ * Bit 30 marks axis bindings; bit 29 marks negative direction (-1.0..0.0).
+ */
+object GamepadAxisBinding {
+    const val AXIS_FLAG = 0x40000000
+    const val NEGATIVE_FLAG = 0x20000000
+    private const val AXIS_MASK = 0xFF
+
+    fun encode(axis: Int, negative: Boolean): Int =
+        AXIS_FLAG or (if (negative) NEGATIVE_FLAG else 0) or (axis and AXIS_MASK)
+
+    fun isAxis(code: Int): Boolean = code != 0 && (code and AXIS_FLAG) != 0
+    fun axisOf(code: Int): Int = code and AXIS_MASK
+    fun isNegative(code: Int): Boolean = (code and NEGATIVE_FLAG) != 0
+
+    fun label(code: Int): String {
+        if (!isAxis(code)) return android.view.KeyEvent.keyCodeToString(code).removePrefix("KEYCODE_")
+        val axis = axisOf(code)
+        val sign = if (isNegative(code)) "-" else "+"
+        return when (axis) {
+            android.view.MotionEvent.AXIS_Z -> if (isNegative(code)) "R-Stick Left" else "R-Stick Right"
+            android.view.MotionEvent.AXIS_RZ -> if (isNegative(code)) "R-Stick Up" else "R-Stick Down"
+            android.view.MotionEvent.AXIS_RX -> if (isNegative(code)) "R-Stick X-" else "R-Stick X+"
+            android.view.MotionEvent.AXIS_RY -> if (isNegative(code)) "R-Stick Y-" else "R-Stick Y+"
+            android.view.MotionEvent.AXIS_X -> if (isNegative(code)) "L-Stick Left" else "L-Stick Right"
+            android.view.MotionEvent.AXIS_Y -> if (isNegative(code)) "L-Stick Up" else "L-Stick Down"
+            android.view.MotionEvent.AXIS_HAT_X -> if (isNegative(code)) "Hat Left" else "Hat Right"
+            android.view.MotionEvent.AXIS_HAT_Y -> if (isNegative(code)) "Hat Up" else "Hat Down"
+            android.view.MotionEvent.AXIS_LTRIGGER, android.view.MotionEvent.AXIS_BRAKE -> "L2 Trigger"
+            android.view.MotionEvent.AXIS_RTRIGGER, android.view.MotionEvent.AXIS_GAS -> "R2 Trigger"
+            else -> "Axis $axis $sign"
+        }
+    }
 }

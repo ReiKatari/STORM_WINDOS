@@ -132,6 +132,13 @@ public enum WindosHardwareSkin
     Win3xWorkgroups = 102,
     Win3xHotdogStand = 103,
     Win3xStormTeal = 104,
+    // Windows 9x expanded (105..110)
+    Win95Osr2Tower = 105,
+    Win98GoldEdition = 106,
+    Win9xVoodoo2Rig = 107,
+    Win9xTrinitronFd = 108,
+    Win9xCompaqPresario = 109,
+    Win9xAwe64Studio = 110,
 }
 
 public enum OverlayBezelStyle
@@ -215,6 +222,8 @@ public sealed class SystemOverlayProfile
     public float BezelOpacity { get; set; } = 1.0f;
     public bool BezelAutoFitScreen { get; set; } = true;
     public bool BezelPortraitAutoAdapt { get; set; } = true;
+    public int LeftControlMode { get; set; } = 0; // 0=D-Pad, 1=Virtual Stick, 2=Floating Stick
+    public bool LeftHanded { get; set; } = false;
     public ScreenRectSettings ScreenRect { get; set; } = new();
 }
 
@@ -250,11 +259,12 @@ public sealed class GbcaAppSettings
     public bool ShowRomInspector { get; set; } = true;
     public bool ShowLibretroCovers { get; set; } = true;
     public bool ShowRaCovers { get; set; } = true;
-    public bool ShowPlatformBadge { get; set; } = true;
+    public bool ShowPlatformBadge { get; set; } = false;
     public bool ShowRegionBadge { get; set; } = true;
     public bool ShowHardwareBadges { get; set; } = true;
     public bool ShowRaBadge { get; set; } = true;
-    public int UiBadgeDefaultsVersion { get; set; } = 1;
+    public int UiBadgeDefaultsVersion { get; set; } = 2;
+    public bool SgwDirectPlayEnabled { get; set; } = false;
     public bool Enable3dChassis { get; set; } = false;
     public int Ui3dChassisDefaultVersion { get; set; } = 0;
 
@@ -323,9 +333,11 @@ public sealed class GbcaAppSettings
     public Dictionary<string, StormCoreBackend> PerSystemBackends { get; set; } = new();
     public int RunAheadFrames { get; set; } = 0;
     public bool RewindEnabled { get; set; } = true;
+    public float RewindSpeed { get; set; } = 1.0f;
     public int RewindBufferMb { get; set; } = 32;
     public int RewindInterval { get; set; } = 1;
     public float FastForwardMultiplier { get; set; } = 3.0f;
+    public bool SwapPlayers { get; set; } = false;
 
     // Windows / OS-2 Disk Images & BIOS Directory
     public string Win3xOsDiskPath { get; set; } = string.Empty;
@@ -565,6 +577,17 @@ public sealed class GbcaAppSettings
         ["QuickLoad"] = "F8",
     };
 
+    public Dictionary<string, string> XInputHotkeyBindings { get; set; } = new()
+    {
+        ["Rewind"] = "LeftTrigger",
+        ["FastForward"] = "RightTrigger",
+        ["QuickSave"] = string.Empty,
+        ["QuickLoad"] = string.Empty,
+        ["Pause"] = "RightThumb",
+        ["Screenshot"] = string.Empty,
+        ["SwapDisk"] = string.Empty,
+    };
+
     // RetroAchievements
     public string RetroAchievementsUsername { get; set; } = string.Empty;
     public string RetroAchievementsToken { get; set; } = string.Empty;
@@ -652,6 +675,11 @@ public sealed class WindosRomRecord
     public string? CoverLocalPath { get; set; }
     public bool IsFavorite { get; set; }
     public bool IsExoCollection { get; set; }
+    public bool IsCloudSgw { get; set; }
+    public int SgwGameId { get; set; }
+    public string SgwDownloadUrl { get; set; } = string.Empty;
+    public string SgwCoverUrl { get; set; } = string.Empty;
+    public string SgwTranslatorTeam { get; set; } = string.Empty;
     public int PlayCount { get; set; }
     public DateTime? LastPlayedUtc { get; set; }
 
@@ -777,13 +805,13 @@ public static class WindosSettingsStore
     private static void MigrateBadgeDefaultsIfNeeded(GbcaAppSettings settings)
     {
         bool dirty = false;
-        if (settings.UiBadgeDefaultsVersion < 1)
+        if (settings.UiBadgeDefaultsVersion < 2)
         {
-            settings.ShowPlatformBadge = true;
+            settings.ShowPlatformBadge = false;
             settings.ShowRegionBadge = true;
             settings.ShowHardwareBadges = true;
             settings.ShowRaBadge = true;
-            settings.UiBadgeDefaultsVersion = 1;
+            settings.UiBadgeDefaultsVersion = 2;
             dirty = true;
         }
         if (settings.Ui3dChassisDefaultVersion < 1)
@@ -858,6 +886,15 @@ public static class WindosSettingsStore
         s.KeyBindings ??= new Dictionary<string, string>();
         s.KeyBindings.TryAdd("HoldFastForward", "F6");
         s.KeyBindings.TryAdd("OpenMenu", "F1");
+        s.XInputHotkeyBindings ??= new Dictionary<string, string>();
+        s.XInputHotkeyBindings.TryAdd("Rewind", "LeftTrigger");
+        s.XInputHotkeyBindings.TryAdd("FastForward", "RightTrigger");
+        s.XInputHotkeyBindings.TryAdd("QuickSave", string.Empty);
+        s.XInputHotkeyBindings.TryAdd("QuickLoad", string.Empty);
+        s.XInputHotkeyBindings.TryAdd("Pause", "RightThumb");
+        s.XInputHotkeyBindings.TryAdd("Screenshot", string.Empty);
+        s.XInputHotkeyBindings.TryAdd("SwapDisk", string.Empty);
+        s.RewindSpeed = Math.Clamp(s.RewindSpeed <= 0f ? 1.0f : s.RewindSpeed, 0.5f, 4.0f);
         s.FastForwardMode = string.Equals(s.FastForwardMode, "toggle", StringComparison.OrdinalIgnoreCase) ? "toggle" : "hold";
         s.RomDirectories ??= [];
         s.FavoriteRoms ??= [];

@@ -6078,16 +6078,7 @@ void r800Execute(R800* r800) {
         }
 #endif
 
-        {
-            UInt16 storm_pc = r800->regs.PC.W;
-            UInt8 storm_op0 = readOpcode(r800, storm_pc);
-            UInt8 storm_len = 1;
-            if (!storm_compiler_msx_try_hit(storm_pc, storm_op0, 0, (UInt8)r800->cpuMode, &storm_len)) {
-                storm_compiler_msx_record_block(storm_pc, storm_op0, 0, (UInt8)r800->cpuMode, 1);
-            }
-            r800->regs.PC.W++;
-            executeInstruction(r800, storm_op0);
-        }
+        executeInstruction(r800, readOpcode(r800, r800->regs.PC.W++));
 
         if (r800->regs.halt)
 			continue;
@@ -6180,16 +6171,7 @@ void r800ExecuteUntil(R800* r800, UInt32 endTime) {
         }
 #endif
 
-        {
-            UInt16 storm_pc = r800->regs.PC.W;
-            UInt8 storm_op0 = readOpcode(r800, storm_pc);
-            UInt8 storm_len = 1;
-            if (!storm_compiler_msx_try_hit(storm_pc, storm_op0, 0, (UInt8)r800->cpuMode, &storm_len)) {
-                storm_compiler_msx_record_block(storm_pc, storm_op0, 0, (UInt8)r800->cpuMode, 1);
-            }
-            r800->regs.PC.W++;
-            executeInstruction(r800, storm_op0);
-        }
+        executeInstruction(r800, readOpcode(r800, r800->regs.PC.W++));
 
         if (!r800->regs.halt) { 
             iff1 = r800->regs.iff1 >> 1;

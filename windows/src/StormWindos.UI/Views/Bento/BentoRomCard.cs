@@ -299,8 +299,16 @@ public class BentoRomCard : AuroraGlassCard
 
         Content = rootGrid;
 
-        PointerPressed += (_, _) =>
+        PointerPressed += (_, e) =>
         {
+            var props = e.GetCurrentPoint(this).Properties;
+            if (props.IsRightButtonPressed)
+            {
+                StormWindosUiState.Instance.SelectRom(_rom);
+                ShowContextMenu();
+                e.Handled = true;
+                return;
+            }
             AuroraTactileFeedbackService.Instance.PlayClick();
             StormWindosUiState.Instance.SelectRom(_rom);
         };
@@ -388,10 +396,39 @@ public class BentoRomCard : AuroraGlassCard
         _updatePill.IsVisible = true;
     }
 
+    private void ShowContextMenu()
+    {
+        var flyout = new MenuFlyout();
+        var playItem = new MenuItem { Header = WindosLoc.T("LaunchGame") };
+        playItem.Click += (_, _) => StormWindosUiState.Instance.StartEmulation(_rom);
+        flyout.Items.Add(playItem);
+
+        var favItem = new MenuItem { Header = _rom.IsFavorite ? WindosLoc.T("FilterAll") : WindosLoc.T("FilterFavorites") };
+        favItem.Click += (_, _) =>
+        {
+            StormWindosUiState.Instance.ToggleFavorite(_rom);
+            UpdateFavoriteVisual();
+        };
+        flyout.Items.Add(favItem);
+
+        var detailsItem = new MenuItem { Header = WindosLoc.T("InspectorBtnProps") };
+        detailsItem.Click += (_, _) => StormWindosUiState.Instance.RequestRomModal(_rom, 0);
+        flyout.Items.Add(detailsItem);
+
+        if (!_rom.IsCloudSgw)
+        {
+            flyout.Items.Add(new Separator());
+            var delItem = new MenuItem { Header = WindosUiLoc.T("DeleteGameAction") };
+            delItem.Click += (_, _) => StormWindosUiState.Instance.RequestDeleteRom(_rom);
+            flyout.Items.Add(delItem);
+        }
+        flyout.ShowAt(this, true);
+    }
+
     private void RefreshBadgesAndCover()
     {
         var s = StormWindosUiState.Instance.Settings;
-        _platPill.IsVisible = s.ShowPlatformBadge;
+        _platPill.IsVisible = false;
         _raPill.IsVisible = s.ShowRaBadge;
         _hwRow.Children.Clear();
         if (s.ShowRegionBadge)

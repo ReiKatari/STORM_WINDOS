@@ -17,7 +17,7 @@ import java.security.MessageDigest
 import java.util.Locale
 
 object RomRepository {
-    private const val ASSETS_VERSION = "1.5.0"
+    private const val ASSETS_VERSION = "1.10.0"
 
     internal val GAMES_PLATFORM_SUBPATHS = listOf(
         "PERSONAL COMPUTERS/Microsoft MS-DOS",

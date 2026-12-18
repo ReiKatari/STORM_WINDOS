@@ -45,9 +45,8 @@ public readonly record struct OverlaySpecialHitbox(
 
 /// <summary>
 /// Per-System Overlay & Interactive Button Deck renderer using SkiaSharp.
-/// Supports all 12 OverlayBezelStyle and 18 OverlayButtonStyle themes, plus platform-tailored
-/// layouts for Tandy VIS Remote, Forte VFX1 VR CyberPuck, Soviet Cyrillic PC/XT keypad,
-/// Daewoo Zemmix / SpectraVideo SVI joystick, and Windows NT/2000/XP/OS-2 shortcuts.
+/// Supports authentic layouts for MS-DOS, IBM PCjr, Tandy VIS Remote, Windows 3x/9x shortcuts,
+/// MSX / MSX2 / MSX2+ / MSX Turbo R, and SpectraVideo SVI joystick controls.
 /// </summary>
 public static class WindosOverlayRenderer
 {
@@ -139,8 +138,7 @@ public static class WindosOverlayRenderer
         double centerX = width * 0.5;
 
         bool isVr = profile.ButtonStyle == OverlayButtonStyle.Vfx1CyberPuck;
-        bool isWorkstation = platform is WindosPlatform.Windows3x or WindosPlatform.Windows9x
-            || profile.ButtonStyle is OverlayButtonStyle.WinNtWorkstation or OverlayButtonStyle.WinXpLuna or OverlayButtonStyle.IbmOs2Warp;
+        bool isWorkstation = platform is WindosPlatform.Windows3x or WindosPlatform.Windows9x;
         bool isVis = platform == WindosPlatform.TandyVis || profile.ButtonStyle == OverlayButtonStyle.TandyVisRemote;
 
         if (profile.ShowControlsDeck)

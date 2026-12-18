@@ -412,10 +412,10 @@ object BezelLayoutMath {
             val lRes = if (controlsVisible) leftControlReservePx.coerceAtLeast(4f) else 4f
             val rRes = if (controlsVisible) rightControlReservePx.coerceAtLeast(4f) else 4f
             val bRes = if (controlsVisible && hotkeysVisible) bottomHotkeysReservePx.coerceAtLeast(4f) else 4f
-            availLeft = 0f
-            availRight = cw
-            availTop = 0f
-            availBottom = ch
+            availLeft = safeL + lRes
+            availRight = (cw - safeR - rRes).coerceAtLeast(availLeft + 64f)
+            availTop = (safeT + if (hotkeysVisible) min(topBarReservePx * 0.55f, 32f) else 4f)
+            availBottom = (ch - safeB - bRes).coerceAtLeast(availTop + 64f)
         } else {
             availLeft = safeL + 4f
             availRight = (cw - safeR - 4f).coerceAtLeast(availLeft + 64f)
@@ -444,6 +444,7 @@ object BezelLayoutMath {
         hiddenControls: Set<String>,
         showRightStick: Boolean,
         densityPxPerDp: Float,
+        leftHanded: Boolean = false,
     ): Triple<Float, Float, Float> {
         val scaleBase = overlayScale.coerceIn(0.6f, 1.5f)
         val dpadHalf = (132f * scaleBase * layout.dpadPos.scale.coerceIn(0.6f, 1.6f) * 0.5f) * densityPxPerDp
@@ -451,16 +452,31 @@ object BezelLayoutMath {
         val rsHalf = (116f * scaleBase * layout.rightStickPos.scale.coerceIn(0.6f, 1.6f) * 0.5f) * densityPxPerDp
         val pillHalfH = 26f * densityPxPerDp
 
+        fun mirrorX(xFrac: Float): Float = if (leftHanded) 1f - xFrac else xFrac
+
         val leftCandidates = buildList {
-            if ("dpad" !in hiddenControls) add(layout.dpadPos.xFraction * containerW + dpadHalf + 8f * densityPxPerDp)
-            if ("kbd" !in hiddenControls) add(layout.kbdTogglePos.xFraction * containerW + 26f * densityPxPerDp)
-            if ("select" !in hiddenControls) add(layout.selectPos.xFraction * containerW + 34f * densityPxPerDp)
+            if (!leftHanded) {
+                if ("dpad" !in hiddenControls) add(mirrorX(layout.dpadPos.xFraction) * containerW + dpadHalf + 8f * densityPxPerDp)
+                if ("kbd" !in hiddenControls) add(mirrorX(layout.kbdTogglePos.xFraction) * containerW + 26f * densityPxPerDp)
+                if ("select" !in hiddenControls) add(mirrorX(layout.selectPos.xFraction) * containerW + 34f * densityPxPerDp)
+            } else {
+                if ("abxy" !in hiddenControls) add(mirrorX(layout.abxyPos.xFraction) * containerW + abxyHalf + 8f * densityPxPerDp)
+                if (showRightStick && "rightStick" !in hiddenControls) add(mirrorX(layout.rightStickPos.xFraction) * containerW + rsHalf + 8f * densityPxPerDp)
+                if ("mouse" !in hiddenControls) add(mirrorX(layout.mouseTogglePos.xFraction) * containerW + 26f * densityPxPerDp)
+                if ("start" !in hiddenControls) add(mirrorX(layout.startPos.xFraction) * containerW + 34f * densityPxPerDp)
+            }
         }
         val rightCandidates = buildList {
-            if ("abxy" !in hiddenControls) add(containerW - (layout.abxyPos.xFraction * containerW - abxyHalf - 8f * densityPxPerDp))
-            if (showRightStick && "rightStick" !in hiddenControls) add(containerW - (layout.rightStickPos.xFraction * containerW - rsHalf - 8f * densityPxPerDp))
-            if ("mouse" !in hiddenControls) add(containerW - (layout.mouseTogglePos.xFraction * containerW - 26f * densityPxPerDp))
-            if ("start" !in hiddenControls) add(containerW - (layout.startPos.xFraction * containerW - 34f * densityPxPerDp))
+            if (!leftHanded) {
+                if ("abxy" !in hiddenControls) add(containerW - (mirrorX(layout.abxyPos.xFraction) * containerW - abxyHalf - 8f * densityPxPerDp))
+                if (showRightStick && "rightStick" !in hiddenControls) add(containerW - (mirrorX(layout.rightStickPos.xFraction) * containerW - rsHalf - 8f * densityPxPerDp))
+                if ("mouse" !in hiddenControls) add(containerW - (mirrorX(layout.mouseTogglePos.xFraction) * containerW - 26f * densityPxPerDp))
+                if ("start" !in hiddenControls) add(containerW - (mirrorX(layout.startPos.xFraction) * containerW - 34f * densityPxPerDp))
+            } else {
+                if ("dpad" !in hiddenControls) add(containerW - (mirrorX(layout.dpadPos.xFraction) * containerW - dpadHalf - 8f * densityPxPerDp))
+                if ("kbd" !in hiddenControls) add(containerW - (mirrorX(layout.kbdTogglePos.xFraction) * containerW - 26f * densityPxPerDp))
+                if ("select" !in hiddenControls) add(containerW - (mirrorX(layout.selectPos.xFraction) * containerW - 34f * densityPxPerDp))
+            }
         }
         val portraitTopCandidates = buildList {
             if ("dpad" !in hiddenControls) add(layout.dpadPos.yFraction * containerH - dpadHalf - 8f * densityPxPerDp)

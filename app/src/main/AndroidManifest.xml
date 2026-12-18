@@ -160,7 +160,7 @@
             android:label="@string/app_name"
             android:theme="@style/EmulatorTheme"
             android:launchMode="singleTop"
-            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|keyboard|navigation"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|keyboard|navigation|touchscreen|uiMode|density|fontScale|mcc|mnc|layoutDirection"
             android:preferMinimalPostProcessing="true"
             android:exported="false" />
 

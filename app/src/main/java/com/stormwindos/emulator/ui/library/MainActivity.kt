@@ -55,6 +55,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.FileProvider
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import androidx.documentfile.provider.DocumentFile
 import androidx.lifecycle.lifecycleScope
 import androidx.preference.PreferenceManager
 import com.stormwindos.emulator.BuildConfig
@@ -236,7 +237,66 @@ class MainActivity : AppCompatActivity() {
             StormWatermelonTheme {
                 val prefs = remember { PreferenceManager.getDefaultSharedPreferences(this@MainActivity) }
                 val autoCheckGameUpdates = prefs.getBoolean("auto_check_game_updates", true)
+                val sgwDirectPlay = WindosPrefs.sgwDirectPlayEnabledState.value
                 val sgwSnapshot by StormGamesWorldViewModel.sharedSnapshot.collectAsState()
+                LaunchedEffect(sgwDirectPlay, sgwSnapshot.fetchedAtEpochMs) {
+                    if (sgwDirectPlay && sgwSnapshot.fetchedAtEpochMs == 0L) {
+                        StormGamesWorldViewModel.refreshSharedCatalog(romsState.value, forceRefresh = false)
+                    }
+                }
+                val allDisplayRoms = remember(
+                    romsState.value,
+                    sgwDirectPlay,
+                    sgwSnapshot.allMainGames,
+                    sgwSnapshot.translations,
+                    installedMetaByPathState.value,
+                ) {
+                    val local = romsState.value
+                    if (!sgwDirectPlay) return@remember local
+                    val localMeta = installedMetaByPathState.value
+                    val localIds = HashSet<Int>()
+                    val localKeys = HashSet<Pair<ConsoleSystem, String>>()
+                    for (r in local) {
+                        localMeta[r.path]?.gameId?.takeIf { it > 0 }?.let { localIds.add(it) }
+                        if (r.sgwId > 0) localIds.add(r.sgwId)
+                        localKeys.add(r.system to r.fileName.lowercase(Locale.ROOT))
+                        val norm = SgwVersionMatcher.normalizeTitle(r.fileName)
+                            .ifBlank { SgwVersionMatcher.normalizeTitle(r.title) }
+                        if (norm.isNotBlank()) localKeys.add(r.system to norm)
+                    }
+                    val cloudList = ArrayList<RomEntry>()
+                    val seenCloud = HashSet<Int>()
+                    for (e in sgwSnapshot.allMainGames + sgwSnapshot.translations) {
+                        if (e.downloadUrl.isBlank()) continue
+                        if (e.id in localIds || !seenCloud.add(e.id)) continue
+                        val sys = e.platform.toConsoleSystem()
+                        val fn = e.fileName?.takeIf { it.isNotBlank() } ?: "${e.title}.zip"
+                        if ((sys to fn.lowercase(Locale.ROOT)) in localKeys) continue
+                        if (e.normalizedTitle.isNotBlank() && (sys to e.normalizedTitle) in localKeys) continue
+                        val tag = when {
+                            !e.translatorTeam.isNullOrBlank() -> "RUS (${e.translatorTeam})"
+                            e.hasTranslation || e.sourceKind == SgwSourceKind.TRANSLATION -> "RUS"
+                            else -> ""
+                        }
+                        cloudList.add(
+                            RomEntry(
+                                id = "sgw_${e.platform.name.lowercase(Locale.ROOT)}_${e.id}_${e.translationReleaseId ?: 0}",
+                                title = e.title,
+                                fileName = fn,
+                                path = "sgw://${e.platform.name}/${e.id}/${e.translationReleaseId ?: 0}",
+                                system = sys,
+                                fileSizeBytes = e.fileSizeBytes,
+                                modTag = tag,
+                                isCloudSgw = true,
+                                sgwId = e.id,
+                                sgwDownloadUrl = e.downloadUrl,
+                                sgwCoverUrl = e.coverUrl.orEmpty(),
+                                sgwTranslatorTeam = e.translatorTeam.orEmpty(),
+                            )
+                        )
+                    }
+                    local + cloudList
+                }
                 val sgwUpdatesMap = remember(sgwSnapshot.updates, autoCheckGameUpdates) {
                     if (autoCheckGameUpdates) {
                         sgwSnapshot.updates.associateBy { it.localRom.path }
@@ -244,16 +304,16 @@ class MainActivity : AppCompatActivity() {
                         emptyMap()
                     }
                 }
-                val continuePlayingRoms = remember(romsState.value) {
-                    romsState.value
+                val continuePlayingRoms = remember(allDisplayRoms) {
+                    allDisplayRoms
                         .filter { it.lastPlayedMs > 0L }
                         .sortedByDescending { it.lastPlayedMs }
                         .take(10)
                 }
-                val (availableModOptions, totalModRomsCount) = remember(romsState.value) {
+                val (availableModOptions, totalModRomsCount) = remember(allDisplayRoms) {
                     val counts = LinkedHashMap<String, Int>()
                     var total = 0
-                    for (rom in romsState.value) {
+                    for (rom in allDisplayRoms) {
                         val tags = RomModTagExtractor.extractModTags(rom.fileName, rom.title, rom.modTag)
                         val effectiveTags = if (tags.isNotEmpty()) {
                             tags
@@ -272,7 +332,7 @@ class MainActivity : AppCompatActivity() {
                     RomModTagExtractor.sortModFilterOptions(counts) to total
                 }
                 val filteredRoms = remember(
-                    romsState.value,
+                    allDisplayRoms,
                     filterState.value,
                     modFilterState.value,
                     sortModeState.value,
@@ -283,7 +343,7 @@ class MainActivity : AppCompatActivity() {
                     installedMetaByPathState.value,
                 ) {
                     val q = searchQueryState.value.trim().lowercase(Locale.ROOT)
-                    romsState.value
+                    allDisplayRoms
                         .filter { rom ->
                             val matchesFilter = when (filterState.value) {
                                 RomFilter.ALL -> true
@@ -332,9 +392,9 @@ class MainActivity : AppCompatActivity() {
                         }
                 }
 
-                LaunchedEffect(romsState.value, sgwSnapshot.fetchedAtEpochMs) {
-                    refreshCoverMap(romsState.value)
-                    refreshConfirmedRaBadges(romsState.value, sgwSnapshot)
+                LaunchedEffect(allDisplayRoms, sgwSnapshot.fetchedAtEpochMs) {
+                    refreshCoverMap(allDisplayRoms)
+                    refreshConfirmedRaBadges(allDisplayRoms, sgwSnapshot)
                 }
 
                 LaunchedEffect(romsState.value, continuePlayingRoms) {
@@ -494,6 +554,7 @@ class MainActivity : AppCompatActivity() {
                         coverPicker.launch(arrayOf("image/*"))
                     },
                     onClearCustomCover = { rom -> clearCustomCover(rom) },
+                    onDeleteRom = { rom -> deleteLocalRom(rom) },
                     hasCustomCover = { rom ->
                         val customFile = File(File(filesDir, "custom_covers"), "${rom.id}.png")
                         customFile.isFile && customFile.length() > 0L
@@ -829,6 +890,31 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private fun deleteLocalRom(rom: RomEntry) {
+        if (rom.isCloudSgw) return
+        lifecycleScope.launch(Dispatchers.IO) {
+            val deleted = runCatching {
+                if (rom.path.startsWith("content://", ignoreCase = true)) {
+                    DocumentFile.fromSingleUri(this@MainActivity, Uri.parse(rom.path))?.delete() == true
+                } else {
+                    val target = File(rom.path)
+                    if (!target.exists()) true else target.delete()
+                }
+            }.getOrDefault(false)
+            withContext(Dispatchers.Main) {
+                if (deleted) {
+                    boxArtMap.remove(rom.path)
+                    val updated = romsState.value.filterNot { it.path == rom.path }
+                    romsState.value = updated
+                    WindosPrefs.saveCachedRoms(updated)
+                    Toast.makeText(this@MainActivity, getString(R.string.delete_game_ok, rom.title), Toast.LENGTH_SHORT).show()
+                } else {
+                    Toast.makeText(this@MainActivity, getString(R.string.delete_game_fail), Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
+    }
+
     private fun clearCustomCover(rom: RomEntry) {
         lifecycleScope.launch(Dispatchers.IO) {
             val customFile = File(File(filesDir, "custom_covers"), "${rom.id}.png")
@@ -900,7 +986,14 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun openRomFromUri(uri: Uri) {
-        runCatching { contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
+        runCatching {
+            contentResolver.takePersistableUriPermission(
+                uri,
+                Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
+            )
+        }.onFailure {
+            runCatching { contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
+        }
         lifecycleScope.launch {
             val entry = withContext(Dispatchers.IO) { materializeOrLocateRom(uri) }
             if (entry != null) {
@@ -1047,7 +1140,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun copyDeviceDiagnostics() {
-        val cleanVer = BuildConfig.VERSION_NAME.trim().removePrefix("v").removePrefix("V").ifBlank { "1.4.0" }
+        val cleanVer = BuildConfig.VERSION_NAME.trim().removePrefix("v").removePrefix("V").ifBlank { "1.10.0" }
         val vkSupported = (packageManager.hasSystemFeature(PackageManager.FEATURE_VULKAN_HARDWARE_VERSION) || packageManager.hasSystemFeature(PackageManager.FEATURE_VULKAN_HARDWARE_LEVEL) || java.io.File("/system/lib64/libvulkan.so").exists() || java.io.File("/system/lib/libvulkan.so").exists())
         val vkStatus = getString(if (vkSupported) R.string.v780_diagnostics_vulkan_supported else R.string.v780_diagnostics_vulkan_unsupported)
         val diag = buildString {

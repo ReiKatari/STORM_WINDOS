@@ -491,7 +491,7 @@ object GameControlCatalog {
             }
             if (preset != OverlayLayoutPreset.COMPACT_MINIMAL) {
                 if ("select" !in hidden) {
-                    list.add(CustomOverlayWidget("sel", CustomWidgetType.GAMEPAD_BUTTON, "SEL", true, CustomControlIcon.NONE, false, layout.selectPos.xFraction, layout.selectPos.yFraction, 48f, CustomWidgetShape.PILL, 0xFF94A3B8, NativeCore.KEY_SELECT))
+                    list.add(CustomOverlayWidget("sel", CustomWidgetType.KEYBOARD_TOGGLE, "SEL", true, CustomControlIcon.KEYBOARD, false, layout.selectPos.xFraction, layout.selectPos.yFraction, 48f, CustomWidgetShape.PILL, 0xFF94A3B8, 0))
                 }
                 if ("start" !in hidden) {
                     list.add(CustomOverlayWidget("start", CustomWidgetType.GAMEPAD_BUTTON, "START", true, CustomControlIcon.GEAR, false, layout.startPos.xFraction, layout.startPos.yFraction, 48f, CustomWidgetShape.PILL, 0xFF00E5FF, NativeCore.KEY_START))

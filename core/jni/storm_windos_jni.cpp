@@ -5,15 +5,22 @@
 #include <android/native_window_jni.h>
 
 #include <algorithm>
+#include <atomic>
+#include <chrono>
 #include <cstdint>
 #include <cstring>
 #include <mutex>
 #include <string>
+#include <sys/syscall.h>
+#include <unistd.h>
 #include <vector>
 
 #include "storm_windos_core.h"
 #include "storm_audio_oboe.h"
 #include "storm_postprocess.hpp"
+#include "storm_adpf.hpp"
+#include "storm_cpu_policy.hpp"
+#include "storm_slang_previewer.hpp"
 
 #define LOGI(...) __android_log_print(ANDROID_LOG_INFO, "StormWindosJNI", __VA_ARGS__)
 #define LOGE(...) __android_log_print(ANDROID_LOG_ERROR, "StormWindosJNI", __VA_ARGS__)
@@ -62,6 +69,15 @@ jstring safe_new_string_utf(JNIEnv* env, const char* str) {
 
 std::vector<uint32_t> g_render_scratch(2560 * 1600, 0xFF000000u);
 std::mutex g_render_mu;
+std::atomic<bool> g_adpf_enabled{true};
+std::atomic<bool> g_pin_big_cores{true};
+
+storm::AdpfHintSession& adpf_session() {
+    static storm::AdpfHintSession inst;
+    return inst;
+}
+thread_local pid_t t_adpf_tid = 0;
+thread_local bool t_last_pinned = false;
 
 } // namespace
 
@@ -223,7 +239,32 @@ JNIEXPORT void JNICALL
 Java_ru_stormgames_windos_NativeCore_nativeRunFrame(JNIEnv*, jclass, jlong handle) {
     auto* ctx = reinterpret_cast<StormWindosContext*>(handle);
     if (!ctx) return;
+
+    const bool want_adpf = g_adpf_enabled.load(std::memory_order_relaxed);
+    const bool want_pin = g_pin_big_cores.load(std::memory_order_relaxed);
+    if (want_pin != t_last_pinned) {
+        storm::pin_current_thread_to_big_cores(want_pin);
+        t_last_pinned = want_pin;
+    }
+    const pid_t cur_tid = static_cast<pid_t>(syscall(SYS_gettid));
+    if (want_adpf) {
+        if (t_adpf_tid != cur_tid) {
+            adpf_session().begin_session(cur_tid, 16666667LL);
+            t_adpf_tid = cur_tid;
+        }
+    } else if (t_adpf_tid != 0) {
+        adpf_session().close_session();
+        t_adpf_tid = 0;
+    }
+
+    const auto t0 = std::chrono::steady_clock::now();
     storm_windos_run_frame(ctx);
+    const auto t1 = std::chrono::steady_clock::now();
+    if (want_adpf && t_adpf_tid == cur_tid) {
+        const int64_t actual_ns = std::chrono::duration_cast<std::chrono::nanoseconds>(t1 - t0).count();
+        adpf_session().report_actual_duration(std::max<int64_t>(actual_ns, 500000LL));
+    }
+
     storm::pp_bump_frame_seq();
     int16_t audio_tmp[4096 * 2];
     int32_t frames = 0;
@@ -411,6 +452,46 @@ Java_ru_stormgames_windos_NativeCore_nativeGetLibrashaderStatus(JNIEnv* env, jcl
 JNIEXPORT void JNICALL
 Java_ru_stormgames_windos_NativeCore_nativeSetRetroArchShader(JNIEnv* env, jclass, jstring presetPath) {
     storm::librashader_set_preset(jstring_to_std(env, presetPath));
+}
+
+JNIEXPORT void JNICALL
+Java_ru_stormgames_windos_NativeCore_nativeSetEmulationThreadTuning(JNIEnv*, jclass, jboolean adpfEnabled, jboolean pinBigCores) {
+    g_adpf_enabled.store(adpfEnabled == JNI_TRUE, std::memory_order_relaxed);
+    g_pin_big_cores.store(pinBigCores == JNI_TRUE, std::memory_order_relaxed);
+}
+
+JNIEXPORT jboolean JNICALL
+Java_ru_stormgames_windos_NativeCore_nativeRenderSlangPresetPreview(
+    JNIEnv* env, jclass,
+    jintArray srcPixels, jint srcW, jint srcH,
+    jstring presetPath,
+    jintArray dstPixels, jint dstW, jint dstH,
+    jint colorCorrectionMode) {
+    if (!srcPixels || !dstPixels || srcW <= 0 || srcH <= 0 || dstW <= 0 || dstH <= 0) {
+        return JNI_FALSE;
+    }
+    const jsize srcLen = env->GetArrayLength(srcPixels);
+    const jsize dstLen = env->GetArrayLength(dstPixels);
+    if (srcLen < srcW * srcH || dstLen < dstW * dstH) {
+        return JNI_FALSE;
+    }
+    const std::string path = jstring_to_std(env, presetPath);
+    if (path.empty()) return JNI_FALSE;
+    jint* srcPtr = env->GetIntArrayElements(srcPixels, nullptr);
+    jint* dstPtr = env->GetIntArrayElements(dstPixels, nullptr);
+    bool ok = false;
+    if (srcPtr && dstPtr) {
+        ok = storm::StormOffscreenSlangPreviewer::instance().render(
+            srcPtr, srcW, srcH, path, dstPtr, dstW, dstH, colorCorrectionMode);
+    }
+    if (srcPtr) env->ReleaseIntArrayElements(srcPixels, srcPtr, JNI_ABORT);
+    if (dstPtr) env->ReleaseIntArrayElements(dstPixels, dstPtr, ok ? 0 : JNI_ABORT);
+    return ok ? JNI_TRUE : JNI_FALSE;
+}
+
+JNIEXPORT void JNICALL
+Java_ru_stormgames_windos_NativeCore_nativeReleaseSlangPreviewer(JNIEnv*, jclass) {
+    storm::StormOffscreenSlangPreviewer::instance().release();
 }
 
 JNIEXPORT void JNICALL

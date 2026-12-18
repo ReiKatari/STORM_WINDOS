@@ -304,8 +304,8 @@ public static partial class NativeCoreBindings
 
     public static string GetVersionString()
     {
-        if (!IsAvailable) return "1.4.0";
-        return Marshal.PtrToStringUTF8(storm_windos_version()) ?? "1.4.0";
+        if (!IsAvailable) return "1.10.2";
+        return Marshal.PtrToStringUTF8(storm_windos_version()) ?? "1.10.2";
     }
 
     [LibraryImport(DllName)]

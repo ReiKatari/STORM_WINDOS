@@ -1,5 +1,10 @@
 package com.stormwindos.emulator.ui.settings
 
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.foundation.focusGroup
 import android.app.ActivityManager
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -9,7 +14,9 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.DocumentsContract
+import android.view.InputDevice
 import android.view.KeyEvent
+import android.view.MotionEvent
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
@@ -111,15 +118,21 @@ import com.stormwindos.emulator.R
 import com.stormwindos.emulator.data.BezelRepository
 import com.stormwindos.emulator.data.BoxArtRepository
 import com.stormwindos.emulator.data.RaPrefs
+import com.stormwindos.emulator.data.RemovableStorageHelper
 import com.stormwindos.emulator.data.RetroArchShaderPreset
 import com.stormwindos.emulator.data.RomRepository
 import com.stormwindos.emulator.data.ShaderRepository
+import com.stormwindos.emulator.data.StorageVolumeKind
 import com.stormwindos.emulator.data.WindosPrefs
 import com.stormwindos.emulator.model.AppOrientation
 import com.stormwindos.emulator.model.ConsoleSystem
+import com.stormwindos.emulator.model.GamepadAxisBinding
 import com.stormwindos.emulator.model.RomViewMode
 import com.stormwindos.emulator.ui.common.StormBottomBackBar
 import com.stormwindos.emulator.ui.common.StormHomeCategoryCard
+import com.stormwindos.emulator.ui.common.StormPlatformDropdown
+import com.stormwindos.emulator.ui.emulator.RewindSpeedStepper
+import com.stormwindos.emulator.ui.emulator.overlay.formatRewindSpeedLabel
 import com.stormwindos.emulator.ui.emulator.shader.StormShaderGalleryDialog
 import com.stormwindos.emulator.ui.common.StormChoiceOption
 import com.stormwindos.emulator.ui.common.StormModalDialog
@@ -171,6 +184,7 @@ import ru.stormgames.windos.NativeCore
 import java.io.File
 import java.io.FileOutputStream
 import java.util.Locale
+import kotlin.math.abs
 import kotlin.math.roundToInt
 
 private enum class SettingsPage {
@@ -225,6 +239,8 @@ class SettingsActivity : AppCompatActivity() {
     }
 
     private val awaitingActionState = mutableStateOf<WindosPhysicalAction?>(null)
+    private val awaitingInputPortState = mutableIntStateOf(0)
+    private val captureAxisBaselines = HashMap<Int, MutableMap<Int, Float>>()
     private var pendingOsDiskTarget: ConsoleSystem? = null
     private var pendingShaderSystem: ConsoleSystem = ConsoleSystem.MS_DOS
     private val shaderRefreshTick = mutableIntStateOf(0)
@@ -335,6 +351,8 @@ class SettingsActivity : AppCompatActivity() {
                     initialPage = initialPage,
                     isInGame = isInGame,
                     awaitingAction = awaitingActionState.value,
+                    activeInputPort = awaitingInputPortState.intValue,
+                    onInputPortChange = { awaitingInputPortState.intValue = it },
                     shaderTick = shaderRefreshTick.intValue,
                     onCloseActivity = { finish() },
                     onReturnToGame = {
@@ -356,15 +374,21 @@ class SettingsActivity : AppCompatActivity() {
                         }
                         startActivity(intent)
                     },
-                    onStartBindKey = { action -> awaitingActionState.value = action },
-                    onCancelBindKey = { awaitingActionState.value = null },
+                    onStartBindKey = { action ->
+                        captureAxisBaselines.clear()
+                        awaitingActionState.value = action
+                    },
+                    onCancelBindKey = {
+                        captureAxisBaselines.clear()
+                        awaitingActionState.value = null
+                    },
                     onExportBackup = { backupExportPicker.launch("storm_windos_backup.json") },
-                    onAddRomFolder = {
+                    onAddRomFolder = { initialUri ->
                         romFolderPicker.launch(
-                            DocumentsContract.buildDocumentUri(
+                            initialUri ?: DocumentsContract.buildDocumentUri(
                                 "com.android.externalstorage.documents",
                                 "primary:GAMES",
-                            )
+                            ),
                         )
                     },
                     onOrientationChanged = { option ->
@@ -394,16 +418,50 @@ class SettingsActivity : AppCompatActivity() {
         val action = awaitingActionState.value
         if (action != null) {
             if (keyCode == KeyEvent.KEYCODE_BACK) {
+                captureAxisBaselines.clear()
                 awaitingActionState.value = null
                 return true
             }
-            WindosInputPrefs.setKeyCode(this, action, keyCode)
+            val port = awaitingInputPortState.intValue
+            WindosInputPrefs.setKeyCode(this, action, keyCode, port)
+            captureAxisBaselines.clear()
             awaitingActionState.value = null
             val cleanKey = KeyEvent.keyCodeToString(keyCode).replace("KEYCODE_", "").replace("BUTTON_", "").replace("_", " ")
-            Toast.makeText(this, "${action.name}: $cleanKey", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "P${port + 1} ${action.name}: $cleanKey", Toast.LENGTH_SHORT).show()
             return true
         }
         return super.onKeyDown(keyCode, event)
+    }
+
+    override fun dispatchGenericMotionEvent(ev: MotionEvent?): Boolean {
+        val action = awaitingActionState.value
+        if (action != null && ev != null &&
+            ((ev.source and InputDevice.SOURCE_JOYSTICK) == InputDevice.SOURCE_JOYSTICK ||
+                (ev.source and InputDevice.SOURCE_GAMEPAD) == InputDevice.SOURCE_GAMEPAD)
+        ) {
+            val baselines = captureAxisBaselines.getOrPut(ev.deviceId) { HashMap() }
+            val candidateAxes = intArrayOf(
+                MotionEvent.AXIS_Z, MotionEvent.AXIS_RZ, MotionEvent.AXIS_RX, MotionEvent.AXIS_RY,
+                MotionEvent.AXIS_X, MotionEvent.AXIS_Y, MotionEvent.AXIS_HAT_X, MotionEvent.AXIS_HAT_Y,
+                MotionEvent.AXIS_LTRIGGER, MotionEvent.AXIS_RTRIGGER, MotionEvent.AXIS_BRAKE, MotionEvent.AXIS_GAS,
+            )
+            for (axis in candidateAxes) {
+                val raw = ev.getAxisValue(axis)
+                val base = baselines.getOrPut(axis) { raw }
+                val delta = raw - base
+                if (abs(delta) >= 0.55f) {
+                    val code = GamepadAxisBinding.encode(axis, delta < 0f)
+                    val port = awaitingInputPortState.intValue
+                    WindosInputPrefs.setKeyCode(this, action, code, port)
+                    captureAxisBaselines.clear()
+                    awaitingActionState.value = null
+                    Toast.makeText(this, "P${port + 1} ${action.name}: ${GamepadAxisBinding.label(code)}", Toast.LENGTH_SHORT).show()
+                    return true
+                }
+            }
+            return true
+        }
+        return super.dispatchGenericMotionEvent(ev)
     }
 }
 
@@ -426,6 +484,8 @@ private fun SettingsScreen(
     initialPage: SettingsPage,
     isInGame: Boolean,
     awaitingAction: WindosPhysicalAction?,
+    activeInputPort: Int,
+    onInputPortChange: (Int) -> Unit,
     shaderTick: Int,
     onCloseActivity: () -> Unit,
     onReturnToGame: () -> Unit,
@@ -436,7 +496,7 @@ private fun SettingsScreen(
     onStartBindKey: (WindosPhysicalAction) -> Unit,
     onCancelBindKey: () -> Unit,
     onExportBackup: () -> Unit,
-    onAddRomFolder: () -> Unit,
+    onAddRomFolder: (Uri?) -> Unit,
     onOrientationChanged: (AppOrientation) -> Unit,
 ) {
     val colors = watermelon
@@ -448,6 +508,22 @@ private fun SettingsScreen(
     var currentPageName by rememberSaveable { mutableStateOf(initialPage.name) }
     val currentPage = remember(currentPageName) {
         runCatching { SettingsPage.valueOf(currentPageName) }.getOrDefault(SettingsPage.HOME)
+    }
+    val pageContentFocus = remember { FocusRequester() }
+    val pageScrollState = rememberScrollState()
+    val settingsView = LocalView.current
+    val settingsCtx = LocalContext.current
+    val settingsIsTv = remember(settingsCtx) { (((settingsCtx.getSystemService(android.content.Context.UI_MODE_SERVICE) as? android.app.UiModeManager)?.currentModeType == android.content.res.Configuration.UI_MODE_TYPE_TELEVISION) || settingsCtx.packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_LEANBACK)) }
+    LaunchedEffect(currentPageName, settingsIsTv) {
+        runCatching { pageScrollState.scrollTo(0) }
+        val wantFocus = settingsIsTv || !settingsView.isInTouchMode || android.view.InputDevice.getDeviceIds().any { id -> val d = android.view.InputDevice.getDevice(id); d != null && !d.isVirtual && ((d.sources and android.view.InputDevice.SOURCE_GAMEPAD) == android.view.InputDevice.SOURCE_GAMEPAD || (d.sources and android.view.InputDevice.SOURCE_JOYSTICK) == android.view.InputDevice.SOURCE_JOYSTICK) }
+        if (!wantFocus) return@LaunchedEffect
+        for (attempt in 0 until 6) {
+            withFrameNanos { }
+            val ok = runCatching { pageContentFocus.requestFocus(); true }.getOrDefault(false)
+            if (ok) break
+            kotlinx.coroutines.delay(30L)
+        }
     }
     var searchOpen by rememberSaveable { mutableStateOf(false) }
     var searchQuery by rememberSaveable { mutableStateOf("") }
@@ -468,6 +544,7 @@ private fun SettingsScreen(
     var showPhosphorChoice by remember { mutableStateOf(false) }
     var showPeriodicSaveChoice by remember { mutableStateOf(false) }
     var showCreditsDialog by remember { mutableStateOf(false) }
+    var showStorageVolumesDialog by remember { mutableStateOf(false) }
 
     // Live reactive preferences for dynamic HOME summaries & pages
     var audioMuted by remember { mutableStateOf(prefs.getBoolean("audio_muted", false)) }
@@ -484,7 +561,7 @@ private fun SettingsScreen(
     }
 
     var updateSourcePref by remember { mutableStateOf(prefs.getString("update_source_pref", "auto") ?: "auto") }
-    var updateChannel by remember { mutableStateOf(prefs.getString("update_channel", "stable") ?: "stable") }
+    var updateChannel by remember { mutableStateOf("stable") }
     var autoCheckUpdates by remember { mutableStateOf(prefs.getBoolean("auto_check_updates", true)) }
     var foundUpdate by remember { mutableStateOf<DualMirrorUpdateBundle?>(null) }
     var activeProgressVersion by remember { mutableStateOf<String?>(null) }
@@ -493,7 +570,7 @@ private fun SettingsScreen(
     val sessionDownloadState by StormUpdateSession.state.collectAsState()
     val sessionBackgrounded by StormUpdateSession.isBackgrounded.collectAsState()
     val cleanAppVer = remember {
-        BuildConfig.VERSION_NAME.trim().removePrefix("v").removePrefix("V").ifBlank { "1.5.0" }
+        BuildConfig.VERSION_NAME.trim().removePrefix("v").removePrefix("V").ifBlank { "1.10.0" }
     }
 
     val runManualUpdateCheck: () -> Unit = {
@@ -680,13 +757,6 @@ private fun SettingsScreen(
             page = SettingsPage.SYSTEM,
         ),
         SettingsSearchItem(
-            title = stringResource(R.string.sys_core_mode_title),
-            subtitle = stringResource(R.string.core_mode_auto_desc),
-            keywords = "core mode auto storm core storm compiler x86 execution backend режим ядра авто ускоренный аппаратный",
-            icon = Icons.Filled.Memory,
-            page = SettingsPage.SYSTEM,
-        ),
-        SettingsSearchItem(
             title = stringResource(R.string.sys_dosbox_cycles_title),
             subtitle = stringResource(R.string.cpu_timing_auto_desc),
             keywords = "cpu timing cycles 8086 486 max auto скорость процессор циклы частота тайминг",
@@ -709,8 +779,8 @@ private fun SettingsScreen(
         ),
         SettingsSearchItem(
             title = stringResource(R.string.sys_os_disks_section),
-            subtitle = "Windows 3x / 9x / NT / 2000 / XP / IBM OS-2",
-            keywords = "os disk image windows 3x 9x nt 2000 xp os2 warp img vhd iso msx bios образ диска ос биос система",
+            subtitle = "Windows 3x / 9x",
+            keywords = "os disk image windows 3x 9x img vhd iso msx bios образ диска ос биос система",
             icon = Icons.Filled.Storage,
             page = SettingsPage.SYSTEM,
         ),
@@ -1012,7 +1082,7 @@ private fun SettingsScreen(
                 .weight(1f)
                 .fillMaxWidth()
                 .stormHorizontalSafePadding()
-                .verticalScroll(rememberScrollState())
+                .focusRequester(pageContentFocus).focusGroup().verticalScroll(pageScrollState)
                 .padding(horizontal = 16.dp, vertical = 4.dp),
         ) {
             if (searchOpen && searchQuery.isNotBlank()) {
@@ -1181,7 +1251,7 @@ private fun SettingsScreen(
                                             .padding(horizontal = 7.dp, vertical = 2.dp),
                                     ) {
                                         Text(
-                                            text = "21",
+                                            text = "10",
                                             color = colors.green,
                                             fontFamily = WatermelonMono,
                                             fontSize = 10.5.sp,
@@ -1196,38 +1266,6 @@ private fun SettingsScreen(
                                     fontSize = 11.sp,
                                 )
                             }
-
-                            // Unified STORM CORE execution mode
-                            val prefBackend = WindosPrefs.preferredX86BackendState.intValue
-                            Text(
-                                text = stringResource(R.string.sys_core_mode_title),
-                                color = colors.text,
-                                fontFamily = SpaceGrotesk,
-                                fontSize = 13.sp,
-                                fontWeight = FontWeight.SemiBold,
-                            )
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                                listOf(
-                                    NativeCore.CORE_AUTO to stringResource(R.string.backend_auto),
-                                    NativeCore.CORE_DOSBOX_PURE to stringResource(R.string.backend_dosbox_pure),
-                                    NativeCore.CORE_PC86 to stringResource(R.string.backend_pc86),
-                                ).forEach { (id, lbl) ->
-                                    GridSelectChip(lbl, prefBackend == id, Modifier.weight(1f)) {
-                                        WindosPrefs.setPreferredX86Backend(id)
-                                    }
-                                }
-                            }
-                            Text(
-                                text = stringResource(
-                                    when (prefBackend) {
-                                        NativeCore.CORE_DOSBOX_PURE -> R.string.core_mode_fast_x86_desc
-                                        NativeCore.CORE_PC86 -> R.string.core_mode_hardware_pc_desc
-                                        else -> R.string.core_mode_auto_desc
-                                    },
-                                ),
-                                color = colors.text2,
-                                fontSize = 11.5.sp,
-                            )
 
                             var cyclesPref by remember { mutableStateOf(prefs.getString("dosbox_pure_cycles", "auto") ?: "auto") }
                             Text(
@@ -1485,6 +1523,49 @@ private fun SettingsScreen(
                                 prefs.edit().putBoolean("enable_rewind", c).apply()
                             }
 
+                            if (enableRewind) {
+                                val rwSpeed = WindosPrefs.rewindSpeedState.value
+                                Text(
+                                    text = stringResource(R.string.rewind_speed_title),
+                                    color = colors.text,
+                                    fontFamily = SpaceGrotesk,
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                )
+                                Text(
+                                    text = stringResource(R.string.rewind_speed_sub),
+                                    color = colors.text2,
+                                    fontSize = 11.sp,
+                                )
+                                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
+                                    RewindSpeedStepper.PRESETS.forEach { spd ->
+                                        val selected = abs(rwSpeed - spd) < 0.08f
+                                        GridSelectChip(formatRewindSpeedLabel(spd), selected, Modifier.weight(1f)) {
+                                            WindosPrefs.setRewindSpeed(spd)
+                                        }
+                                    }
+                                }
+                            }
+
+                            WatermelonRowSeparator()
+                            SettingsSwitchSubRow(
+                                title = "ADPF Thermal / Performance Hint",
+                                subtitle = "Android PerformanceHintManager frame pacing",
+                                checked = WindosPrefs.adpfEnabledState.value,
+                                horizontalPad = 0.dp,
+                            ) { c ->
+                                WindosPrefs.setAdpfEnabled(c)
+                            }
+                            WatermelonRowSeparator()
+                            SettingsSwitchSubRow(
+                                title = "Big-Core Affinity",
+                                subtitle = "Schedule emulation thread on Prime/Performance cores",
+                                checked = WindosPrefs.pinBigCoresState.value,
+                                horizontalPad = 0.dp,
+                            ) { c ->
+                                WindosPrefs.setPinBigCores(c)
+                            }
+
                             WatermelonRowSeparator()
                             var skipBios by remember { mutableStateOf(prefs.getBoolean("skip_bios", true)) }
                             SettingsSwitchSubRow(
@@ -1545,7 +1626,7 @@ private fun SettingsScreen(
                                 val installedDrivers = WindosPrefs.installedVulkanDriversState.value
                                 val activeDriverPath = WindosPrefs.getActiveVulkanDriverPath()
                                 val activeDriverObj = activeDriverPath.takeIf { it.isNotBlank() }?.let { path ->
-                                    installedDrivers.firstOrNull { it.soPath == path }
+                                    com.stormwindos.emulator.vulkandriver.VulkanDriverMetaHelper.findInstalledDriverByPath(path, installedDrivers)
                                 }
                                 val activeDriverSub = if (activeDriverPath.isBlank()) {
                                     stringResource(R.string.vid_driver_active_system)
@@ -1804,7 +1885,11 @@ private fun SettingsScreen(
                                 }
                             }
 
-                            SystemSelectorGrid(selectedSystem = shaderTabSystem, onSelect = { shaderTabSystem = it })
+                            StormPlatformDropdown(
+                                selectedSystem = shaderTabSystem,
+                                onSelect = { shaderTabSystem = it },
+                                modifier = Modifier.fillMaxWidth(),
+                            )
 
                             SettingsNavRow(
                                 icon = Icons.Filled.AutoFixHigh,
@@ -1862,9 +1947,10 @@ private fun SettingsScreen(
                     WatermelonSectionLabel(stringResource(R.string.ctrl_per_system_section))
                     WatermelonCard {
                         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            SystemSelectorGrid(
+                            StormPlatformDropdown(
                                 selectedSystem = controlsSystemTab,
                                 onSelect = { controlsSystemTab = it },
+                                modifier = Modifier.fillMaxWidth(),
                             )
                         }
                     }
@@ -1980,7 +2066,12 @@ private fun SettingsScreen(
                     WatermelonCard {
                         SettingsNavRow(
                             icon = Icons.Filled.Gamepad,
-                            title = stringResource(R.string.ctrl_gamepad),
+                            title = "${stringResource(R.string.ctrl_gamepad)} - P1",
+                            subtitle = stringResource(R.string.ctrl_gamepad_sub),
+                        ) { currentPageName = SettingsPage.GAMEPAD.name }
+                        SettingsNavRow(
+                            icon = Icons.Filled.Gamepad,
+                            title = "${stringResource(R.string.ctrl_gamepad)} - P2",
                             subtitle = stringResource(R.string.ctrl_gamepad_sub),
                         ) { currentPageName = SettingsPage.GAMEPAD.name }
                     }
@@ -1988,6 +2079,8 @@ private fun SettingsScreen(
 
                 SettingsPage.GAMEPAD -> {
                     PhysicalInputSetupContent(
+                        activePort = activeInputPort,
+                        onPortChange = onInputPortChange,
                         awaitingAction = awaitingAction,
                         onStartBind = onStartBindKey,
                         onCancelBind = onCancelBindKey,
@@ -2049,7 +2142,7 @@ private fun SettingsScreen(
                                                 runCatching {
                                                     context.contentResolver.releasePersistableUriPermission(
                                                         Uri.parse(folderPath),
-                                                        Intent.FLAG_GRANT_READ_URI_PERMISSION,
+                                                        Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
                                                     )
                                                 }
                                             }
@@ -2066,7 +2159,21 @@ private fun SettingsScreen(
                             icon = Icons.Filled.CreateNewFolder,
                             title = stringResource(R.string.add_rom_folder),
                             subtitle = stringResource(R.string.rom_folders_count_fmt, romFolders.size),
-                        ) { onAddRomFolder() }
+                        ) { onAddRomFolder(null) }
+                        WatermelonRowSeparator()
+                        SettingsNavRow(
+                            icon = Icons.Filled.Storage,
+                            title = stringResource(R.string.storage_volumes_title),
+                            subtitle = stringResource(R.string.storage_volumes_sub),
+                        ) { showStorageVolumesDialog = true }
+                        WatermelonRowSeparator()
+                        SettingsSwitchSubRow(
+                            title = stringResource(R.string.sgw_direct_play_title),
+                            subtitle = stringResource(R.string.sgw_direct_play_sub),
+                            checked = WindosPrefs.sgwDirectPlayEnabledState.value,
+                        ) { enabled ->
+                            WindosPrefs.setSgwDirectPlayEnabled(enabled)
+                        }
                     }
 
                     // Card Style (Glassmorphism / Solid / 3D Box / Minimal)
@@ -2406,21 +2513,13 @@ private fun SettingsScreen(
                         }
                         if (autoCheckUpdates) {
                             WatermelonRowSeparator()
-                            Column(
-                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
-                                verticalArrangement = Arrangement.spacedBy(8.dp),
+                            Row(
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween,
                             ) {
                                 Text(stringResource(R.string.update_channel_title), color = colors.text, fontFamily = SpaceGrotesk, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                                    GridSelectChip(stringResource(R.string.update_channel_stable), updateChannel != "beta", Modifier.weight(1f)) {
-                                        updateChannel = "stable"
-                                        prefs.edit().putString("update_channel", "stable").apply()
-                                    }
-                                    GridSelectChip(stringResource(R.string.update_channel_beta), updateChannel == "beta", Modifier.weight(1f)) {
-                                        updateChannel = "beta"
-                                        prefs.edit().putString("update_channel", "beta").apply()
-                                    }
-                                }
+                                Text(stringResource(R.string.update_channel_stable), color = colors.green, fontFamily = WatermelonMono, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                             }
                         }
                         WatermelonRowSeparator()
@@ -2691,10 +2790,9 @@ private fun SettingsScreen(
                     }
                     WatermelonRowSeparator()
                     val creditLines = listOf(
-                        "- STORM CORE x86 (MS-DOS / IBM PCjr / Tandy Memorex VIS / Windows 3x & 9x)",
-                        "- STORM CORE MSX (MSX / MSX2 / MSX2+ / MSX Turbo R / SpectraVideo SV-318/328)",
-                        "- STORM CORE PC Runtime (Hardware x86 Execution Engine)",
-                        "- STORM COMPILER (x86 / Z80 / R800 Dynamic Recompiler)",
+                        "- DOSBox-Pure (DOS / Windows 3x & 9x / PCjr / VIS Runtime)",
+                        "- blueMSX (MSX / MSX2 / MSX2+ / Turbo R / SpectraVideo)",
+                        "- Bochs x86 Hardware Simulation Components",
                         "- Khronos Vulkan, OpenGL ES 3.2 & SPIR-V",
                         "- Mesa Freedreno / Turnip & libadrenotools (bylaws)",
                         "- librashader (SnowflakePowered) & Libretro Slang Shaders",
@@ -2734,6 +2832,32 @@ private fun SettingsScreen(
                 }
             }
         }
+    }
+
+    if (showStorageVolumesDialog) {
+        val volumes = remember { RemovableStorageHelper.listStorageVolumes(context) }
+        StormSettingsChoiceDialog(
+            title = stringResource(R.string.storage_volumes_title),
+            subtitle = stringResource(R.string.storage_volumes_sub),
+            icon = Icons.Filled.Storage,
+            options = volumes.map { vol ->
+                val kindTag = when (vol.kind) {
+                    StorageVolumeKind.INTERNAL -> stringResource(R.string.set_storage_internal)
+                    StorageVolumeKind.MICRO_SD -> stringResource(R.string.set_storage_sd)
+                    StorageVolumeKind.USB_OTG -> "USB OTG"
+                }
+                StormChoiceOption(
+                    title = "${vol.label} ($kindTag)",
+                    subtitle = vol.path ?: vol.rootTreeUri?.toString(),
+                )
+            },
+            selectedIndex = -1,
+            onSelect = { idx ->
+                val chosen = volumes.getOrNull(idx) ?: return@StormSettingsChoiceDialog
+                onAddRomFolder(chosen.rootTreeUri)
+            },
+            onDismiss = { showStorageVolumesDialog = false },
+        )
     }
 
     val hostActivity = remember(context) { context.findComponentActivity() }
@@ -2799,26 +2923,7 @@ private fun SettingsScreen(
     }
 }
 
-@Composable
-private fun SystemSelectorGrid(
-    selectedSystem: ConsoleSystem,
-    onSelect: (ConsoleSystem) -> Unit,
-) {
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
-        ConsoleSystem.entries.chunked(2).forEach { rowSystems ->
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
-                rowSystems.forEach { sys ->
-                    GridSelectChip(sys.fullName, sys == selectedSystem, Modifier.weight(1f)) {
-                        onSelect(sys)
-                    }
-                }
-                if (rowSystems.size < 2) {
-                    Spacer(Modifier.weight(1f))
-                }
-            }
-        }
-    }
-}
+// Deprecated grid selector replaced by StormPlatformDropdown with bespoke left icons.
 
 @Composable
 private fun OsDiskPickerCard(

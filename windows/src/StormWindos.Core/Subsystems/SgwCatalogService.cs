@@ -189,7 +189,7 @@ public sealed class SgwCatalogService
     public const string PrimaryHost = "https://stormgamesworld.ru";
     public const string SgwHostname = "stormgamesworld.ru";
     public const string SgwFallbackIp = "87.255.6.63";
-    public const string UserAgentHeader = "STORM-WINDOS/1.9.0 (Windows)";
+    public const string UserAgentHeader = "STORM-WINDOS/1.10.2 (Windows)";
     public const int FallbackMsDosPlatformId = 136;
     public const int FallbackMsxPlatformId = 712;
     public const int FallbackMsx2PlatformId = 713;
@@ -3036,6 +3036,8 @@ public sealed class SgwCatalogService
         return s;
     }
 
+    public static string NormalizeRegionCode(string? raw) => NormalizeRegionTag(raw);
+
     private static string NormalizeRegionTag(string? raw)
     {
         if (string.IsNullOrWhiteSpace(raw)) return string.Empty;
@@ -3043,6 +3045,8 @@ public sealed class SgwCatalogService
         if (u is "USA" or "US" or "U") return "US";
         if (u is "EUROPE" or "EU" or "EUR" or "E") return "EU";
         if (u is "JAPAN" or "JP" or "JPN" or "J") return "JP";
+        if (u is "BRAZIL" or "BR" or "BRA") return "BR";
+        if (u is "KOREA" or "KR" or "KOR") return "KR";
         if (u is "AUSTRALIA" or "AU" or "AUS") return "AU";
         if (u is "WORLD" or "WW" or "WLD" or "W") return "WW";
         if (u is "RUSSIA" or "RU" or "RUS" or "R") return "RU";

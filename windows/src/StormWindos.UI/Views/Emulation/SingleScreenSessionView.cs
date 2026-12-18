@@ -60,6 +60,11 @@ public class SingleScreenSessionView : Grid
     private readonly TextBlock _fpsHudText;
     private readonly Border _fsExitBanner;
     private readonly TextBlock _fsExitBannerText;
+    private readonly WinSpeedRadialOverlay _speedRadialOverlay;
+    private readonly WinSpeedHotkeyController _rwGestureController;
+    private readonly WinSpeedHotkeyController _ffGestureController;
+    private bool _lastHudRwActive;
+    private bool _lastHudFfActive;
     private readonly Windos3DBootOverlay _bootSplash;
     private readonly EmulationPauseOverlay _pauseOverlay;
     private readonly DispatcherTimer _uiTimer;
@@ -140,13 +145,13 @@ public class SingleScreenSessionView : Grid
         _collapsibleHudLabels.Add(ovBtn.Label);
         actionsWrap.Children.Add(ovBtn.Btn);
 
-        var rwBtn = CreateHudPill(AuroraIconKind.RewindVortex, WindosLoc.T("HudRewindBtn"), Color.Parse("#38BDF8"), PerformRewind);
+        var rwBtn = CreateHudPill(AuroraIconKind.RewindVortex, WindosLoc.T("HudRewindBtn"), Color.Parse("#38BDF8"), () => { });
         _rwBtn = rwBtn.Btn;
         _rwLabel = rwBtn.Label;
         _collapsibleHudLabels.Add(rwBtn.Label);
         actionsWrap.Children.Add(rwBtn.Btn);
 
-        var ffPair = CreateHudPill(AuroraIconKind.FastForwardBolt, WindosLoc.Format("HudFastForwardFmt", 1.0f), Color.Parse("#F59E0B"), ToggleFastForward);
+        var ffPair = CreateHudPill(AuroraIconKind.FastForwardBolt, WindosLoc.Format("HudFastForwardFmt", 1.0f), Color.Parse("#F59E0B"), () => { });
         _ffBtn = ffPair.Btn;
         _ffText = ffPair.Label;
         actionsWrap.Children.Add(ffPair.Btn);
@@ -196,7 +201,8 @@ public class SingleScreenSessionView : Grid
             FontWeight = FontWeight.SemiBold,
             Foreground = new SolidColorBrush(Color.Parse("#CBD5E1")),
             HorizontalAlignment = HorizontalAlignment.Right,
-            VerticalAlignment = VerticalAlignment.Center
+            VerticalAlignment = VerticalAlignment.Center,
+            IsVisible = StormWindosUiState.Instance.Settings.ShowFpsCounter
         };
         hudGrid.Children.Add(_statsText);
         Grid.SetColumn(_statsText, 1);
@@ -427,6 +433,55 @@ public class SingleScreenSessionView : Grid
         {
             if (ch.Property == BoundsProperty) InvalidateStageVisuals(force: true);
         };
+
+        _speedRadialOverlay = new WinSpeedRadialOverlay();
+        _stageHost.Children.Add(_speedRadialOverlay);
+
+        _rwGestureController = new WinSpeedHotkeyController(
+            getActive: () => StormWindosUiState.Instance.Emulator.IsRewind,
+            setActive: SetRewindActive,
+            openWheel: () =>
+            {
+                var st = StormWindosUiState.Instance.Settings;
+                _speedRadialOverlay.Show(
+                    WindosLoc.T("HudRewindBtn"),
+                    st.RewindSpeed,
+                    WinSpeedHotkeyController.RewindPresets,
+                    Color.Parse("#38BDF8"),
+                    chosen =>
+                    {
+                        st.RewindSpeed = Math.Clamp(chosen, 0.5f, 4.0f);
+                        StormWindosUiState.Instance.SaveSettings();
+                        StormWindosUiState.Instance.NotifyStatus($"{WindosLoc.T("HudRewindBtn")}: {WinSpeedRadialOverlay.FormatSpeed(st.RewindSpeed)}");
+                    });
+            });
+        _rwGestureController.Attach(_rwBtn);
+
+        _ffGestureController = new WinSpeedHotkeyController(
+            getActive: () => StormWindosUiState.Instance.Emulator.IsFastForward,
+            setActive: SetFastForwardActive,
+            openWheel: () =>
+            {
+                var st = StormWindosUiState.Instance.Settings;
+                _speedRadialOverlay.Show(
+                    Loc("HudFastForwardTitle", "Fast Forward", "Ускорение"),
+                    st.FastForwardMultiplier,
+                    WinSpeedHotkeyController.FastForwardPresets,
+                    Color.Parse("#F59E0B"),
+                    chosen =>
+                    {
+                        st.FastForwardMultiplier = Math.Clamp(chosen, 1.5f, 8.0f);
+                        if (StormWindosUiState.Instance.Emulator.IsFastForward)
+                        {
+                            StormWindosUiState.Instance.Emulator.SetFastForward(true, st.FastForwardMultiplier);
+                            UpdateFastForwardLabel();
+                        }
+                        StormWindosUiState.Instance.SaveSettings();
+                        StormWindosUiState.Instance.NotifyStatus($"{Loc("HudFastForwardTitle", "Fast Forward", "Ускорение")}: {WinSpeedRadialOverlay.FormatSpeed(st.FastForwardMultiplier)}");
+                    });
+            });
+        _ffGestureController.Attach(_ffBtn);
+
         Children.Add(_stageHost);
         Grid.SetRow(_stageHost, 1);
 
@@ -458,6 +513,7 @@ public class SingleScreenSessionView : Grid
         WindosLoc.LanguageChanged += _ => Dispatcher.UIThread.Post(RefreshLocalization);
         StormWindosUiState.Instance.SettingsSaved += () => Dispatcher.UIThread.Post(() =>
         {
+            _statsText.IsVisible = StormWindosUiState.Instance.Settings.ShowFpsCounter;
             UpdateHardcoreHudButtons();
             EnsureFrameGenLoop();
         });
@@ -474,6 +530,20 @@ public class SingleScreenSessionView : Grid
         };
 
         var emu = StormWindosUiState.Instance.Emulator;
+        emu.XInputHotkeyTriggered += action => Dispatcher.UIThread.Post(() =>
+        {
+            switch (action)
+            {
+                case "Pause": TogglePauseMenu(); break;
+                case "QuickSave": PerformQuickSave(_activeSlot); break;
+                case "QuickLoad": PerformQuickLoad(_activeSlot); break;
+                case "Screenshot": TakeScreenshot(); break;
+                case "SwapDisk":
+                    emu.SwapDisk();
+                    StormWindosUiState.Instance.NotifyStatus(Loc("StatusDiskSwapped", "Swapped floppy / ISO disk", "Диск / ISO переключён"));
+                    break;
+            }
+        });
         emu.RaSessionActivated += (session, hardcore) => Dispatcher.UIThread.Post(() =>
         {
             UpdateHardcoreHudButtons();
@@ -576,6 +646,30 @@ public class SingleScreenSessionView : Grid
         string txt = WindosLoc.Format("HudFastForwardFmt", emu.IsFastForward ? emu.FastForwardMultiplier : 1.0f);
         _ffText.Text = txt;
         ToolTip.SetTip(_ffBtn, txt);
+        UpdateSpeedHotkeyGlows();
+    }
+
+    private void UpdateSpeedHotkeyGlows()
+    {
+        var emu = StormWindosUiState.Instance.Emulator;
+        bool rwOn = emu.IsRewind;
+        bool ffOn = emu.IsFastForward;
+        if (rwOn != _lastHudRwActive)
+        {
+            _lastHudRwActive = rwOn;
+            var rwColor = Color.Parse("#38BDF8");
+            _rwBtn.Background = new SolidColorBrush(Color.FromArgb(rwOn ? (byte)135 : (byte)40, rwColor.R, rwColor.G, rwColor.B));
+            _rwBtn.BorderBrush = new SolidColorBrush(Color.FromArgb(rwOn ? (byte)255 : (byte)100, rwColor.R, rwColor.G, rwColor.B));
+            _rwBtn.BorderThickness = new Thickness(rwOn ? 1.8 : 1.0);
+        }
+        if (ffOn != _lastHudFfActive)
+        {
+            _lastHudFfActive = ffOn;
+            var ffColor = Color.Parse("#F59E0B");
+            _ffBtn.Background = new SolidColorBrush(Color.FromArgb(ffOn ? (byte)135 : (byte)40, ffColor.R, ffColor.G, ffColor.B));
+            _ffBtn.BorderBrush = new SolidColorBrush(Color.FromArgb(ffOn ? (byte)255 : (byte)100, ffColor.R, ffColor.G, ffColor.B));
+            _ffBtn.BorderThickness = new Thickness(ffOn ? 1.8 : 1.0);
+        }
     }
 
     private void UpdateHardcoreHudButtons()
@@ -687,6 +781,7 @@ public class SingleScreenSessionView : Grid
         {
             PushFrameToViewport();
         }
+        UpdateSpeedHotkeyGlows();
 
         uint gpMask = emu.Gamepad.PollButtonMask(out _, out _);
         uint visualMask = _keyboardMask | _pointerOverlayMask | gpMask;
@@ -700,6 +795,7 @@ public class SingleScreenSessionView : Grid
         if (metrics.Width > 0)
         {
             var st = StormWindosUiState.Instance.Settings;
+            _statsText.IsVisible = st.ShowFpsCounter;
             string fgTxt = st.FrameGeneration ? " | FG 120" : string.Empty;
             string jitTxt = st.ShowCompilerTelemetry && metrics.CompilerStats.Mode > 0
                 ? $" | JIT {metrics.CompilerStats.EffectiveSpeedMhz:0.0}MHz ({metrics.CompilerStats.X86CompiledBlocks + metrics.CompilerStats.MsxSuperblockCompiled})"
@@ -1305,15 +1401,42 @@ public class SingleScreenSessionView : Grid
         Focus();
     }
 
-    private void ToggleFastForward()
+    private void SetFastForwardActive(bool active)
     {
         var emu = StormWindosUiState.Instance.Emulator;
-        bool next = !emu.IsFastForward;
         float mult = StormWindosUiState.Instance.Settings.FastForwardMultiplier;
-        emu.SetFastForward(next, mult);
+        emu.SetFastForward(active, mult);
         UpdateFastForwardLabel();
         Focus();
     }
+
+    private void SetRewindActive(bool active)
+    {
+        var emu = StormWindosUiState.Instance.Emulator;
+        if (active)
+        {
+            if (emu.IsHardcoreMode ||
+                !StormWindosUiState.Instance.RetroAchievements.IsFeatureAllowedInCurrentMode("rewind"))
+            {
+                emu.SetRewind(false);
+                StormWindosUiState.Instance.NotifyStatus(WindosLoc.T("CoreRewindHardcoreBlocked"));
+                UpdateFastForwardLabel();
+                return;
+            }
+            if (!emu.SetRewind(true))
+            {
+                StormWindosUiState.Instance.NotifyStatus(WindosLoc.T("HudRewindBtn"));
+            }
+        }
+        else
+        {
+            emu.SetRewind(false);
+        }
+        UpdateFastForwardLabel();
+        Focus();
+    }
+
+    private void ToggleFastForward() => SetFastForwardActive(!StormWindosUiState.Instance.Emulator.IsFastForward);
 
     private void TogglePauseMenu() => SetPauseOverlay(!_pauseOverlay.IsVisible);
 
@@ -1325,6 +1448,9 @@ public class SingleScreenSessionView : Grid
             _keyboardMask = 0;
             _pointerOverlayMask = 0;
             PushMasks();
+            StormWindosUiState.Instance.Emulator.SetRewind(false);
+            _speedRadialOverlay.IsVisible = false;
+            UpdateSpeedHotkeyGlows();
         }
         StormWindosUiState.Instance.SetPaused(open);
         if (open)

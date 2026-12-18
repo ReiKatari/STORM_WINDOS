@@ -1,5 +1,10 @@
 package com.stormwindos.emulator.ui.library
 
+import com.stormwindos.emulator.ui.common.stormTvFocusRing
+import androidx.compose.material.icons.automirrored.filled.ExitToApp
+import androidx.compose.material.TextButton
+import android.os.Process
+import android.app.Activity
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -85,6 +90,9 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material.icons.filled.GridView
+import androidx.compose.material.icons.filled.SortByAlpha
+import androidx.compose.material.icons.filled.Schedule
+import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.Info
@@ -159,10 +167,14 @@ import com.stormwindos.emulator.sgw.SgwInstalledMeta
 import com.stormwindos.emulator.sgw.SgwUpdateCandidate
 import com.stormwindos.emulator.ui.common.StormBoxArtAspectRatio
 import com.stormwindos.emulator.ui.common.StormCoverPlatformPill
+import com.stormwindos.emulator.ui.common.StormDropdownOption
+import com.stormwindos.emulator.ui.common.StormIconDropdown
 import com.stormwindos.emulator.ui.common.StormModalDialog
 import com.stormwindos.emulator.ui.common.StormPopupImmersiveEffect
 import com.stormwindos.emulator.ui.common.WatermelonMark
 import com.stormwindos.emulator.ui.common.WatermelonRowSeparator
+import com.stormwindos.emulator.ui.common.platformIconRes
+import com.stormwindos.emulator.ui.common.romFilterIconRes
 import com.stormwindos.emulator.ui.common.stormAllSystemBarsPadding
 import com.stormwindos.emulator.ui.romdetails.FullScreenCoverDialog
 import com.stormwindos.emulator.ui.theme.AppThemeManager
@@ -227,10 +239,12 @@ fun RomBrowserScreen(
     onPickCustomCover: (RomEntry) -> Unit,
     onClearCustomCover: (RomEntry) -> Unit = {},
     hasCustomCover: (RomEntry) -> Boolean = { false },
+    onDeleteRom: (RomEntry) -> Unit = {},
 ) {
     val colors = watermelon
     var searchOpen by remember { mutableStateOf(false) }
     var contextRom by remember { mutableStateOf<RomEntry?>(null) }
+    var pendingDeleteRom by remember { mutableStateOf<RomEntry?>(null) }
     var fullscreenCoverRom by remember { mutableStateOf<RomEntry?>(null) }
     var infoRom by remember { mutableStateOf<RomEntry?>(null) }
 
@@ -591,7 +605,76 @@ fun RomBrowserScreen(
             onClearCustomCover = { onClearCustomCover(rom); contextRom = null },
             onViewCover = { contextRom = null; fullscreenCoverRom = rom },
             onShowInfo = { contextRom = null; infoRom = rom },
+            onDelete = {
+                contextRom = null
+                if (!rom.isCloudSgw) pendingDeleteRom = rom
+            },
         )
+    }
+
+    pendingDeleteRom?.let { delRom ->
+        StormModalDialog(
+            onDismissRequest = { pendingDeleteRom = null },
+            showBottomBackButton = true,
+            maxWidth = 420.dp,
+        ) {
+            Surface(
+                shape = RoundedCornerShape(18.dp),
+                color = colors.surface,
+                elevation = 20.dp,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .border(1.dp, colors.line, RoundedCornerShape(18.dp)),
+            ) {
+                Column(
+                    modifier = Modifier.padding(18.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Text(
+                        text = stringResource(R.string.delete_game_confirm_title),
+                        color = colors.text,
+                        fontFamily = SpaceGrotesk,
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.Bold,
+                    )
+                    Text(
+                        text = stringResource(R.string.delete_game_confirm_msg, delRom.title, delRom.fileName),
+                        color = colors.text2,
+                        fontSize = 13.sp,
+                        lineHeight = 18.sp,
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(colors.surface2)
+                                .border(1.dp, colors.line, RoundedCornerShape(10.dp))
+                                .clickable { pendingDeleteRom = null }
+                                .padding(vertical = 10.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(stringResource(R.string.cancel), color = colors.text, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                        }
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(colors.red)
+                                .clickable {
+                                    val target = delRom
+                                    pendingDeleteRom = null
+                                    onDeleteRom(target)
+                                }
+                                .padding(vertical = 10.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(stringResource(R.string.delete_game_action), color = Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                        }
+                    }
+                }
+            }
+        }
     }
 
     fullscreenCoverRom?.let { rom ->
@@ -848,6 +931,8 @@ private fun WatermelonLibraryHeader(
 ) {
     val colors = watermelon
     var overflowOpen by remember { mutableStateOf(false) }
+    var showFullExitConfirm by remember { mutableStateOf(false) }
+    val hostActivity = LocalContext.current as? Activity
     val searchFocusRequester = remember { FocusRequester() }
 
     BackHandler(enabled = searchOpen) {
@@ -1018,6 +1103,46 @@ private fun WatermelonLibraryHeader(
                 IconButton(onClick = onOpenSettings, modifier = Modifier.size(40.dp)) {
                     Icon(Icons.Filled.Tune, contentDescription = stringResource(R.string.settings), tint = colors.text2, modifier = Modifier.size(19.dp))
                 }
+                val exitBtnSrc = remember { MutableInteractionSource() }
+                IconButton(
+                    onClick = { showFullExitConfirm = true },
+                    interactionSource = exitBtnSrc,
+                    modifier = Modifier.size(40.dp).stormTvFocusRing(exitBtnSrc, CircleShape),
+                ) {
+                    Icon(
+                        Icons.AutoMirrored.Filled.ExitToApp,
+                        contentDescription = stringResource(R.string.pause_exit),
+                        tint = colors.red,
+                        modifier = Modifier.size(19.dp),
+                    )
+                }
+                if (showFullExitConfirm) {
+                    StormModalDialog(onDismissRequest = { showFullExitConfirm = false }, maxWidth = 380.dp) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(18.dp))
+                                .background(colors.surface)
+                                .border(1.dp, colors.line, RoundedCornerShape(18.dp))
+                                .padding(20.dp),
+                        ) {
+                            Text(stringResource(R.string.pause_exit), color = colors.text, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                            Spacer(Modifier.height(8.dp))
+                            Text(stringResource(R.string.pause_exit) + "?", color = colors.text2, fontSize = 14.sp)
+                            Spacer(Modifier.height(16.dp))
+                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                                val noSrc = remember { MutableInteractionSource() }
+                                TextButton(onClick = { showFullExitConfirm = false }, interactionSource = noSrc, modifier = Modifier.stormTvFocusRing(noSrc, RoundedCornerShape(10.dp))) {
+                                    Text(stringResource(R.string.cancel), color = colors.text)
+                                }
+                                val yesSrc = remember { MutableInteractionSource() }
+                                TextButton(onClick = { showFullExitConfirm = false; hostActivity?.finishAffinity(); Process.killProcess(Process.myPid()) }, interactionSource = yesSrc, modifier = Modifier.stormTvFocusRing(yesSrc, RoundedCornerShape(10.dp))) {
+                                    Text(stringResource(R.string.pause_exit), color = colors.red, fontWeight = FontWeight.Bold)
+                                }
+                            }
+                        }
+                    }
+                }
             }
         }
         Box(Modifier.fillMaxWidth().height(1.dp).background(colors.line))
@@ -1090,86 +1215,81 @@ private fun FilterChipsRow(
     hasActiveModFilter: Boolean = false,
     contentPadding: PaddingValues = PaddingValues(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 6.dp),
 ) {
-    val items = remember {
-        listOf(
-            RomFilter.ALL,
-            RomFilter.FAVORITES,
-            RomFilter.RECENTLY_PLAYED,
-            RomFilter.UNPLAYED,
-            RomFilter.HAS_SAVES,
-            RomFilter.EXO_COLLECTIONS,
-            RomFilter.MS_DOS,
-            RomFilter.WINDOWS_3X,
-            RomFilter.WINDOWS_9X,
-            RomFilter.IBM_PCJR,
-            RomFilter.TANDY_VIS,
-            RomFilter.MSX,
-            RomFilter.MSX2,
-            RomFilter.MSX2_PLUS,
-            RomFilter.MSX_TURBO_R,
-            RomFilter.SPECTRAVIDEO_SV318,
-            RomFilter.WITH_RETRO_ACHIEVEMENTS,
+    val categoryFilters = listOf(
+        RomFilter.ALL,
+        RomFilter.FAVORITES,
+        RomFilter.RECENTLY_PLAYED,
+        RomFilter.UNPLAYED,
+        RomFilter.HAS_SAVES,
+        RomFilter.EXO_COLLECTIONS,
+        RomFilter.RUS_TRANSLATIONS,
+        RomFilter.WITH_RETRO_ACHIEVEMENTS,
+    )
+    val platformFilters = listOf(
+        RomFilter.ALL,
+        RomFilter.MS_DOS,
+        RomFilter.WINDOWS_3X,
+        RomFilter.WINDOWS_9X,
+        RomFilter.IBM_PCJR,
+        RomFilter.TANDY_VIS,
+        RomFilter.MSX,
+        RomFilter.MSX2,
+        RomFilter.MSX2_PLUS,
+        RomFilter.MSX_TURBO_R,
+        RomFilter.SPECTRAVIDEO_SV318,
+    )
+    val selectedCategory = if (selected in categoryFilters) selected else RomFilter.ALL
+    val selectedPlatform = if (selected in platformFilters) selected else RomFilter.ALL
+
+    val categoryOptions = categoryFilters.map { flt ->
+        val label = when (flt) {
+            RomFilter.ALL -> stringResource(R.string.library_all_games)
+            RomFilter.FAVORITES -> stringResource(R.string.filter_favorites)
+            RomFilter.RECENTLY_PLAYED -> stringResource(R.string.library_filter_recent)
+            RomFilter.UNPLAYED -> stringResource(R.string.library_filter_unplayed)
+            RomFilter.HAS_SAVES -> stringResource(R.string.library_filter_has_saves)
+            RomFilter.EXO_COLLECTIONS -> stringResource(R.string.rom_filter_exo)
+            RomFilter.RUS_TRANSLATIONS -> stringResource(R.string.library_filter_rus)
+            RomFilter.WITH_RETRO_ACHIEVEMENTS -> stringResource(R.string.library_filter_ra)
+            else -> flt.name
+        }
+        StormDropdownOption(
+            value = flt,
+            label = label,
+            iconRes = romFilterIconRes(flt),
         )
     }
-    val accentColor = Color(AppThemeManager.getAccentColor())
-    LazyRow(
-        modifier = modifier.fillMaxWidth(),
-        contentPadding = contentPadding,
+    val platformOptions = platformFilters.map { flt ->
+        val sys = flt.targetConsoleSystem()
+        val label = sys?.fullName ?: stringResource(R.string.sgw_filter_all)
+        StormDropdownOption(
+            value = flt,
+            label = label,
+            iconRes = platformIconRes(sys),
+            accentColor = sys?.let { Color(it.accentHex) },
+        )
+    }
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(contentPadding),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        items(items) { filter ->
-            val displayText = when (filter) {
-                RomFilter.ALL -> "\uD83C\uDFAE ${stringResource(R.string.library_all_games)}"
-                RomFilter.FAVORITES -> "\u2605 ${stringResource(R.string.filter_favorites)}"
-                RomFilter.RECENTLY_PLAYED -> "\uD83D\uDD52 ${stringResource(R.string.library_filter_recent)}"
-                RomFilter.UNPLAYED -> "\u2728 ${stringResource(R.string.library_filter_unplayed)}"
-                RomFilter.HAS_SAVES -> "\uD83D\uDCBE ${stringResource(R.string.library_filter_has_saves)}"
-                RomFilter.EXO_COLLECTIONS -> "\uD83D\uDCE6 ${stringResource(R.string.rom_filter_exo)}"
-                RomFilter.MS_DOS -> "\uD83D\uDCBB Microsoft MS-DOS"
-                RomFilter.WINDOWS_3X -> "\uD83E\uDE9F Microsoft Windows 3x"
-                RomFilter.WINDOWS_9X -> "\uD83E\uDE9F Microsoft Windows 9x"
-                RomFilter.IBM_PCJR -> "\uD83D\uDDA5\uFE0F IBM PCjr"
-                RomFilter.TANDY_VIS -> "\uD83D\uDCC0 Tandy Memorex VIS"
-                RomFilter.MSX -> "\uD83D\uDD79\uFE0F Microsoft MSX"
-                RomFilter.MSX2 -> "\uD83D\uDD79\uFE0F Microsoft MSX2"
-                RomFilter.MSX2_PLUS -> "\u26A1 Microsoft MSX2+"
-                RomFilter.MSX_TURBO_R -> "\u26A1 Microsoft MSX Turbo R"
-                RomFilter.SPECTRAVIDEO_SV318 -> "\uD83D\uDD79\uFE0F SpectraVideo SV-318/328"
-                RomFilter.RUS_TRANSLATIONS -> "\uD83C\uDF10 ${stringResource(R.string.library_filter_rus)}"
-                RomFilter.WITH_RETRO_ACHIEVEMENTS -> "\uD83C\uDFC6 ${stringResource(R.string.library_filter_ra)}"
-            }
-            val chipBg = when (filter) {
-                RomFilter.EXO_COLLECTIONS -> Color(0xFF7C3AED)
-                RomFilter.WITH_RETRO_ACHIEVEMENTS -> WatermelonColors.gold
-                RomFilter.MS_DOS -> Color(ConsoleSystem.MS_DOS.accentHex)
-                RomFilter.MSX -> Color(ConsoleSystem.MSX.accentHex)
-                RomFilter.MSX2 -> Color(ConsoleSystem.MSX2.accentHex)
-                RomFilter.MSX2_PLUS -> Color(ConsoleSystem.MSX2_PLUS.accentHex)
-                RomFilter.MSX_TURBO_R -> Color(ConsoleSystem.MSX_TURBO_R.accentHex)
-                RomFilter.WINDOWS_3X -> Color(ConsoleSystem.WINDOWS_3X.accentHex)
-                RomFilter.WINDOWS_9X -> Color(ConsoleSystem.WINDOWS_9X.accentHex)
-                RomFilter.IBM_PCJR -> Color(ConsoleSystem.IBM_PCJR.accentHex)
-                RomFilter.TANDY_VIS -> Color(ConsoleSystem.TANDY_VIS.accentHex)
-                RomFilter.SPECTRAVIDEO_SV318 -> Color(ConsoleSystem.SPECTRAVIDEO_SV318.accentHex)
-                else -> accentColor
-            }
-            val isSelected = if (filter == RomFilter.ALL) {
-                selected == RomFilter.ALL && !hasActiveModFilter
-            } else {
-                filter == selected
-            }
-            WatermelonChip(
-                label = displayText,
-                selected = isSelected,
-                selectedBg = chipBg,
-                unselectedBorderColor = when (filter) {
-                    RomFilter.EXO_COLLECTIONS -> Color(0x667C3AED)
-                    RomFilter.WITH_RETRO_ACHIEVEMENTS -> WatermelonColors.gold.copy(alpha = 0.45f)
-                    else -> null
-                },
-                onClick = { onFilterSelected(filter) },
-            )
-        }
+        StormIconDropdown(
+            selectedValue = if (hasActiveModFilter && selectedCategory == RomFilter.ALL) RomFilter.ALL else selectedCategory,
+            options = categoryOptions,
+            onSelect = onFilterSelected,
+            compact = true,
+            modifier = Modifier.weight(1f),
+        )
+        StormIconDropdown(
+            selectedValue = selectedPlatform,
+            options = platformOptions,
+            onSelect = onFilterSelected,
+            compact = true,
+            modifier = Modifier.weight(1.15f),
+        )
     }
 }
 
@@ -1183,46 +1303,32 @@ private fun ModFilterChipsRow(
     contentPadding: PaddingValues = PaddingValues(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 6.dp),
 ) {
     if (options.isEmpty()) return
-    val rusSelectedBg = Color(0xFF059669)
-    val rusBorderColor = Color(0x6610B981)
-    val otherSelectedBg = Color(0xFFD97706)
-    val otherBorderColor = Color(0x66F59E0B)
     val allModsLabel = stringResource(R.string.rom_filter_mods_all)
-
-    LazyRow(
-        modifier = modifier.fillMaxWidth(),
-        contentPadding = contentPadding,
-        horizontalArrangement = Arrangement.spacedBy(7.dp),
-    ) {
-        item(key = "mod_all") {
-            WatermelonChip(
-                label = "\uD83E\uDDE9 $allModsLabel ($totalModCount)",
-                selected = selected == RomModFilter.ANY_MOD,
-                selectedBg = rusSelectedBg,
-                unselectedBorderColor = rusBorderColor,
-                fontSize = 9.5.sp,
-                cornerRadius = 16.dp,
-                horizontalPadding = 10.dp,
-                verticalPadding = 5.5.dp,
-                onClick = { onModFilterSelected(RomModFilter.ANY_MOD) },
-            )
-        }
-        items(options, key = { it.tag }) { option ->
-            val isRus = RomModTagExtractor.isRussianModTag(option.tag)
-            val isSelected = selected is RomModFilter.SPECIFIC && selected.tag.equals(option.tag, ignoreCase = true)
-            WatermelonChip(
-                label = "${option.tag} (${option.count})",
-                selected = isSelected,
-                selectedBg = if (isRus) rusSelectedBg else otherSelectedBg,
-                unselectedBorderColor = if (isRus) rusBorderColor else otherBorderColor,
-                fontSize = 9.5.sp,
-                cornerRadius = 16.dp,
-                horizontalPadding = 10.dp,
-                verticalPadding = 5.5.dp,
-                onClick = { onModFilterSelected(RomModFilter.SPECIFIC(option.tag)) },
-            )
+    val selectedKey = when (selected) {
+        RomModFilter.NONE -> ""
+        RomModFilter.ANY_MOD -> "*"
+        is RomModFilter.SPECIFIC -> selected.tag
+    }
+    val dropdownOptions = buildList {
+        add(StormDropdownOption("", stringResource(R.string.library_all_games)))
+        add(StormDropdownOption("*", "$allModsLabel ($totalModCount)"))
+        options.forEach { opt ->
+            add(StormDropdownOption(opt.tag, "${opt.tag} (${opt.count})"))
         }
     }
+    StormIconDropdown(
+        selectedValue = selectedKey,
+        options = dropdownOptions,
+        onSelect = { key ->
+            when (key) {
+                "" -> onModFilterSelected(RomModFilter.NONE)
+                "*" -> onModFilterSelected(RomModFilter.ANY_MOD)
+                else -> onModFilterSelected(RomModFilter.SPECIFIC(key))
+            }
+        },
+        compact = true,
+        modifier = modifier.fillMaxWidth().padding(contentPadding),
+    )
 }
 
 @Composable
@@ -1254,40 +1360,36 @@ private fun LibrarySectionHeader(
             modifier = Modifier.widthIn(max = 128.dp),
         )
         Spacer(Modifier.width(8.dp))
-        LazyRow(
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
+        val sortArrow = if (sortAscending) " \u2191" else " \u2193"
+        val sortOptions = listOf(
+            StormDropdownOption(
+                value = RomSortMode.TITLE,
+                label = "A-Z" + if (sortMode == RomSortMode.TITLE) sortArrow else "",
+                vectorIcon = Icons.Filled.SortByAlpha,
+            ),
+            StormDropdownOption(
+                value = RomSortMode.RECENT,
+                label = stringResource(R.string.library_sort_recent_chip) + if (sortMode == RomSortMode.RECENT) sortArrow else "",
+                vectorIcon = Icons.Filled.Schedule,
+            ),
+            StormDropdownOption(
+                value = RomSortMode.PLAY_TIME,
+                label = stringResource(R.string.library_sort_most_played_chip) + if (sortMode == RomSortMode.PLAY_TIME) sortArrow else "",
+                vectorIcon = Icons.Filled.BarChart,
+            ),
+            StormDropdownOption(
+                value = RomSortMode.PLATFORM,
+                label = stringResource(R.string.sort_platform) + if (sortMode == RomSortMode.PLATFORM) sortArrow else "",
+                iconRes = R.drawable.ic_plat_all,
+            ),
+        )
+        StormIconDropdown(
+            selectedValue = sortMode,
+            options = sortOptions,
+            onSelect = onSortSelected,
+            compact = true,
             modifier = Modifier.weight(1f),
-        ) {
-            items(
-                listOf(
-                    RomSortMode.TITLE to "A-Z",
-                    RomSortMode.RECENT to null,
-                    RomSortMode.PLAY_TIME to null,
-                ),
-            ) { (mode, literal) ->
-                val base = literal ?: when (mode) {
-                    RomSortMode.RECENT -> stringResource(R.string.library_sort_recent_chip)
-                    RomSortMode.PLAY_TIME -> stringResource(R.string.library_sort_most_played_chip)
-                    else -> ""
-                }
-                val active = sortMode == mode
-                val arrow = if (active) {
-                    if (sortAscending) " \u2191" else " \u2193"
-                } else {
-                    ""
-                }
-                WatermelonChip(
-                    label = base.uppercase() + arrow,
-                    selected = active,
-                    selectedBg = colors.green,
-                    onClick = { onSortSelected(mode) },
-                    fontSize = 8.5.sp,
-                    cornerRadius = 12.dp,
-                    horizontalPadding = 8.dp,
-                    verticalPadding = 4.dp,
-                )
-            }
-        }
+        )
         Spacer(Modifier.width(6.dp))
         Text(
             text = stringResource(R.string.library_games_count, gamesCount),
@@ -1642,11 +1744,6 @@ private fun ContinuePlayingCard(
                     modifier = Modifier.fillMaxSize(),
                 )
             }
-            StormCoverPlatformPill(
-                text = rom.system.label,
-                accent = platformPillColor(rom.system),
-                modifier = Modifier.align(Alignment.TopStart).padding(start = 6.dp, top = 6.dp),
-            )
             Column(
                 modifier = Modifier
                     .align(Alignment.BottomStart)
@@ -2564,6 +2661,7 @@ private fun RomContextDialog(
     onClearCustomCover: () -> Unit,
     onViewCover: () -> Unit,
     onShowInfo: () -> Unit,
+    onDelete: () -> Unit = {},
 ) {
     val colors = watermelon
     val context = LocalContext.current
@@ -2727,6 +2825,15 @@ private fun RomContextDialog(
                         subtitle = stringResource(R.string.v870_ctx_sub_tech),
                         onClick = onShowInfo,
                     )
+                    if (!rom.isCloudSgw) {
+                        ContextMenuItem(
+                            icon = Icons.Filled.Delete,
+                            iconTint = colors.red,
+                            label = stringResource(R.string.delete_game_action),
+                            subtitle = rom.fileName,
+                            onClick = onDelete,
+                        )
+                    }
                 }
             }
         }

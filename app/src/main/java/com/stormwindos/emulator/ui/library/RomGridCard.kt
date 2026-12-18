@@ -524,13 +524,6 @@ fun RomGridCard(
                 .padding(start = 7.dp, end = 7.dp, top = topBadgeGap, bottom = 7.dp),
             verticalArrangement = Arrangement.spacedBy(3.dp),
         ) {
-            if (showPlatformBadge) {
-                StormCoverPlatformPill(
-                    text = rom.system.fullName,
-                    accent = platformPillColor(rom.system),
-                    modifier = Modifier.fillMaxWidth(0.96f),
-                )
-            }
 
             Row(
                 modifier = Modifier.fillMaxWidth(),

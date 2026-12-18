@@ -286,7 +286,7 @@ object BezelRepository {
             val conn = (URL(item.url).openConnection() as HttpURLConnection).apply {
                 connectTimeout = 15000
                 readTimeout = 25000
-                setRequestProperty("User-Agent", "STORM-WINDOS/1.4.0")
+                setRequestProperty("User-Agent", "STORM-WINDOS/1.10.0")
             }
             conn.inputStream.use { input ->
                 FileOutputStream(outFile).use { output -> input.copyTo(output) }

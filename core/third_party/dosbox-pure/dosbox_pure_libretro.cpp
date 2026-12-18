@@ -90,6 +90,7 @@ static void (*dbp_opengl_draw)(const DBP_Buffer& buf);
 struct DBP_Image { std::string path, longpath; bool mounted = false, remount = false, image_disk = false, imgmount = false, imfat = false, imiso = false, imzip = false; char drive; int dirlen, dd; };
 static std::vector<DBP_Image> dbp_images;
 static std::vector<std::string> dbp_osimages, dbp_shellzips;
+static std::string dbp_custom_os_path;
 static StringToPointerHashMap<void> dbp_vdisk_filter;
 static unsigned dbp_image_index;
 
@@ -2859,22 +2860,56 @@ static void init_dosbox(bool forcemenu = false, bool reinit = false, const std::
 		const char* storm_boot_target = retro_get_variable("storm_autoboot_target", NULL);
 		const char* storm_boot_drive = retro_get_variable("storm_boot_drive", NULL);
 		const char* storm_os_disk = retro_get_variable("storm_os_disk", NULL);
+		const char* storm_vis_auto = retro_get_variable("storm_vis_auto", NULL);
+		bool storm_launch_os_disk = false;
 		if (storm_os_disk && *storm_os_disk)
 		{
 			std::string osd = storm_os_disk;
 			std::string low_osd = osd;
 			for (char& ch : low_osd) ch = (char)tolower((unsigned char)ch);
-			bool is_iso = (low_osd.size() >= 4 && (low_osd.compare(low_osd.size() - 4, 4, ".iso") == 0 || low_osd.compare(low_osd.size() - 4, 4, ".cue") == 0));
-			std::string& data = static_cast<Section_line*>(autoexec)->data;
-			data += is_iso ? "imgmount D \"" : "imgmount C \"";
-			data += osd;
-			data += is_iso ? "\" -t cdrom\n" : "\" -t hdd\n";
+			bool is_iso = (low_osd.size() >= 4 && (
+				low_osd.compare(low_osd.size() - 4, 4, ".iso") == 0 ||
+				low_osd.compare(low_osd.size() - 4, 4, ".cue") == 0 ||
+				low_osd.compare(low_osd.size() - 4, 4, ".chd") == 0));
+			if (is_iso)
+			{
+				if (!Drives['D'-'A'])
+				{
+					std::string& data = static_cast<Section_line*>(autoexec)->data;
+					data += "imgmount D \"";
+					data += osd;
+					data += "\" -t cdrom\n";
+				}
+			}
+			else
+			{
+				dbp_custom_os_path = osd;
+				storm_launch_os_disk = true;
+			}
 		}
-		if (!force_puremenu && storm_boot_drive && *storm_boot_drive && !Drives['C'-'A']->FileExists("AUTOBOOT.DBP"))
+		else
+		{
+			dbp_custom_os_path.clear();
+		}
+
+		if (!force_puremenu && storm_launch_os_disk)
+		{
+			DBP_Run::startup.mode = DBP_Run::RUN_BOOTOS;
+			DBP_Run::startup.info = -1;
+			std::string& data = static_cast<Section_line*>(autoexec)->data;
+			data += "echo off\nZ:PUREMENU -BOOT\n";
+		}
+		else if (!force_puremenu && storm_boot_drive && *storm_boot_drive && !Drives['C'-'A']->FileExists("AUTOBOOT.DBP"))
 		{
 			std::string& data = static_cast<Section_line*>(autoexec)->data;
 			if (!strcmp(storm_boot_drive, "AUTO_HDD"))
 			{
+				// Handle FAT32/non-FAT16 HDD images mounted on E: when C: & D: have no disk image
+				if (!imageDiskList['C'-'A'] && !imageDiskList['D'-'A'] && imageDiskList['E'-'A'])
+				{
+					std::swap(imageDiskList['C'-'A'], imageDiskList['E'-'A']);
+					updateDPT();
+				}
 				const bool has_os_boot = Drives['C'-'A'] && (
 					Drives['C'-'A']->FileExists("IO.SYS") ||
 					Drives['C'-'A']->FileExists("MSDOS.SYS") ||
@@ -2883,7 +2918,9 @@ static void init_dosbox(bool forcemenu = false, bool reinit = false, const std::
 					Drives['C'-'A']->FileExists("WINBOOT.SYS"));
 				if (has_os_boot)
 				{
-					data += "echo off\nBOOT C:\nZ:PUREMENU -FINISH\n";
+					IDE_SetupControllers(true);
+					NET_SetupEthernet();
+					data += "echo off\nZ:BOOT -l C\nZ:PUREMENU -FINISH\n";
 				}
 				else if (Drives['C'-'A'] && Drives['C'-'A']->FileExists("WINDOWS\\WIN.COM"))
 				{
@@ -2891,11 +2928,15 @@ static void init_dosbox(bool forcemenu = false, bool reinit = false, const std::
 				}
 				else if (imageDiskList['C'-'A'])
 				{
-					data += "echo off\nBOOT C:\nZ:PUREMENU -FINISH\n";
+					IDE_SetupControllers(true);
+					NET_SetupEthernet();
+					data += "echo off\nZ:BOOT -l C\nZ:PUREMENU -FINISH\n";
 				}
 				else if (imageDiskList['D'-'A'])
 				{
-					data += "echo off\nBOOT D:\nZ:PUREMENU -FINISH\n";
+					IDE_SetupControllers(true);
+					NET_SetupEthernet();
+					data += "echo off\nZ:BOOT -l D\nZ:PUREMENU -FINISH\n";
 				}
 				else
 				{
@@ -2904,9 +2945,42 @@ static void init_dosbox(bool forcemenu = false, bool reinit = false, const std::
 			}
 			else
 			{
-				data += "echo off\nBOOT ";
+				data += "echo off\nZ:BOOT -l ";
 				data += storm_boot_drive;
-				data += ":\nZ:PUREMENU -FINISH\n";
+				if (machine == MCH_PCJR && (storm_boot_drive[0]|0x20) == 'a' && !dbp_images.empty())
+				{
+					data += " \"";
+					data += dbp_images[dbp_image_index].path;
+					data += "\"";
+				}
+				if (machine == MCH_PCJR)
+					data += "\n";
+				else
+					data += "\nZ:PUREMENU -FINISH\n";
+			}
+		}
+		else if (!force_puremenu && storm_vis_auto && !strcmp(storm_vis_auto, "true") && Drives['D'-'A'] && !Drives['C'-'A']->FileExists("AUTOBOOT.DBP"))
+		{
+			std::string& data = static_cast<Section_line*>(autoexec)->data;
+			if (Drives['D'-'A']->FileExists("WINDOWS\\WIN.COM"))
+			{
+				data += "echo off\nD:\nSET PATH=D:\\WINDOWS;D:\\WINDOWS\\SYSTEM;D:\\;C:\\;Z:\\\nD:\\WINDOWS\\WIN.COM\nZ:PUREMENU -FINISH\n";
+			}
+			else if (Drives['D'-'A']->FileExists("WIN.COM"))
+			{
+				data += "echo off\nD:\nSET PATH=D:\\;C:\\;Z:\\\nD:\\WIN.COM\nZ:PUREMENU -FINISH\n";
+			}
+			else if (Drives['D'-'A']->FileExists("AUTORUN.BAT"))
+			{
+				data += "echo off\nD:\nSET PATH=D:\\;C:\\;Z:\\\n@call D:\\AUTORUN.BAT\nZ:PUREMENU -FINISH\n";
+			}
+			else if (Drives['D'-'A']->FileExists("RUN.BAT"))
+			{
+				data += "echo off\nD:\nSET PATH=D:\\;C:\\;Z:\\\n@call D:\\RUN.BAT\nZ:PUREMENU -FINISH\n";
+			}
+			else
+			{
+				data += "echo off\nZ:PUREMENU -BOOT\n";
 			}
 		}
 		else if (!force_puremenu && storm_boot_target && *storm_boot_target && !Drives['C'-'A']->FileExists("AUTOBOOT.DBP"))

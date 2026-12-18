@@ -82,8 +82,8 @@
     <string name="sec_badges">Card Badges (Off by Default)</string>
     <string name="toggle_libretro_covers">Libretro BoxArt Covers</string>
     <string name="toggle_libretro_covers_sub">Official boxart from Libretro DOS / MSX / MSX2 database (GitHub + jsDelivr)</string>
-    <string name="toggle_ra_covers">RetroAchievements Covers</string>
-    <string name="toggle_ra_covers_sub">Download official game boxart from RetroAchievements by ROM hash</string>
+    <string name="toggle_ra_covers">RetroAchievements Badges</string>
+    <string name="toggle_ra_covers_sub">Download official game badges from RetroAchievements by ROM hash</string>
     <string name="toggle_platform_badge">Platform Badge (DOS / MSX / WIN)</string>
     <string name="toggle_region_badge">Region Badge (USA / EUR / JPN / RUS)</string>
     <string name="toggle_hw_badges">Hardware Badges (RTC / SOLAR / RUMBLE / GYRO)</string>
@@ -1004,7 +1004,7 @@
     <string name="overlay_preset_zemmix">Daewoo Zemmix Pad</string>
     <string name="overlay_preset_svi">SpectraVideo Pad</string>
     <string name="overlay_preset_soviet_pc">Soviet PC Terminal</string>
-    <string name="overlay_preset_workstation">NT / OS-2 Workstation</string>
+    <string name="overlay_preset_workstation">Workstation Deck</string>
     <string name="skin_category_ibm_pc">DOS / PCjr / VIS</string>
     <string name="skin_category_workstation">Windows 3x / 9x</string>
     <string name="compiler_dialog_title">STORM COMPILER</string>
@@ -1178,7 +1178,7 @@
     <string name="windos_btn_style_win_glass">Win3x / 9x Glass</string>
     <string name="windos_backend_msx">MSX / Z80</string>
     <string name="opt_lite_desc">1x resolution, Rewind off, FSR 3 off - best for older hardware</string>
-    <string name="opt_balanced_desc">Smooth 60 FPS with Rewind enabled and balanced power draw</string>
+    <string name="opt_balanced_desc">Optimal balance of 60 FPS speed, rewind buffer (16 MB), and crisp graphics</string>
     <string name="opt_performance_desc">Higher frame pacing with Run-Ahead enabled for modern devices</string>
     <string name="opt_accuracy_desc">Cycle-accurate audio and full hardware timing precision</string>
     <string name="badge_show_hardware_sub">Display version, eXo collection, and MOD/RUS pills on cards</string>
@@ -1383,16 +1383,16 @@
     <string name="layout_start">Start</string>
     <string name="layout_enter">Enter</string>
     <string name="layout_esc">Esc</string>
-    <string name="compiler_profile_auto">Auto</string>
-    <string name="compiler_profile_auto_desc">Automatically adapts x86 dynarec, cache size and SIMD tuning to device hardware</string>
-    <string name="compiler_profile_compatibility">Compatibility</string>
-    <string name="compiler_profile_compatibility_desc">Safe normal x86 core and minimal 8 MB cache for maximum stability</string>
+    <string name="compiler_profile_auto">Auto (Adaptive)</string>
+    <string name="compiler_profile_auto_desc">Automatically selects the optimal STORM COMPILER profile for your device and game</string>
+    <string name="compiler_profile_compatibility">Compatibility (Accurate)</string>
+    <string name="compiler_profile_compatibility_desc">Safe scalar execution with strict timing and no aggressive idle skipping</string>
     <string name="compiler_profile_balanced">Balanced</string>
-    <string name="compiler_profile_balanced_desc">Dynamic recompiler with 32 MB cache, fast dispatch and SIMD optimization</string>
-    <string name="compiler_profile_performance">Performance</string>
-    <string name="compiler_profile_performance_desc">High-speed dynarec with 64 MB cache, superblocks and max cycles</string>
-    <string name="compiler_profile_ultra">Ultra</string>
-    <string name="compiler_profile_ultra_desc">Peak aggressive chaining, 128 MB cache, MRU dispatch and 1.2x cycle boost</string>
+    <string name="compiler_profile_balanced_desc">SIMD graphics pipeline (NEON/SSE2) with safe idle-loop detection</string>
+    <string name="compiler_profile_performance">Performance (Turbo)</string>
+    <string name="compiler_profile_performance_desc">FastMem segment cache with aggressive idle-loop skipping and fast dispatch</string>
+    <string name="compiler_profile_ultra">Ultra (Maximum)</string>
+    <string name="compiler_profile_ultra_desc">Full STORM COMPILER pipeline: FastMem + SIMD NEON/SSE2 + delta lines and idle optimization</string>
     <string name="qbtn_screenshot">Screenshot</string>
     <string name="qbtn_disk">Disk / CD</string>
     <string name="qbtn_kbd">Keyboard</string>
@@ -1419,8 +1419,6 @@
     <string name="video_interlock_locked_by_depth3d">Locked while Depth 3D stereo mode is active</string>
     <string name="video_interlock_disable_skin">Disable 3D Skin</string>
     <string name="video_interlock_disable_bezel">Disable Bezel</string>
-
-    <!-- Step 1.3 Part B: 4-Mode Unified Multiplayer -->
     <string name="np4_hub_title">4-Mode Multiplayer</string>
     <string name="np4_mode_local">Local</string>
     <string name="np4_mode_lan">LAN</string>
@@ -1453,4 +1451,23 @@
     <string name="np4_error_fmt">Relay error: %1$s</string>
     <string name="np4_packets_fmt">TX %1$d / RX %2$d</string>
     <string name="np4_local_started">Local multiplayer active</string>
+    <string name="connected_controllers_label">Connected gamepads: %s</string>
+    <string name="delete_game_action">Delete Game</string>
+    <string name="delete_game_confirm_title">Delete local game?</string>
+    <string name="delete_game_confirm_msg">Permanently delete %1$s (%2$s) from storage?</string>
+    <string name="delete_game_ok">Deleted: %s</string>
+    <string name="delete_game_fail">Failed to delete game file</string>
+    <string name="kbd_alt_layout_key">ALT</string>
+    <string name="kbd_space_key">SPACE</string>
+    <string name="player_1_label">Player 1</string>
+    <string name="player_2_label">Player 2</string>
+    <string name="rewind_speed_menu_title">Rewind Speed</string>
+    <string name="rewind_speed_title">Rewind Speed</string>
+    <string name="rewind_speed_sub">Current playback speed: %s</string>
+    <string name="rom_filter_all">All</string>
+    <string name="sgw_direct_play_title">Direct Cloud Play (STORM GAMES WORLD)</string>
+    <string name="sgw_direct_play_sub">Show cloud catalog games in Library and stream on launch without pre-downloading</string>
+    <string name="storage_volumes_sub">Detect MicroSD card and USB OTG drives as ROM storage folders</string>
+    <string name="swap_players_btn">Swap 1P &lt;-&gt; 2P</string>
+    <string name="input_assigned_controller">Assigned controller</string>
 </resources>

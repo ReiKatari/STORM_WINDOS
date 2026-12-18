@@ -158,10 +158,14 @@ object NativeCore {
     const val RETROK_F11 = 292
     const val RETROK_F12 = 293
     const val RETROK_DELETE = 127
+    const val RETROK_PAUSE = 19
     const val RETROK_LSHIFT = 304
+    const val RETROK_RCTRL = 305
     const val RETROK_LCTRL = 306
+    const val RETROK_RALT = 307
     const val RETROK_LALT = 308
     const val RETROK_LSUPER = 311
+    const val RETROK_BREAK = 318
 
     @JvmStatic external fun nativeVersion(): String
     @JvmStatic external fun nativeCreate(): Long
@@ -210,6 +214,14 @@ object NativeCore {
     @JvmStatic external fun nativeIsLibrashaderAvailable(): Boolean
     @JvmStatic external fun nativeGetLibrashaderStatus(): String
     @JvmStatic external fun nativeSetRetroArchShader(presetPath: String)
+    @JvmStatic external fun nativeSetEmulationThreadTuning(adpfEnabled: Boolean, pinBigCores: Boolean)
+    @JvmStatic external fun nativeRenderSlangPresetPreview(
+        srcPixels: IntArray, srcW: Int, srcH: Int,
+        presetPath: String,
+        dstPixels: IntArray, dstW: Int, dstH: Int,
+        colorCorrectionMode: Int,
+    ): Boolean
+    @JvmStatic external fun nativeReleaseSlangPreviewer()
     @JvmStatic external fun nativeSetPostProcess(fsrMode: Int, rcasSharpness: Float, fsrQuality: Int, frameGenEnabled: Boolean)
     @JvmStatic external fun nativeSetUpscale(handle: Long, scale: Int, mode: Int)
     @JvmStatic external fun nativeSetDepth3d(mode: Int, strength: Float)

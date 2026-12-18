@@ -69,8 +69,8 @@ android {
         applicationId = "com.stormwindos.emulator"
         minSdk = 26
         targetSdk = 36
-        versionCode = 10900
-        versionName = "1.9.0"
+        versionCode = 11002
+        versionName = "1.10.2"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         ndk {
@@ -194,7 +194,7 @@ dependencies {
 
 tasks.register("copyNamedReleaseApk") {
     doLast {
-        val ver = android.defaultConfig.versionName ?: "1.5.0"
+        val ver = android.defaultConfig.versionName ?: "1.10.2"
         val apkName = "STORM_WINDOS_${ver}.apk"
         val releaseDir = layout.buildDirectory.dir("outputs/apk/release").get().asFile
         val defaultApk = File(releaseDir, "app-release.apk")

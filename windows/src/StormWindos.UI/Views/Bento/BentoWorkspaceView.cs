@@ -22,9 +22,9 @@ namespace StormWindos.UI.Views.Bento;
 
 public class BentoWorkspaceView : Grid
 {
-    private readonly StackPanel _chipsPanel;
-    private readonly WrapPanel _subChipsPanel;
-    private readonly WrapPanel _modChipsPanel;
+    private readonly ComboBox _filterCombo;
+    private readonly ComboBox _modCombo;
+    private readonly ComboBox _sortCombo;
     private readonly WrapPanel _romsWrapPanel;
     private readonly ScrollViewer _workspaceScroll;
     private readonly StackPanel _workspaceStack;
@@ -43,20 +43,9 @@ public class BentoWorkspaceView : Grid
     private readonly Border _quickJumpBubble;
     private readonly TextBlock _quickJumpBubbleText;
     private readonly List<(string Bucket, BentoRomCard FirstCard, Border ItemBorder, TextBlock ItemLabel)> _quickJumpItems = [];
-    private enum ChipKind
-    {
-        All,
-        Family,
-        Exo,
-        Favorites,
-        WithAchievements,
-    }
-
-    private readonly List<(ChipKind Kind, string? GroupKey, Color Accent, Border Chip, TextBlock Label)> _chips = [];
-    private readonly List<(WindosPlatform Platform, Color Accent, Border Chip, TextBlock Label)> _subChips = [];
-    private string _lastSubChipsGroup = string.Empty;
-    private readonly List<(string ModFilter, Border Chip, TextBlock Label)> _modChips = [];
-    private string _lastModChipsKey = string.Empty;
+    private readonly List<(string LabelKey, WindosPlatform? Platform, bool FavoritesOnly, bool ExoOnly, bool RaOnly, string IconFile)> _filterSpecs = [];
+    private readonly List<string?> _modComboValues = [];
+    private bool _suppressComboEvents;
     private DispatcherTimer? _smoothScrollTimer;
     private double _scrollStartY;
     private double _scrollTargetY;
@@ -67,7 +56,7 @@ public class BentoWorkspaceView : Grid
     public BentoWorkspaceView()
     {
         Margin = new Thickness(16, 0, 16, 0);
-        RowDefinitions = new RowDefinitions("Auto,Auto,Auto,*");
+        RowDefinitions = new RowDefinitions("Auto,*");
 
         var controlsBar = new Grid
         {
@@ -76,29 +65,76 @@ public class BentoWorkspaceView : Grid
             ColumnSpacing = 8
         };
 
-        _chipsPanel = new StackPanel
+        _filterSpecs.Add(("FilterAll", null, false, false, false, "ic_plat_all.png"));
+        _filterSpecs.Add(("FilterFavorites", null, true, false, false, "ic_cat_favorites.png"));
+        _filterSpecs.Add(("FilterWithAchievements", null, false, false, true, "ic_cat_achievements.png"));
+        _filterSpecs.Add(("FilterExo", null, false, true, false, "ic_cat_translations.png"));
+        foreach (var desc in WindosUiLoc.AllPlatforms)
         {
-            Orientation = Orientation.Horizontal,
-            Spacing = 6,
+            _filterSpecs.Add((desc.DisplayName, desc.Platform, false, false, false, WindosUiLoc.GetPlatformIconFile(desc.Platform)));
+        }
+
+        _filterCombo = new ComboBox
+        {
+            MinWidth = 220,
+            ItemTemplate = StormDropdownIcons.ItemTemplate,
             VerticalAlignment = VerticalAlignment.Center
         };
-        AddChip(ChipKind.All, null, AuroraIconKind.FilterFunnel, WindosLoc.T("FilterAll"), Color.Parse("#38BDF8"));
-        AddChip(ChipKind.Family, "pc", AuroraIconKind.RomCartridge, WindosUiLoc.T("FilterFamilyPc"), Color.Parse("#F59E0B"));
-        AddChip(ChipKind.Family, "windows", AuroraIconKind.DetachWindow, WindosUiLoc.T("FilterFamilyWindows"), Color.Parse("#0EA5E9"));
-        AddChip(ChipKind.Family, "msx", AuroraIconKind.SoftwareCpu, WindosUiLoc.T("FilterFamilyMsx"), Color.Parse("#6366F1"));
-        AddChip(ChipKind.Family, "soviet", AuroraIconKind.TurnipDriver, WindosUiLoc.T("FilterFamilySoviet"), Color.Parse("#EF4444"));
-        AddChip(ChipKind.Exo, null, AuroraIconKind.FolderVault, WindosUiLoc.T("FilterExo"), Color.Parse("#8B5CF6"));
-        AddChip(ChipKind.Favorites, null, AuroraIconKind.StarFavorite, WindosLoc.T("FilterFavorites"), Color.Parse("#F43F5E"));
-        AddChip(ChipKind.WithAchievements, null, AuroraIconKind.TrophyCrown, WindosUiLoc.T("FilterWithAchievements"), Color.Parse("#06B6D4"));
-
-        var chipsScroller = new ScrollViewer
+        _filterCombo.SelectionChanged += (_, _) =>
         {
-            HorizontalScrollBarVisibility = ScrollBarVisibility.Auto,
-            VerticalScrollBarVisibility = ScrollBarVisibility.Disabled,
-            VerticalAlignment = VerticalAlignment.Center,
-            Content = _chipsPanel
+            if (_suppressComboEvents || _filterCombo.SelectedIndex < 0 || _filterCombo.SelectedIndex >= _filterSpecs.Count) return;
+            AuroraTactileFeedbackService.Instance.PlayClick();
+            var sp = _filterSpecs[_filterCombo.SelectedIndex];
+            StormWindosUiState.Instance.SetPlatformFilter(
+                sp.Platform,
+                favoritesOnly: sp.FavoritesOnly,
+                exoOnly: sp.ExoOnly,
+                withAchievementsOnly: sp.RaOnly,
+                platformGroup: null);
         };
-        controlsBar.Children.Add(chipsScroller);
+
+        _modCombo = new ComboBox
+        {
+            MinWidth = 140,
+            ItemTemplate = StormDropdownIcons.ItemTemplate,
+            VerticalAlignment = VerticalAlignment.Center
+        };
+        _modCombo.SelectionChanged += (_, _) =>
+        {
+            if (_suppressComboEvents || _modCombo.SelectedIndex < 0 || _modCombo.SelectedIndex >= _modComboValues.Count) return;
+            AuroraTactileFeedbackService.Instance.PlayClick();
+            string? picked = _modComboValues[_modCombo.SelectedIndex];
+            if (!string.Equals(StormWindosUiState.Instance.ActiveModFilter, picked, StringComparison.OrdinalIgnoreCase))
+            {
+                StormWindosUiState.Instance.SetModFilter(picked);
+            }
+        };
+
+        _sortCombo = new ComboBox
+        {
+            MinWidth = 150,
+            ItemTemplate = StormDropdownIcons.ItemTemplate,
+            VerticalAlignment = VerticalAlignment.Center
+        };
+        _sortCombo.SelectionChanged += (_, _) =>
+        {
+            if (_suppressComboEvents || _sortCombo.SelectedIndex < 0) return;
+            AuroraTactileFeedbackService.Instance.PlayClick();
+            StormWindosUiState.Instance.SetSort((GbcaSortMode)_sortCombo.SelectedIndex);
+        };
+
+        var dropdownRow = new WrapPanel
+        {
+            Orientation = Orientation.Horizontal,
+            VerticalAlignment = VerticalAlignment.Center
+        };
+        _filterCombo.Margin = new Thickness(0, 0, 8, 4);
+        _modCombo.Margin = new Thickness(0, 0, 8, 4);
+        _sortCombo.Margin = new Thickness(0, 0, 8, 4);
+        dropdownRow.Children.Add(_filterCombo);
+        dropdownRow.Children.Add(_modCombo);
+        dropdownRow.Children.Add(_sortCombo);
+        controlsBar.Children.Add(dropdownRow);
 
         var rightStack = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, VerticalAlignment = VerticalAlignment.Center };
         (_viewToggleBtn, _viewToggleLabel) = CreateActionButton(AuroraIconKind.LibraryGrid, WindosLoc.T("ViewTable"), () =>
@@ -116,26 +152,6 @@ public class BentoWorkspaceView : Grid
 
         Children.Add(controlsBar);
         Grid.SetRow(controlsBar, 0);
-
-        _subChipsPanel = new WrapPanel
-        {
-            Orientation = Orientation.Horizontal,
-            VerticalAlignment = VerticalAlignment.Center,
-            Margin = new Thickness(0, 0, 0, 4),
-            IsVisible = false
-        };
-        Children.Add(_subChipsPanel);
-        Grid.SetRow(_subChipsPanel, 1);
-
-        _modChipsPanel = new WrapPanel
-        {
-            Orientation = Orientation.Horizontal,
-            VerticalAlignment = VerticalAlignment.Center,
-            Margin = new Thickness(0, 0, 0, 4),
-            IsVisible = false
-        };
-        Children.Add(_modChipsPanel);
-        Grid.SetRow(_modChipsPanel, 2);
 
         var topBento = new Grid
         {
@@ -275,7 +291,7 @@ public class BentoWorkspaceView : Grid
         Grid.SetColumn(_quickJumpRail, 1);
 
         Children.Add(workspaceBodyGrid);
-        Grid.SetRow(workspaceBodyGrid, 3);
+        Grid.SetRow(workspaceBodyGrid, 1);
 
         PropertyChanged += (_, ch) =>
         {
@@ -328,25 +344,7 @@ public class BentoWorkspaceView : Grid
 
     private void ApplyLocalization()
     {
-        foreach (var item in _chips)
-        {
-            item.Label.Text = item.Kind switch
-            {
-                ChipKind.All => WindosLoc.T("FilterAll"),
-                ChipKind.Family => item.GroupKey switch
-                {
-                    "pc" => WindosUiLoc.T("FilterFamilyPc"),
-                    "windows" => WindosUiLoc.T("FilterFamilyWindows"),
-                    "msx" => WindosUiLoc.T("FilterFamilyMsx"),
-                    "soviet" => WindosUiLoc.T("FilterFamilySoviet"),
-                    _ => item.Label.Text
-                },
-                ChipKind.Exo => WindosUiLoc.T("FilterExo"),
-                ChipKind.Favorites => WindosLoc.T("FilterFavorites"),
-                ChipKind.WithAchievements => WindosUiLoc.T("FilterWithAchievements"),
-                _ => item.Label.Text
-            };
-        }
+        RebuildFilterAndModDropdowns();
         _scanLabel.Text = WindosLoc.T("BtnAddFolder");
         bool isTable = StormWindosUiState.Instance.ActiveViewMode == GbcaViewMode.CollectorTable;
         _viewToggleLabel.Text = isTable ? WindosLoc.T("ViewGrid") : WindosLoc.T("ViewTable");
@@ -357,236 +355,70 @@ public class BentoWorkspaceView : Grid
         RefreshGrid();
     }
 
-    private void AddChip(ChipKind kind, string? groupKey, AuroraIconKind icon, string label, Color accent)
+    private void RebuildFilterAndModDropdowns()
     {
-        var chip = new Border
+        var state = StormWindosUiState.Instance;
+        _suppressComboEvents = true;
+        try
         {
-            Height = 28,
-            Padding = new Thickness(9, 3),
-            CornerRadius = new CornerRadius(14),
-            BorderThickness = new Thickness(1),
-            Cursor = new Cursor(StandardCursorType.Hand)
-        };
-        var stack = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 5, VerticalAlignment = VerticalAlignment.Center };
-        stack.Children.Add(new AuroraVectorIcon { Kind = icon, Size = 13, VerticalAlignment = VerticalAlignment.Center });
-        var tb = new TextBlock { Text = label, FontSize = 11, FontWeight = FontWeight.SemiBold, VerticalAlignment = VerticalAlignment.Center };
-        stack.Children.Add(tb);
-        chip.Child = stack;
-
-        chip.PointerPressed += (_, _) =>
-        {
-            AuroraTactileFeedbackService.Instance.PlayClick();
-            var state = StormWindosUiState.Instance;
-            switch (kind)
+            var filterItems = new List<DropdownOptionItem>(_filterSpecs.Count);
+            int selFilter = 0;
+            for (int i = 0; i < _filterSpecs.Count; i++)
             {
-                case ChipKind.All:
-                    state.SetPlatformFilter(null, favoritesOnly: false, exoOnly: false, withAchievementsOnly: false, platformGroup: null);
-                    break;
-                case ChipKind.Family:
-                    state.SetPlatformGroupFilter(groupKey);
-                    break;
-                case ChipKind.Exo:
-                    state.ToggleExoFilter();
-                    break;
-                case ChipKind.Favorites:
-                    state.SetPlatformFilter(
-                        state.ActivePlatformFilter,
-                        favoritesOnly: !state.IsFavoritesFilterActive,
-                        exoOnly: state.IsExoFilterActive,
-                        withAchievementsOnly: state.IsWithAchievementsFilterActive,
-                        platformGroup: state.ActivePlatformGroupFilter);
-                    break;
-                case ChipKind.WithAchievements:
-                    state.ToggleWithAchievementsFilter();
-                    break;
+                var sp = _filterSpecs[i];
+                string lbl = sp.Platform.HasValue
+                    ? sp.LabelKey
+                    : (sp.LabelKey is "FilterExo" or "FilterWithAchievements" ? WindosUiLoc.T(sp.LabelKey) : WindosLoc.T(sp.LabelKey));
+                filterItems.Add(new DropdownOptionItem(lbl, sp.IconFile));
+                if (sp.Platform.HasValue && state.ActivePlatformFilter == sp.Platform.Value) selFilter = i;
+                else if (sp.FavoritesOnly && state.IsFavoritesFilterActive) selFilter = i;
+                else if (sp.ExoOnly && state.IsExoFilterActive) selFilter = i;
+                else if (sp.RaOnly && state.IsWithAchievementsFilterActive) selFilter = i;
             }
-            RebuildSubChipsIfNeeded();
-            UpdateChipStyles();
-        };
+            _filterCombo.ItemsSource = filterItems;
+            _filterCombo.SelectedIndex = selFilter;
 
-        _chipsPanel.Children.Add(chip);
-        _chips.Add((kind, groupKey, accent, chip, tb));
-    }
-
-    private void RebuildSubChipsIfNeeded()
-    {
-        var state = StormWindosUiState.Instance;
-        string group = state.ActivePlatformGroupFilter ?? string.Empty;
-        if (string.Equals(group, _lastSubChipsGroup, StringComparison.Ordinal))
-        {
-            return;
-        }
-        _lastSubChipsGroup = group;
-        _subChipsPanel.Children.Clear();
-        _subChips.Clear();
-
-        if (string.IsNullOrWhiteSpace(group))
-        {
-            _subChipsPanel.IsVisible = false;
-            return;
-        }
-
-        var systems = WindosUiLoc.AllPlatforms
-            .Where(d => string.Equals(d.GroupKey, group, StringComparison.OrdinalIgnoreCase))
-            .ToList();
-        if (systems.Count == 0)
-        {
-            _subChipsPanel.IsVisible = false;
-            return;
-        }
-
-        _subChipsPanel.IsVisible = true;
-        foreach (var desc in systems)
-        {
-            var captured = desc.Platform;
-            var accent = StormWindosUiState.GetPlatformBadgeColor(captured);
-            var chip = new Border
+            var (totalModCount, options) = state.GetAvailableModOptions();
+            _modComboValues.Clear();
+            var modItems = new List<DropdownOptionItem> { new(WindosLoc.T("FilterAll"), "ic_cat_all_games.png") };
+            _modComboValues.Add(null);
+            if (options.Count > 0)
             {
-                Height = 26,
-                Padding = new Thickness(9, 2),
-                Margin = new Thickness(0, 0, 6, 4),
-                CornerRadius = new CornerRadius(13),
-                BorderThickness = new Thickness(1),
-                Cursor = new Cursor(StandardCursorType.Hand)
-            };
-            var tb = new TextBlock
-            {
-                Text = desc.DisplayName,
-                FontSize = 10.5,
-                FontWeight = FontWeight.SemiBold,
-                VerticalAlignment = VerticalAlignment.Center
-            };
-            chip.Child = tb;
-            chip.PointerPressed += (_, _) =>
-            {
-                AuroraTactileFeedbackService.Instance.PlayClick();
-                var st = StormWindosUiState.Instance;
-                st.SetPlatformFilter(
-                    st.ActivePlatformFilter == captured ? null : captured,
-                    favoritesOnly: st.IsFavoritesFilterActive,
-                    exoOnly: st.IsExoFilterActive,
-                    withAchievementsOnly: st.IsWithAchievementsFilterActive,
-                    platformGroup: group);
-                UpdateChipStyles();
-            };
-            _subChipsPanel.Children.Add(chip);
-            _subChips.Add((captured, accent, chip, tb));
+                modItems.Add(new DropdownOptionItem($"{WindosLoc.T("ModFilterAll")} ({totalModCount})", "ic_cat_translations.png"));
+                _modComboValues.Add(RomModTagExtractor.AnyModSentinel);
+                foreach (var (tag, count) in options)
+                {
+                    modItems.Add(new DropdownOptionItem($"{tag} ({count})", "ic_cat_translations.png"));
+                    _modComboValues.Add(tag);
+                }
+            }
+            _modCombo.IsVisible = options.Count > 0;
+            _modCombo.ItemsSource = modItems;
+            int modSel = string.IsNullOrEmpty(state.ActiveModFilter)
+                ? 0
+                : Math.Max(0, _modComboValues.FindIndex(v => string.Equals(v, state.ActiveModFilter, StringComparison.OrdinalIgnoreCase)));
+            _modCombo.SelectedIndex = modSel;
+
+            DropdownOptionItem[] sortItems =
+            [
+                new(WindosLoc.T("SortTitle"), "ic_cat_all_games.png"),
+                new(WindosLoc.T("SortRecent"), "ic_cat_recent.png"),
+                new(WindosLoc.T("SortMostPlayed"), "ic_cat_favorites.png"),
+                new(WindosLoc.T("SortFileSize"), "ic_cat_saves.png"),
+                new(WindosLoc.T("SortPlatform"), "ic_plat_all.png"),
+            ];
+            _sortCombo.ItemsSource = sortItems;
+            _sortCombo.SelectedIndex = Math.Clamp((int)state.ActiveSort, 0, sortItems.Length - 1);
+        }
+        finally
+        {
+            _suppressComboEvents = false;
         }
     }
 
-    private void UpdateChipStyles()
-    {
-        var state = StormWindosUiState.Instance;
-        string? activeMod = state.ActiveModFilter;
-        foreach (var item in _chips)
-        {
-            bool sel = item.Kind switch
-            {
-                ChipKind.All => string.IsNullOrWhiteSpace(state.ActivePlatformGroupFilter) &&
-                                state.ActivePlatformFilter == null &&
-                                !state.IsFavoritesFilterActive &&
-                                !state.IsExoFilterActive &&
-                                !state.IsWithAchievementsFilterActive &&
-                                string.IsNullOrEmpty(activeMod),
-                ChipKind.Family => string.Equals(state.ActivePlatformGroupFilter, item.GroupKey, StringComparison.OrdinalIgnoreCase),
-                ChipKind.Exo => state.IsExoFilterActive,
-                ChipKind.Favorites => state.IsFavoritesFilterActive,
-                ChipKind.WithAchievements => state.IsWithAchievementsFilterActive,
-                _ => false
-            };
-            item.Chip.Background = sel
-                ? new SolidColorBrush(Color.FromArgb(80, item.Accent.R, item.Accent.G, item.Accent.B))
-                : StormThemeBrushes.RowSurface;
-            item.Chip.BorderBrush = sel
-                ? new SolidColorBrush(item.Accent)
-                : StormThemeBrushes.SubtleBorder;
-            item.Label.Foreground = sel ? StormThemeBrushes.PrimaryText : StormThemeBrushes.BodyText;
-        }
-
-        foreach (var sub in _subChips)
-        {
-            bool sel = state.ActivePlatformFilter == sub.Platform;
-            sub.Chip.Background = sel
-                ? new SolidColorBrush(Color.FromArgb(85, sub.Accent.R, sub.Accent.G, sub.Accent.B))
-                : StormThemeBrushes.RowSurface;
-            sub.Chip.BorderBrush = sel
-                ? new SolidColorBrush(sub.Accent)
-                : new SolidColorBrush(Color.FromArgb(95, sub.Accent.R, sub.Accent.G, sub.Accent.B));
-            sub.Label.Foreground = sel ? StormThemeBrushes.PrimaryText : StormThemeBrushes.BodyText;
-        }
-
-        foreach (var item in _modChips)
-        {
-            bool sel = string.Equals(item.ModFilter, activeMod, StringComparison.OrdinalIgnoreCase);
-            bool isRus = item.ModFilter == RomModTagExtractor.AnyModSentinel || RomModTagExtractor.IsRussianModTag(item.ModFilter);
-            Color modAccent = isRus ? Color.Parse("#10B981") : Color.Parse("#F59E0B");
-            item.Label.Foreground = sel ? StormThemeBrushes.PrimaryText : StormThemeBrushes.BodyText;
-            item.Chip.Background = sel
-                ? new SolidColorBrush(Color.FromArgb(80, modAccent.R, modAccent.G, modAccent.B))
-                : StormThemeBrushes.RowSurface;
-            item.Chip.BorderBrush = sel
-                ? new SolidColorBrush(modAccent)
-                : new SolidColorBrush(Color.FromArgb(100, modAccent.R, modAccent.G, modAccent.B));
-        }
-    }
-
-    private void RebuildModChipsIfNeeded()
-    {
-        var (totalModCount, options) = StormWindosUiState.Instance.GetAvailableModOptions();
-        string key = $"{WindosLoc.CurrentLanguage}|{totalModCount}|{string.Join(",", options.Select(o => $"{o.Tag}:{o.Count}"))}";
-        if (key == _lastModChipsKey) return;
-        _lastModChipsKey = key;
-
-        _modChipsPanel.Children.Clear();
-        _modChips.Clear();
-
-        if (options.Count == 0)
-        {
-            _modChipsPanel.IsVisible = false;
-            return;
-        }
-
-        _modChipsPanel.IsVisible = true;
-        AddModChip(RomModTagExtractor.AnyModSentinel, $"{WindosLoc.T("ModFilterAll")} ({totalModCount})");
-        foreach (var (tag, count) in options)
-        {
-            AddModChip(tag, $"{tag} ({count})");
-        }
-    }
-
-    private void AddModChip(string modFilter, string label)
-    {
-        var chip = new Border
-        {
-            Height = 28,
-            Padding = new Thickness(10, 3),
-            Margin = new Thickness(0, 0, 8, 4),
-            CornerRadius = new CornerRadius(14),
-            Background = StormThemeBrushes.RowSurface,
-            BorderBrush = StormThemeBrushes.SubtleBorder,
-            BorderThickness = new Thickness(1),
-            Cursor = new Cursor(StandardCursorType.Hand)
-        };
-        var tb = new TextBlock
-        {
-            Text = label,
-            FontSize = 11,
-            FontWeight = FontWeight.SemiBold,
-            Foreground = StormThemeBrushes.BodyText,
-            VerticalAlignment = VerticalAlignment.Center
-        };
-        chip.Child = tb;
-
-        chip.PointerPressed += (_, _) =>
-        {
-            AuroraTactileFeedbackService.Instance.PlayClick();
-            StormWindosUiState.Instance.SetModFilter(modFilter);
-            UpdateChipStyles();
-        };
-
-        _modChipsPanel.Children.Add(chip);
-        _modChips.Add((modFilter, chip, tb));
-    }
+    private void RebuildSubChipsIfNeeded() { }
+    private void RebuildModChipsIfNeeded() => RebuildFilterAndModDropdowns();
+    private void UpdateChipStyles() { }
 
     private static (Border Button, TextBlock Label) CreateActionButton(AuroraIconKind icon, string label, Action onClick)
     {

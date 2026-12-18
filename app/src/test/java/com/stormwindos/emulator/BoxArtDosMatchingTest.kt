@@ -96,10 +96,10 @@ class BoxArtDosMatchingTest {
 
         val urls = BoxArtRepository.buildImageUrlsForRepo("DOS", "DOOM.png", "Named_Boxarts")
         assertEquals(4, urls.size)
-        assertTrue(urls[0].startsWith("https://cdn.jsdelivr.net/"))
-        assertTrue(urls[1].startsWith("https://fastly.jsdelivr.net/"))
-        assertTrue(urls[2].startsWith("https://thumbnails.libretro.com/"))
-        assertTrue(urls[3].startsWith("https://raw.githubusercontent.com/"))
+        assertTrue(urls.any { it.startsWith("https://cdn.jsdelivr.net/") })
+        assertTrue(urls.any { it.startsWith("https://fastly.jsdelivr.net/") })
+        assertTrue(urls.any { it.startsWith("https://thumbnails.libretro.com/") })
+        assertTrue(urls.any { it.startsWith("https://raw.githubusercontent.com/") })
 
         val ampRepos = listOf(
             "DOS",

@@ -429,7 +429,7 @@ fun StormUpdateDialog(
         else -> stormRelease ?: release
     }
 
-    val cleanCur = BuildConfig.VERSION_NAME.trim().removePrefix("v").removePrefix("V").ifBlank { "1.4.0" }
+    val cleanCur = BuildConfig.VERSION_NAME.trim().removePrefix("v").removePrefix("V").ifBlank { "1.10.0" }
     val cleanNew = activeRelease.version.trim().removePrefix("v").removePrefix("V")
     val mirrorLabel = activeRelease.sourceLabel.takeIf { it.isNotBlank() }
         ?: detectMirrorLabel(activeRelease.releasePageUrl, activeRelease.apkAsset?.url.orEmpty())
@@ -1057,7 +1057,7 @@ fun StormUpdateInfoDialog(
     onDismiss: () -> Unit,
 ) {
     val colors = watermelon
-    val cleanVer = BuildConfig.VERSION_NAME.trim().removePrefix("v").removePrefix("V").ifBlank { "1.4.0" }
+    val cleanVer = BuildConfig.VERSION_NAME.trim().removePrefix("v").removePrefix("V").ifBlank { "1.10.0" }
     val isError = mode == StormUpdateInfoMode.ERROR
     val accent = if (isError) colors.red else colors.green
 

@@ -878,6 +878,19 @@ public:
 			WriteOut(MSG_Get("PROGRAM_BOOT_UNABLE"), drive);
 			return;
 		}
+#ifdef C_DBP_SUPPORT_DISK_MOUNT_DOSFILE
+		if (usefile_1 == NULL && imageDiskList[drive-65] != NULL) {
+			usefile_1 = imageDiskList[drive-65];
+			first_img_path = usefile_1->diskname;
+			if (usefile_1->dos_file) {
+				Bit32u fpos = 0;
+				usefile_1->dos_file->Seek(&fpos, DOS_SEEK_END);
+				rombytesize_1 = fpos;
+				fpos = 0;
+				usefile_1->dos_file->Seek(&fpos, DOS_SEEK_SET);
+			}
+		}
+#endif
 
 #ifdef C_DBP_LIBRETRO
 		DOSBox_Boot = true;
@@ -1028,6 +1041,7 @@ public:
 				}
 
 #ifdef C_DBP_SUPPORT_DISK_MOUNT_DOSFILE
+				Bit32u cart_len = (rombytesize_1 > 0x200 && rombytesize_1 <= sizeof(rombuf)) ? (rombytesize_1 - 0x200) : (Bit32u)(sizeof(rombuf) - 0x200);
 				usefile_1->Read_Raw(rombuf, 0x0, 0x200);
 #else
 				fseek(usefile_1, 0x0L, SEEK_SET);
@@ -1037,15 +1051,15 @@ public:
 
 				/* read cartridge data into buffer */
 #ifdef C_DBP_SUPPORT_DISK_MOUNT_DOSFILE
-				usefile_1->Read_Raw(rombuf, 0x200, rombytesize_1-0x200);
+				Bit32u cart_read = usefile_1->Read_Raw(rombuf, 0x200, cart_len);
 #else
 				fseek(usefile_1,0x200L, SEEK_SET);
-				fread(rombuf, 1, rombytesize_1-0x200, usefile_1);
+				Bit32u cart_read = (Bit32u)fread(rombuf, 1, rombytesize_1-0x200, usefile_1);
 #endif
 				//fclose(usefile_1); //usefile_1 is in diskSwap structure which should be deleted to close the file
 
 				/* write cartridge data into ROM */
-				for(i=0;i<rombytesize_1-0x200;i++) phys_writeb((romseg<<4)+i,rombuf[i]);
+				for(i=0;i<cart_read;i++) phys_writeb((romseg<<4)+i,rombuf[i]);
 
 				//Close cardridges
 #ifdef C_DBP_ENABLE_DISKSWAP

@@ -51,6 +51,12 @@ object WindosPrefs {
     val keepHotkeysOnGamepadState = mutableStateOf(true)
     val fastForwardModeState = mutableStateOf("hold") // "hold" or "toggle"
     val fastForwardSpeedState = mutableIntStateOf(3)
+    val fastForwardMultiplierState = mutableStateOf(3.0f) // 1.5x .. 8.0x
+    val rewindSpeedState = mutableStateOf(1.0f) // 0.5x .. 4.0x
+    val swapPlayersState = mutableStateOf(false)
+    val adpfEnabledState = mutableStateOf(true)
+    val pinBigCoresState = mutableStateOf(true)
+    val sgwDirectPlayEnabledState = mutableStateOf(false)
     val screenViewLockedState = mutableStateOf(false)
 
     // Graphics & Renderer (1=Vulkan default with safe OpenGL fallback, 2=OpenGL)
@@ -69,7 +75,7 @@ object WindosPrefs {
 
     // Library cards & badges
     val cardStyleState = mutableStateOf("glassmorphism")
-    val showPlatformBadgeState = mutableStateOf(true)
+    val showPlatformBadgeState = mutableStateOf(false)
     val showRegionBadgeState = mutableStateOf(true)
     val showHardwareBadgeState = mutableStateOf(true)
     val showRaBadgeState = mutableStateOf(true)
@@ -211,6 +217,15 @@ object WindosPrefs {
         keepHotkeysOnGamepadState.value = prefs.getBoolean("keep_hotkeys_on_gamepad", true)
         fastForwardModeState.value = prefs.getString("fast_forward_mode", "hold") ?: "hold"
         fastForwardSpeedState.intValue = prefs.getInt("fast_forward_speed", 3).coerceIn(2, 8)
+        fastForwardMultiplierState.value = prefs.getFloat(
+            "fast_forward_multiplier",
+            fastForwardSpeedState.intValue.toFloat(),
+        ).coerceIn(1.5f, 8.0f)
+        rewindSpeedState.value = prefs.getFloat("rewind_speed", 1.0f).coerceIn(0.5f, 4.0f)
+        swapPlayersState.value = prefs.getBoolean("swap_players", false)
+        adpfEnabledState.value = prefs.getBoolean("adpf_enabled", true)
+        pinBigCoresState.value = prefs.getBoolean("pin_big_cores", true)
+        sgwDirectPlayEnabledState.value = prefs.getBoolean("sgw_direct_play_enabled", false)
         screenViewLockedState.value = prefs.getBoolean("screen_view_locked", false)
 
         val rawBackend = prefs.getInt("renderer_backend", 1)
@@ -228,16 +243,16 @@ object WindosPrefs {
         monitorPhosphorState.value = prefs.getString("monitor_phosphor", "color") ?: "color"
 
         cardStyleState.value = prefs.getString("rom_card_style", "glassmorphism") ?: "glassmorphism"
-        if (!prefs.getBoolean("badge_defaults_v2", false)) {
+        if (!prefs.getBoolean("badge_defaults_v3_no_plat", false)) {
             prefs.edit()
-                .putBoolean("show_platform_badge", true)
+                .putBoolean("show_platform_badge", false)
                 .putBoolean("show_region_badge", true)
                 .putBoolean("show_hardware_badge", true)
                 .putBoolean("show_ra_badge", true)
-                .putBoolean("badge_defaults_v2", true)
+                .putBoolean("badge_defaults_v3_no_plat", true)
                 .apply()
         }
-        showPlatformBadgeState.value = prefs.getBoolean("show_platform_badge", true)
+        showPlatformBadgeState.value = prefs.getBoolean("show_platform_badge", false)
         showRegionBadgeState.value = prefs.getBoolean("show_region_badge", true)
         showHardwareBadgeState.value = prefs.getBoolean("show_hardware_badge", true)
         showRaBadgeState.value = prefs.getBoolean("show_ra_badge", true)
@@ -333,7 +348,52 @@ object WindosPrefs {
     fun setFastForwardSpeed(speed: Int) {
         val clamped = speed.coerceIn(2, 8)
         fastForwardSpeedState.intValue = clamped
-        if (::prefs.isInitialized) prefs.edit().putInt("fast_forward_speed", clamped).apply()
+        fastForwardMultiplierState.value = clamped.toFloat()
+        if (::prefs.isInitialized) {
+            prefs.edit()
+                .putInt("fast_forward_speed", clamped)
+                .putFloat("fast_forward_multiplier", clamped.toFloat())
+                .apply()
+        }
+    }
+
+    fun setFastForwardMultiplier(multiplier: Float) {
+        val clamped = if (multiplier.isNaN()) 3.0f else multiplier.coerceIn(1.5f, 8.0f)
+        val intStep = kotlin.math.round(clamped).toInt().coerceIn(2, 8)
+        fastForwardMultiplierState.value = clamped
+        fastForwardSpeedState.intValue = intStep
+        if (::prefs.isInitialized) {
+            prefs.edit()
+                .putFloat("fast_forward_multiplier", clamped)
+                .putInt("fast_forward_speed", intStep)
+                .apply()
+        }
+    }
+
+    fun setRewindSpeed(speed: Float) {
+        val clamped = speed.coerceIn(0.5f, 4.0f)
+        rewindSpeedState.value = clamped
+        if (::prefs.isInitialized) prefs.edit().putFloat("rewind_speed", clamped).apply()
+    }
+
+    fun setSwapPlayers(swap: Boolean) {
+        swapPlayersState.value = swap
+        if (::prefs.isInitialized) prefs.edit().putBoolean("swap_players", swap).apply()
+    }
+
+    fun setAdpfEnabled(enabled: Boolean) {
+        adpfEnabledState.value = enabled
+        if (::prefs.isInitialized) prefs.edit().putBoolean("adpf_enabled", enabled).apply()
+    }
+
+    fun setPinBigCores(enabled: Boolean) {
+        pinBigCoresState.value = enabled
+        if (::prefs.isInitialized) prefs.edit().putBoolean("pin_big_cores", enabled).apply()
+    }
+
+    fun setSgwDirectPlayEnabled(enabled: Boolean) {
+        sgwDirectPlayEnabledState.value = enabled
+        if (::prefs.isInitialized) prefs.edit().putBoolean("sgw_direct_play_enabled", enabled).apply()
     }
 
     fun setResolutionScale(scale: Int) {
@@ -605,7 +665,7 @@ object WindosPrefs {
     fun getInstalledVulkanDrivers(): List<InstalledVulkanDriver> = installedVulkanDriversState.value
     fun saveInstalledVulkanDrivers(list: List<InstalledVulkanDriver>) {
         installedVulkanDriversState.value = list
-        prefs.edit().putString("installed_vulkan_drivers_json", json.encodeToString(list)).apply()
+        prefs.edit().putString("installed_vulkan_drivers_json", json.encodeToString(list)).commit()
     }
     private fun loadInstalledVulkanDrivers(): List<InstalledVulkanDriver> = runCatching {
         val raw = prefs.getString("installed_vulkan_drivers_json", null) ?: return emptyList()

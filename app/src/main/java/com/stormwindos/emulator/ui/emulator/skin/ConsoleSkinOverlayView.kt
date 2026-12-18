@@ -179,18 +179,17 @@ enum class WindosSkinId(
     WIN3X_HOTDOG("win3x_hotdog", ConsoleSystem.WINDOWS_3X, "Hotdog Stand Retro", 0xFF991B1B, 0xFF520A0A, 0xFFFACC15, 0x00000000, "WIN 3.1 RETRO", SkinChassisStyle.WIN_BEZEL),
     WIN3X_STORM_TEAL("win3x_storm_teal", ConsoleSystem.WINDOWS_3X, "STORM WIN3X AURORA", 0xFF0D202A, 0xFF061017, 0xFF00E5FF, 0x0800E5FF, "STORM WIN 3X", SkinChassisStyle.CYBER_CRT),
 
-    // Windows 9x (11)
+    // Windows 9x (10)
     WIN9X_WIN95_CRT("win9x_win95_crt", ConsoleSystem.WINDOWS_9X, "Windows 95 Teal CRT", 0xFF1A3A3A, 0xFF0E2323, 0xFF38BDF8, 0x00000000, "WINDOWS 95", SkinChassisStyle.WIN_BEZEL),
+    WIN9X_WIN95_OSR2("win9x_win95_osr2", ConsoleSystem.WINDOWS_9X, "Windows 95 OSR2 Tower", 0xFFC8C2B4, 0xFF8C8678, 0xFF0284C7, 0x00000000, "WINDOWS 95 OSR2", SkinChassisStyle.CRT_BEIGE),
+    WIN9X_WIN98_GOLD("win9x_win98_gold", ConsoleSystem.WINDOWS_9X, "Windows 98 Gold Edition", 0xFF283446, 0xFF141C28, 0xFFF59E0B, 0x00000000, "WINDOWS 98", SkinChassisStyle.WIN_BEZEL),
     WIN9X_WIN98_SE("win9x_win98_se", ConsoleSystem.WINDOWS_9X, "Windows 98 SE Monitor", 0xFF243447, 0xFF131D29, 0xFF3B82F6, 0x00000000, "WINDOWS 98 SE", SkinChassisStyle.WIN_BEZEL),
     WIN9X_VOODOO2("win9x_voodoo2", ConsoleSystem.WINDOWS_9X, "Pentium II Voodoo2 Rig", 0xFF181A22, 0xFF0C0D12, 0xFF60A5FA, 0x00000000, "PENTIUM II 3DFX", SkinChassisStyle.WIN_BEZEL),
     WIN9X_TRINITRON("win9x_trinitron", ConsoleSystem.WINDOWS_9X, "Sony Trinitron FD Silver", 0xFF8E959E, 0xFF535860, 0xFF2563EB, 0x00000000, "SONY TRINITRON", SkinChassisStyle.WIN_BEZEL),
-    WIN9X_STORM_AURORA("win9x_storm_aurora", ConsoleSystem.WINDOWS_9X, "STORM WIN9X AURORA GLASS", 0xFF141026, 0xFF0B0818, 0xFF8B5CF6, 0x00000000, "STORM WIN 9X", SkinChassisStyle.CYBER_CRT),
-    WIN_NT_WORKSTATION("win_nt_workstation", ConsoleSystem.WINDOWS_9X, "Windows NT 4.0 Workstation", 0xFF2C3947, 0xFF19222C, 0xFF14B8A6, 0x00000000, "WINDOWS NT 4.0", SkinChassisStyle.WORKSTATION_NT),
-    WIN_2000_PRO("win_2000_pro", ConsoleSystem.WINDOWS_9X, "Windows 2000 Professional", 0xFF424B59, 0xFF232833, 0xFF3B82F6, 0x00000000, "WINDOWS 2000", SkinChassisStyle.WORKSTATION_NT),
-    WIN_XP_LUNA("win_xp_luna", ConsoleSystem.WINDOWS_9X, "Windows XP Luna", 0xFF1E4F9A, 0xFF132D5E, 0xFF22C55E, 0x00000000, "WINDOWS XP LUNA", SkinChassisStyle.XP_LUNA),
-    WIN_XP_ROYALE("win_xp_royale", ConsoleSystem.WINDOWS_9X, "Windows XP Royale", 0xFF182542, 0xFF0D1426, 0xFF38BDF8, 0x00000000, "XP ROYALE MCE", SkinChassisStyle.XP_LUNA),
-    IBM_OS2_WARP("ibm_os2_warp", ConsoleSystem.WINDOWS_9X, "IBM OS/2 Warp 4", 0xFF23222A, 0xFF121118, 0xFFEC4899, 0x00000000, "IBM OS/2 WARP", SkinChassisStyle.WORKSTATION_NT),
-    STORM_QUANTUM_PC86("storm_quantum_pc86", ConsoleSystem.WINDOWS_9X, "STORM QUANTUM PC86", 0xFF10131F, 0xFF070910, 0xFF00E5FF, 0x0800E5FF, "QUANTUM PC86", SkinChassisStyle.QUANTUM_PC86);
+    WIN9X_COMPAQ_PRESARIO("win9x_compaq_presario", ConsoleSystem.WINDOWS_9X, "Compaq Presario MMX", 0xFF363C46, 0xFF1D2129, 0xFF10B981, 0x00000000, "COMPAQ PRESARIO", SkinChassisStyle.WIN_BEZEL),
+    WIN9X_AWE64_STUDIO("win9x_awe64_studio", ConsoleSystem.WINDOWS_9X, "Sound Blaster AWE64 Rig", 0xFF2A261E, 0xFF15130E, 0xFFFBBF24, 0x00000000, "AWE64 STUDIO", SkinChassisStyle.WIN_BEZEL),
+    WIN9X_IBM_APTIVA("win9x_ibm_aptiva", ConsoleSystem.WINDOWS_9X, "IBM Aptiva Black Tower", 0xFF1C1F26, 0xFF0D0F14, 0xFF38BDF8, 0x00000000, "IBM APTIVA 9X", SkinChassisStyle.WIN_BEZEL),
+    WIN9X_STORM_AURORA("win9x_storm_aurora", ConsoleSystem.WINDOWS_9X, "STORM WIN9X AURORA GLASS", 0xFF141026, 0xFF0B0818, 0xFF8B5CF6, 0x00000000, "STORM WIN 9X", SkinChassisStyle.CYBER_CRT);
 
     fun localizedLabel(context: Context): String =
         if (this == NONE) context.getString(R.string.skin_none) else displayTitle

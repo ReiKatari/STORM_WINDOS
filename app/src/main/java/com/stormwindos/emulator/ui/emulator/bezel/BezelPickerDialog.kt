@@ -12,13 +12,14 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -65,6 +66,7 @@ import com.stormwindos.emulator.data.OnlineBezelItemDto
 import com.stormwindos.emulator.data.WindosPrefs
 import com.stormwindos.emulator.model.ConsoleSystem
 import com.stormwindos.emulator.ui.common.StormModalDialog
+import com.stormwindos.emulator.ui.common.StormPlatformDropdown
 import com.stormwindos.emulator.ui.common.WatermelonSwitch
 import com.stormwindos.emulator.ui.theme.SpaceGrotesk
 import com.stormwindos.emulator.ui.theme.WatermelonMono
@@ -73,42 +75,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlin.math.roundToInt
-
-private enum class BezelCategoryTab(
-    @StringRes val labelRes: Int,
-    val systems: List<ConsoleSystem>,
-) {
-    DOS_PC(
-        R.string.skin_category_ibm_pc,
-        listOf(
-            ConsoleSystem.MS_DOS,
-            ConsoleSystem.IBM_PCJR,
-            ConsoleSystem.TANDY_VIS,
-        ),
-    ),
-    MSX_FAMILY(
-        R.string.windos_cat_msx_family,
-        listOf(
-            ConsoleSystem.MSX,
-            ConsoleSystem.MSX2,
-            ConsoleSystem.MSX2_PLUS,
-            ConsoleSystem.MSX_TURBO_R,
-            ConsoleSystem.SPECTRAVIDEO_SV318,
-        ),
-    ),
-    WORKSTATION(
-        R.string.skin_category_workstation,
-        listOf(
-            ConsoleSystem.WINDOWS_3X,
-            ConsoleSystem.WINDOWS_9X,
-        ),
-    );
-
-    companion object {
-        fun forSystem(system: ConsoleSystem): BezelCategoryTab =
-            entries.firstOrNull { system in it.systems } ?: DOS_PC
-    }
-}
 
 @Composable
 fun BezelPickerDialog(
@@ -120,7 +86,6 @@ fun BezelPickerDialog(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
-    var activeCategory by remember { mutableStateOf(BezelCategoryTab.forSystem(initialSystem)) }
     var activeSystem by remember { mutableStateOf(initialSystem) }
     var showOnlineTab by remember { mutableStateOf(false) }
     var refreshTick by remember { mutableIntStateOf(0) }
@@ -159,16 +124,21 @@ fun BezelPickerDialog(
         }
     }
 
-    StormModalDialog(onDismissRequest = onDismiss, showBottomBackButton = true, maxWidth = 560.dp) {
+    StormModalDialog(
+        onDismissRequest = onDismiss,
+        showBottomBackButton = true,
+        maxWidth = 720.dp,
+        fillMaxHeightFraction = 1f,
+    ) {
         Surface(
             shape = RoundedCornerShape(18.dp),
             color = colors.surface,
             elevation = 20.dp,
             modifier = Modifier
-                .fillMaxWidth()
+                .fillMaxSize()
                 .border(1.dp, colors.line, RoundedCornerShape(18.dp)),
         ) {
-            Column(modifier = Modifier.fillMaxWidth()) {
+            Column(modifier = Modifier.fillMaxSize()) {
                 // Header
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -225,70 +195,12 @@ fun BezelPickerDialog(
                         .padding(14.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    // System Category + Full Platform Selector
-                    BezelCategoryTab.entries.chunked(2).forEach { catRow ->
-                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
-                            catRow.forEach { cat ->
-                                val selected = cat == activeCategory
-                                Box(
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .heightIn(min = 32.dp)
-                                        .clip(RoundedCornerShape(8.dp))
-                                        .background(if (selected) colors.green else colors.surface2)
-                                        .border(1.dp, if (selected) colors.green else colors.line, RoundedCornerShape(8.dp))
-                                        .clickable {
-                                            activeCategory = cat
-                                            if (activeSystem !in cat.systems) activeSystem = cat.systems.first()
-                                        }
-                                        .padding(vertical = 5.dp, horizontal = 6.dp),
-                                    contentAlignment = Alignment.Center,
-                                ) {
-                                    Text(
-                                        text = stringResource(cat.labelRes),
-                                        color = if (selected) Color(0xFF05060A) else colors.text,
-                                        fontFamily = SpaceGrotesk,
-                                        fontSize = 10.5.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                    )
-                                }
-                            }
-                            if (catRow.size == 1) Spacer(Modifier.weight(1f))
-                        }
-                    }
-
-                    activeCategory.systems.chunked(2).forEach { rowSys ->
-                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
-                            rowSys.forEach { sys ->
-                                val selected = sys == activeSystem
-                                Box(
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .heightIn(min = 32.dp)
-                                        .clip(RoundedCornerShape(8.dp))
-                                        .background(if (selected) colors.greenDim else colors.surface2)
-                                        .border(1.dp, if (selected) colors.green else colors.line, RoundedCornerShape(8.dp))
-                                        .clickable { activeSystem = sys }
-                                        .padding(vertical = 5.dp, horizontal = 6.dp),
-                                    contentAlignment = Alignment.Center,
-                                ) {
-                                    Text(
-                                        text = sys.fullName,
-                                        color = if (selected) colors.green else colors.text,
-                                        fontFamily = WatermelonMono,
-                                        fontSize = 10.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        textAlign = TextAlign.Center,
-                                        maxLines = 2,
-                                        overflow = TextOverflow.Ellipsis,
-                                    )
-                                }
-                            }
-                            if (rowSys.size == 1) Spacer(Modifier.weight(1f))
-                        }
-                    }
+                    // Unified Platform Dropdown with Bespoke Left Icon
+                    StormPlatformDropdown(
+                        selectedSystem = activeSystem,
+                        onSelect = { activeSystem = it },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
 
                     // Offline vs Online Catalog Switcher
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
@@ -369,15 +281,18 @@ fun BezelPickerDialog(
                             if (isOff) Icon(Icons.Filled.Check, contentDescription = null, tint = colors.green, modifier = Modifier.size(18.dp))
                         }
 
-                        // System Bezel Cards Grid (2 per row with real artwork preview!)
+                        // System Bezel Cards Grid (2 per row, uniform height, zero truncation)
                         bezels.chunked(2).forEach { pair ->
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Max),
+                            ) {
                                 pair.forEach { entry ->
                                     val selected = profile.bezelId == entry.id
                                     BezelThumbCard(
                                         entry = entry,
                                         selected = selected,
-                                        modifier = Modifier.weight(1f),
+                                        modifier = Modifier.weight(1f).fillMaxHeight(),
                                         onClick = {
                                             saveProfile(profile.copy(bezelId = entry.id))
                                             onBezelChanged(activeSystem, entry.id)
@@ -532,17 +447,24 @@ private fun BezelThumbCard(
             color = if (selected) colors.green else colors.text,
             fontFamily = SpaceGrotesk,
             fontSize = 11.sp,
+            lineHeight = 14.sp,
             fontWeight = FontWeight.Bold,
+            textAlign = TextAlign.Center,
             maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.fillMaxWidth(),
         )
+        val cleanSource = entry.source
+            .replace(Regex("bezel\\s*project", RegexOption.IGNORE_CASE), "Community Classic")
+            .replace(Regex("mega\\s*bezel", RegexOption.IGNORE_CASE), "STORM Studio")
+            .replace(Regex("retro\\s*arch", RegexOption.IGNORE_CASE), "STORM Studio")
         Text(
-            text = entry.source + if (entry.hasPortraitAsset) " + Portrait" else "",
+            text = cleanSource + if (entry.hasPortraitAsset) " + Portrait" else "",
             color = colors.text2,
             fontFamily = WatermelonMono,
             fontSize = 9.sp,
+            textAlign = TextAlign.Center,
             maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.fillMaxWidth(),
         )
     }
 }

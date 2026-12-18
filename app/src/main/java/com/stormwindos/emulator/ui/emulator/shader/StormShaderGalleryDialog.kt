@@ -13,7 +13,6 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -28,12 +27,14 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.material.DropdownMenu
+import androidx.compose.material.DropdownMenuItem
 import androidx.compose.material.Icon
 import androidx.compose.material.Text
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.FolderOpen
@@ -41,6 +42,7 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.outlined.StarOutline
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -72,9 +74,10 @@ import com.stormwindos.emulator.R
 import com.stormwindos.emulator.common.DirectoryPickerContract
 import com.stormwindos.emulator.common.persistSafTreePermission
 import com.stormwindos.emulator.data.ShaderRepository
-import com.stormwindos.emulator.ui.theme.WatermelonColors
+import com.stormwindos.emulator.ui.common.OffscreenGlesPreviewEngine
 import com.stormwindos.emulator.ui.common.SettingsDialogScaffold
 import com.stormwindos.emulator.ui.theme.SpaceGrotesk
+import com.stormwindos.emulator.ui.theme.WatermelonColors
 import com.stormwindos.emulator.ui.theme.WatermelonMono
 import com.stormwindos.emulator.ui.theme.watermelon
 import kotlinx.coroutines.Dispatchers
@@ -130,6 +133,7 @@ fun StormShaderBeforeAfterPreview(
     livePreviewBitmap: Bitmap? = null,
     modifier: Modifier = Modifier,
 ) {
+    val context = LocalContext.current
     val colors = watermelon
     var previewMode by remember { mutableStateOf(ShaderPreviewViewMode.SPLIT) }
     var splitFraction by remember { mutableFloatStateOf(0.5f) }
@@ -146,11 +150,48 @@ fun StormShaderBeforeAfterPreview(
     }
     val processedImageBitmap by produceState<ImageBitmap>(
         initialValue = baseImageBitmap,
-        key1 = simKind,
-        key2 = basePreviewBitmap,
+        key1 = selectedKey,
+        key2 = presetPath,
+        key3 = builtInFilterMode to basePreviewBitmap,
     ) {
         value = withContext(Dispatchers.Default) {
-            renderSimulatedShaderPreview(basePreviewBitmap, simKind).asImageBitmap()
+            val sw = basePreviewBitmap.width
+            val sh = basePreviewBitmap.height
+            val dw = sw * 2
+            val dh = sh * 2
+            val pPath = presetPath.orEmpty()
+            var rendered: Bitmap? = null
+            if (pPath.isNotBlank() && File(pPath).isFile) {
+                val srcPx = IntArray(sw * sh)
+                val dstPx = IntArray(dw * dh)
+                basePreviewBitmap.getPixels(srcPx, 0, sw, 0, 0, sw, sh)
+                if (OffscreenGlesPreviewEngine.tryNativeSlangPreview(srcPx, sw, sh, pPath, dstPx, dw, dh, 0)) {
+                    rendered = Bitmap.createBitmap(dstPx, dw, dh, Bitmap.Config.ARGB_8888)
+                }
+            }
+            if (rendered == null) {
+                val gpuMode = builtInFilterMode ?: when (simKind) {
+                    ShaderSimKind.NONE -> NativeCore.FILTER_NEAREST
+                    ShaderSimKind.LINEAR -> NativeCore.FILTER_BILINEAR
+                    ShaderSimKind.QUILEZ -> NativeCore.FILTER_SHARP_BILINEAR
+                    ShaderSimKind.LCD_GRID, ShaderSimKind.LCD_OLIVE, ShaderSimKind.VGA_WARM -> NativeCore.FILTER_LCD_GRID
+                    ShaderSimKind.RGB_SUBPIXEL -> NativeCore.FILTER_RGB_SUBPIXEL
+                    ShaderSimKind.SMOOTH_EDGE -> NativeCore.FILTER_XBRZ_LITE
+                    ShaderSimKind.CRT_SCANLINES -> NativeCore.FILTER_CRT_SCANLINES
+                    ShaderSimKind.SHARPEN_FSR -> 7
+                    ShaderSimKind.NTSC_VHS -> NativeCore.FILTER_CRT_SCANLINES
+                    ShaderSimKind.GRAYSCALE -> NativeCore.FILTER_LCD_GRID
+                }
+                rendered = OffscreenGlesPreviewEngine.renderOffscreenGpu(
+                    context = context,
+                    source = basePreviewBitmap,
+                    dstW = dw,
+                    dstH = dh,
+                    effectiveMode = gpuMode,
+                    slangpPath = pPath,
+                )
+            }
+            (rendered ?: renderSimulatedShaderPreview(basePreviewBitmap, simKind)).asImageBitmap()
         }
     }
 
@@ -304,6 +345,10 @@ fun StormShaderGalleryDialog(
     val context = LocalContext.current
     val colors = watermelon
 
+    DisposableEffect(Unit) {
+        onDispose { OffscreenGlesPreviewEngine.releaseNativePreviewer() }
+    }
+
     var customFolderUri by remember { mutableStateOf(ShaderRepository.getCustomShaderFolderUri(context)) }
     val folderPickerLauncher = rememberLauncherForActivityResult(DirectoryPickerContract()) { uri ->
         if (uri != null) {
@@ -330,7 +375,7 @@ fun StormShaderGalleryDialog(
         }
     }
 
-    val allItems = remember(baseItems, customItems) { baseItems + customItems }
+    val allItems = remember(baseItems, customItems) { deduplicateGalleryItems(baseItems + customItems) }
 
     var selectedCategory by remember { mutableStateOf("all") }
     var searchQuery by remember { mutableStateOf("") }
@@ -342,11 +387,14 @@ fun StormShaderGalleryDialog(
         }
     }
 
-    var selectedItem by remember(allItems, initialBuiltInFilter, initialPresetPath) {
+    var selectedItemId by remember(allItems, initialBuiltInFilter, initialPresetPath) {
         mutableStateOf(
-            findInitialSelectedItem(allItems, initialBuiltInFilter, initialPresetPath)
-                ?: allItems.firstOrNull()
+            (findInitialSelectedItem(allItems, initialBuiltInFilter, initialPresetPath)
+                ?: allItems.firstOrNull())?.id
         )
+    }
+    val selectedItem = remember(allItems, selectedItemId) {
+        allItems.firstOrNull { it.id == selectedItemId }
     }
 
     val filteredItems = remember(allItems, selectedCategory, searchQuery, favoriteIds) {
@@ -484,34 +532,73 @@ fun StormShaderGalleryDialog(
                 }
             }
 
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                categories.forEach { (catId, catLabel) ->
-                    val selected = selectedCategory == catId
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(if (selected) colors.greenDim else colors.surface2)
-                            .border(
-                                width = if (selected) 1.5.dp else 1.dp,
-                                color = if (selected) colors.green else colors.line,
-                                shape = RoundedCornerShape(10.dp),
-                            )
-                            .clickable { selectedCategory = catId }
-                            .padding(horizontal = 11.dp, vertical = 7.dp),
-                    ) {
-                        Text(
-                            text = catLabel,
-                            color = if (selected) colors.green else colors.text,
-                            fontFamily = SpaceGrotesk,
-                            fontSize = 12.sp,
-                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                            maxLines = 1,
-                        )
+            var catMenuExpanded by remember { mutableStateOf(false) }
+            val activeCatLabel = categories.firstOrNull { it.first == selectedCategory }?.second
+                ?: categories.first().second
+            Box(modifier = Modifier.fillMaxWidth()) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(42.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(colors.surface2)
+                        .border(1.dp, colors.line, RoundedCornerShape(12.dp))
+                        .clickable { catMenuExpanded = true }
+                        .padding(horizontal = 12.dp),
+                ) {
+                    Text(
+                        text = activeCatLabel,
+                        color = colors.green,
+                        fontFamily = SpaceGrotesk,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Icon(
+                        imageVector = Icons.Filled.ArrowDropDown,
+                        contentDescription = null,
+                        tint = colors.text2,
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
+                DropdownMenu(
+                    expanded = catMenuExpanded,
+                    onDismissRequest = { catMenuExpanded = false },
+                    modifier = Modifier.background(colors.surface),
+                ) {
+                    categories.forEach { (catId, catLabel) ->
+                        val isCur = selectedCategory == catId
+                        DropdownMenuItem(
+                            onClick = {
+                                selectedCategory = catId
+                                catMenuExpanded = false
+                            },
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                Text(
+                                    text = catLabel,
+                                    color = if (isCur) colors.green else colors.text,
+                                    fontFamily = SpaceGrotesk,
+                                    fontSize = 13.sp,
+                                    fontWeight = if (isCur) FontWeight.Bold else FontWeight.Medium,
+                                    modifier = Modifier.weight(1f, fill = false),
+                                )
+                                if (isCur) {
+                                    Icon(
+                                        imageVector = Icons.Filled.Check,
+                                        contentDescription = null,
+                                        tint = colors.green,
+                                        modifier = Modifier.size(16.dp),
+                                    )
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -567,7 +654,7 @@ fun StormShaderGalleryDialog(
                         modifier = Modifier.fillMaxWidth(),
                     ) {
                         items(filteredItems, key = { it.id }) { item ->
-                            val isSelected = selectedItem?.id == item.id
+                            val isSelected = selectedItemId != null && item.id == selectedItemId
                             val isFav = favoriteIds.contains(item.id)
                             val shape = RoundedCornerShape(12.dp)
                             Row(
@@ -581,7 +668,7 @@ fun StormShaderGalleryDialog(
                                         color = if (isSelected) colors.green.copy(alpha = 0.85f) else colors.line,
                                         shape = shape,
                                     )
-                                    .clickable { selectedItem = item }
+                                    .clickable { selectedItemId = item.id }
                                     .padding(horizontal = 12.dp, vertical = 10.dp),
                             ) {
                                 Column(modifier = Modifier.weight(1f)) {
@@ -801,7 +888,7 @@ private fun buildBaseGalleryItems(
         }
         val isCust = !p.isBuiltIn
         items += StormShaderGalleryItem(
-            id = "ra_${p.id}_${p.path.hashCode()}",
+            id = "ra_${p.id}",
             name = p.localizedName(context),
             category = if (isCust) "custom" else p.category.ifBlank { "handheld" },
             builtInFilterMode = null,
@@ -812,7 +899,29 @@ private fun buildBaseGalleryItems(
             subtitle = p.description.ifBlank { File(p.path).name },
         )
     }
-    return items
+    return deduplicateGalleryItems(items)
+}
+
+internal fun deduplicateGalleryItems(items: List<StormShaderGalleryItem>): List<StormShaderGalleryItem> {
+    val seenIds = HashSet<String>()
+    val seenPaths = HashSet<String>()
+    val seenAliasKeys = HashSet<String>()
+    val out = ArrayList<StormShaderGalleryItem>(items.size)
+    for (item in items) {
+        if (!seenIds.add(item.id)) continue
+        val path = item.presetPath?.trim().orEmpty()
+        if (path.isNotEmpty() && !item.isCustom) {
+            val normPath = ShaderRepository.normalizeShaderPath(path)
+            if (!seenPaths.add(normPath)) continue
+            val aliasKey = ShaderRepository.canonicalShaderDedupeKey(path, item.id)
+            if (!seenAliasKeys.add(aliasKey)) continue
+        } else if (path.isNotEmpty()) {
+            val normPath = ShaderRepository.normalizeShaderPath(path)
+            if (!seenPaths.add(normPath)) continue
+        }
+        out += item
+    }
+    return out
 }
 
 private fun scanCustomSafPresets(context: Context, rootUri: Uri): List<StormShaderGalleryItem> {
@@ -851,16 +960,21 @@ private fun scanCustomSafPresets(context: Context, rootUri: Uri): List<StormShad
     return found
 }
 
-private fun findInitialSelectedItem(
+internal fun findInitialSelectedItem(
     items: List<StormShaderGalleryItem>,
     builtInFilter: Int,
     presetPath: String,
 ): StormShaderGalleryItem? {
-    val normalized = presetPath.trim()
+    val normalized = ShaderRepository.normalizeShaderPath(presetPath)
     if (normalized.isNotEmpty()) {
-        items.firstOrNull { it.presetPath.equals(normalized, ignoreCase = true) }?.let { return it }
+        items.firstOrNull { item ->
+            val p = ShaderRepository.normalizeShaderPath(item.presetPath)
+            p.isNotEmpty() && p == normalized
+        }?.let { return it }
+        items.firstOrNull { it.id == presetPath.trim() }?.let { return it }
+        return null
     }
-    return items.firstOrNull { it.builtInFilterMode == builtInFilter && it.isBuiltin }
+    return items.firstOrNull { it.isBuiltin && it.builtInFilterMode == builtInFilter }
         ?: items.firstOrNull()
 }
 

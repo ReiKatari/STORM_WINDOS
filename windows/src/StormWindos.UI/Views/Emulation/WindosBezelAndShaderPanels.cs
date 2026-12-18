@@ -69,7 +69,7 @@ public sealed class WindosBezelGalleryPanel : StackPanel
         hdr.Children.Add(localBtn);
 
         var onlineBtn = new AuroraVolumetricButton { IsHero = _showOnline, Height = 28, Margin = new Thickness(0, 0, 6, 4), Padding = new Thickness(10, 0) };
-        onlineBtn.Content = new TextBlock { Text = Loc("BezelTabOnline", "Online Catalog (TheBezelProject / Duimon)", "Онлайн-каталог"), FontSize = 11, FontWeight = FontWeight.SemiBold, Foreground = _showOnline ? Brushes.White : StormThemeBrushes.PrimaryText, VerticalAlignment = VerticalAlignment.Center };
+        onlineBtn.Content = new TextBlock { Text = Loc("BezelTabOnline", "Online Catalog", "Онлайн-каталог"), FontSize = 11, FontWeight = FontWeight.SemiBold, Foreground = _showOnline ? Brushes.White : StormThemeBrushes.PrimaryText, VerticalAlignment = VerticalAlignment.Center };
         onlineBtn.Click += (_, _) => { _showOnline = true; Rebuild(); };
         hdr.Children.Add(onlineBtn);
 
@@ -395,8 +395,7 @@ public sealed class WindosRetroArchShaderPanel : StackPanel
             Child = previewGrid,
         });
 
-        // Category Filter Pills + Search
-        var catRow = new WrapPanel { Orientation = Orientation.Horizontal };
+        // Category Filter Dropdown + Search
         (string Key, string Label)[] cats =
         [
             ("all", WindosLoc.T("ShaderCatAll")),
@@ -406,24 +405,27 @@ public sealed class WindosRetroArchShaderPanel : StackPanel
             ("upscale", WindosLoc.T("ShaderCatUpscale")),
             ("custom", WindosLoc.T("ShaderCatCustom")),
         ];
-        foreach (var (ck, cl) in cats)
+        int catIdx = Math.Max(0, Array.FindIndex(cats, c => string.Equals(c.Key, _activeCategory, StringComparison.Ordinal)));
+        var catCombo = new ComboBox
         {
-            bool sel = string.Equals(_activeCategory, ck, StringComparison.Ordinal);
-            var pill = new Border
+            HorizontalAlignment = HorizontalAlignment.Stretch,
+            ItemsSource = cats.Select(c => new DropdownOptionItem(c.Label, "ic_cat_all_games.png")).ToArray(),
+            ItemTemplate = StormDropdownIcons.ItemTemplate,
+            SelectedIndex = catIdx
+        };
+        catCombo.SelectionChanged += (_, _) =>
+        {
+            if (catCombo.SelectedIndex >= 0 && catCombo.SelectedIndex < cats.Length)
             {
-                Margin = new Thickness(0, 0, 6, 4),
-                Padding = new Thickness(10, 4),
-                CornerRadius = new CornerRadius(14),
-                Cursor = new Cursor(StandardCursorType.Hand),
-                Background = sel ? new SolidColorBrush(Color.FromArgb(48, accentColor.R, accentColor.G, accentColor.B)) : StormThemeBrushes.RowSurface,
-                BorderBrush = sel ? new SolidColorBrush(accentColor) : StormThemeBrushes.SubtleBorder,
-                BorderThickness = new Thickness(1),
-                Child = new TextBlock { Text = cl, FontSize = 11, FontWeight = sel ? FontWeight.Bold : FontWeight.Medium, Foreground = sel ? StormThemeBrushes.PrimaryText : StormThemeBrushes.SecondaryText }
-            };
-            pill.PointerPressed += (_, _) => { _activeCategory = ck; Rebuild(); };
-            catRow.Children.Add(pill);
-        }
-        Children.Add(catRow);
+                string next = cats[catCombo.SelectedIndex].Key;
+                if (!string.Equals(_activeCategory, next, StringComparison.Ordinal))
+                {
+                    _activeCategory = next;
+                    Rebuild();
+                }
+            }
+        };
+        Children.Add(catCombo);
 
         var searchBox = new AuroraSearchBox { Text = _searchQuery, PlaceholderText = WindosLoc.T("ShaderSearchHint"), HorizontalAlignment = HorizontalAlignment.Stretch };
         searchBox.TextChanged += (_, _) => { _searchQuery = searchBox.Text ?? string.Empty; Rebuild(); };
@@ -459,6 +461,9 @@ public sealed class WindosRetroArchShaderPanel : StackPanel
             bool qOk = string.IsNullOrEmpty(qLow) || Path.GetFileName(p).ToLowerInvariant().Contains(qLow);
             return catOk && qOk;
         }).ToList();
+        int selectedPresetIdx = !string.IsNullOrEmpty(_stagedPresetPath)
+            ? presets.FindIndex(p => RetroArchShaderEngine.PathsEqual(p, _stagedPresetPath))
+            : -1;
         var presetCombo = new ComboBox
         {
             MinWidth = 210,
@@ -466,9 +471,7 @@ public sealed class WindosRetroArchShaderPanel : StackPanel
             ItemsSource = new[] { Loc("ShaderPickPreset", "Load Preset...", "Загрузить пресет...") }
                 .Concat(presets.Select(Path.GetFileNameWithoutExtension))
                 .ToArray(),
-            SelectedIndex = !string.IsNullOrEmpty(_stagedPresetPath)
-                ? presets.FindIndex(p => string.Equals(p, _stagedPresetPath, StringComparison.OrdinalIgnoreCase)) + 1
-                : 0,
+            SelectedIndex = selectedPresetIdx >= 0 ? selectedPresetIdx + 1 : 0,
         };
         presetCombo.SelectionChanged += (_, _) =>
         {
@@ -523,9 +526,71 @@ public sealed class WindosRetroArchShaderPanel : StackPanel
 
         var clearBtn = new AuroraVolumetricButton { Height = 30, Margin = new Thickness(0, 0, 0, 4), Padding = new Thickness(10, 0) };
         clearBtn.Content = new TextBlock { Text = Loc("ShaderOffName", "Off", "Отключить"), FontSize = 11, FontWeight = FontWeight.SemiBold, Foreground = new SolidColorBrush(Color.Parse("#EF4444")), VerticalAlignment = VerticalAlignment.Center };
-        clearBtn.Click += (_, _) => { _chain = new WinShaderChainConfig(); ApplyChainNow(); Rebuild(); };
+        clearBtn.Click += (_, _) => { _stagedPresetPath = string.Empty; _chain = new WinShaderChainConfig(); ApplyChainNow(); Rebuild(); };
         toolbar.Children.Add(clearBtn);
         Children.Add(toolbar);
+
+        // Deduplicated Shader Gallery List (strict single-row selection by normalized slangPath)
+        var galleryBorder = new Border
+        {
+            MaxHeight = 190,
+            Padding = new Thickness(6),
+            CornerRadius = new CornerRadius(10),
+            Background = StormThemeBrushes.RowSurface,
+            BorderBrush = StormThemeBrushes.SubtleBorder,
+            BorderThickness = new Thickness(1),
+        };
+        var galleryStack = new StackPanel { Spacing = 4 };
+        string? highlightedPreset = selectedPresetIdx >= 0 ? presets[selectedPresetIdx] : null;
+        foreach (string p in presets)
+        {
+            string capturedPath = p;
+            bool isRowSelected = highlightedPreset != null && RetroArchShaderEngine.PathsEqual(capturedPath, highlightedPreset);
+            var rowBorder = new Border
+            {
+                Padding = new Thickness(10, 6),
+                CornerRadius = new CornerRadius(8),
+                Background = isRowSelected ? StormThemeBrushes.HoverSurface : Brushes.Transparent,
+                BorderBrush = isRowSelected ? new SolidColorBrush(accentColor) : StormThemeBrushes.SubtleBorder,
+                BorderThickness = new Thickness(isRowSelected ? 1.5 : 1),
+                Cursor = new Cursor(StandardCursorType.Hand),
+            };
+            var rowGrid = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), ColumnSpacing = 8 };
+            rowGrid.Children.Add(new TextBlock
+            {
+                Text = Path.GetFileNameWithoutExtension(capturedPath),
+                FontSize = 11.5,
+                FontWeight = isRowSelected ? FontWeight.Bold : FontWeight.Medium,
+                Foreground = isRowSelected ? new SolidColorBrush(accentColor) : StormThemeBrushes.PrimaryText,
+                VerticalAlignment = VerticalAlignment.Center,
+                TextTrimming = TextTrimming.CharacterEllipsis,
+            });
+            var relTag = new TextBlock
+            {
+                Text = Path.GetFileName(capturedPath),
+                FontSize = 10,
+                Foreground = StormThemeBrushes.SecondaryText,
+                VerticalAlignment = VerticalAlignment.Center,
+            };
+            rowGrid.Children.Add(relTag);
+            Grid.SetColumn(relTag, 1);
+            rowBorder.Child = rowGrid;
+            rowBorder.PointerPressed += (_, _) =>
+            {
+                AuroraTactileFeedbackService.Instance.PlayClick();
+                _stagedPresetPath = capturedPath;
+                _chain = RetroArchShaderEngine.ParseChain(capturedPath);
+                previewCtrl.SetPreviewState(StormShaderPreviewControl.ResolveModeFromPath(capturedPath), capturedPath, accentColor);
+                Rebuild();
+            };
+            galleryStack.Children.Add(rowBorder);
+        }
+        galleryBorder.Child = new ScrollViewer
+        {
+            Content = galleryStack,
+            VerticalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Auto,
+        };
+        Children.Add(galleryBorder);
 
         if (_showOnlineCatalog)
         {
