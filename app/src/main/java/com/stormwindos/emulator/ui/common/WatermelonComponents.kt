@@ -6,6 +6,7 @@ import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -56,12 +57,40 @@ import androidx.compose.material.Text
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.AspectRatio
+import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.AutoFixHigh
+import androidx.compose.material.icons.filled.Cable
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material.icons.filled.CreateNewFolder
+import androidx.compose.material.icons.filled.Description
+import androidx.compose.material.icons.filled.Devices
+import androidx.compose.material.icons.filled.EmojiEvents
+import androidx.compose.material.icons.filled.Folder
+import androidx.compose.material.icons.filled.Gamepad
+import androidx.compose.material.icons.filled.GraphicEq
+import androidx.compose.material.icons.filled.GridView
+import androidx.compose.material.icons.filled.Image
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Language
+import androidx.compose.material.icons.filled.LibraryBooks
+import androidx.compose.material.icons.filled.Memory
+import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Remove
+import androidx.compose.material.icons.filled.Restore
+import androidx.compose.material.icons.filled.Save
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.SportsEsports
+import androidx.compose.material.icons.filled.Storage
+import androidx.compose.material.icons.filled.SystemUpdate
 import androidx.compose.material.icons.filled.Tune
+import androidx.compose.material.icons.filled.Tv
+import androidx.compose.material.icons.filled.Videocam
+import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -95,6 +124,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.stormwindos.emulator.R
 import com.stormwindos.emulator.ui.theme.AppThemeManager
+import com.stormwindos.emulator.ui.theme.Manrope
 import com.stormwindos.emulator.ui.theme.SpaceGrotesk
 import com.stormwindos.emulator.ui.theme.WatermelonMono
 import com.stormwindos.emulator.ui.theme.findComponentActivity
@@ -539,7 +569,359 @@ data class StormChoiceOption(
     val title: String,
     val subtitle: String? = null,
     val enabled: Boolean = true,
+    val swatchColor: Color? = null,
 )
+
+fun settingsCategoryAccent(icon: ImageVector): Color = when (icon) {
+    Icons.Filled.Memory, Icons.Filled.Speed -> Color(0xFF3B82F6)
+    Icons.Filled.Videocam, Icons.Filled.Tv, Icons.Filled.GridView, Icons.Filled.Visibility,
+    Icons.Filled.AspectRatio, Icons.Filled.Image, Icons.Filled.AutoFixHigh, Icons.Filled.AutoAwesome -> Color(0xFF06B6D4)
+    Icons.Filled.GraphicEq -> Color(0xFFA855F7)
+    Icons.Filled.Gamepad, Icons.Filled.Devices, Icons.Filled.SportsEsports -> Color(0xFF10B981)
+    Icons.Filled.EmojiEvents -> Color(0xFFF59E0B)
+    Icons.Filled.Cable -> Color(0xFF6366F1)
+    Icons.Filled.Folder, Icons.Filled.CreateNewFolder, Icons.Filled.Storage -> Color(0xFFF97316)
+    Icons.Filled.Description, Icons.Filled.Save -> Color(0xFF14B8A6)
+    Icons.Filled.Settings, Icons.Filled.Palette, Icons.Filled.Language, Icons.Filled.Restore -> Color(0xFFEC4899)
+    Icons.Filled.Info, Icons.Filled.Refresh, Icons.Filled.ContentCopy, Icons.Filled.LibraryBooks,
+    Icons.Filled.SystemUpdate -> Color(0xFF38BDF8)
+    else -> Color(0xFF38BDF8)
+}
+
+@Composable
+fun StormSettingsIconBadge(
+    icon: ImageVector,
+    accent: Color = settingsCategoryAccent(icon),
+    size: Dp = 38.dp,
+    iconSize: Dp = 20.dp,
+    modifier: Modifier = Modifier,
+) {
+    Box(
+        modifier = modifier
+            .size(size)
+            .clip(RoundedCornerShape(11.dp))
+            .background(accent.copy(alpha = 0.14f))
+            .border(1.dp, accent.copy(alpha = 0.42f), RoundedCornerShape(11.dp)),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = accent,
+            modifier = Modifier.size(iconSize),
+        )
+    }
+}
+
+@Composable
+fun StormDsSwitch(
+    checked: Boolean,
+    onCheckedChange: ((Boolean) -> Unit)? = null,
+    enabled: Boolean = true,
+    modifier: Modifier = Modifier,
+) {
+    val colors = watermelon
+    val trackColor by animateColorAsState(
+        targetValue = if (checked) colors.green.copy(alpha = 0.45f) else colors.switchOff,
+        animationSpec = tween(180),
+        label = "ds_switch_track",
+    )
+    val thumbColor by animateColorAsState(
+        targetValue = if (checked) colors.green else colors.text3,
+        animationSpec = tween(180),
+        label = "ds_switch_thumb",
+    )
+    val thumbOffset by animateDpAsState(
+        targetValue = if (checked) 22.dp else 0.dp,
+        animationSpec = tween(180),
+        label = "ds_switch_offset",
+    )
+    Box(
+        modifier = modifier
+            .size(width = 44.dp, height = 22.dp)
+            .alpha(if (enabled) 1f else 0.38f)
+            .let { base ->
+                if (onCheckedChange != null && enabled) {
+                    base.clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                    ) { onCheckedChange(!checked) }
+                } else {
+                    base
+                }
+            },
+        contentAlignment = Alignment.CenterStart,
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(14.dp)
+                .clip(RoundedCornerShape(7.dp))
+                .background(trackColor),
+        )
+        Box(
+            modifier = Modifier
+                .offset(x = thumbOffset)
+                .size(22.dp)
+                .shadow(2.dp, CircleShape)
+                .clip(CircleShape)
+                .background(thumbColor),
+        )
+    }
+}
+
+@Composable
+fun StormDsPreferenceCategory(
+    title: String,
+    modifier: Modifier = Modifier,
+) {
+    val colors = watermelon
+    Text(
+        text = title.uppercase(),
+        color = colors.green,
+        fontFamily = SpaceGrotesk,
+        fontSize = 12.5.sp,
+        fontWeight = FontWeight.Bold,
+        letterSpacing = 1.0.sp,
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 8.dp),
+    )
+}
+
+@Composable
+fun StormDsPreferenceCard(
+    title: String,
+    summary: String? = null,
+    icon: ImageVector? = null,
+    iconTint: Color? = null,
+    enabled: Boolean = true,
+    horizontalPadding: Dp = 16.dp,
+    onClick: (() -> Unit)? = null,
+    trailing: (@Composable () -> Unit)? = null,
+) {
+    val colors = watermelon
+    val shape = RoundedCornerShape(13.dp)
+    val interactionSource = remember { MutableInteractionSource() }
+    val isFocused by interactionSource.collectIsFocusedAsState()
+    val isPressed by interactionSource.collectIsPressedAsState()
+    val bgColor = if (isFocused || isPressed) colors.surface3 else colors.surface2
+    val borderWidth = if (isFocused) 2.dp else 1.dp
+    val borderColor = if (isFocused) colors.green else colors.line
+    val contentAlpha = if (enabled) 1f else 0.38f
+
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = horizontalPadding, vertical = 4.dp),
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 58.dp)
+                .clip(shape)
+                .background(bgColor)
+                .border(borderWidth, borderColor, shape)
+                .stormTvFocusRing(interactionSource, shape = shape)
+                .let { base ->
+                    if (onClick != null) {
+                        base.clickable(
+                            interactionSource = interactionSource,
+                            indication = LocalIndication.current,
+                            enabled = enabled,
+                            onClick = onClick,
+                        )
+                    } else {
+                        base
+                    }
+                }
+                .padding(start = 15.dp, end = 12.dp, top = 11.dp, bottom = 11.dp)
+                .alpha(contentAlpha),
+        ) {
+            if (icon != null) {
+                StormSettingsIconBadge(
+                    icon = icon,
+                    accent = iconTint ?: settingsCategoryAccent(icon),
+                )
+                Spacer(Modifier.width(12.dp))
+            }
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = title,
+                    color = colors.text,
+                    fontFamily = SpaceGrotesk,
+                    fontSize = 14.5.sp,
+                    fontWeight = FontWeight.SemiBold,
+                )
+                if (!summary.isNullOrBlank()) {
+                    Spacer(Modifier.height(2.dp))
+                    Text(
+                        text = summary,
+                        color = colors.text2,
+                        fontFamily = Manrope,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Medium,
+                    )
+                }
+            }
+            if (trailing != null) {
+                Spacer(Modifier.width(10.dp))
+                trailing()
+            }
+        }
+    }
+}
+
+@Composable
+fun StormDsSwitchPreferenceCard(
+    title: String,
+    summary: String? = null,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    icon: ImageVector? = null,
+    iconTint: Color? = null,
+    enabled: Boolean = true,
+    horizontalPadding: Dp = 16.dp,
+) {
+    StormDsPreferenceCard(
+        title = title,
+        summary = summary,
+        icon = icon,
+        iconTint = iconTint,
+        enabled = enabled,
+        horizontalPadding = horizontalPadding,
+        onClick = { onCheckedChange(!checked) },
+        trailing = {
+            StormDsSwitch(
+                checked = checked,
+                onCheckedChange = onCheckedChange,
+                enabled = enabled,
+            )
+        },
+    )
+}
+
+@Composable
+fun StormDsSeekBarPreferenceCard(
+    title: String,
+    valueText: String,
+    value: Float,
+    valueRange: ClosedFloatingPointRange<Float>,
+    onValueChangeFinished: (Float) -> Unit,
+    formatValue: (Float) -> String = { it.toInt().toString() },
+    steps: Int = 0,
+    icon: ImageVector? = null,
+    enabled: Boolean = true,
+    horizontalPadding: Dp = 16.dp,
+    summary: String? = null,
+) {
+    val colors = watermelon
+    var showDialog by remember { mutableStateOf(false) }
+    var inlineSliderValue by remember(value) {
+        mutableFloatStateOf(value.coerceIn(valueRange.start, valueRange.endInclusive))
+    }
+    val shape = RoundedCornerShape(13.dp)
+    val contentAlpha = if (enabled) 1f else 0.38f
+
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = horizontalPadding, vertical = 4.dp),
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(shape)
+                .background(colors.surface2)
+                .border(1.dp, colors.line, shape)
+                .padding(start = 15.dp, end = 12.dp, top = 11.dp, bottom = 9.dp)
+                .alpha(contentAlpha),
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable(enabled = enabled) { showDialog = true },
+            ) {
+                if (icon != null) {
+                    StormSettingsIconBadge(
+                        icon = icon,
+                        accent = settingsCategoryAccent(icon),
+                    )
+                    Spacer(Modifier.width(12.dp))
+                }
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = title,
+                        color = colors.text,
+                        fontFamily = SpaceGrotesk,
+                        fontSize = 14.5.sp,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                    if (!summary.isNullOrBlank()) {
+                        Spacer(Modifier.height(2.dp))
+                        Text(
+                            text = summary,
+                            color = colors.text2,
+                            fontFamily = Manrope,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Medium,
+                        )
+                    }
+                }
+            }
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 2.dp),
+            ) {
+                Slider(
+                    value = inlineSliderValue,
+                    onValueChange = { inlineSliderValue = it },
+                    onValueChangeFinished = {
+                        if (enabled) onValueChangeFinished(inlineSliderValue)
+                    },
+                    valueRange = valueRange,
+                    steps = steps,
+                    enabled = enabled,
+                    colors = SliderDefaults.colors(
+                        thumbColor = colors.green,
+                        activeTrackColor = colors.green,
+                        inactiveTrackColor = colors.switchOff,
+                    ),
+                    modifier = Modifier.weight(1f),
+                )
+                Spacer(Modifier.width(10.dp))
+                Text(
+                    text = formatValue(inlineSliderValue),
+                    color = colors.text2,
+                    fontFamily = WatermelonMono,
+                    fontSize = 11.sp,
+                    maxLines = 1,
+                )
+            }
+        }
+    }
+
+    if (showDialog) {
+        StormSettingsSeekBarDialog(
+            title = title,
+            subtitle = valueText,
+            icon = icon ?: Icons.Filled.Tune,
+            currentValue = inlineSliderValue.toInt(),
+            minValue = valueRange.start.toInt(),
+            maxValue = valueRange.endInclusive.toInt(),
+            valueFormatter = { v -> formatValue(v.toFloat()) },
+            onConfirm = { chosen ->
+                inlineSliderValue = chosen.toFloat()
+                onValueChangeFinished(chosen.toFloat())
+            },
+            onDismiss = { showDialog = false },
+        )
+    }
+}
 
 @Composable
 fun StormPreferenceCardRow(
@@ -1042,6 +1424,16 @@ fun StormSettingsChoiceDialog(
                         }
                         .padding(horizontal = 14.dp, vertical = 10.dp),
                 ) {
+                    if (opt.swatchColor != null) {
+                        Box(
+                            modifier = Modifier
+                                .size(22.dp)
+                                .clip(CircleShape)
+                                .background(opt.swatchColor)
+                                .border(1.5.dp, if (selected) colors.text else colors.line, CircleShape),
+                        )
+                        Spacer(Modifier.width(12.dp))
+                    }
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = opt.title,

@@ -2,25 +2,25 @@
   "schema": "storm.emu.qa/1",
   "emulator": "STORM WINDOS",
   "package": "com.stormwindos.emulator",
-  "version": "1.10.4",
-  "version_code": 11004,
-  "artifact_path": "releases/STORM_WINDOS_1.10.4.apk",
-  "artifact_sha256": "c2f0ebdd2e261c9461d08e06fd9fb10c9b509ca4ef65a15679926f3ca2a95026",
+  "version": "1.10.5",
+  "version_code": 11005,
+  "artifact_path": "releases/STORM_WINDOS_1.10.5.apk",
+  "artifact_sha256": "f431bd6f141ce2a522b550c2a45547849f895ef42a13ecebe86e28e8a01ec818",
   "release_artifacts": {
     "android_apk": {
-      "path": "releases/STORM_WINDOS_1.10.4.apk",
-      "sha256": "c2f0ebdd2e261c9461d08e06fd9fb10c9b509ca4ef65a15679926f3ca2a95026",
-      "size_bytes": 45175345
+      "path": "releases/STORM_WINDOS_1.10.5.apk",
+      "sha256": "f431bd6f141ce2a522b550c2a45547849f895ef42a13ecebe86e28e8a01ec818",
+      "size_bytes": 45172529
     },
     "windows_setup": {
-      "path": "releases/STORM_WINDOS_1.10.4_Setup.exe",
-      "sha256": "4e661f01f867beaf7398aa739641bb357adbf490fd0d7b15d77a36b37733a2eb",
+      "path": "releases/STORM_WINDOS_1.10.5_Setup.exe",
+      "sha256": "62b3c97482f6af12be2aa9d0815bf51230fbef4535c86ceeece69aa0a4db053d",
       "size_bytes": 141808040
     },
     "windows_zip": {
-      "path": "releases/STORM_WINDOS_1.10.4_Windows.zip",
-      "sha256": "1f994b660a3a97d3af6c96d57dc0a7e17f3921fc24eaa7b78590761ad25895ec",
-      "size_bytes": 89731120
+      "path": "releases/STORM_WINDOS_1.10.5_Windows.zip",
+      "sha256": "d05db4981defa9c364abb9e31a54bf8d69188b68f0e7b0a61d9cf13d42b81549",
+      "size_bytes": 89731086
     }
   },
   "device": {
@@ -32,7 +32,7 @@
     "resolution": "1440x3120",
     "gpu": "Adreno 830"
   },
-  "rules_version_audited": 285,
+  "rules_version_audited": 290,
   "screen_categories_verified": [
     "about_credits",
     "ingame_hud",
@@ -73,9 +73,9 @@
     "Sega Mega-Tech": 59.92,
     "Sega Mega Play": 58.57
   },
-  "notes": "EQ8 Ultra 285-rule release (Block 20: NES gold circular hotkey bar, authentic cross D-Pads, 5x 3D portrait skins per platform, auto Portrait 3D Skin / Landscape Bezel)",
-  "verified_at_utc": "2026-12-18T16:02:09Z",
-  "previous_version": "1.10.3",
+  "notes": "EQ8 Ultra 290-rule release (Block 21: foreign brand purge, 3 always-visible equal filters, no double padding, unified Settings with STORM SWITCH squircle badges, generic disc parent-folder titles, RU plural hygiene)",
+  "verified_at_utc": "2026-12-18T22:24:12Z",
+  "previous_version": "1.10.4",
   "platforms_verified": [
     {
       "platform": "MS-DOS",

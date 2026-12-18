@@ -22,7 +22,7 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
-import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -46,8 +46,6 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.Icon
 import androidx.compose.material.IconButton
-import androidx.compose.material.Slider
-import androidx.compose.material.SliderDefaults
 import androidx.compose.material.Surface
 import androidx.compose.material.Text
 import androidx.compose.material.icons.Icons
@@ -69,9 +67,8 @@ import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.LibraryBooks
+import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Memory
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.PlayArrow
@@ -80,6 +77,7 @@ import androidx.compose.material.icons.filled.Restore
 import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.Storage
 import androidx.compose.material.icons.filled.Tv
 import androidx.compose.material.icons.filled.Videocam
@@ -129,19 +127,20 @@ import com.stormwindos.emulator.model.ConsoleSystem
 import com.stormwindos.emulator.model.GamepadAxisBinding
 import com.stormwindos.emulator.model.RomViewMode
 import com.stormwindos.emulator.ui.common.StormBottomBackBar
-import com.stormwindos.emulator.ui.common.StormHomeCategoryCard
+import com.stormwindos.emulator.ui.common.StormDsPreferenceCard
+import com.stormwindos.emulator.ui.common.StormDsPreferenceCategory
+import com.stormwindos.emulator.ui.common.StormDsSeekBarPreferenceCard
+import com.stormwindos.emulator.ui.common.StormDsSwitchPreferenceCard
 import com.stormwindos.emulator.ui.common.StormPlatformDropdown
+import com.stormwindos.emulator.ui.common.StormSettingsIconBadge
+import com.stormwindos.emulator.ui.common.settingsCategoryAccent
 import com.stormwindos.emulator.ui.emulator.RewindSpeedStepper
 import com.stormwindos.emulator.ui.emulator.overlay.formatRewindSpeedLabel
 import com.stormwindos.emulator.ui.emulator.shader.StormShaderGalleryDialog
 import com.stormwindos.emulator.ui.common.StormChoiceOption
 import com.stormwindos.emulator.ui.common.StormModalDialog
-import com.stormwindos.emulator.ui.common.StormPreferenceCardRow
 import com.stormwindos.emulator.ui.common.StormSettingsChoiceDialog
-import com.stormwindos.emulator.ui.common.WatermelonCard
 import com.stormwindos.emulator.ui.common.WatermelonRowSeparator
-import com.stormwindos.emulator.ui.common.WatermelonSectionLabel
-import com.stormwindos.emulator.ui.common.WatermelonSwitch
 import com.stormwindos.emulator.ui.common.stormHorizontalSafePadding
 import com.stormwindos.emulator.ui.common.stormTopSystemBarPadding
 import com.stormwindos.emulator.ui.emulator.MultiplayerPanelContent
@@ -546,8 +545,30 @@ private fun SettingsScreen(
     var showPeriodicSaveChoice by remember { mutableStateOf(false) }
     var showCreditsDialog by remember { mutableStateOf(false) }
     var showStorageVolumesDialog by remember { mutableStateOf(false) }
+    var showCpuTimingChoice by remember { mutableStateOf(false) }
+    var showCompilerProfileChoice by remember { mutableStateOf(false) }
+    var showOptProfileChoice by remember { mutableStateOf(false) }
+    var showRunAheadChoice by remember { mutableStateOf(false) }
+    var showRewindSpeedChoice by remember { mutableStateOf(false) }
+    var showResScaleChoice by remember { mutableStateOf(false) }
+    var showFsrModeChoice by remember { mutableStateOf(false) }
+    var showFfModeChoice by remember { mutableStateOf(false) }
+    var showFfSpeedChoice by remember { mutableStateOf(false) }
+    var showCardStyleChoice by remember { mutableStateOf(false) }
+    var showThemeChoice by remember { mutableStateOf(false) }
+    var showAccentChoice by remember { mutableStateOf(false) }
+    var showLanguageChoice by remember { mutableStateOf(false) }
+    var showOrientationChoice by remember { mutableStateOf(false) }
+    var showUpdateSourceChoice by remember { mutableStateOf(false) }
 
     // Live reactive preferences for dynamic HOME summaries & pages
+    var cyclesPref by remember { mutableStateOf(prefs.getString("dosbox_pure_cycles", "auto") ?: "auto") }
+    var optProfile by remember {
+        mutableIntStateOf(prefs.getInt("optimization_profile", if (WindosPrefs.isLowEndDevice) 1 else 2))
+    }
+    var runAheadFrames by remember { mutableIntStateOf(prefs.getInt("run_ahead_frames", 0).coerceIn(0, 3)) }
+    var enableRewind by remember { mutableStateOf(prefs.getBoolean("enable_rewind", true)) }
+    var skipBios by remember { mutableStateOf(prefs.getBoolean("skip_bios", true)) }
     var audioMuted by remember { mutableStateOf(prefs.getBoolean("audio_muted", false)) }
     var audioVolume by remember { mutableFloatStateOf(prefs.getInt("audio_volume", 100).coerceIn(0, 100) / 100f) }
     var audioDrc by remember { mutableStateOf(prefs.getBoolean("audio_drc", true)) }
@@ -947,16 +968,10 @@ private fun SettingsScreen(
                     .padding(horizontal = 16.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(38.dp)
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(colors.surface2)
-                        .border(1.dp, colors.line, RoundedCornerShape(10.dp)),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(pageIcon, contentDescription = null, tint = colors.green, modifier = Modifier.size(20.dp))
-                }
+                StormSettingsIconBadge(
+                    icon = pageIcon,
+                    accent = settingsCategoryAccent(pageIcon),
+                )
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
                     Text(
@@ -1084,7 +1099,7 @@ private fun SettingsScreen(
                 .fillMaxWidth()
                 .stormHorizontalSafePadding()
                 .focusRequester(pageContentFocus).focusGroup().verticalScroll(pageScrollState)
-                .padding(horizontal = 16.dp, vertical = 4.dp),
+                .padding(bottom = 16.dp),
         ) {
             if (searchOpen && searchQuery.isNotBlank()) {
                 val q = searchQuery.trim().lowercase(Locale.ROOT)
@@ -1093,66 +1108,41 @@ private fun SettingsScreen(
                         item.subtitle.lowercase(Locale.ROOT).contains(q) ||
                         item.keywords.lowercase(Locale.ROOT).contains(q)
                 }
-                WatermelonSectionLabel(stringResource(R.string.settings_search_title))
+                StormDsPreferenceCategory(stringResource(R.string.settings_search_title))
                 if (matches.isEmpty()) {
-                    WatermelonCard {
-                        Text(
-                            text = stringResource(R.string.settings_search_empty),
-                            color = colors.text2,
-                            fontFamily = Manrope,
-                            fontSize = 13.5.sp,
-                            textAlign = TextAlign.Center,
-                            modifier = Modifier.fillMaxWidth().padding(24.dp),
-                        )
-                    }
+                    StormDsPreferenceCard(
+                        title = stringResource(R.string.settings_search_empty),
+                        icon = Icons.Filled.Search,
+                    )
                 } else {
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        matches.forEach { item ->
-                            WatermelonCard {
-                                SettingsNavRow(item.icon, item.title, item.subtitle) {
-                                    searchOpen = false
-                                    searchQuery = ""
-                                    currentPageName = item.page.name
-                                }
-                            }
-                        }
+                    matches.forEach { item ->
+                        StormDsPreferenceCard(
+                            title = item.title,
+                            summary = item.subtitle,
+                            icon = item.icon,
+                            onClick = {
+                                searchOpen = false
+                                searchQuery = ""
+                                currentPageName = item.page.name
+                            },
+                        )
                     }
                 }
             } else when (currentPage) {
                 SettingsPage.HOME -> {
-                    // Quick Search pill on HOME matching STORM DS
-                    Spacer(Modifier.height(10.dp))
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(13.dp))
-                            .background(colors.surface)
-                            .border(1.dp, colors.line, RoundedCornerShape(13.dp))
-                            .clickable { searchOpen = true }
-                            .padding(horizontal = 14.dp, vertical = 11.dp),
-                    ) {
-                        Icon(Icons.Filled.Search, contentDescription = null, tint = colors.green, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(10.dp))
-                        Text(
-                            text = stringResource(R.string.settings_search_hint),
-                            color = colors.text3,
-                            fontFamily = Manrope,
-                            fontSize = 13.sp,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-
                     BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
                         val isTabletTwoCol = maxWidth >= 600.dp
                         val renderHomeCategory: @Composable (
                             catTitle: String,
                             entries: List<Triple<ImageVector, String, Pair<String, () -> Unit>>>,
                         ) -> Unit = { catTitle, entries ->
-                            WatermelonSectionLabel(catTitle)
+                            StormDsPreferenceCategory(catTitle)
                             if (isTabletTwoCol) {
-                                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Column(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 16.dp),
+                                ) {
                                     entries.chunked(2).forEach { pair ->
                                         Row(
                                             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -1160,10 +1150,11 @@ private fun SettingsScreen(
                                         ) {
                                             pair.forEach { (ic, ttl, subClick) ->
                                                 Box(modifier = Modifier.weight(1f)) {
-                                                    StormHomeCategoryCard(
+                                                    StormDsPreferenceCard(
                                                         title = ttl,
                                                         summary = subClick.first,
                                                         icon = ic,
+                                                        horizontalPadding = 0.dp,
                                                         onClick = subClick.second,
                                                     )
                                                 }
@@ -1173,15 +1164,13 @@ private fun SettingsScreen(
                                     }
                                 }
                             } else {
-                                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    entries.forEach { (ic, ttl, subClick) ->
-                                        StormHomeCategoryCard(
-                                            title = ttl,
-                                            summary = subClick.first,
-                                            icon = ic,
-                                            onClick = subClick.second,
-                                        )
-                                    }
+                                entries.forEach { (ic, ttl, subClick) ->
+                                    StormDsPreferenceCard(
+                                        title = ttl,
+                                        summary = subClick.first,
+                                        icon = ic,
+                                        onClick = subClick.second,
+                                    )
                                 }
                             }
                         }
@@ -1221,488 +1210,282 @@ private fun SettingsScreen(
                 }
 
                 SettingsPage.SYSTEM -> {
-                    // 1. Engine (STORM CORE & STORM COMPILER)
-                    WatermelonSectionLabel(stringResource(R.string.sys_engine_section))
-                    WatermelonCard {
-                        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            // Unified STORM CORE active architecture card
-                            Column(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clip(RoundedCornerShape(10.dp))
-                                    .background(colors.surface2)
-                                    .border(1.dp, colors.line, RoundedCornerShape(10.dp))
-                                    .padding(horizontal = 12.dp, vertical = 10.dp),
-                                verticalArrangement = Arrangement.spacedBy(4.dp),
-                            ) {
-                                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                                    Text(
-                                        text = "STORM CORE $cleanAppVer",
-                                        color = colors.text,
-                                        fontFamily = SpaceGrotesk,
-                                        fontSize = 14.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        modifier = Modifier.weight(1f),
-                                    )
-                                    Box(
-                                        modifier = Modifier
-                                            .clip(RoundedCornerShape(6.dp))
-                                            .background(colors.greenDim)
-                                            .border(0.8.dp, colors.green.copy(alpha = 0.65f), RoundedCornerShape(6.dp))
-                                            .padding(horizontal = 7.dp, vertical = 2.dp),
-                                    ) {
-                                        Text(
-                                            text = "10",
-                                            color = colors.green,
-                                            fontFamily = WatermelonMono,
-                                            fontSize = 10.5.sp,
-                                            fontWeight = FontWeight.Bold,
-                                        )
-                                    }
-                                }
-                                Text(
-                                    text = stringResource(R.string.sys_core_arch_subtitle),
-                                    color = colors.green,
-                                    fontFamily = WatermelonMono,
-                                    fontSize = 11.sp,
-                                )
-                            }
-
-                            var cyclesPref by remember { mutableStateOf(prefs.getString("dosbox_pure_cycles", "auto") ?: "auto") }
-                            Text(
-                                text = stringResource(R.string.sys_dosbox_cycles_title),
-                                color = colors.text,
-                                fontFamily = SpaceGrotesk,
-                                fontSize = 13.sp,
-                                fontWeight = FontWeight.SemiBold,
-                            )
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                                listOf(
-                                    "auto" to stringResource(R.string.auto),
-                                    "max" to stringResource(R.string.compiler_mode_max),
-                                    "3000" to "8086",
-                                    "25000" to "486",
-                                ).forEach { (valStr, lbl) ->
-                                    GridSelectChip(lbl, cyclesPref == valStr, Modifier.weight(1f)) {
-                                        cyclesPref = valStr
-                                        prefs.edit().putString("dosbox_pure_cycles", valStr).apply()
-                                    }
-                                }
-                            }
-                            Text(
-                                text = stringResource(
-                                    when (cyclesPref) {
-                                        "max" -> R.string.cpu_timing_max_desc
-                                        "3000" -> R.string.cpu_timing_8086_desc
-                                        "25000" -> R.string.cpu_timing_486_desc
-                                        else -> R.string.cpu_timing_auto_desc
-                                    },
-                                ),
-                                color = colors.text2,
-                                fontSize = 11.5.sp,
-                            )
-
-                            WatermelonRowSeparator()
-
-                            // Unified 5-profile STORM COMPILER selector (Auto / Compatibility / Balanced / Performance / Ultra)
-                            val compilerProfile = WindosPrefs.getEffectiveCompilerProfile()
-                            Text(
-                                text = stringResource(R.string.sys_compiler_section),
-                                color = colors.text,
-                                fontFamily = SpaceGrotesk,
-                                fontSize = 13.5.sp,
-                                fontWeight = FontWeight.Bold,
-                            )
-                            val profileOptions = listOf(
-                                NativeCore.COMPILER_PROFILE_AUTO to stringResource(R.string.compiler_profile_auto),
-                                NativeCore.COMPILER_PROFILE_COMPATIBILITY to stringResource(R.string.compiler_profile_compatibility),
-                                NativeCore.COMPILER_PROFILE_BALANCED to stringResource(R.string.compiler_profile_balanced),
-                                NativeCore.COMPILER_PROFILE_PERFORMANCE to stringResource(R.string.compiler_profile_performance),
-                                NativeCore.COMPILER_PROFILE_ULTRA to stringResource(R.string.compiler_profile_ultra),
-                            )
-                            profileOptions.chunked(2).forEach { pair ->
-                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                                    pair.forEach { (id, lbl) ->
-                                        GridSelectChip(lbl, compilerProfile == id, Modifier.weight(1f)) {
-                                            WindosPrefs.setStormCompilerProfile(id)
-                                        }
-                                    }
-                                    if (pair.size == 1) {
-                                        Spacer(Modifier.weight(1f))
-                                    }
-                                }
-                            }
-                            Text(
-                                text = stringResource(
-                                    when (compilerProfile) {
-                                        NativeCore.COMPILER_PROFILE_COMPATIBILITY -> R.string.compiler_profile_compatibility_desc
-                                        NativeCore.COMPILER_PROFILE_BALANCED -> R.string.compiler_profile_balanced_desc
-                                        NativeCore.COMPILER_PROFILE_PERFORMANCE -> R.string.compiler_profile_performance_desc
-                                        NativeCore.COMPILER_PROFILE_ULTRA -> R.string.compiler_profile_ultra_desc
-                                        else -> R.string.compiler_profile_auto_desc
-                                    },
-                                ),
-                                color = colors.text2,
-                                fontSize = 11.5.sp,
-                            )
-
-                            // Optimization Profile
-                            val recLabel = stringResource(if (WindosPrefs.isLowEndDevice) R.string.compiler_profile_balanced else R.string.compiler_profile_performance)
-                            Text(
-                                text = stringResource(R.string.opt_profile_title),
-                                color = colors.text,
-                                fontFamily = SpaceGrotesk,
-                                fontSize = 13.sp,
-                                fontWeight = FontWeight.SemiBold,
-                            )
-                            Text(
-                                text = stringResource(R.string.opt_device_info_fmt, WindosPrefs.detectedPrimaryAbi, WindosPrefs.detectedTotalRamMb, recLabel),
-                                color = colors.green,
-                                fontFamily = WatermelonMono,
-                                fontSize = 11.sp,
-                            )
-                            var optProfile by remember {
-                                mutableIntStateOf(prefs.getInt("optimization_profile", if (WindosPrefs.isLowEndDevice) 1 else 2))
-                            }
-                            listOf(
-                                0 to stringResource(R.string.opt_lite),
-                                1 to stringResource(R.string.opt_balanced),
-                                2 to stringResource(R.string.opt_performance),
-                                3 to stringResource(R.string.opt_accuracy),
-                            ).chunked(2).forEach { pair ->
-                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                                    pair.forEach { (id, lbl) ->
-                                        GridSelectChip(lbl, optProfile == id, Modifier.weight(1f)) {
-                                            optProfile = id
-                                            prefs.edit().putInt("optimization_profile", id).apply()
-                                        }
-                                    }
-                                }
-                            }
-                            Text(
-                                text = stringResource(
-                                    when (optProfile) {
-                                        0 -> R.string.opt_lite_desc
-                                        1 -> R.string.opt_balanced_desc
-                                        3 -> R.string.opt_accuracy_desc
-                                        else -> R.string.opt_performance_desc
-                                    },
-                                ),
-                                color = colors.text2,
-                                fontSize = 11.5.sp,
-                            )
-
-                            SettingsSwitchRow(stringResource(R.string.sys_compiler_telemetry), WindosPrefs.showCompilerTelemetryState.value) { c ->
-                                WindosPrefs.showCompilerTelemetryState.value = c
-                                prefs.edit().putBoolean("show_compiler_telemetry", c).apply()
-                            }
-                        }
+                    val cyclesLabel = when (cyclesPref) {
+                        "max" -> stringResource(R.string.compiler_mode_max)
+                        "3000" -> "8086"
+                        "25000" -> "486"
+                        else -> stringResource(R.string.auto)
                     }
+                    val cyclesDesc = stringResource(
+                        when (cyclesPref) {
+                            "max" -> R.string.cpu_timing_max_desc
+                            "3000" -> R.string.cpu_timing_8086_desc
+                            "25000" -> R.string.cpu_timing_486_desc
+                            else -> R.string.cpu_timing_auto_desc
+                        },
+                    )
+                    val compilerProfile = WindosPrefs.getEffectiveCompilerProfile()
+                    val compilerProfileDesc = stringResource(
+                        when (compilerProfile) {
+                            NativeCore.COMPILER_PROFILE_COMPATIBILITY -> R.string.compiler_profile_compatibility_desc
+                            NativeCore.COMPILER_PROFILE_BALANCED -> R.string.compiler_profile_balanced_desc
+                            NativeCore.COMPILER_PROFILE_PERFORMANCE -> R.string.compiler_profile_performance_desc
+                            NativeCore.COMPILER_PROFILE_ULTRA -> R.string.compiler_profile_ultra_desc
+                            else -> R.string.compiler_profile_auto_desc
+                        },
+                    )
+                    val recLabel = stringResource(if (WindosPrefs.isLowEndDevice) R.string.compiler_profile_balanced else R.string.compiler_profile_performance)
+                    val optLabel = stringResource(
+                        when (optProfile) {
+                            0 -> R.string.opt_lite
+                            1 -> R.string.opt_balanced
+                            3 -> R.string.opt_accuracy
+                            else -> R.string.opt_performance
+                        },
+                    )
+                    val deviceInfo = stringResource(R.string.opt_device_info_fmt, WindosPrefs.detectedPrimaryAbi, WindosPrefs.detectedTotalRamMb, recLabel)
 
-                    // 2. OS Disk Images & BIOS (compact expandable group)
-                    var osDisksExpanded by rememberSaveable { mutableStateOf(false) }
+                    StormDsPreferenceCategory(stringResource(R.string.sys_engine_section))
+                    StormDsPreferenceCard(
+                        title = "STORM CORE $cleanAppVer",
+                        summary = stringResource(R.string.sys_core_arch_subtitle),
+                        icon = Icons.Filled.Memory,
+                    )
+                    StormDsPreferenceCard(
+                        title = stringResource(R.string.sys_dosbox_cycles_title),
+                        summary = "$cyclesLabel \u2022 $cyclesDesc",
+                        icon = Icons.Filled.Speed,
+                        onClick = { showCpuTimingChoice = true },
+                    )
+                    StormDsPreferenceCard(
+                        title = stringResource(R.string.sys_compiler_section),
+                        summary = "$jitLabel \u2022 $compilerProfileDesc",
+                        icon = Icons.Filled.Speed,
+                        onClick = { showCompilerProfileChoice = true },
+                    )
+                    StormDsPreferenceCard(
+                        title = stringResource(R.string.opt_profile_title),
+                        summary = "$optLabel \u2022 $deviceInfo",
+                        icon = Icons.Filled.Memory,
+                        onClick = { showOptProfileChoice = true },
+                    )
+                    StormDsSwitchPreferenceCard(
+                        title = stringResource(R.string.sys_compiler_telemetry),
+                        checked = WindosPrefs.showCompilerTelemetryState.value,
+                        icon = Icons.Filled.Speed,
+                        onCheckedChange = { c ->
+                            WindosPrefs.showCompilerTelemetryState.value = c
+                            prefs.edit().putBoolean("show_compiler_telemetry", c).apply()
+                        },
+                    )
+
                     val configuredDisksCount = OS_DISK_TARGETS.count { (osSystem, _) ->
                         WindosPrefs.getOsDiskPathFor(osSystem).isNotBlank()
                     }
-                    WatermelonSectionLabel(stringResource(R.string.sys_os_disks_section))
-                    WatermelonCard {
-                        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clip(RoundedCornerShape(10.dp))
-                                    .clickable { osDisksExpanded = !osDisksExpanded }
-                                    .padding(vertical = 4.dp),
-                            ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(36.dp)
-                                        .clip(RoundedCornerShape(10.dp))
-                                        .background(colors.green.copy(alpha = 0.16f)),
-                                    contentAlignment = Alignment.Center,
-                                ) {
-                                    Icon(Icons.Filled.Storage, contentDescription = null, tint = colors.green, modifier = Modifier.size(19.dp))
-                                }
-                                Spacer(Modifier.width(12.dp))
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(
-                                        text = stringResource(R.string.sys_os_disks_section),
-                                        color = colors.text,
-                                        fontFamily = SpaceGrotesk,
-                                        fontWeight = FontWeight.Bold,
-                                        fontSize = 14.sp,
-                                    )
-                                    Text(
-                                        text = stringResource(R.string.sys_os_disks_summary_fmt, configuredDisksCount),
-                                        color = colors.text2,
-                                        fontSize = 11.5.sp,
-                                    )
-                                }
-                                Icon(
-                                    imageVector = if (osDisksExpanded) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown,
-                                    contentDescription = null,
-                                    tint = colors.text2,
-                                    modifier = Modifier.size(22.dp),
-                                )
-                            }
-
-                            AnimatedVisibility(visible = osDisksExpanded) {
-                                Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-                                    WatermelonRowSeparator()
-                                    OS_DISK_TARGETS.forEachIndexed { idx, (osSystem, titleRes) ->
-                                        if (idx > 0) WatermelonRowSeparator()
-                                        OsDiskPickerCard(
-                                            title = stringResource(titleRes),
-                                            path = WindosPrefs.getOsDiskPathFor(osSystem),
-                                            onPick = { onPickOsDisk(osSystem) },
-                                            onClear = { WindosPrefs.setOsDiskPathFor(osSystem, "") },
+                    StormDsPreferenceCategory(
+                        "${stringResource(R.string.sys_os_disks_section)} (${stringResource(R.string.sys_os_disks_summary_fmt, configuredDisksCount)})",
+                    )
+                    OS_DISK_TARGETS.forEach { (osSystem, titleRes) ->
+                        val diskPath = WindosPrefs.getOsDiskPathFor(osSystem)
+                        val hasDisk = diskPath.isNotBlank()
+                        StormDsPreferenceCard(
+                            title = stringResource(titleRes),
+                            summary = if (hasDisk) "${File(diskPath).name} \u2022 ${stringResource(R.string.os_disk_ready)}" else stringResource(R.string.os_disk_not_selected),
+                            icon = Icons.Filled.Storage,
+                            onClick = { onPickOsDisk(osSystem) },
+                            trailing = if (hasDisk) {
+                                {
+                                    IconButton(onClick = { WindosPrefs.setOsDiskPathFor(osSystem, "") }) {
+                                        Icon(
+                                            imageVector = Icons.Filled.Close,
+                                            contentDescription = stringResource(R.string.os_disk_clear),
+                                            tint = colors.red,
+                                            modifier = Modifier.size(19.dp),
                                         )
                                     }
-
-                                    WatermelonRowSeparator()
-                                    val customDir = WindosPrefs.customSystemBiosDirState.value
-                                    val bundledMsxOk = remember { File(context.filesDir, "msx_system/Machines").isDirectory }
-                                    Text(
-                                        text = stringResource(if (bundledMsxOk) R.string.sys_msx_bios_ready else R.string.sys_msx_bios_pending),
-                                        color = colors.green,
-                                        fontFamily = WatermelonMono,
-                                        fontSize = 11.sp,
-                                    )
-                                    StormPreferenceCardRow(
-                                        title = stringResource(R.string.sys_msx_bios_custom_title),
-                                        summary = customDir.ifBlank { stringResource(R.string.sys_msx_bios_bundled_summary) },
-                                        leadingIcon = Icons.Filled.Folder,
-                                        onClick = onPickBiosFolder,
-                                    )
-                                    if (customDir.isNotBlank()) {
-                                        GridSelectChip(stringResource(R.string.sys_msx_bios_reset), false, Modifier.fillMaxWidth()) {
-                                            WindosPrefs.customSystemBiosDirState.value = ""
-                                            prefs.edit().putString("custom_system_bios_dir", "").apply()
-                                        }
-                                    }
                                 }
-                            }
-                        }
+                            } else {
+                                null
+                            },
+                        )
                     }
-
-                    // 3. Memory & Storage / Run-Ahead / Rewind
-                    WatermelonSectionLabel(stringResource(R.string.sys_memory_rewind_section))
-                    WatermelonCard {
-                        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            var runAheadFrames by remember { mutableIntStateOf(prefs.getInt("run_ahead_frames", 0).coerceIn(0, 3)) }
-                            Text(
-                                text = stringResource(R.string.sys_run_ahead),
-                                color = colors.text,
-                                fontFamily = SpaceGrotesk,
-                                fontSize = 13.5.sp,
-                                fontWeight = FontWeight.SemiBold,
-                            )
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                                listOf(
-                                    0 to stringResource(R.string.off_label),
-                                    1 to "1",
-                                    2 to "2",
-                                    3 to "3",
-                                ).forEach { (frames, lbl) ->
-                                    GridSelectChip(lbl, runAheadFrames == frames, Modifier.weight(1f)) {
-                                        runAheadFrames = frames
-                                        prefs.edit().putInt("run_ahead_frames", frames).apply()
-                                    }
+                    val customDir = WindosPrefs.customSystemBiosDirState.value
+                    val bundledMsxOk = remember { File(context.filesDir, "msx_system/Machines").isDirectory }
+                    StormDsPreferenceCard(
+                        title = stringResource(if (bundledMsxOk) R.string.sys_msx_bios_ready else R.string.sys_msx_bios_pending),
+                        icon = Icons.Filled.Storage,
+                    )
+                    StormDsPreferenceCard(
+                        title = stringResource(R.string.sys_msx_bios_custom_title),
+                        summary = customDir.ifBlank { stringResource(R.string.sys_msx_bios_bundled_summary) },
+                        icon = Icons.Filled.Folder,
+                        onClick = onPickBiosFolder,
+                        trailing = if (customDir.isNotBlank()) {
+                            {
+                                IconButton(
+                                    onClick = {
+                                        WindosPrefs.customSystemBiosDirState.value = ""
+                                        prefs.edit().putString("custom_system_bios_dir", "").apply()
+                                    },
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Filled.Close,
+                                        contentDescription = stringResource(R.string.sys_msx_bios_reset),
+                                        tint = colors.red,
+                                        modifier = Modifier.size(19.dp),
+                                    )
                                 }
                             }
+                        } else {
+                            null
+                        },
+                    )
 
-                            WatermelonRowSeparator()
-                            var enableRewind by remember { mutableStateOf(prefs.getBoolean("enable_rewind", true)) }
-                            SettingsSwitchSubRow(
-                                title = stringResource(R.string.sys_rewind),
-                                subtitle = stringResource(R.string.sys_rewind_sub),
-                                checked = enableRewind,
-                                horizontalPad = 0.dp,
-                            ) { c ->
-                                enableRewind = c
-                                prefs.edit().putBoolean("enable_rewind", c).apply()
-                            }
-
-                            if (enableRewind) {
-                                val rwSpeed = WindosPrefs.rewindSpeedState.value
-                                Text(
-                                    text = stringResource(R.string.rewind_speed_title),
-                                    color = colors.text,
-                                    fontFamily = SpaceGrotesk,
-                                    fontSize = 13.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                )
-                                Text(
-                                    text = stringResource(R.string.rewind_speed_sub),
-                                    color = colors.text2,
-                                    fontSize = 11.sp,
-                                )
-                                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
-                                    RewindSpeedStepper.PRESETS.forEach { spd ->
-                                        val selected = abs(rwSpeed - spd) < 0.08f
-                                        GridSelectChip(formatRewindSpeedLabel(spd), selected, Modifier.weight(1f)) {
-                                            WindosPrefs.setRewindSpeed(spd)
-                                        }
-                                    }
-                                }
-                            }
-
-                            WatermelonRowSeparator()
-                            SettingsSwitchSubRow(
-                                title = "ADPF Thermal / Performance Hint",
-                                subtitle = "Android PerformanceHintManager frame pacing",
-                                checked = WindosPrefs.adpfEnabledState.value,
-                                horizontalPad = 0.dp,
-                            ) { c ->
-                                WindosPrefs.setAdpfEnabled(c)
-                            }
-                            WatermelonRowSeparator()
-                            SettingsSwitchSubRow(
-                                title = "Big-Core Affinity",
-                                subtitle = "Schedule emulation thread on Prime/Performance cores",
-                                checked = WindosPrefs.pinBigCoresState.value,
-                                horizontalPad = 0.dp,
-                            ) { c ->
-                                WindosPrefs.setPinBigCores(c)
-                            }
-
-                            WatermelonRowSeparator()
-                            var skipBios by remember { mutableStateOf(prefs.getBoolean("skip_bios", true)) }
-                            SettingsSwitchSubRow(
-                                title = stringResource(R.string.sys_skip_bios),
-                                subtitle = stringResource(R.string.sys_skip_bios_sub),
-                                checked = skipBios,
-                                horizontalPad = 0.dp,
-                            ) { c ->
-                                skipBios = c
-                                WindosPrefs.setShowBootSplash(!c)
-                            }
-                        }
-                    }
+                    StormDsPreferenceCategory(stringResource(R.string.sys_memory_rewind_section))
+                    StormDsPreferenceCard(
+                        title = stringResource(R.string.sys_run_ahead),
+                        summary = if (runAheadFrames == 0) stringResource(R.string.off_label) else "$runAheadFrames",
+                        icon = Icons.Filled.Memory,
+                        onClick = { showRunAheadChoice = true },
+                    )
+                    StormDsSwitchPreferenceCard(
+                        title = stringResource(R.string.sys_rewind),
+                        summary = stringResource(R.string.sys_rewind_sub),
+                        checked = enableRewind,
+                        icon = Icons.Filled.Memory,
+                        onCheckedChange = { c ->
+                            enableRewind = c
+                            prefs.edit().putBoolean("enable_rewind", c).apply()
+                        },
+                    )
+                    val rwSpeed = WindosPrefs.rewindSpeedState.value
+                    StormDsPreferenceCard(
+                        title = stringResource(R.string.rewind_speed_title),
+                        summary = "${formatRewindSpeedLabel(rwSpeed)} \u2022 ${stringResource(R.string.rewind_speed_sub)}",
+                        icon = Icons.Filled.Speed,
+                        enabled = enableRewind,
+                        onClick = { showRewindSpeedChoice = true },
+                    )
+                    StormDsSwitchPreferenceCard(
+                        title = "ADPF Thermal / Performance Hint",
+                        summary = "Android PerformanceHintManager frame pacing",
+                        checked = WindosPrefs.adpfEnabledState.value,
+                        icon = Icons.Filled.Speed,
+                        onCheckedChange = { c -> WindosPrefs.setAdpfEnabled(c) },
+                    )
+                    StormDsSwitchPreferenceCard(
+                        title = "Big-Core Affinity",
+                        summary = "Schedule emulation thread on Prime/Performance cores",
+                        checked = WindosPrefs.pinBigCoresState.value,
+                        icon = Icons.Filled.Memory,
+                        onCheckedChange = { c -> WindosPrefs.setPinBigCores(c) },
+                    )
+                    StormDsSwitchPreferenceCard(
+                        title = stringResource(R.string.sys_skip_bios),
+                        summary = stringResource(R.string.sys_skip_bios_sub),
+                        checked = skipBios,
+                        icon = Icons.Filled.Memory,
+                        onCheckedChange = { c ->
+                            skipBios = c
+                            WindosPrefs.setShowBootSplash(!c)
+                        },
+                    )
                 }
 
                 SettingsPage.VIDEO -> {
                     val rendererIdx = if (WindosPrefs.rendererBackendState.intValue == 2) 0 else 1
-                    val rendererOptions = listOf(
-                        StormChoiceOption(title = "OpenGL", enabled = true),
-                        StormChoiceOption(title = "Vulkan", enabled = vkSupported),
+                    val rendererName = if (rendererIdx == 0) "OpenGL" else "Vulkan"
+                    val vkVer = gfxTelemetry.vulkanDeviceApi.ifBlank { gfxTelemetry.vulkanInstanceApi }.ifBlank { "1.0" }
+                    val gpuInfoLine = buildString {
+                        if (vkGpuName.isNotBlank()) append(vkGpuName).append(" \u2022 ")
+                        append(stringResource(R.string.vid_min_gles_fmt, gfxTelemetry.glesVersion))
+                        append(" \u2022 ")
+                        append(if (vkSupported) stringResource(R.string.vid_min_vk_fmt, vkVer) else stringResource(R.string.vid_vk_not_supported))
+                    }
+
+                    StormDsPreferenceCategory(stringResource(R.string.vid_renderer_section))
+                    StormDsPreferenceCard(
+                        title = stringResource(R.string.vid_renderer_title),
+                        summary = rendererName,
+                        icon = Icons.Filled.Tv,
+                        onClick = { showRendererChoice = true },
                     )
-
-                    WatermelonSectionLabel(stringResource(R.string.vid_renderer_section))
-                    WatermelonCard {
-                        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            StormPreferenceCardRow(
-                                title = stringResource(R.string.vid_renderer_title),
-                                summary = rendererOptions[rendererIdx].title,
-                                leadingIcon = Icons.Filled.Tv,
-                                onClick = { showRendererChoice = true },
-                            )
-
-                            val vkVer = gfxTelemetry.vulkanDeviceApi.ifBlank { gfxTelemetry.vulkanInstanceApi }.ifBlank { "1.0" }
-                            Column(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clip(RoundedCornerShape(10.dp))
-                                    .background(colors.surface2)
-                                    .border(1.dp, colors.line, RoundedCornerShape(10.dp))
-                                    .padding(horizontal = 12.dp, vertical = 10.dp),
-                                verticalArrangement = Arrangement.spacedBy(4.dp),
-                            ) {
-                                Text(stringResource(R.string.vid_gpu_info_title), color = colors.text2, fontFamily = WatermelonMono, fontSize = 10.5.sp, fontWeight = FontWeight.Bold)
-                                if (vkGpuName.isNotBlank()) {
-                                    Text(vkGpuName, color = colors.text, fontFamily = SpaceGrotesk, fontSize = 13.sp, fontWeight = FontWeight.Bold)
-                                }
-                                Text(stringResource(R.string.vid_min_gles_fmt, gfxTelemetry.glesVersion), color = colors.green, fontFamily = WatermelonMono, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold)
-                                Text(
-                                    text = if (vkSupported) stringResource(R.string.vid_min_vk_fmt, vkVer) else stringResource(R.string.vid_vk_not_supported),
-                                    color = if (vkSupported) Color(0xFF22C55E) else colors.text2,
-                                    fontFamily = WatermelonMono,
-                                    fontSize = 11.5.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                )
-                            }
-
-                            if (vkSupported || rendererIdx == 1) {
-                                val installedDrivers = WindosPrefs.installedVulkanDriversState.value
-                                val activeDriverPath = WindosPrefs.getActiveVulkanDriverPath()
-                                val activeDriverObj = activeDriverPath.takeIf { it.isNotBlank() }?.let { path ->
-                                    com.stormwindos.emulator.vulkandriver.VulkanDriverMetaHelper.findInstalledDriverByPath(path, installedDrivers)
-                                }
-                                val activeDriverSub = if (activeDriverPath.isBlank()) {
-                                    stringResource(R.string.vid_driver_active_system)
-                                } else {
-                                    val name = activeDriverObj?.displayName ?: File(activeDriverPath).name
-                                    stringResource(R.string.vid_driver_active_custom_fmt, name)
-                                }
-                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                                    StormPreferenceCardRow(
-                                        title = stringResource(R.string.vk_mgr_title),
-                                        summary = activeDriverSub,
-                                        accentBorder = colors.green.copy(alpha = 0.65f),
-                                        modifier = Modifier.weight(1f),
-                                        onClick = { showVulkanDriverSheet = true },
-                                    )
-                                    if (activeDriverPath.isNotBlank()) {
-                                        Box(
-                                            modifier = Modifier
-                                                .clip(RoundedCornerShape(10.dp))
-                                                .background(colors.red.copy(alpha = 0.2f))
-                                                .clickable {
-                                                    WindosPrefs.setActiveVulkanDriverId("")
-                                                    VulkanDriverManager.setSystemDriver()
-                                                }
-                                                .padding(horizontal = 10.dp, vertical = 14.dp),
-                                        ) {
-                                            Text(stringResource(R.string.reset), color = colors.red, fontSize = 11.5.sp, fontWeight = FontWeight.Bold)
-                                        }
+                    StormDsPreferenceCard(
+                        title = stringResource(R.string.vid_gpu_info_title),
+                        summary = gpuInfoLine,
+                        icon = Icons.Filled.Videocam,
+                    )
+                    if (vkSupported || rendererIdx == 1) {
+                        val installedDrivers = WindosPrefs.installedVulkanDriversState.value
+                        val activeDriverPath = WindosPrefs.getActiveVulkanDriverPath()
+                        val activeDriverObj = activeDriverPath.takeIf { it.isNotBlank() }?.let { path ->
+                            com.stormwindos.emulator.vulkandriver.VulkanDriverMetaHelper.findInstalledDriverByPath(path, installedDrivers)
+                        }
+                        val activeDriverSub = if (activeDriverPath.isBlank()) {
+                            stringResource(R.string.vid_driver_active_system)
+                        } else {
+                            val name = activeDriverObj?.displayName ?: File(activeDriverPath).name
+                            stringResource(R.string.vid_driver_active_custom_fmt, name)
+                        }
+                        StormDsPreferenceCard(
+                            title = stringResource(R.string.vk_mgr_title),
+                            summary = activeDriverSub,
+                            icon = Icons.Filled.Videocam,
+                            onClick = { showVulkanDriverSheet = true },
+                            trailing = if (activeDriverPath.isNotBlank()) {
+                                {
+                                    IconButton(
+                                        onClick = {
+                                            WindosPrefs.setActiveVulkanDriverId("")
+                                            VulkanDriverManager.setSystemDriver()
+                                        },
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Filled.Close,
+                                            contentDescription = stringResource(R.string.reset),
+                                            tint = colors.red,
+                                            modifier = Modifier.size(19.dp),
+                                        )
                                     }
                                 }
-                            }
-
-                            WatermelonRowSeparator()
-                            SettingsSwitchRow(stringResource(R.string.sys_show_fps), WindosPrefs.showFpsCounterState.value) { c ->
-                                WindosPrefs.showFpsCounterState.value = c
-                                prefs.edit().putBoolean("show_fps_counter", c).apply()
-                            }
-                            WatermelonRowSeparator()
-                            SettingsSwitchSubRow(
-                                title = stringResource(R.string.ctrl_enable_3d_chassis),
-                                subtitle = stringResource(R.string.ctrl_enable_3d_chassis_sub),
-                                checked = WindosPrefs.enable3dChassisState.value,
-                                horizontalPad = 0.dp,
-                            ) { c ->
-                                WindosPrefs.setEnable3dChassis(c)
-                            }
-                            WatermelonRowSeparator()
-                            SettingsSwitchSubRow(
-                                title = stringResource(R.string.auto_skin_bezel_title),
-                                subtitle = stringResource(R.string.auto_skin_bezel_sub),
-                                checked = WindosPrefs.autoSkinBezelOrientationState.value,
-                                horizontalPad = 0.dp,
-                            ) { c ->
-                                WindosPrefs.setAutoSkinBezelOrientation(c)
-                            }
-                        }
+                            } else {
+                                null
+                            },
+                        )
                     }
+                    StormDsSwitchPreferenceCard(
+                        title = stringResource(R.string.sys_show_fps),
+                        checked = WindosPrefs.showFpsCounterState.value,
+                        icon = Icons.Filled.Speed,
+                        onCheckedChange = { c ->
+                            WindosPrefs.showFpsCounterState.value = c
+                            prefs.edit().putBoolean("show_fps_counter", c).apply()
+                        },
+                    )
+                    StormDsSwitchPreferenceCard(
+                        title = stringResource(R.string.ctrl_enable_3d_chassis),
+                        summary = stringResource(R.string.ctrl_enable_3d_chassis_sub),
+                        checked = WindosPrefs.enable3dChassisState.value,
+                        icon = Icons.Filled.Devices,
+                        onCheckedChange = { c -> WindosPrefs.setEnable3dChassis(c) },
+                    )
+                    StormDsSwitchPreferenceCard(
+                        title = stringResource(R.string.auto_skin_bezel_title),
+                        summary = stringResource(R.string.auto_skin_bezel_sub),
+                        checked = WindosPrefs.autoSkinBezelOrientationState.value,
+                        icon = Icons.Filled.AspectRatio,
+                        onCheckedChange = { c -> WindosPrefs.setAutoSkinBezelOrientation(c) },
+                    )
 
-                    // Internal Resolution Scale (1x..4x)
                     val resScale = WindosPrefs.resolutionScaleState.intValue
-                    WatermelonSectionLabel(stringResource(R.string.vid_scale))
-                    WatermelonCard {
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            modifier = Modifier.fillMaxWidth().padding(14.dp),
-                        ) {
-                            listOf(1, 2, 3, 4).forEach { sc ->
-                                GridSelectChip("${sc}x", resScale == sc, Modifier.weight(1f)) {
-                                    WindosPrefs.setResolutionScale(sc)
-                                }
-                            }
-                        }
-                    }
+                    StormDsPreferenceCategory(stringResource(R.string.vid_scale))
+                    StormDsPreferenceCard(
+                        title = stringResource(R.string.vid_scale),
+                        summary = "${resScale}x",
+                        icon = Icons.Filled.GridView,
+                        onClick = { showResScaleChoice = true },
+                    )
 
-                    // AMD FSR 1 / FSR 3 & RCAS Sharpness
                     val fsrMode = WindosPrefs.fsrModeState.intValue
                     val fsrQ = WindosPrefs.fsrQualityState.intValue
                     val rcas = WindosPrefs.rcasSharpnessState.value
@@ -1720,82 +1503,64 @@ private fun SettingsScreen(
                         fsrQualityMode = fsrQ,
                         fsrSharpness = rcas,
                     )
-
-                    WatermelonSectionLabel(stringResource(R.string.vid_fsr_section))
-                    WatermelonCard {
-                        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            VideoInterlockBanner(
-                                state = interlock,
-                                onClearSlangp = clearTabSlangp,
-                                onSwitchToBalanced = { applyBalancedCompilerProfile(context) },
-                            )
-
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                                listOf(
-                                    0 to stringResource(R.string.off_label),
-                                    1 to stringResource(R.string.filter_fsr1),
-                                    2 to stringResource(R.string.filter_fsr3),
-                                ).forEach { (m, lbl) ->
-                                    val locked = m == 2 && interlock.isMaxCompiler
-                                    GridSelectChip(lbl, fsrMode == m, Modifier.weight(1f), enabled = !locked) {
-                                        WindosPrefs.fsrModeState.intValue = m
-                                        prefs.edit().putInt("fsr_mode", m).apply()
-                                    }
-                                }
-                            }
-
-                            Text(
-                                text = stringResource(
-                                    when (fsrMode) {
-                                        1 -> R.string.vid_fsr_mode_1_desc
-                                        2 -> R.string.vid_fsr_mode_3_desc
-                                        else -> R.string.vid_fsr_mode_off_desc
-                                    },
-                                ),
-                                color = colors.text2,
-                                fontSize = 11.5.sp,
-                            )
-
-                            val fsrQualities = listOf(
-                                Triple(0, R.string.vid_fsr_q_native, R.string.vid_fsr_q_native_desc),
-                                Triple(1, R.string.vid_fsr_q_super, R.string.vid_fsr_q_super_desc),
-                                Triple(2, R.string.vid_fsr_q_quality, R.string.vid_fsr_q_quality_desc),
-                                Triple(3, R.string.vid_fsr_q_balanced, R.string.vid_fsr_q_balanced_desc),
-                                Triple(4, R.string.vid_fsr_q_performance, R.string.vid_fsr_q_performance_desc),
-                                Triple(5, R.string.vid_fsr_q_ultra_perf, R.string.vid_fsr_q_ultra_perf_desc),
-                            )
-                            val curQ = fsrQualities.getOrElse(fsrQ.coerceIn(0, 5)) { fsrQualities[1] }
-                            StormPreferenceCardRow(
-                                title = stringResource(R.string.vid_fsr_quality),
-                                summary = "${stringResource(curQ.second)} - ${stringResource(curQ.third)}",
-                                leadingIcon = Icons.Filled.GridView,
-                                enabled = !interlock.fsrParamsLocked,
-                                onClick = { showFsrQualityChoice = true },
-                            )
-
-                            var rcasSlider by remember(rcas) { mutableFloatStateOf(rcas) }
-                            Column(modifier = Modifier.fillMaxWidth().alpha(if (interlock.fsrParamsLocked) 0.48f else 1f)) {
-                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                    Text(stringResource(R.string.vid_fsr_sharpness), color = colors.text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-                                    Text("${(rcasSlider * 100f).roundToInt().coerceIn(0, 100)}%", color = colors.green, fontFamily = WatermelonMono, fontSize = 12.sp)
-                                }
-                                Slider(
-                                    value = rcasSlider,
-                                    onValueChange = { rcasSlider = it },
-                                    onValueChangeFinished = {
-                                        val clamped = rcasSlider.coerceIn(0f, 1f)
-                                        WindosPrefs.rcasSharpnessState.value = clamped
-                                        prefs.edit().putFloat("rcas_sharpness", clamped).apply()
-                                    },
-                                    enabled = !interlock.fsrParamsLocked,
-                                    valueRange = 0f..1f,
-                                    colors = SliderDefaults.colors(thumbColor = colors.green, activeTrackColor = colors.green),
-                                )
-                            }
-                        }
+                    val fsrModeLabel = when (fsrMode) {
+                        1 -> stringResource(R.string.filter_fsr1)
+                        2 -> stringResource(R.string.filter_fsr3)
+                        else -> stringResource(R.string.off_label)
                     }
+                    val fsrModeDesc = stringResource(
+                        when (fsrMode) {
+                            1 -> R.string.vid_fsr_mode_1_desc
+                            2 -> R.string.vid_fsr_mode_3_desc
+                            else -> R.string.vid_fsr_mode_off_desc
+                        },
+                    )
+                    val fsrQualities = listOf(
+                        Triple(0, R.string.vid_fsr_q_native, R.string.vid_fsr_q_native_desc),
+                        Triple(1, R.string.vid_fsr_q_super, R.string.vid_fsr_q_super_desc),
+                        Triple(2, R.string.vid_fsr_q_quality, R.string.vid_fsr_q_quality_desc),
+                        Triple(3, R.string.vid_fsr_q_balanced, R.string.vid_fsr_q_balanced_desc),
+                        Triple(4, R.string.vid_fsr_q_performance, R.string.vid_fsr_q_performance_desc),
+                        Triple(5, R.string.vid_fsr_q_ultra_perf, R.string.vid_fsr_q_ultra_perf_desc),
+                    )
+                    val curQ = fsrQualities.getOrElse(fsrQ.coerceIn(0, 5)) { fsrQualities[1] }
 
-                    // 3D Depth
+                    StormDsPreferenceCategory(stringResource(R.string.vid_fsr_section))
+                    Box(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
+                        VideoInterlockBanner(
+                            state = interlock,
+                            onClearSlangp = clearTabSlangp,
+                            onSwitchToBalanced = { applyBalancedCompilerProfile(context) },
+                        )
+                    }
+                    StormDsPreferenceCard(
+                        title = stringResource(R.string.vid_fsr_section),
+                        summary = "$fsrModeLabel \u2022 $fsrModeDesc",
+                        icon = Icons.Filled.GridView,
+                        onClick = { showFsrModeChoice = true },
+                    )
+                    StormDsPreferenceCard(
+                        title = stringResource(R.string.vid_fsr_quality),
+                        summary = "${stringResource(curQ.second)} - ${stringResource(curQ.third)}",
+                        icon = Icons.Filled.GridView,
+                        enabled = !interlock.fsrParamsLocked,
+                        onClick = { showFsrQualityChoice = true },
+                    )
+                    StormDsSeekBarPreferenceCard(
+                        title = stringResource(R.string.vid_fsr_sharpness),
+                        valueText = "${(rcas * 100f).roundToInt().coerceIn(0, 100)}%",
+                        value = (rcas * 100f).coerceIn(0f, 100f),
+                        valueRange = 0f..100f,
+                        formatValue = { "${it.roundToInt().coerceIn(0, 100)}%" },
+                        icon = Icons.Filled.GridView,
+                        enabled = !interlock.fsrParamsLocked,
+                        onValueChangeFinished = { pct ->
+                            val clamped = (pct / 100f).coerceIn(0f, 1f)
+                            WindosPrefs.rcasSharpnessState.value = clamped
+                            prefs.edit().putFloat("rcas_sharpness", clamped).apply()
+                        },
+                    )
+
                     val depthMode = WindosPrefs.depth3dModeState.intValue
                     val depthStrength = WindosPrefs.depth3dStrengthState.value
                     val depthModeResList = listOf(
@@ -1804,356 +1569,288 @@ private fun SettingsScreen(
                         R.string.vid_depth3d_mode_anaglyph,
                         R.string.vid_depth3d_mode_sbs,
                     )
-                    WatermelonSectionLabel(stringResource(R.string.vid_depth3d_section))
-                    WatermelonCard {
-                        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            StormPreferenceCardRow(
-                                title = stringResource(R.string.vid_depth3d_mode_title),
-                                summary = stringResource(depthModeResList[depthMode.coerceIn(0, 3)]),
-                                leadingIcon = Icons.Filled.GridView,
-                                onClick = { showDepth3dModeChoice = true },
-                            )
-                            if (depthMode != 0) {
-                                StormPreferenceCardRow(
-                                    title = stringResource(R.string.vid_depth3d_strength_title),
-                                    summary = "${(depthStrength * 100f).roundToInt()}%",
-                                    leadingIcon = Icons.Filled.GridView,
-                                    onClick = { showDepth3dStrengthChoice = true },
-                                )
-                            }
-                        }
+                    StormDsPreferenceCategory(stringResource(R.string.vid_depth3d_section))
+                    StormDsPreferenceCard(
+                        title = stringResource(R.string.vid_depth3d_mode_title),
+                        summary = stringResource(depthModeResList[depthMode.coerceIn(0, 3)]),
+                        icon = Icons.Filled.GridView,
+                        onClick = { showDepth3dModeChoice = true },
+                    )
+                    if (depthMode != 0) {
+                        StormDsPreferenceCard(
+                            title = stringResource(R.string.vid_depth3d_strength_title),
+                            summary = "${(depthStrength * 100f).roundToInt()}%",
+                            icon = Icons.Filled.GridView,
+                            onClick = { showDepth3dStrengthChoice = true },
+                        )
                     }
 
-                    // Forte VFX1 VR Headset
                     val vfx1Mode = WindosPrefs.vfx1VrModeState.intValue.coerceIn(0, 2)
                     val vfx1ModeLabel = when (vfx1Mode) {
                         1 -> stringResource(R.string.vid_depth3d_mode_sbs)
                         2 -> stringResource(R.string.vid_depth3d_mode_anaglyph)
                         else -> stringResource(R.string.off_label)
                     }
-                    WatermelonSectionLabel(stringResource(R.string.vid_vfx1_section))
-                    WatermelonCard {
-                        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            StormPreferenceCardRow(
-                                title = stringResource(R.string.vid_vfx1_vr_mode),
-                                summary = vfx1ModeLabel,
-                                leadingIcon = Icons.Filled.Visibility,
-                                onClick = { showVfx1VrChoice = true },
-                            )
-                            Text(
-                                text = stringResource(R.string.vid_vfx1_vr_mode_sub),
-                                color = colors.text3,
-                                fontFamily = Manrope,
-                                fontSize = 11.5.sp,
-                            )
-                            WatermelonRowSeparator()
-                            SettingsSwitchSubRow(
-                                title = stringResource(R.string.vid_vfx1_head_tracking),
-                                subtitle = stringResource(R.string.vid_vfx1_head_tracking_sub),
-                                checked = WindosPrefs.vfx1HeadTrackingState.value,
-                                horizontalPad = 0.dp,
-                            ) { enabled ->
-                                WindosPrefs.setVfx1HeadTracking(enabled)
-                            }
-                        }
+                    StormDsPreferenceCategory(stringResource(R.string.vid_vfx1_section))
+                    StormDsPreferenceCard(
+                        title = stringResource(R.string.vid_vfx1_vr_mode),
+                        summary = "$vfx1ModeLabel \u2022 ${stringResource(R.string.vid_vfx1_vr_mode_sub)}",
+                        icon = Icons.Filled.Visibility,
+                        onClick = { showVfx1VrChoice = true },
+                    )
+                    StormDsSwitchPreferenceCard(
+                        title = stringResource(R.string.vid_vfx1_head_tracking),
+                        summary = stringResource(R.string.vid_vfx1_head_tracking_sub),
+                        checked = WindosPrefs.vfx1HeadTrackingState.value,
+                        icon = Icons.Filled.Visibility,
+                        onCheckedChange = { enabled -> WindosPrefs.setVfx1HeadTracking(enabled) },
+                    )
+
+                    StormDsPreferenceCategory(stringResource(R.string.vid_phosphor_section))
+                    StormDsPreferenceCard(
+                        title = stringResource(R.string.vid_phosphor_title),
+                        summary = localizedPhosphorLabel(WindosPrefs.monitorPhosphorState.value),
+                        icon = Icons.Filled.Tv,
+                        onClick = { showPhosphorChoice = true },
+                    )
+
+                    StormDsPreferenceCategory(stringResource(R.string.vid_shaders))
+                    Box(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
+                        StormPlatformDropdown(
+                            selectedSystem = shaderTabSystem,
+                            onSelect = { shaderTabSystem = it },
+                            modifier = Modifier.fillMaxWidth(),
+                        )
                     }
-
-                    // CRT Monitor Phosphor & Color
-                    WatermelonSectionLabel(stringResource(R.string.vid_phosphor_section))
-                    WatermelonCard {
-                        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            StormPreferenceCardRow(
-                                title = stringResource(R.string.vid_phosphor_title),
-                                summary = localizedPhosphorLabel(WindosPrefs.monitorPhosphorState.value),
-                                leadingIcon = Icons.Filled.Tv,
-                                onClick = { showPhosphorChoice = true },
-                            )
-                        }
-                    }
-
-                    // RetroArch .slangp Shaders across 21 systems
-                    WatermelonSectionLabel(stringResource(R.string.vid_shaders))
-                    WatermelonCard {
-                        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                                Text(
-                                    text = stringResource(if (librashaderReady) R.string.set_librashader_active else R.string.set_librashader_fallback),
-                                    color = if (librashaderReady) Color(0xFF22C55E) else colors.text2,
-                                    fontFamily = WatermelonMono,
-                                    fontSize = 11.sp,
-                                    modifier = Modifier.weight(1f),
-                                )
-                                Box(
-                                    modifier = Modifier
-                                        .clip(RoundedCornerShape(8.dp))
-                                        .background(colors.greenDim)
-                                        .border(1.dp, colors.green, RoundedCornerShape(8.dp))
-                                        .clickable { onImportShader(shaderTabSystem) }
-                                        .padding(horizontal = 10.dp, vertical = 6.dp),
-                                ) {
-                                    Text(stringResource(R.string.vid_import_shader), color = colors.green, fontSize = 11.5.sp, fontWeight = FontWeight.Bold)
-                                }
-                            }
-
-                            StormPlatformDropdown(
-                                selectedSystem = shaderTabSystem,
-                                onSelect = { shaderTabSystem = it },
-                                modifier = Modifier.fillMaxWidth(),
-                            )
-
-                            SettingsNavRow(
-                                icon = Icons.Filled.AutoFixHigh,
-                                title = stringResource(R.string.shader_editor_title),
-                                subtitle = stringResource(R.string.shader_editor_settings_sub),
-                            ) { shaderEditorSystem = shaderTabSystem }
-
-                            val activeShaderPath = WindosPrefs.getOverlayProfile(shaderTabSystem).retroArchShaderPath
-                            val activePreset = shaderPresets.firstOrNull { it.path == activeShaderPath }
-                            SettingsNavRow(
-                                icon = Icons.Filled.AutoAwesome,
-                                title = stringResource(R.string.video_shader_catalog_title),
-                                subtitle = "${activePreset?.localizedName() ?: stringResource(R.string.off_label)} (${shaderPresets.size})",
-                            ) { showShaderPresetChoice = true }
-                        }
-                    }
-                }
-
-                SettingsPage.AUDIO -> {
-                    WatermelonSectionLabel(stringResource(R.string.set_audio_title))
-                    WatermelonCard {
-                        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            SettingsSwitchRow(stringResource(R.string.aud_mute), audioMuted) { m ->
-                                audioMuted = m
-                                prefs.edit().putBoolean("audio_muted", m).apply()
-                                runCatching { NativeCore.nativeAudioPause(m) }
-                            }
-                            WatermelonRowSeparator()
-                            Column(modifier = Modifier.fillMaxWidth().alpha(if (audioMuted) 0.45f else 1f)) {
-                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                    Text(stringResource(R.string.aud_master), color = colors.text, fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold)
-                                    Text("${(audioVolume * 100f).roundToInt()}%", color = colors.green, fontFamily = WatermelonMono, fontSize = 12.sp)
-                                }
-                                Slider(
-                                    value = audioVolume,
-                                    onValueChange = { audioVolume = it },
-                                    onValueChangeFinished = {
-                                        prefs.edit().putInt("audio_volume", (audioVolume * 100f).roundToInt().coerceIn(0, 100)).apply()
-                                    },
-                                    enabled = !audioMuted,
-                                    valueRange = 0f..1f,
-                                    colors = SliderDefaults.colors(thumbColor = colors.green, activeTrackColor = colors.green),
-                                )
-                            }
-                            WatermelonRowSeparator()
-                            SettingsSwitchRow(stringResource(R.string.aud_drc), audioDrc) { enabled ->
-                                audioDrc = enabled
-                                prefs.edit().putBoolean("audio_drc", enabled).apply()
-                            }
-                        }
-                    }
-                }
-
-                SettingsPage.CONTROLS -> {
-                    WatermelonSectionLabel(stringResource(R.string.ctrl_per_system_section))
-                    WatermelonCard {
-                        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            StormPlatformDropdown(
-                                selectedSystem = controlsSystemTab,
-                                onSelect = { controlsSystemTab = it },
-                                modifier = Modifier.fillMaxWidth(),
-                            )
-                        }
-                    }
-                    Spacer(Modifier.height(8.dp))
-                    val ov = WindosPrefs.getOverlayProfile(controlsSystemTab)
-                    WatermelonCard {
-                        SettingsNavRow(
-                            icon = Icons.Filled.AspectRatio,
-                            title = stringResource(R.string.ctrl_screen_fmt, controlsSystemTab.label),
-                            subtitle = if (ov.portraitScreen.useCustom || ov.landscapeScreen.useCustom) stringResource(R.string.screen_preset_custom) else stringResource(R.string.auto),
-                        ) { onOpenLayoutEditor(controlsSystemTab) }
-                        WatermelonRowSeparator()
-                        val activeBezelName = remember(ov.bezelId) {
-                            BezelRepository.findById(context, ov.bezelId)?.name
-                        }
-                        SettingsNavRow(
-                            icon = Icons.Filled.Image,
-                            title = stringResource(R.string.ctrl_bezel_fmt, controlsSystemTab.label),
-                            subtitle = activeBezelName ?: stringResource(R.string.off_label),
-                        ) { bezelDialogSystem = controlsSystemTab }
-                        WatermelonRowSeparator()
-                        SettingsSwitchSubRow(
-                            title = stringResource(R.string.auto_skin_bezel_title),
-                            subtitle = stringResource(R.string.auto_skin_bezel_sub),
-                            checked = WindosPrefs.autoSkinBezelOrientationState.value,
-                        ) { c ->
-                            WindosPrefs.setAutoSkinBezelOrientation(c)
-                        }
-                        WatermelonRowSeparator()
-                        SettingsSwitchSubRow(
-                            title = stringResource(R.string.ctrl_enable_3d_chassis),
-                            subtitle = stringResource(R.string.ctrl_enable_3d_chassis_sub),
-                            checked = WindosPrefs.enable3dChassisState.value,
-                        ) { c ->
-                            WindosPrefs.setEnable3dChassis(c)
-                        }
-                        WatermelonRowSeparator()
-                        val chassisEnabled = WindosPrefs.enable3dChassisState.value
-                        SettingsNavRow(
-                            icon = Icons.Filled.Devices,
-                            title = stringResource(R.string.ctrl_skin_fmt, controlsSystemTab.label),
-                            subtitle = if (!chassisEnabled) {
-                                stringResource(R.string.off_label)
-                            } else {
-                                "${Skin3DRepository.displayLabel(context, controlsSystemTab, WindosPrefs.getSkinKey(controlsSystemTab))} (${WindosPrefs.getSkinDimming(controlsSystemTab)}%)"
-                            },
-                        ) { skinDialogSystem = controlsSystemTab }
-                        WatermelonRowSeparator()
-                        SettingsNavRow(
-                            icon = Icons.Filled.Gamepad,
-                            title = stringResource(R.string.ctrl_overlay_fmt, controlsSystemTab.label),
-                            subtitle = ButtonThemeManager.resolve(ov.buttonStyle).localizedLabel(),
-                        ) { overlayDialogSystem = controlsSystemTab }
-                        WatermelonRowSeparator()
-                        SettingsSwitchSubRow(
-                            title = stringResource(R.string.ctrl_direct_touch_mouse),
-                            subtitle = stringResource(R.string.ctrl_direct_touch_mouse_sub),
-                            checked = ov.directTouchMouse,
-                        ) { c ->
-                            WindosPrefs.saveOverlayProfile(controlsSystemTab, ov.copy(directTouchMouse = c))
-                        }
-                        WatermelonRowSeparator()
-                        SettingsSwitchSubRow(
-                            title = stringResource(R.string.ctrl_touch_controls),
-                            subtitle = stringResource(R.string.ctrl_touch_controls_sub),
-                            checked = WindosPrefs.showTouchControlsState.value,
-                        ) { c ->
-                            WindosPrefs.setShowTouchControls(c)
-                        }
-                        WatermelonRowSeparator()
-                        SettingsSwitchSubRow(
-                            title = stringResource(R.string.ctrl_hide_touch_gamepad),
-                            subtitle = stringResource(R.string.ctrl_hide_touch_gamepad_sub),
-                            checked = WindosPrefs.hideTouchOnGamepadState.value,
-                        ) { c ->
-                            WindosPrefs.setHideTouchOnGamepad(c)
-                        }
-                        if (WindosPrefs.hideTouchOnGamepadState.value) {
-                            WatermelonRowSeparator()
-                            SettingsSwitchSubRow(
-                                title = stringResource(R.string.ctrl_keep_hotkeys_gamepad),
-                                subtitle = stringResource(R.string.ctrl_keep_hotkeys_gamepad_sub),
-                                checked = WindosPrefs.keepHotkeysOnGamepadState.value,
-                            ) { c ->
-                                WindosPrefs.setKeepHotkeysOnGamepad(c)
-                            }
-                        }
-                        WatermelonRowSeparator()
-                        SettingsSwitchSubRow(
-                            title = stringResource(R.string.ctrl_screen_view_lock),
-                            subtitle = stringResource(R.string.ctrl_screen_view_lock_sub),
-                            checked = WindosPrefs.screenViewLockedState.value,
-                        ) { c ->
-                            WindosPrefs.setScreenViewLocked(c)
-                        }
-                    }
-
-                    WatermelonSectionLabel(stringResource(R.string.ctrl_fast_forward_section))
-                    WatermelonCard {
-                        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            val ffHold = WindosPrefs.fastForwardModeState.value.equals("hold", ignoreCase = true)
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                                GridSelectChip(stringResource(R.string.ctrl_ff_mode_hold), ffHold, Modifier.weight(1f)) {
-                                    WindosPrefs.setFastForwardMode("hold")
-                                }
-                                GridSelectChip(stringResource(R.string.ctrl_ff_mode_toggle), !ffHold, Modifier.weight(1f)) {
-                                    WindosPrefs.setFastForwardMode("toggle")
-                                }
-                            }
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                                listOf(2, 3, 4, 6, 8).forEach { spd ->
-                                    GridSelectChip("${spd}x", WindosPrefs.fastForwardSpeedState.intValue == spd, Modifier.weight(1f)) {
-                                        WindosPrefs.setFastForwardSpeed(spd)
-                                    }
-                                }
-                            }
-                        }
-                    }
-
-                    WatermelonSectionLabel(stringResource(R.string.ctrl_gamepad))
-                    WatermelonCard {
-                        SettingsNavRow(
-                            icon = Icons.Filled.Gamepad,
-                            title = "${stringResource(R.string.ctrl_gamepad)} - P1",
-                            subtitle = stringResource(R.string.ctrl_gamepad_sub),
-                        ) { currentPageName = SettingsPage.GAMEPAD.name }
-                        SettingsNavRow(
-                            icon = Icons.Filled.Gamepad,
-                            title = "${stringResource(R.string.ctrl_gamepad)} - P2",
-                            subtitle = stringResource(R.string.ctrl_gamepad_sub),
-                        ) { currentPageName = SettingsPage.GAMEPAD.name }
-                    }
-                }
-
-                SettingsPage.GAMEPAD -> {
-                    PhysicalInputSetupContent(
-                        activePort = activeInputPort,
-                        onPortChange = onInputPortChange,
-                        awaitingAction = awaitingAction,
-                        onStartBind = onStartBindKey,
-                        onCancelBind = onCancelBindKey,
+                    StormDsPreferenceCard(
+                        title = stringResource(R.string.vid_import_shader),
+                        summary = stringResource(if (librashaderReady) R.string.set_librashader_active else R.string.set_librashader_fallback),
+                        icon = Icons.Filled.AutoFixHigh,
+                        onClick = { onImportShader(shaderTabSystem) },
+                    )
+                    StormDsPreferenceCard(
+                        title = stringResource(R.string.shader_editor_title),
+                        summary = stringResource(R.string.shader_editor_settings_sub),
+                        icon = Icons.Filled.AutoFixHigh,
+                        onClick = { shaderEditorSystem = shaderTabSystem },
+                    )
+                    val activeShaderPath = WindosPrefs.getOverlayProfile(shaderTabSystem).retroArchShaderPath
+                    val activePreset = shaderPresets.firstOrNull { it.path == activeShaderPath }
+                    StormDsPreferenceCard(
+                        title = stringResource(R.string.video_shader_catalog_title),
+                        summary = "${activePreset?.localizedName() ?: stringResource(R.string.off_label)} (${shaderPresets.size})",
+                        icon = Icons.Filled.AutoAwesome,
+                        onClick = { showShaderPresetChoice = true },
                     )
                 }
 
+                SettingsPage.AUDIO -> {
+                    StormDsPreferenceCategory(stringResource(R.string.set_audio_title))
+                    StormDsSwitchPreferenceCard(
+                        title = stringResource(R.string.aud_mute),
+                        checked = audioMuted,
+                        icon = Icons.Filled.GraphicEq,
+                        onCheckedChange = { m ->
+                            audioMuted = m
+                            prefs.edit().putBoolean("audio_muted", m).apply()
+                            runCatching { NativeCore.nativeAudioPause(m) }
+                        },
+                    )
+                    StormDsSeekBarPreferenceCard(
+                        title = stringResource(R.string.aud_master),
+                        valueText = "${(audioVolume * 100f).roundToInt()}%",
+                        value = (audioVolume * 100f).coerceIn(0f, 100f),
+                        valueRange = 0f..100f,
+                        formatValue = { "${it.roundToInt().coerceIn(0, 100)}%" },
+                        icon = Icons.Filled.GraphicEq,
+                        enabled = !audioMuted,
+                        onValueChangeFinished = { pct ->
+                            val clamped = (pct / 100f).coerceIn(0f, 1f)
+                            audioVolume = clamped
+                            prefs.edit().putInt("audio_volume", pct.roundToInt().coerceIn(0, 100)).apply()
+                        },
+                    )
+                    StormDsSwitchPreferenceCard(
+                        title = stringResource(R.string.aud_drc),
+                        checked = audioDrc,
+                        icon = Icons.Filled.GraphicEq,
+                        onCheckedChange = { enabled ->
+                            audioDrc = enabled
+                            prefs.edit().putBoolean("audio_drc", enabled).apply()
+                        },
+                    )
+                }
+
+                SettingsPage.CONTROLS -> {
+                    StormDsPreferenceCategory(stringResource(R.string.ctrl_per_system_section))
+                    Box(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
+                        StormPlatformDropdown(
+                            selectedSystem = controlsSystemTab,
+                            onSelect = { controlsSystemTab = it },
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
+                    val ov = WindosPrefs.getOverlayProfile(controlsSystemTab)
+                    val activeBezelName = remember(ov.bezelId) {
+                        BezelRepository.findById(context, ov.bezelId)?.name
+                    }
+                    val chassisEnabled = WindosPrefs.enable3dChassisState.value
+                    StormDsPreferenceCard(
+                        title = stringResource(R.string.ctrl_screen_fmt, controlsSystemTab.label),
+                        summary = if (ov.portraitScreen.useCustom || ov.landscapeScreen.useCustom) stringResource(R.string.screen_preset_custom) else stringResource(R.string.auto),
+                        icon = Icons.Filled.AspectRatio,
+                        onClick = { onOpenLayoutEditor(controlsSystemTab) },
+                    )
+                    StormDsPreferenceCard(
+                        title = stringResource(R.string.ctrl_bezel_fmt, controlsSystemTab.label),
+                        summary = activeBezelName ?: stringResource(R.string.off_label),
+                        icon = Icons.Filled.Image,
+                        onClick = { bezelDialogSystem = controlsSystemTab },
+                    )
+                    StormDsSwitchPreferenceCard(
+                        title = stringResource(R.string.auto_skin_bezel_title),
+                        summary = stringResource(R.string.auto_skin_bezel_sub),
+                        checked = WindosPrefs.autoSkinBezelOrientationState.value,
+                        icon = Icons.Filled.AspectRatio,
+                        onCheckedChange = { c -> WindosPrefs.setAutoSkinBezelOrientation(c) },
+                    )
+                    StormDsSwitchPreferenceCard(
+                        title = stringResource(R.string.ctrl_enable_3d_chassis),
+                        summary = stringResource(R.string.ctrl_enable_3d_chassis_sub),
+                        checked = chassisEnabled,
+                        icon = Icons.Filled.Devices,
+                        onCheckedChange = { c -> WindosPrefs.setEnable3dChassis(c) },
+                    )
+                    StormDsPreferenceCard(
+                        title = stringResource(R.string.ctrl_skin_fmt, controlsSystemTab.label),
+                        summary = if (!chassisEnabled) {
+                            stringResource(R.string.off_label)
+                        } else {
+                            "${Skin3DRepository.displayLabel(context, controlsSystemTab, WindosPrefs.getSkinKey(controlsSystemTab))} (${WindosPrefs.getSkinDimming(controlsSystemTab)}%)"
+                        },
+                        icon = Icons.Filled.Devices,
+                        onClick = { skinDialogSystem = controlsSystemTab },
+                    )
+                    StormDsPreferenceCard(
+                        title = stringResource(R.string.ctrl_overlay_fmt, controlsSystemTab.label),
+                        summary = ButtonThemeManager.resolve(ov.buttonStyle).localizedLabel(),
+                        icon = Icons.Filled.Gamepad,
+                        onClick = { overlayDialogSystem = controlsSystemTab },
+                    )
+                    StormDsSwitchPreferenceCard(
+                        title = stringResource(R.string.ctrl_direct_touch_mouse),
+                        summary = stringResource(R.string.ctrl_direct_touch_mouse_sub),
+                        checked = ov.directTouchMouse,
+                        icon = Icons.Filled.Gamepad,
+                        onCheckedChange = { c ->
+                            WindosPrefs.saveOverlayProfile(controlsSystemTab, ov.copy(directTouchMouse = c))
+                        },
+                    )
+                    StormDsSwitchPreferenceCard(
+                        title = stringResource(R.string.ctrl_touch_controls),
+                        summary = stringResource(R.string.ctrl_touch_controls_sub),
+                        checked = WindosPrefs.showTouchControlsState.value,
+                        icon = Icons.Filled.Gamepad,
+                        onCheckedChange = { c -> WindosPrefs.setShowTouchControls(c) },
+                    )
+                    StormDsSwitchPreferenceCard(
+                        title = stringResource(R.string.ctrl_hide_touch_gamepad),
+                        summary = stringResource(R.string.ctrl_hide_touch_gamepad_sub),
+                        checked = WindosPrefs.hideTouchOnGamepadState.value,
+                        icon = Icons.Filled.Gamepad,
+                        onCheckedChange = { c -> WindosPrefs.setHideTouchOnGamepad(c) },
+                    )
+                    if (WindosPrefs.hideTouchOnGamepadState.value) {
+                        StormDsSwitchPreferenceCard(
+                            title = stringResource(R.string.ctrl_keep_hotkeys_gamepad),
+                            summary = stringResource(R.string.ctrl_keep_hotkeys_gamepad_sub),
+                            checked = WindosPrefs.keepHotkeysOnGamepadState.value,
+                            icon = Icons.Filled.Gamepad,
+                            onCheckedChange = { c -> WindosPrefs.setKeepHotkeysOnGamepad(c) },
+                        )
+                    }
+                    StormDsSwitchPreferenceCard(
+                        title = stringResource(R.string.ctrl_screen_view_lock),
+                        summary = stringResource(R.string.ctrl_screen_view_lock_sub),
+                        checked = WindosPrefs.screenViewLockedState.value,
+                        icon = Icons.Filled.AspectRatio,
+                        onCheckedChange = { c -> WindosPrefs.setScreenViewLocked(c) },
+                    )
+
+                    val ffHold = WindosPrefs.fastForwardModeState.value.equals("hold", ignoreCase = true)
+                    StormDsPreferenceCategory(stringResource(R.string.ctrl_fast_forward_section))
+                    StormDsPreferenceCard(
+                        title = stringResource(R.string.ctrl_fast_forward_section),
+                        summary = stringResource(if (ffHold) R.string.ctrl_ff_mode_hold else R.string.ctrl_ff_mode_toggle),
+                        icon = Icons.Filled.Speed,
+                        onClick = { showFfModeChoice = true },
+                    )
+                    StormDsPreferenceCard(
+                        title = stringResource(R.string.key_ff),
+                        summary = "${WindosPrefs.fastForwardSpeedState.intValue}x",
+                        icon = Icons.Filled.Speed,
+                        onClick = { showFfSpeedChoice = true },
+                    )
+
+                    StormDsPreferenceCategory(stringResource(R.string.ctrl_gamepad))
+                    StormDsPreferenceCard(
+                        title = "${stringResource(R.string.ctrl_gamepad)} - P1",
+                        summary = stringResource(R.string.ctrl_gamepad_sub),
+                        icon = Icons.Filled.Gamepad,
+                        onClick = { currentPageName = SettingsPage.GAMEPAD.name },
+                    )
+                    StormDsPreferenceCard(
+                        title = "${stringResource(R.string.ctrl_gamepad)} - P2",
+                        summary = stringResource(R.string.ctrl_gamepad_sub),
+                        icon = Icons.Filled.Gamepad,
+                        onClick = { currentPageName = SettingsPage.GAMEPAD.name },
+                    )
+                }
+
+                SettingsPage.GAMEPAD -> {
+                    Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+                        PhysicalInputSetupContent(
+                            activePort = activeInputPort,
+                            onPortChange = onInputPortChange,
+                            awaitingAction = awaitingAction,
+                            onStartBind = onStartBindKey,
+                            onCancelBind = onCancelBindKey,
+                        )
+                    }
+                }
+
                 SettingsPage.RETRO_ACHIEVEMENTS -> {
-                    Spacer(Modifier.height(8.dp))
-                    RetroAchievementsSettingsContent()
+                    Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
+                        RetroAchievementsSettingsContent()
+                    }
                 }
 
                 SettingsPage.MULTIPLAYER -> {
-                    Spacer(Modifier.height(8.dp))
-                    MultiplayerPanelContent(nativeHandle = 0L)
+                    Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
+                        MultiplayerPanelContent(nativeHandle = 0L)
+                    }
                 }
 
                 SettingsPage.LIBRARY -> {
                     val romFolders = WindosPrefs.romFoldersState.value
-                    WatermelonSectionLabel(stringResource(R.string.rom_folders_section))
-                    WatermelonCard {
-                        if (romFolders.isEmpty()) {
-                            Text(
-                                text = stringResource(R.string.rom_folders_empty),
-                                color = colors.text2,
-                                fontSize = 12.5.sp,
-                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 13.dp),
-                            )
-                        } else {
-                            romFolders.forEachIndexed { idx, folderPath ->
-                                if (idx > 0) WatermelonRowSeparator()
-                                val internalLabel = stringResource(R.string.set_storage_internal)
-                                val sdLabel = stringResource(R.string.set_storage_sd)
-                                val (folderTitle, folderSubtitle) = remember(folderPath, internalLabel, sdLabel) {
-                                    formatFolderLabel(folderPath, internalLabel, sdLabel)
-                                }
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(start = 14.dp, end = 6.dp, top = 10.dp, bottom = 10.dp),
-                                ) {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(36.dp)
-                                            .clip(RoundedCornerShape(10.dp))
-                                            .background(colors.green.copy(alpha = 0.16f)),
-                                        contentAlignment = Alignment.Center,
-                                    ) {
-                                        Icon(Icons.Filled.Folder, contentDescription = null, tint = colors.green, modifier = Modifier.size(19.dp))
-                                    }
-                                    Spacer(Modifier.width(12.dp))
-                                    Column(modifier = Modifier.weight(1f)) {
-                                        Text(folderTitle, color = colors.text, fontFamily = SpaceGrotesk, fontWeight = FontWeight.Bold, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                        Text(folderSubtitle, color = colors.text2, fontSize = 11.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                    }
+                    StormDsPreferenceCategory(stringResource(R.string.rom_folders_section))
+                    if (romFolders.isEmpty()) {
+                        StormDsPreferenceCard(
+                            title = stringResource(R.string.rom_folders_empty),
+                            icon = Icons.Filled.Folder,
+                        )
+                    } else {
+                        val internalLabel = stringResource(R.string.set_storage_internal)
+                        val sdLabel = stringResource(R.string.set_storage_sd)
+                        romFolders.forEach { folderPath ->
+                            val (folderTitle, folderSubtitle) = remember(folderPath, internalLabel, sdLabel) {
+                                formatFolderLabel(folderPath, internalLabel, sdLabel)
+                            }
+                            StormDsPreferenceCard(
+                                title = folderTitle,
+                                summary = folderSubtitle,
+                                icon = Icons.Filled.Folder,
+                                trailing = {
                                     IconButton(
                                         onClick = {
                                             if (folderPath.startsWith("content://")) {
@@ -2167,283 +1864,207 @@ private fun SettingsScreen(
                                             WindosPrefs.setRomFolders(romFolders.filterNot { it == folderPath })
                                         },
                                     ) {
-                                        Icon(Icons.Filled.Delete, contentDescription = stringResource(R.string.remove_rom_folder), tint = colors.red, modifier = Modifier.size(20.dp))
+                                        Icon(
+                                            imageVector = Icons.Filled.Delete,
+                                            contentDescription = stringResource(R.string.remove_rom_folder),
+                                            tint = colors.red,
+                                            modifier = Modifier.size(20.dp),
+                                        )
                                     }
-                                }
-                            }
-                        }
-                        WatermelonRowSeparator()
-                        SettingsNavRow(
-                            icon = Icons.Filled.CreateNewFolder,
-                            title = stringResource(R.string.add_rom_folder),
-                            subtitle = stringResource(R.string.rom_folders_count_fmt, romFolders.size),
-                        ) { onAddRomFolder(null) }
-                        WatermelonRowSeparator()
-                        SettingsNavRow(
-                            icon = Icons.Filled.Storage,
-                            title = stringResource(R.string.storage_volumes_title),
-                            subtitle = stringResource(R.string.storage_volumes_sub),
-                        ) { showStorageVolumesDialog = true }
-                        WatermelonRowSeparator()
-                        SettingsSwitchSubRow(
-                            title = stringResource(R.string.sgw_direct_play_title),
-                            subtitle = stringResource(R.string.sgw_direct_play_sub),
-                            checked = WindosPrefs.sgwDirectPlayEnabledState.value,
-                        ) { enabled ->
-                            WindosPrefs.setSgwDirectPlayEnabled(enabled)
+                                },
+                            )
                         }
                     }
+                    StormDsPreferenceCard(
+                        title = stringResource(R.string.add_rom_folder),
+                        summary = stringResource(R.string.rom_folders_count_fmt, romFolders.size),
+                        icon = Icons.Filled.CreateNewFolder,
+                        onClick = { onAddRomFolder(null) },
+                    )
+                    StormDsPreferenceCard(
+                        title = stringResource(R.string.storage_volumes_title),
+                        summary = stringResource(R.string.storage_volumes_sub),
+                        icon = Icons.Filled.Storage,
+                        onClick = { showStorageVolumesDialog = true },
+                    )
+                    StormDsSwitchPreferenceCard(
+                        title = stringResource(R.string.sgw_direct_play_title),
+                        summary = stringResource(R.string.sgw_direct_play_sub),
+                        checked = WindosPrefs.sgwDirectPlayEnabledState.value,
+                        icon = Icons.Filled.Folder,
+                        onCheckedChange = { enabled -> WindosPrefs.setSgwDirectPlayEnabled(enabled) },
+                    )
 
-                    // Card Style (Glassmorphism / Solid / 3D Box / Minimal)
-                    WatermelonSectionLabel(stringResource(R.string.rom_card_style_title))
-                    WatermelonCard {
-                        val activeCardStyle = WindosPrefs.cardStyleState.value
-                        Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            CARD_STYLE_OPTIONS.chunked(2).forEach { pair ->
-                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                                    pair.forEach { (styleKey, labelRes) ->
-                                        GridSelectChip(
-                                            label = stringResource(labelRes),
-                                            selected = activeCardStyle.equals(styleKey, ignoreCase = true),
-                                            modifier = Modifier.weight(1f),
-                                        ) {
-                                            WindosPrefs.setCardStyle(styleKey)
-                                            AppThemeManager.updateCardStyle(context, styleKey)
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
+                    StormDsPreferenceCategory(stringResource(R.string.rom_card_style_title))
+                    StormDsPreferenceCard(
+                        title = stringResource(R.string.rom_card_style_title),
+                        summary = localizedCardStyleLabel(WindosPrefs.cardStyleState.value),
+                        icon = Icons.Filled.Palette,
+                        onClick = { showCardStyleChoice = true },
+                    )
 
-                    // Card Badges Visibility Toggles
-                    WatermelonSectionLabel(stringResource(R.string.sec_badges))
-                    WatermelonCard {
-                        SettingsSwitchSubRow(
-                            title = stringResource(R.string.badge_show_platform),
-                            subtitle = stringResource(R.string.toggle_platform_badge),
-                            checked = WindosPrefs.showPlatformBadgeState.value,
-                        ) { WindosPrefs.setShowPlatformBadge(it) }
-                        WatermelonRowSeparator()
-                        SettingsSwitchSubRow(
-                            title = stringResource(R.string.badge_show_region),
-                            subtitle = stringResource(R.string.toggle_region_badge),
-                            checked = WindosPrefs.showRegionBadgeState.value,
-                        ) { WindosPrefs.setShowRegionBadge(it) }
-                        WatermelonRowSeparator()
-                        SettingsSwitchSubRow(
-                            title = stringResource(R.string.badge_show_hardware),
-                            subtitle = stringResource(R.string.badge_show_hardware_sub),
-                            checked = WindosPrefs.showHardwareBadgeState.value,
-                        ) { WindosPrefs.setShowHardwareBadge(it) }
-                        WatermelonRowSeparator()
-                        SettingsSwitchSubRow(
-                            title = stringResource(R.string.badge_show_ra),
-                            subtitle = stringResource(R.string.toggle_ra_badge),
-                            checked = WindosPrefs.showRaBadgeState.value,
-                        ) { WindosPrefs.setShowRaBadge(it) }
-                    }
+                    StormDsPreferenceCategory(stringResource(R.string.sec_badges))
+                    StormDsSwitchPreferenceCard(
+                        title = stringResource(R.string.badge_show_platform),
+                        summary = stringResource(R.string.toggle_platform_badge),
+                        checked = WindosPrefs.showPlatformBadgeState.value,
+                        icon = Icons.Filled.Folder,
+                        onCheckedChange = { WindosPrefs.setShowPlatformBadge(it) },
+                    )
+                    StormDsSwitchPreferenceCard(
+                        title = stringResource(R.string.badge_show_region),
+                        summary = stringResource(R.string.toggle_region_badge),
+                        checked = WindosPrefs.showRegionBadgeState.value,
+                        icon = Icons.Filled.Folder,
+                        onCheckedChange = { WindosPrefs.setShowRegionBadge(it) },
+                    )
+                    StormDsSwitchPreferenceCard(
+                        title = stringResource(R.string.badge_show_hardware),
+                        summary = stringResource(R.string.badge_show_hardware_sub),
+                        checked = WindosPrefs.showHardwareBadgeState.value,
+                        icon = Icons.Filled.Folder,
+                        onCheckedChange = { WindosPrefs.setShowHardwareBadge(it) },
+                    )
+                    StormDsSwitchPreferenceCard(
+                        title = stringResource(R.string.badge_show_ra),
+                        summary = stringResource(R.string.toggle_ra_badge),
+                        checked = WindosPrefs.showRaBadgeState.value,
+                        icon = Icons.Filled.EmojiEvents,
+                        onCheckedChange = { WindosPrefs.setShowRaBadge(it) },
+                    )
 
-                    // Cover Art Sources
-                    WatermelonSectionLabel(stringResource(R.string.sec_covers))
-                    WatermelonCard {
-                        SettingsSwitchSubRow(
-                            title = stringResource(R.string.toggle_libretro_covers),
-                            subtitle = stringResource(R.string.toggle_libretro_covers_sub),
-                            checked = enableLibretroCovers,
-                        ) { enabled ->
+                    StormDsPreferenceCategory(stringResource(R.string.sec_covers))
+                    StormDsSwitchPreferenceCard(
+                        title = stringResource(R.string.toggle_libretro_covers),
+                        summary = stringResource(R.string.toggle_libretro_covers_sub),
+                        checked = enableLibretroCovers,
+                        icon = Icons.Filled.Image,
+                        onCheckedChange = { enabled ->
                             enableLibretroCovers = enabled
                             prefs.edit().putBoolean("enable_libretro_covers", enabled).apply()
-                        }
-                        WatermelonRowSeparator()
-                        SettingsSwitchSubRow(
-                            title = stringResource(R.string.toggle_ra_covers),
-                            subtitle = stringResource(R.string.toggle_ra_covers_sub),
-                            checked = enableRaCovers,
-                        ) { enabled ->
+                        },
+                    )
+                    StormDsSwitchPreferenceCard(
+                        title = stringResource(R.string.toggle_ra_covers),
+                        summary = stringResource(R.string.toggle_ra_covers_sub),
+                        checked = enableRaCovers,
+                        icon = Icons.Filled.EmojiEvents,
+                        onCheckedChange = { enabled ->
                             enableRaCovers = enabled
                             prefs.edit().putBoolean("enable_ra_covers", enabled).apply()
-                        }
-                        WatermelonRowSeparator()
-                        SettingsNavRow(
-                            icon = Icons.Filled.Delete,
-                            title = stringResource(R.string.clear_cover_cache),
-                            subtitle = stringResource(R.string.clear_cover_cache_sub),
-                            iconTint = colors.red,
-                        ) {
+                        },
+                    )
+                    StormDsPreferenceCard(
+                        title = stringResource(R.string.clear_cover_cache),
+                        summary = stringResource(R.string.clear_cover_cache_sub),
+                        icon = Icons.Filled.Delete,
+                        iconTint = colors.red,
+                        onClick = {
                             scope.launch {
                                 val deleted = withContext(Dispatchers.IO) { BoxArtRepository.clearAllCachedCovers(context) }
                                 Toast.makeText(context, context.getString(R.string.toast_covers_cleared, deleted), Toast.LENGTH_SHORT).show()
                             }
-                        }
-                    }
+                        },
+                    )
                 }
 
                 SettingsPage.SAVE_FILES -> {
                     val saveDirPath = remember { RomRepository.getSaveDir(context).absolutePath }
-                    WatermelonSectionLabel(stringResource(R.string.set_saves_title))
-                    WatermelonCard {
-                        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Icon(Icons.Filled.Folder, contentDescription = null, tint = colors.green, modifier = Modifier.size(18.dp))
-                                Text(
-                                    text = stringResource(R.string.save_directory_title),
-                                    color = colors.text,
-                                    fontFamily = SpaceGrotesk,
-                                    fontSize = 14.sp,
-                                    fontWeight = FontWeight.Bold,
-                                )
-                            }
-                            Text(
-                                text = saveDirPath,
-                                color = colors.text2,
-                                fontFamily = WatermelonMono,
-                                fontSize = 11.sp,
-                            )
-                        }
-                        WatermelonRowSeparator()
-                        SettingsSwitchSubRow(
-                            title = stringResource(R.string.save_auto_exit_title),
-                            subtitle = stringResource(R.string.save_auto_exit_summary),
-                            checked = autoSaveOnExit,
-                        ) { enabled ->
+                    val periodicSummary = if (periodicSaveMin <= 0) {
+                        stringResource(R.string.save_periodic_off)
+                    } else {
+                        stringResource(R.string.save_periodic_min_fmt, periodicSaveMin)
+                    }
+                    StormDsPreferenceCategory(stringResource(R.string.set_saves_title))
+                    StormDsPreferenceCard(
+                        title = stringResource(R.string.save_directory_title),
+                        summary = saveDirPath,
+                        icon = Icons.Filled.Folder,
+                    )
+                    StormDsSwitchPreferenceCard(
+                        title = stringResource(R.string.save_auto_exit_title),
+                        summary = stringResource(R.string.save_auto_exit_summary),
+                        checked = autoSaveOnExit,
+                        icon = Icons.Filled.Save,
+                        onCheckedChange = { enabled ->
                             autoSaveOnExit = enabled
                             prefs.edit().putBoolean("auto_save_state_on_exit", enabled).apply()
-                        }
-                        WatermelonRowSeparator()
-                        SettingsSwitchSubRow(
-                            title = stringResource(R.string.save_auto_load_title),
-                            subtitle = if (raHardcore) {
-                                stringResource(R.string.v820_auto_load_ra_hardcore_notice)
-                            } else {
-                                stringResource(R.string.save_auto_load_summary)
-                            },
-                            checked = autoLoadOnLaunch && !raHardcore,
-                            enabled = !raHardcore,
-                        ) { enabled ->
+                        },
+                    )
+                    StormDsSwitchPreferenceCard(
+                        title = stringResource(R.string.save_auto_load_title),
+                        summary = if (raHardcore) {
+                            stringResource(R.string.v820_auto_load_ra_hardcore_notice)
+                        } else {
+                            stringResource(R.string.save_auto_load_summary)
+                        },
+                        checked = autoLoadOnLaunch && !raHardcore,
+                        enabled = !raHardcore,
+                        icon = Icons.Filled.Save,
+                        onCheckedChange = { enabled ->
                             autoLoadOnLaunch = enabled
                             prefs.edit().putBoolean("auto_load_state_on_launch", enabled).apply()
-                        }
-                        WatermelonRowSeparator()
-                        val periodicSummary = if (periodicSaveMin <= 0) {
-                            stringResource(R.string.save_periodic_off)
-                        } else {
-                            stringResource(R.string.save_periodic_min_fmt, periodicSaveMin)
-                        }
-                        SettingsNavRow(
-                            icon = Icons.Filled.Save,
-                            title = stringResource(R.string.save_periodic_title),
-                            subtitle = periodicSummary,
-                        ) { showPeriodicSaveChoice = true }
-                    }
+                        },
+                    )
+                    StormDsPreferenceCard(
+                        title = stringResource(R.string.save_periodic_title),
+                        summary = periodicSummary,
+                        icon = Icons.Filled.Save,
+                        onClick = { showPeriodicSaveChoice = true },
+                    )
                 }
 
                 SettingsPage.GENERAL -> {
-                    WatermelonSectionLabel(stringResource(R.string.themes_title))
-                    WatermelonCard {
-                        Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Theme.entries.chunked(3).forEach { rowThemes ->
-                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                                    rowThemes.forEach { t ->
-                                        val label = if (t == Theme.SYSTEM) stringResource(R.string.theme_system_option) else t.displayName
-                                        GridSelectChip(label, AppThemeManager.themeState.value == t, Modifier.weight(1f)) {
-                                            AppThemeManager.updateTheme(context, t)
-                                        }
-                                    }
-                                    repeat(3 - rowThemes.size) {
-                                        Spacer(Modifier.weight(1f))
-                                    }
-                                }
-                            }
-                        }
+                    val activeAccentPreset = ACCENT_PRESETS.firstOrNull { it.key == AppThemeManager.accentColorState.value }
+                        ?: ACCENT_PRESETS.first()
+                    val langDisplay = when (currentLangTag.lowercase(Locale.ROOT)) {
+                        "en" -> "English"
+                        "ru" -> "\u0420\u0443\u0441\u0441\u043A\u0438\u0439"
+                        "de" -> "Deutsch"
+                        "fr" -> "Fran\u00E7ais"
+                        "es" -> "Espa\u00F1ol"
+                        "it" -> "Italiano"
+                        "pt-br" -> "Portugu\u00EAs (BR)"
+                        "id" -> "Bahasa Indonesia"
+                        "ja" -> "\u65E5\u672C\u8A9E"
+                        "zh-hans" -> "\u7B80\u4F53\u4E2D\u6587"
+                        "ko" -> "\uD55C\uAD6D\uC5B4"
+                        "hi" -> "\u0939\u093F\u0928\u094D\u0926\u0940"
+                        else -> stringResource(R.string.language_system)
                     }
+                    StormDsPreferenceCategory(stringResource(R.string.set_general_title))
+                    StormDsPreferenceCard(
+                        title = stringResource(R.string.themes_title),
+                        summary = themeDisplayName,
+                        icon = Icons.Filled.Palette,
+                        onClick = { showThemeChoice = true },
+                    )
+                    StormDsPreferenceCard(
+                        title = stringResource(R.string.accents_title),
+                        summary = activeAccentPreset.localizedLabel(),
+                        icon = Icons.Filled.Palette,
+                        onClick = { showAccentChoice = true },
+                    )
+                    StormDsPreferenceCard(
+                        title = stringResource(R.string.language_title),
+                        summary = langDisplay,
+                        icon = Icons.Filled.Language,
+                        onClick = { showLanguageChoice = true },
+                    )
+                    StormDsPreferenceCard(
+                        title = stringResource(R.string.app_orientation_title),
+                        summary = "$orientationDisplayName \u2022 ${stringResource(R.string.app_orientation_summary)}",
+                        icon = Icons.Filled.AspectRatio,
+                        onClick = { showOrientationChoice = true },
+                    )
 
-                    WatermelonSectionLabel(stringResource(R.string.accents_title))
-                    WatermelonCard {
-                        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            ACCENT_PRESETS.chunked(5).forEach { rowPresets ->
-                                Row(
-                                    horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
-                                    modifier = Modifier.fillMaxWidth(),
-                                ) {
-                                    rowPresets.forEach { preset ->
-                                        val selected = AppThemeManager.accentColorState.value == preset.key
-                                        Box(
-                                            modifier = Modifier
-                                                .size(36.dp)
-                                                .clip(CircleShape)
-                                                .background(preset.previewColor)
-                                                .border(if (selected) 3.dp else 1.5.dp, if (selected) colors.text else colors.line, CircleShape)
-                                                .clickable { AppThemeManager.updateAccent(context, preset.key) },
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                    }
-
-                    WatermelonSectionLabel(stringResource(R.string.language_title))
-                    WatermelonCard {
-                        val langs = listOf(
-                            "" to stringResource(R.string.language_system),
-                            "en" to "English",
-                            "ru" to "\u0420\u0443\u0441\u0441\u043A\u0438\u0439",
-                            "de" to "Deutsch",
-                            "fr" to "Fran\u00E7ais",
-                            "es" to "Espa\u00F1ol",
-                            "it" to "Italiano",
-                            "pt-BR" to "Portugu\u00EAs (BR)",
-                            "id" to "Bahasa Indonesia",
-                            "ja" to "\u65E5\u672C\u8A9E",
-                            "zh-Hans" to "\u7B80\u4F53\u4E2D\u6587",
-                            "ko" to "\uD55C\uAD6D\uC5B4",
-                            "hi" to "\u0939\u093F\u0928\u094D\u0926\u0940",
-                        )
-                        Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            langs.chunked(2).forEach { pair ->
-                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                                    pair.forEach { (tag, label) ->
-                                        GridSelectChip(label, currentLangTag.equals(tag, ignoreCase = true), Modifier.weight(1f)) {
-                                            currentLangTag = tag
-                                            WindosPrefs.setAppLanguageTag(tag)
-                                        }
-                                    }
-                                    if (pair.size == 1) Spacer(Modifier.weight(1f))
-                                }
-                            }
-                        }
-                    }
-
-                    WatermelonSectionLabel(stringResource(R.string.app_orientation_title))
-                    WatermelonCard {
-                        val orientationOptions = listOf(
-                            AppOrientation.AUTO to stringResource(R.string.app_orientation_auto),
-                            AppOrientation.PORTRAIT to stringResource(R.string.app_orientation_portrait),
-                            AppOrientation.LANDSCAPE to stringResource(R.string.app_orientation_landscape),
-                        )
-                        Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text(stringResource(R.string.app_orientation_summary), color = colors.text2, fontSize = 11.5.sp)
-                            orientationOptions.forEach { (option, label) ->
-                                GridSelectChip(
-                                    label = label,
-                                    selected = currentOrientation == option,
-                                    modifier = Modifier.fillMaxWidth(),
-                                ) {
-                                    currentOrientation = option
-                                    onOrientationChanged(option)
-                                }
-                            }
-                        }
-                    }
-
-                    WatermelonSectionLabel(stringResource(R.string.cat_app_system))
-                    WatermelonCard {
-                        SettingsNavRow(
-                            icon = Icons.Filled.Restore,
-                            title = stringResource(R.string.export_backup),
-                            subtitle = stringResource(R.string.export_backup_sub),
-                        ) { onExportBackup() }
-                    }
+                    StormDsPreferenceCategory(stringResource(R.string.cat_app_system))
+                    StormDsPreferenceCard(
+                        title = stringResource(R.string.export_backup),
+                        summary = stringResource(R.string.export_backup_sub),
+                        icon = Icons.Filled.Restore,
+                        onClick = { onExportBackup() },
+                    )
                 }
 
                 SettingsPage.ABOUT -> {
@@ -2470,24 +2091,17 @@ private fun SettingsScreen(
                     }
                     val diagPreview = "${Build.MANUFACTURER} ${Build.MODEL} \u2022 Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT}) \u2022 RAM: $memSummary \u2022 $glesApiInfo \u2022 $vkApiInfo"
 
-                    WatermelonSectionLabel("STORM WINDOS")
-                    WatermelonCard {
-                        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Text("STORM WINDOS $cleanAppVer", color = colors.text, fontFamily = SpaceGrotesk, fontWeight = FontWeight.ExtraBold, fontSize = 18.sp)
-                            Text(stringResource(R.string.about_core_engines_subtitle), color = colors.green, fontFamily = WatermelonMono, fontSize = 11.5.sp)
-                            Spacer(Modifier.height(4.dp))
-                            Text(stringResource(R.string.set_android_ver_fmt, Build.VERSION.RELEASE, Build.VERSION.SDK_INT), color = colors.text2, fontFamily = WatermelonMono, fontSize = 11.5.sp)
-                            Text(stringResource(R.string.set_abi_ram_fmt, WindosPrefs.detectedPrimaryAbi, WindosPrefs.detectedTotalRamMb), color = colors.text2, fontFamily = WatermelonMono, fontSize = 11.5.sp)
-                            Text(stringResource(R.string.set_core_ver_fmt, cleanCoreVer), color = colors.text2, fontFamily = WatermelonMono, fontSize = 11.5.sp)
-                            Text(glesApiInfo, color = colors.green, fontFamily = WatermelonMono, fontSize = 11.sp)
-                            Text(vkApiInfo, color = if (vkSupported) Color(0xFF22C55E) else colors.text2, fontFamily = WatermelonMono, fontSize = 11.sp)
-                        }
-                        WatermelonRowSeparator()
-                        SettingsNavRow(
-                            icon = Icons.Filled.ContentCopy,
-                            title = stringResource(R.string.v780_about_copy_diagnostics_title),
-                            subtitle = diagPreview,
-                        ) {
+                    StormDsPreferenceCategory("STORM WINDOS")
+                    StormDsPreferenceCard(
+                        title = "STORM WINDOS $cleanAppVer",
+                        summary = "${stringResource(R.string.about_core_engines_subtitle)}\n${stringResource(R.string.set_android_ver_fmt, Build.VERSION.RELEASE, Build.VERSION.SDK_INT)} \u2022 ${stringResource(R.string.set_abi_ram_fmt, WindosPrefs.detectedPrimaryAbi, WindosPrefs.detectedTotalRamMb)} \u2022 ${stringResource(R.string.set_core_ver_fmt, cleanCoreVer)}",
+                        icon = Icons.Filled.Info,
+                    )
+                    StormDsPreferenceCard(
+                        title = stringResource(R.string.v780_about_copy_diagnostics_title),
+                        summary = diagPreview,
+                        icon = Icons.Filled.ContentCopy,
+                        onClick = {
                             val soc = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                                 Build.SOC_MODEL.takeIf { !it.isNullOrBlank() } ?: Build.HARDWARE
                             } else {
@@ -2510,87 +2124,72 @@ private fun SettingsScreen(
                             val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
                             clipboard?.setPrimaryClip(ClipData.newPlainText("STORM WINDOS Diagnostics", diagnosticsText))
                             Toast.makeText(context, context.getString(R.string.v780_about_copy_diagnostics_success), Toast.LENGTH_SHORT).show()
-                        }
-                    }
+                        },
+                    )
 
-                    WatermelonSectionLabel(stringResource(R.string.pref_cat_updates))
-                    WatermelonCard {
-                        SettingsNavRow(
-                            icon = Icons.Filled.Refresh,
-                            title = stringResource(R.string.check_updates),
-                            subtitle = updateStatus ?: stringResource(R.string.check_updates_summary),
-                        ) { runManualUpdateCheck() }
-                        WatermelonRowSeparator()
-                        SettingsSwitchSubRow(
-                            title = stringResource(R.string.auto_check_updates),
-                            subtitle = stringResource(R.string.auto_check_updates_summary),
-                            checked = autoCheckUpdates,
-                        ) { c ->
+                    val updateSourceLabel = when (updateSourcePref) {
+                        "storm" -> "STORM GAMES WORLD"
+                        "github" -> "GitHub"
+                        else -> stringResource(R.string.update_source_auto)
+                    }
+                    StormDsPreferenceCategory(stringResource(R.string.pref_cat_updates))
+                    StormDsPreferenceCard(
+                        title = stringResource(R.string.check_updates),
+                        summary = updateStatus ?: stringResource(R.string.check_updates_summary),
+                        icon = Icons.Filled.Refresh,
+                        onClick = { runManualUpdateCheck() },
+                    )
+                    StormDsSwitchPreferenceCard(
+                        title = stringResource(R.string.auto_check_updates),
+                        summary = stringResource(R.string.auto_check_updates_summary),
+                        checked = autoCheckUpdates,
+                        icon = Icons.Filled.Refresh,
+                        onCheckedChange = { c ->
                             autoCheckUpdates = c
                             prefs.edit().putBoolean("auto_check_updates", c).apply()
-                        }
-                        if (autoCheckUpdates) {
-                            WatermelonRowSeparator()
-                            Row(
-                                modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                            ) {
-                                Text(stringResource(R.string.update_channel_title), color = colors.text, fontFamily = SpaceGrotesk, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-                                Text(stringResource(R.string.update_channel_stable), color = colors.green, fontFamily = WatermelonMono, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                            }
-                        }
-                        WatermelonRowSeparator()
-                        Column(
-                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            Text(stringResource(R.string.update_source_default), color = colors.text, fontFamily = SpaceGrotesk, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
-                                GridSelectChip(stringResource(R.string.update_source_auto), updateSourcePref == "auto", Modifier.weight(0.75f)) {
-                                    updateSourcePref = "auto"
-                                    prefs.edit().putString("update_source_pref", "auto").apply()
-                                }
-                                GridSelectChip("STORM GAMES WORLD", updateSourcePref == "storm", Modifier.weight(1.35f)) {
-                                    updateSourcePref = "storm"
-                                    prefs.edit().putString("update_source_pref", "storm").apply()
-                                }
-                                GridSelectChip("GitHub", updateSourcePref == "github", Modifier.weight(0.8f)) {
-                                    updateSourcePref = "github"
-                                    prefs.edit().putString("update_source_pref", "github").apply()
-                                }
-                            }
-                        }
-                    }
-
-                    WatermelonSectionLabel(stringResource(R.string.about_legal_section))
-                    WatermelonCard {
-                        SettingsNavRow(
-                            icon = Icons.Filled.LibraryBooks,
-                            title = stringResource(R.string.about_credits_libraries_title),
-                            subtitle = stringResource(R.string.about_credits_libraries_sub),
-                        ) { showCreditsDialog = true }
-                        WatermelonRowSeparator()
-                        SettingsNavRow(
+                        },
+                    )
+                    if (autoCheckUpdates) {
+                        StormDsPreferenceCard(
+                            title = stringResource(R.string.update_channel_title),
+                            summary = stringResource(R.string.update_channel_stable),
                             icon = Icons.Filled.Info,
-                            title = stringResource(R.string.about_privacy_policy),
-                            subtitle = stringResource(R.string.about_privacy_policy_sub),
-                        ) {
+                        )
+                    }
+                    StormDsPreferenceCard(
+                        title = stringResource(R.string.update_source_default),
+                        summary = updateSourceLabel,
+                        icon = Icons.Filled.Settings,
+                        onClick = { showUpdateSourceChoice = true },
+                    )
+
+                    StormDsPreferenceCategory(stringResource(R.string.about_legal_section))
+                    StormDsPreferenceCard(
+                        title = stringResource(R.string.about_credits_libraries_title),
+                        summary = stringResource(R.string.about_credits_libraries_sub),
+                        icon = Icons.Filled.LibraryBooks,
+                        onClick = { showCreditsDialog = true },
+                    )
+                    StormDsPreferenceCard(
+                        title = stringResource(R.string.about_privacy_policy),
+                        summary = stringResource(R.string.about_privacy_policy_sub),
+                        icon = Icons.Filled.Info,
+                        onClick = {
                             runCatching {
                                 context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/ReiKatari/STORM_WINDOS/blob/main/PRIVACY_POLICY.md")))
                             }
-                        }
-                        WatermelonRowSeparator()
-                        SettingsNavRow(
-                            icon = Icons.Filled.Info,
-                            title = stringResource(R.string.about_third_party_licenses),
-                            subtitle = stringResource(R.string.about_third_party_licenses_sub),
-                        ) {
+                        },
+                    )
+                    StormDsPreferenceCard(
+                        title = stringResource(R.string.about_third_party_licenses),
+                        summary = stringResource(R.string.about_third_party_licenses_sub),
+                        icon = Icons.Filled.Info,
+                        onClick = {
                             runCatching {
                                 context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/ReiKatari/STORM_WINDOS/blob/main/THIRD_PARTY_LICENSES.md")))
                             }
-                        }
-                    }
+                        },
+                    )
                 }
             }
 
@@ -2775,6 +2374,312 @@ private fun SettingsScreen(
         )
     }
 
+    if (showCpuTimingChoice) {
+        val cycleItems = listOf(
+            Triple("auto", R.string.auto, R.string.cpu_timing_auto_desc),
+            Triple("max", R.string.compiler_mode_max, R.string.cpu_timing_max_desc),
+            Triple("3000", null, R.string.cpu_timing_8086_desc),
+            Triple("25000", null, R.string.cpu_timing_486_desc),
+        )
+        val selIdx = cycleItems.indexOfFirst { it.first == cyclesPref }.coerceAtLeast(0)
+        StormSettingsChoiceDialog(
+            title = stringResource(R.string.sys_dosbox_cycles_title),
+            icon = Icons.Filled.Speed,
+            options = cycleItems.map { (key, titleRes, descRes) ->
+                val lbl = if (titleRes != null) stringResource(titleRes) else if (key == "3000") "8086" else "486"
+                StormChoiceOption(title = lbl, subtitle = stringResource(descRes))
+            },
+            selectedIndex = selIdx,
+            onSelect = { idx ->
+                val chosen = cycleItems.getOrNull(idx)?.first ?: "auto"
+                cyclesPref = chosen
+                prefs.edit().putString("dosbox_pure_cycles", chosen).apply()
+            },
+            onDismiss = { showCpuTimingChoice = false },
+        )
+    }
+
+    if (showCompilerProfileChoice) {
+        val profileItems = listOf(
+            Triple(NativeCore.COMPILER_PROFILE_AUTO, R.string.compiler_profile_auto, R.string.compiler_profile_auto_desc),
+            Triple(NativeCore.COMPILER_PROFILE_COMPATIBILITY, R.string.compiler_profile_compatibility, R.string.compiler_profile_compatibility_desc),
+            Triple(NativeCore.COMPILER_PROFILE_BALANCED, R.string.compiler_profile_balanced, R.string.compiler_profile_balanced_desc),
+            Triple(NativeCore.COMPILER_PROFILE_PERFORMANCE, R.string.compiler_profile_performance, R.string.compiler_profile_performance_desc),
+            Triple(NativeCore.COMPILER_PROFILE_ULTRA, R.string.compiler_profile_ultra, R.string.compiler_profile_ultra_desc),
+        )
+        val curProfile = WindosPrefs.getEffectiveCompilerProfile()
+        val selIdx = profileItems.indexOfFirst { it.first == curProfile }.coerceAtLeast(0)
+        StormSettingsChoiceDialog(
+            title = stringResource(R.string.sys_compiler_section),
+            icon = Icons.Filled.Speed,
+            options = profileItems.map { (_, tRes, dRes) ->
+                StormChoiceOption(title = stringResource(tRes), subtitle = stringResource(dRes))
+            },
+            selectedIndex = selIdx,
+            onSelect = { idx ->
+                profileItems.getOrNull(idx)?.first?.let { WindosPrefs.setStormCompilerProfile(it) }
+            },
+            onDismiss = { showCompilerProfileChoice = false },
+        )
+    }
+
+    if (showOptProfileChoice) {
+        val optItems = listOf(
+            Triple(0, R.string.opt_lite, R.string.opt_lite_desc),
+            Triple(1, R.string.opt_balanced, R.string.opt_balanced_desc),
+            Triple(2, R.string.opt_performance, R.string.opt_performance_desc),
+            Triple(3, R.string.opt_accuracy, R.string.opt_accuracy_desc),
+        )
+        val selIdx = optItems.indexOfFirst { it.first == optProfile }.coerceAtLeast(0)
+        StormSettingsChoiceDialog(
+            title = stringResource(R.string.opt_profile_title),
+            icon = Icons.Filled.Memory,
+            options = optItems.map { (_, tRes, dRes) ->
+                StormChoiceOption(title = stringResource(tRes), subtitle = stringResource(dRes))
+            },
+            selectedIndex = selIdx,
+            onSelect = { idx ->
+                val chosen = optItems.getOrNull(idx)?.first ?: 2
+                optProfile = chosen
+                prefs.edit().putInt("optimization_profile", chosen).apply()
+            },
+            onDismiss = { showOptProfileChoice = false },
+        )
+    }
+
+    if (showRunAheadChoice) {
+        val frames = listOf(0, 1, 2, 3)
+        StormSettingsChoiceDialog(
+            title = stringResource(R.string.sys_run_ahead),
+            icon = Icons.Filled.Memory,
+            options = frames.map { f ->
+                StormChoiceOption(title = if (f == 0) stringResource(R.string.off_label) else "$f")
+            },
+            selectedIndex = frames.indexOf(runAheadFrames).coerceAtLeast(0),
+            onSelect = { idx ->
+                val chosen = frames.getOrElse(idx) { 0 }
+                runAheadFrames = chosen
+                prefs.edit().putInt("run_ahead_frames", chosen).apply()
+            },
+            onDismiss = { showRunAheadChoice = false },
+        )
+    }
+
+    if (showRewindSpeedChoice) {
+        val rwSpeed = WindosPrefs.rewindSpeedState.value
+        val selIdx = RewindSpeedStepper.PRESETS.indexOfFirst { abs(rwSpeed - it) < 0.08f }.coerceAtLeast(0)
+        StormSettingsChoiceDialog(
+            title = stringResource(R.string.rewind_speed_title),
+            subtitle = stringResource(R.string.rewind_speed_sub),
+            icon = Icons.Filled.Speed,
+            options = RewindSpeedStepper.PRESETS.map { spd ->
+                StormChoiceOption(title = formatRewindSpeedLabel(spd))
+            },
+            selectedIndex = selIdx,
+            onSelect = { idx ->
+                RewindSpeedStepper.PRESETS.getOrNull(idx)?.let { WindosPrefs.setRewindSpeed(it) }
+            },
+            onDismiss = { showRewindSpeedChoice = false },
+        )
+    }
+
+    if (showResScaleChoice) {
+        val scales = listOf(1, 2, 3, 4)
+        StormSettingsChoiceDialog(
+            title = stringResource(R.string.vid_scale),
+            icon = Icons.Filled.GridView,
+            options = scales.map { StormChoiceOption(title = "${it}x") },
+            selectedIndex = scales.indexOf(WindosPrefs.resolutionScaleState.intValue).coerceAtLeast(0),
+            onSelect = { idx -> scales.getOrNull(idx)?.let { WindosPrefs.setResolutionScale(it) } },
+            onDismiss = { showResScaleChoice = false },
+        )
+    }
+
+    if (showFsrModeChoice) {
+        val isMaxCompiler = WindosPrefs.getEffectiveCompilerMode() == NativeCore.COMPILER_ULTRA
+        val fsrModes = listOf(
+            Triple(0, R.string.off_label, R.string.vid_fsr_mode_off_desc),
+            Triple(1, R.string.filter_fsr1, R.string.vid_fsr_mode_1_desc),
+            Triple(2, R.string.filter_fsr3, R.string.vid_fsr_mode_3_desc),
+        )
+        StormSettingsChoiceDialog(
+            title = stringResource(R.string.vid_fsr_section),
+            icon = Icons.Filled.GridView,
+            options = fsrModes.map { (m, tRes, dRes) ->
+                StormChoiceOption(
+                    title = stringResource(tRes),
+                    subtitle = stringResource(dRes),
+                    enabled = !(m == 2 && isMaxCompiler),
+                )
+            },
+            selectedIndex = fsrModes.indexOfFirst { it.first == WindosPrefs.fsrModeState.intValue }.coerceAtLeast(0),
+            onSelect = { idx ->
+                val chosen = fsrModes.getOrNull(idx)?.first ?: 0
+                WindosPrefs.fsrModeState.intValue = chosen
+                prefs.edit().putInt("fsr_mode", chosen).apply()
+            },
+            onDismiss = { showFsrModeChoice = false },
+        )
+    }
+
+    if (showFfModeChoice) {
+        val ffHold = WindosPrefs.fastForwardModeState.value.equals("hold", ignoreCase = true)
+        StormSettingsChoiceDialog(
+            title = stringResource(R.string.ctrl_fast_forward_section),
+            icon = Icons.Filled.Speed,
+            options = listOf(
+                StormChoiceOption(title = stringResource(R.string.ctrl_ff_mode_hold)),
+                StormChoiceOption(title = stringResource(R.string.ctrl_ff_mode_toggle)),
+            ),
+            selectedIndex = if (ffHold) 0 else 1,
+            onSelect = { idx -> WindosPrefs.setFastForwardMode(if (idx == 0) "hold" else "toggle") },
+            onDismiss = { showFfModeChoice = false },
+        )
+    }
+
+    if (showFfSpeedChoice) {
+        val speeds = listOf(2, 3, 4, 6, 8)
+        StormSettingsChoiceDialog(
+            title = stringResource(R.string.key_ff),
+            icon = Icons.Filled.Speed,
+            options = speeds.map { StormChoiceOption(title = "${it}x") },
+            selectedIndex = speeds.indexOf(WindosPrefs.fastForwardSpeedState.intValue).coerceAtLeast(0),
+            onSelect = { idx -> speeds.getOrNull(idx)?.let { WindosPrefs.setFastForwardSpeed(it) } },
+            onDismiss = { showFfSpeedChoice = false },
+        )
+    }
+
+    if (showCardStyleChoice) {
+        val cur = WindosPrefs.cardStyleState.value
+        val selIdx = CARD_STYLE_OPTIONS.indexOfFirst { it.first.equals(cur, ignoreCase = true) }.coerceAtLeast(0)
+        StormSettingsChoiceDialog(
+            title = stringResource(R.string.rom_card_style_title),
+            icon = Icons.Filled.Palette,
+            options = CARD_STYLE_OPTIONS.map { (_, resId) -> StormChoiceOption(title = stringResource(resId)) },
+            selectedIndex = selIdx,
+            onSelect = { idx ->
+                CARD_STYLE_OPTIONS.getOrNull(idx)?.let { (styleKey, _) ->
+                    WindosPrefs.setCardStyle(styleKey)
+                    AppThemeManager.updateCardStyle(context, styleKey)
+                }
+            },
+            onDismiss = { showCardStyleChoice = false },
+        )
+    }
+
+    if (showThemeChoice) {
+        val cur = AppThemeManager.themeState.value
+        StormSettingsChoiceDialog(
+            title = stringResource(R.string.themes_title),
+            icon = Icons.Filled.Palette,
+            options = Theme.entries.map { t ->
+                StormChoiceOption(title = if (t == Theme.SYSTEM) stringResource(R.string.theme_system_option) else t.displayName)
+            },
+            selectedIndex = Theme.entries.indexOf(cur).coerceAtLeast(0),
+            onSelect = { idx ->
+                Theme.entries.getOrNull(idx)?.let { AppThemeManager.updateTheme(context, it) }
+            },
+            onDismiss = { showThemeChoice = false },
+        )
+    }
+
+    if (showAccentChoice) {
+        val curKey = AppThemeManager.accentColorState.value
+        val selIdx = ACCENT_PRESETS.indexOfFirst { it.key == curKey }.coerceAtLeast(0)
+        StormSettingsChoiceDialog(
+            title = stringResource(R.string.accents_title),
+            icon = Icons.Filled.Palette,
+            options = ACCENT_PRESETS.map { preset ->
+                StormChoiceOption(
+                    title = preset.localizedLabel(),
+                    swatchColor = preset.previewColor,
+                )
+            },
+            selectedIndex = selIdx,
+            onSelect = { idx ->
+                ACCENT_PRESETS.getOrNull(idx)?.let { AppThemeManager.updateAccent(context, it.key) }
+            },
+            onDismiss = { showAccentChoice = false },
+        )
+    }
+
+    if (showLanguageChoice) {
+        val langs = listOf(
+            "" to stringResource(R.string.language_system),
+            "en" to "English",
+            "ru" to "\u0420\u0443\u0441\u0441\u043A\u0438\u0439",
+            "de" to "Deutsch",
+            "fr" to "Fran\u00E7ais",
+            "es" to "Espa\u00F1ol",
+            "it" to "Italiano",
+            "pt-BR" to "Portugu\u00EAs (BR)",
+            "id" to "Bahasa Indonesia",
+            "ja" to "\u65E5\u672C\u8A9E",
+            "zh-Hans" to "\u7B80\u4F53\u4E2D\u6587",
+            "ko" to "\uD55C\uAD6D\uC5B4",
+            "hi" to "\u0939\u093F\u0928\u094D\u0926\u0940",
+        )
+        val selIdx = langs.indexOfFirst { it.first.equals(currentLangTag, ignoreCase = true) }.coerceAtLeast(0)
+        StormSettingsChoiceDialog(
+            title = stringResource(R.string.language_title),
+            icon = Icons.Filled.Language,
+            options = langs.map { (_, lbl) -> StormChoiceOption(title = lbl) },
+            selectedIndex = selIdx,
+            onSelect = { idx ->
+                langs.getOrNull(idx)?.let { (tag, _) ->
+                    currentLangTag = tag
+                    WindosPrefs.setAppLanguageTag(tag)
+                }
+            },
+            onDismiss = { showLanguageChoice = false },
+        )
+    }
+
+    if (showOrientationChoice) {
+        val orientationOptions = listOf(
+            AppOrientation.AUTO to stringResource(R.string.app_orientation_auto),
+            AppOrientation.PORTRAIT to stringResource(R.string.app_orientation_portrait),
+            AppOrientation.LANDSCAPE to stringResource(R.string.app_orientation_landscape),
+        )
+        val selIdx = orientationOptions.indexOfFirst { it.first == currentOrientation }.coerceAtLeast(0)
+        StormSettingsChoiceDialog(
+            title = stringResource(R.string.app_orientation_title),
+            subtitle = stringResource(R.string.app_orientation_summary),
+            icon = Icons.Filled.AspectRatio,
+            options = orientationOptions.map { (_, lbl) -> StormChoiceOption(title = lbl) },
+            selectedIndex = selIdx,
+            onSelect = { idx ->
+                orientationOptions.getOrNull(idx)?.let { (option, _) ->
+                    currentOrientation = option
+                    onOrientationChanged(option)
+                }
+            },
+            onDismiss = { showOrientationChoice = false },
+        )
+    }
+
+    if (showUpdateSourceChoice) {
+        val sources = listOf(
+            "auto" to stringResource(R.string.update_source_auto),
+            "storm" to "STORM GAMES WORLD",
+            "github" to "GitHub",
+        )
+        val selIdx = sources.indexOfFirst { it.first == updateSourcePref }.coerceAtLeast(0)
+        StormSettingsChoiceDialog(
+            title = stringResource(R.string.update_source_default),
+            icon = Icons.Filled.Settings,
+            options = sources.map { (_, lbl) -> StormChoiceOption(title = lbl) },
+            selectedIndex = selIdx,
+            onSelect = { idx ->
+                sources.getOrNull(idx)?.let { (key, _) ->
+                    updateSourcePref = key
+                    prefs.edit().putString("update_source_pref", key).apply()
+                }
+            },
+            onDismiss = { showUpdateSourceChoice = false },
+        )
+    }
+
     if (showCreditsDialog) {
         StormModalDialog(
             onDismissRequest = { showCreditsDialog = false },
@@ -2941,139 +2846,7 @@ private fun SettingsScreen(
     }
 }
 
-// Deprecated grid selector replaced by StormPlatformDropdown with bespoke left icons.
-
-@Composable
-private fun OsDiskPickerCard(
-    title: String,
-    path: String,
-    onPick: () -> Unit,
-    onClear: () -> Unit,
-) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        StormPreferenceCardRow(
-            title = title,
-            summary = if (path.isBlank()) stringResource(R.string.os_disk_not_selected) else File(path).name,
-            valuePill = if (path.isNotBlank()) stringResource(R.string.os_disk_ready) else null,
-            leadingIcon = Icons.Filled.Storage,
-            onClick = onPick,
-        )
-        if (path.isNotBlank()) {
-            GridSelectChip(stringResource(R.string.os_disk_clear), false, Modifier.fillMaxWidth(), onClick = onClear)
-        }
-    }
-}
-
-@Composable
-private fun GridSelectChip(
-    label: String,
-    selected: Boolean,
-    modifier: Modifier = Modifier,
-    enabled: Boolean = true,
-    onClick: () -> Unit,
-) {
-    val colors = watermelon
-    Box(
-        modifier = modifier
-            .clip(RoundedCornerShape(10.dp))
-            .background(if (selected) colors.green else colors.surface2)
-            .border(1.dp, if (selected) colors.green else colors.line, RoundedCornerShape(10.dp))
-            .clickable(enabled = enabled, onClick = onClick)
-            .padding(horizontal = 6.dp, vertical = 9.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            text = label,
-            color = if (!enabled) colors.text2.copy(alpha = 0.45f) else if (selected) Color(0xFF05060A) else colors.text,
-            fontFamily = SpaceGrotesk,
-            fontSize = 11.sp,
-            fontWeight = FontWeight.Bold,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            textAlign = TextAlign.Center,
-        )
-    }
-}
-
-@Composable
-private fun SettingsSwitchRow(title: String, checked: Boolean, onChanged: (Boolean) -> Unit) {
-    val colors = watermelon
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable { onChanged(!checked) }
-            .padding(vertical = 4.dp),
-    ) {
-        Text(title, color = colors.text, fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-        WatermelonSwitch(checked = checked, onCheckedChange = onChanged)
-    }
-}
-
-@Composable
-private fun SettingsSwitchSubRow(
-    title: String,
-    subtitle: String,
-    checked: Boolean,
-    enabled: Boolean = true,
-    horizontalPad: androidx.compose.ui.unit.Dp = 14.dp,
-    onChanged: (Boolean) -> Unit,
-) {
-    val colors = watermelon
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier
-            .fillMaxWidth()
-            .alpha(if (enabled) 1f else 0.5f)
-            .clickable(enabled = enabled) { onChanged(!checked) }
-            .padding(horizontal = horizontalPad, vertical = 12.dp),
-    ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(title, color = colors.text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-            if (subtitle.isNotBlank()) {
-                Text(subtitle, color = colors.text2, fontSize = 11.5.sp)
-            }
-        }
-        Spacer(Modifier.width(12.dp))
-        WatermelonSwitch(checked = checked, enabled = enabled, onCheckedChange = onChanged)
-    }
-}
-
-@Composable
-private fun SettingsNavRow(
-    icon: ImageVector,
-    title: String,
-    subtitle: String,
-    iconTint: Color? = null,
-    onClick: () -> Unit,
-) {
-    val colors = watermelon
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 13.dp),
-    ) {
-        Box(
-            modifier = Modifier
-                .size(36.dp)
-                .clip(RoundedCornerShape(10.dp))
-                .background((iconTint ?: colors.green).copy(alpha = 0.16f)),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(icon, contentDescription = null, tint = iconTint ?: colors.green, modifier = Modifier.size(19.dp))
-        }
-        Spacer(Modifier.width(12.dp))
-        Column(modifier = Modifier.weight(1f)) {
-            Text(title, color = colors.text, fontFamily = SpaceGrotesk, fontWeight = FontWeight.Bold, fontSize = 14.sp)
-            if (subtitle.isNotBlank()) {
-                Text(subtitle, color = colors.text2, fontSize = 11.5.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            }
-        }
-        Icon(Icons.Filled.ChevronRight, contentDescription = null, tint = colors.text2, modifier = Modifier.size(20.dp))
-    }
-}
+// Unified STORM DS preference cards and dialogs are provided by WatermelonComponents.kt.
 
 private fun formatFolderLabel(
     rawPath: String,
