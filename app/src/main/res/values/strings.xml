@@ -1064,7 +1064,7 @@
     <string name="compiler_mode_max">Max</string>
     <string name="compiler_mode_off_desc">Interpreter only</string>
     <string name="compiler_mode_balanced_desc">Low power and high stability</string>
-    <string name="compiler_mode_turbo_desc">Fast JIT dynamic recompilation</string>
+    <string name="compiler_mode_turbo_desc">Fast STORM COMPILER dynamic recompilation</string>
     <string name="compiler_mode_max_desc">Aggressive dynamic recompilation</string>
     <string name="overlay_preset_pc_gamepad">PC Gamepad</string>
     <string name="overlay_preset_msx_computer">MSX Computer</string>
@@ -1107,7 +1107,7 @@
     <string name="badge_show_region">Show Region Badge</string>
     <string name="badge_show_hardware">Show Version / eXo / MOD Badges</string>
     <string name="badge_show_ra">Show RetroAchievements Badge</string>
-    <string name="sys_compiler_section">STORM COMPILER (x86 / R800 / Z80 JIT)</string>
+    <string name="sys_compiler_section">STORM COMPILER (x86 / R800 / Z80)</string>
     <string name="sys_enable_compiler">Enable STORM COMPILER</string>
     <string name="sys_compiler_telemetry">Compiler Telemetry HUD</string>
     <string name="sys_show_fps">Show FPS Counter</string>
@@ -1470,4 +1470,6 @@
     <string name="storage_volumes_sub">Detect MicroSD card and USB OTG drives as ROM storage folders</string>
     <string name="swap_players_btn">Swap 1P &lt;-&gt; 2P</string>
     <string name="input_assigned_controller">Assigned controller</string>
+    <string name="library_sort_label">Sort</string>
+    <string name="library_sort_platform_chip">By platform</string>
 </resources>

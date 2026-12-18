@@ -75,7 +75,7 @@ public static class RetroArchShaderEngine
     private static HttpClient CreateHttp()
     {
         var c = new HttpClient { Timeout = TimeSpan.FromSeconds(15) };
-        c.DefaultRequestHeaders.UserAgent.Add(new ProductInfoHeaderValue("STORM-WINDOS", "1.10.2"));
+        c.DefaultRequestHeaders.UserAgent.Add(new ProductInfoHeaderValue("STORM-WINDOS", "1.10.3"));
         return c;
     }
 

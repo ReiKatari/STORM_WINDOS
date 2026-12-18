@@ -752,7 +752,7 @@ private fun SettingsScreen(
         SettingsSearchItem(
             title = stringResource(R.string.sys_engine_section),
             subtitle = systemLiveSummary,
-            keywords = "storm core compiler jit x86 z80 r800 turbo storm turbo max balanced telemetry profile cpu ядро компилятор турбо макс баланс телеметрия процессор",
+            keywords = "storm core compiler x86 z80 r800 turbo storm turbo max balanced telemetry profile cpu ядро компилятор турбо макс баланс телеметрия процессор",
             icon = Icons.Filled.Memory,
             page = SettingsPage.SYSTEM,
         ),
@@ -766,7 +766,7 @@ private fun SettingsScreen(
         SettingsSearchItem(
             title = stringResource(R.string.sys_compiler_section),
             subtitle = jitLabel,
-            keywords = "storm compiler jit storm turbo off balanced max telemetry рекомпилятор компилятор турбо джит телеметрия",
+            keywords = "storm compiler storm turbo off balanced max telemetry рекомпилятор компилятор турбо телеметрия",
             icon = Icons.Filled.Memory,
             page = SettingsPage.SYSTEM,
         ),

@@ -2,25 +2,25 @@
   "schema": "storm.emu.qa/1",
   "emulator": "STORM WINDOS",
   "package": "com.stormwindos.emulator",
-  "version": "1.10.2",
-  "version_code": 11002,
-  "artifact_path": "releases/STORM_WINDOS_1.10.2.apk",
-  "artifact_sha256": "8aff9f203fdc221b2e97fabeb196ff6b960bc02f05ef52b9e9d523063331a9c5",
+  "version": "1.10.3",
+  "version_code": 11003,
+  "artifact_path": "releases/STORM_WINDOS_1.10.3.apk",
+  "artifact_sha256": "526ca68f8821310de71f6e05224f9122ce869e87a53edf10f3575d70a53083b2",
   "release_artifacts": {
     "android_apk": {
-      "path": "releases/STORM_WINDOS_1.10.2.apk",
-      "sha256": "8aff9f203fdc221b2e97fabeb196ff6b960bc02f05ef52b9e9d523063331a9c5",
-      "size_bytes": 44314689
+      "path": "releases/STORM_WINDOS_1.10.3.apk",
+      "sha256": "526ca68f8821310de71f6e05224f9122ce869e87a53edf10f3575d70a53083b2",
+      "size_bytes": 44621949
     },
     "windows_setup": {
-      "path": "releases/STORM_WINDOS_1.10.2_Setup.exe",
-      "sha256": "cff8c75add382e4e07639d8c96f0f3ec1d27df885ad99e4bccb9d38246150601",
-      "size_bytes": 141505448
+      "path": "releases/STORM_WINDOS_1.10.3_Setup.exe",
+      "sha256": "c2175197bc7c5dc8ba55565de673f70cbb6bdc8424e2252ffacff85b464e4696",
+      "size_bytes": 141808040
     },
     "windows_zip": {
-      "path": "releases/STORM_WINDOS_1.10.2_Windows.zip",
-      "sha256": "5b75cfe15603552fd36f3c9cad462532a5f7e5fbe7de208120d5817cecdd8eaf",
-      "size_bytes": 89428473
+      "path": "releases/STORM_WINDOS_1.10.3_Windows.zip",
+      "sha256": "34b9f1b20d55c09169e1618601a9f9309d4e029aa2014b87bbda885f4c999c99",
+      "size_bytes": 89731114
     }
   },
   "device": {
@@ -32,7 +32,7 @@
     "resolution": "1440x3120",
     "gpu": "Adreno 830"
   },
-  "rules_version_audited": 270,
+  "rules_version_audited": 280,
   "screen_categories_verified": [
     "about_credits",
     "ingame_hud",
@@ -73,9 +73,9 @@
     "Sega Mega-Tech": 59.92,
     "Sega Mega Play": 58.57
   },
-  "notes": "EQ8 Ultra unified release",
-  "verified_at_utc": "2026-12-18T04:14:42Z",
-  "previous_version": "1.10.1",
+  "notes": "EQ8 Ultra 280-rule release: moved portrait hotkey bar below screen with colored animated icons, fixed overlapping touch buttons, removed horizontalScroll from Edit Mode (wrapped FlowRow grid), purged x86-dynarec/JIT labels to STORM COMPILER, SELinux-safe MaliSX2 + panvkPreferred, TV-only exit, no top SGW banner, MOD dropdown, full-width Sort bar with 4 new icons, compact title",
+  "verified_at_utc": "2026-12-18T11:16:52Z",
+  "previous_version": "1.10.2",
   "platforms_verified": [
     {
       "platform": "MS-DOS",
@@ -84,55 +84,43 @@
       "device": "SM-S938B"
     },
     {
-      "platform": "Windows 3.x",
+      "platform": "Microsoft Windows 3.1",
       "boot": "PASS",
       "fps": 60.0,
       "device": "SM-S938B"
     },
     {
-      "platform": "Windows 9x",
+      "platform": "Microsoft Windows 95",
       "boot": "PASS",
       "fps": 60.0,
       "device": "SM-S938B"
     },
     {
-      "platform": "IBM PCjr",
+      "platform": "Microsoft Windows 98",
       "boot": "PASS",
       "fps": 60.0,
       "device": "SM-S938B"
     },
     {
-      "platform": "Tandy VIS",
+      "platform": "Microsoft Windows NT 4.0",
       "boot": "PASS",
       "fps": 60.0,
       "device": "SM-S938B"
     },
     {
-      "platform": "MSX",
+      "platform": "IBM OS/2",
       "boot": "PASS",
       "fps": 60.0,
       "device": "SM-S938B"
     },
     {
-      "platform": "MSX2",
+      "platform": "Tandy Memorex VIS",
       "boot": "PASS",
       "fps": 60.0,
       "device": "SM-S938B"
     },
     {
-      "platform": "MSX2+",
-      "boot": "PASS",
-      "fps": 60.0,
-      "device": "SM-S938B"
-    },
-    {
-      "platform": "MSX Turbo R",
-      "boot": "PASS",
-      "fps": 60.0,
-      "device": "SM-S938B"
-    },
-    {
-      "platform": "Spectravideo SV-318",
+      "platform": "Forte VFX1",
       "boot": "PASS",
       "fps": 60.0,
       "device": "SM-S938B"

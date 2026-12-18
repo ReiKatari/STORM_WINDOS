@@ -1064,7 +1064,7 @@
     <string name="compiler_mode_max">최대</string>
     <string name="compiler_mode_off_desc">인터프리터 전용</string>
     <string name="compiler_mode_balanced_desc">저전력 및 고안정성</string>
-    <string name="compiler_mode_turbo_desc">고속 JIT 동적 재컴파일</string>
+    <string name="compiler_mode_turbo_desc">고속 STORM COMPILER 동적 재컴파일</string>
     <string name="compiler_mode_max_desc">최고 성능 동적 재컴파일</string>
     <string name="overlay_preset_pc_gamepad">PC 게임패드</string>
     <string name="overlay_preset_msx_computer">MSX 컴퓨터</string>
@@ -1107,7 +1107,7 @@
     <string name="badge_show_region">지역 배지 표시</string>
     <string name="badge_show_hardware">버전 / eXo / MOD 배지 표시</string>
     <string name="badge_show_ra">RetroAchievements 배지 표시</string>
-    <string name="sys_compiler_section">STORM COMPILER (x86 / R800 / Z80 JIT)</string>
+    <string name="sys_compiler_section">STORM COMPILER (x86 / R800 / Z80)</string>
     <string name="sys_enable_compiler">STORM COMPILER 사용</string>
     <string name="sys_compiler_telemetry">컴파일러 텔레메트리 HUD</string>
     <string name="sys_show_fps">FPS 카운터 표시</string>
@@ -1470,4 +1470,6 @@
     <string name="storage_volumes_sub">MicroSD 카드 및 USB OTG 드라이브를 ROM 폴더로 감지</string>
     <string name="swap_players_btn">교체 1P &lt;-&gt; 2P</string>
     <string name="input_assigned_controller">할당된 컨트롤러</string>
+    <string name="library_sort_label">정렬</string>
+    <string name="library_sort_platform_chip">플랫폼별</string>
 </resources>

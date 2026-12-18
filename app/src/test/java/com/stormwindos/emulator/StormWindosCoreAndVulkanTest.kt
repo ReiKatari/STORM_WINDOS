@@ -40,12 +40,12 @@ class StormWindosCoreAndVulkanTest {
         val repoRoot = resolveRepoRoot()
 
         val gradleText = File(repoRoot, "app/build.gradle.kts").readText(Charsets.UTF_8)
-        assertTrue(gradleText.contains("versionCode = 11002"))
-        assertTrue(gradleText.contains("versionName = \"1.10.2\""))
+        assertTrue(gradleText.contains("versionCode = 11003"))
+        assertTrue(gradleText.contains("versionName = \"1.10.3\""))
         assertTrue(gradleText.contains("targets(\"storm_windos_core\")"))
 
         val headerText = File(repoRoot, "core/include/storm_windos_core.h").readText(Charsets.UTF_8)
-        assertTrue(headerText.contains("STORM_WINDOS_VERSION_STRING \"1.10.2\""))
+        assertTrue(headerText.contains("STORM_WINDOS_VERSION_STRING \"1.10.3\""))
 
         val dynCacheH = File(repoRoot, "core/third_party/dosbox-pure/src/cpu/dyn_cache.h").readText(Charsets.UTF_8)
         assertTrue(dynCacheH.contains("sysconf(_SC_PAGESIZE)"))

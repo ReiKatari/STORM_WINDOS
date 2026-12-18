@@ -107,7 +107,7 @@ public class Windos3DBootOverlay : Border
 
         stack.Children.Add(new TextBlock
         {
-            Text = "STORM WINDOS 1.10.2",
+            Text = "STORM WINDOS 1.10.3",
             FontSize = 24,
             FontWeight = FontWeight.Black,
             Foreground = Brushes.White,

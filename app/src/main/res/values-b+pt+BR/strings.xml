@@ -1064,7 +1064,7 @@
     <string name="compiler_mode_max">Máx</string>
     <string name="compiler_mode_off_desc">Apenas interpretador</string>
     <string name="compiler_mode_balanced_desc">Baixo consumo e estabilidade</string>
-    <string name="compiler_mode_turbo_desc">Recompilação dinâmica JIT rápida</string>
+    <string name="compiler_mode_turbo_desc">Recompilação dinâmica rápida STORM COMPILER</string>
     <string name="compiler_mode_max_desc">Recompilação dinâmica agressiva</string>
     <string name="overlay_preset_pc_gamepad">Controle PC</string>
     <string name="overlay_preset_msx_computer">Computador MSX</string>
@@ -1107,7 +1107,7 @@
     <string name="badge_show_region">Mostrar emblema de região</string>
     <string name="badge_show_hardware">Mostrar emblemas de versão / eXo / MOD</string>
     <string name="badge_show_ra">Mostrar emblema RetroAchievements</string>
-    <string name="sys_compiler_section">STORM COMPILER (x86 / R800 / Z80 JIT)</string>
+    <string name="sys_compiler_section">STORM COMPILER (x86 / R800 / Z80)</string>
     <string name="sys_enable_compiler">Ativar STORM COMPILER</string>
     <string name="sys_compiler_telemetry">HUD de telemetria do compilador</string>
     <string name="sys_show_fps">Mostrar contador de FPS</string>
@@ -1384,13 +1384,13 @@
     <string name="layout_enter">Enter (ENTER)</string>
     <string name="layout_esc">Esc</string>
     <string name="compiler_profile_auto">Automático</string>
-    <string name="compiler_profile_auto_desc">Adapta automaticamente dynarec x86, cache e SIMD ao hardware</string>
+    <string name="compiler_profile_auto_desc">Adapta automaticamente STORM COMPILER, cache e SIMD ao hardware</string>
     <string name="compiler_profile_compatibility">Compatibilidade</string>
     <string name="compiler_profile_compatibility_desc">Núcleo x86 normal seguro e cache de 8 MB para máxima estabilidade</string>
     <string name="compiler_profile_balanced">Equilibrado</string>
     <string name="compiler_profile_balanced_desc">Recompilador dinâmico com cache de 32 MB, despacho rápido e SIMD</string>
     <string name="compiler_profile_performance">Desempenho</string>
-    <string name="compiler_profile_performance_desc">Dynarec rápido com cache de 64 MB, superblocos e ciclos máximos</string>
+    <string name="compiler_profile_performance_desc">STORM COMPILER rápido com cache de 64 MB, superblocos e ciclos máximos</string>
     <string name="compiler_profile_ultra">Modo Ultra</string>
     <string name="compiler_profile_ultra_desc">Encadeamento máximo, cache de 128 MB, MRU e impulso de ciclos 1.2x</string>
     <string name="qbtn_screenshot">Captura</string>
@@ -1470,4 +1470,6 @@
     <string name="storage_volumes_sub">Detectar cartão MicroSD e unidades USB OTG como pastas de ROM</string>
     <string name="swap_players_btn">Trocar 1P &lt;-&gt; 2P</string>
     <string name="input_assigned_controller">Controle atribuído</string>
+    <string name="library_sort_label">Ordenar</string>
+    <string name="library_sort_platform_chip">Por plataforma</string>
 </resources>

@@ -1064,7 +1064,7 @@
     <string name="compiler_mode_max">अधिकतम</string>
     <string name="compiler_mode_off_desc">केवल इंटरप्रेटर</string>
     <string name="compiler_mode_balanced_desc">कम बिजली और उच्च स्थिरता</string>
-    <string name="compiler_mode_turbo_desc">तेज़ JIT डायनामिक रीकंपाइलेशन</string>
+    <string name="compiler_mode_turbo_desc">तेज़ STORM COMPILER डायनामिक रीकंपाइलेशन</string>
     <string name="compiler_mode_max_desc">अधिकतम डायनामिक रीकंपाइलेशन</string>
     <string name="overlay_preset_pc_gamepad">PC गेमपैड</string>
     <string name="overlay_preset_msx_computer">MSX कंप्यूटर</string>
@@ -1107,7 +1107,7 @@
     <string name="badge_show_region">क्षेत्र बैज दिखाएं</string>
     <string name="badge_show_hardware">संस्करण / eXo / MOD बैज दिखाएं</string>
     <string name="badge_show_ra">RetroAchievements बैज दिखाएं</string>
-    <string name="sys_compiler_section">STORM COMPILER (x86 / R800 / Z80 JIT)</string>
+    <string name="sys_compiler_section">STORM COMPILER (x86 / R800 / Z80)</string>
     <string name="sys_enable_compiler">STORM COMPILER सक्षम करें</string>
     <string name="sys_compiler_telemetry">कंपाइलर टेलीमेट्री HUD</string>
     <string name="sys_show_fps">FPS काउंटर दिखाएं</string>
@@ -1470,4 +1470,6 @@
     <string name="storage_volumes_sub">MicroSD कार्ड और USB OTG ड्राइव को ROM फ़ोल्डर के रूप में पहचानें</string>
     <string name="swap_players_btn">बदलें 1P &lt;-&gt; 2P</string>
     <string name="input_assigned_controller">नियत नियंत्रक</string>
+    <string name="library_sort_label">क्रमबद्ध</string>
+    <string name="library_sort_platform_chip">प्लेटफॉर्म के अनुसार</string>
 </resources>

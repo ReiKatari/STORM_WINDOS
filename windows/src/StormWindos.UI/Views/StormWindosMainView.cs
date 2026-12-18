@@ -425,7 +425,7 @@ public class StormWindosMainView : Grid
     private void ShowAboutModal()
     {
         string cleanVer = WindosLoc.AppVersion.TrimStart('v', 'V');
-        if (cleanVer == "1.0.0") cleanVer = "1.10.2";
+        if (cleanVer == "1.0.0") cleanVer = "1.10.3";
 
         var card = new AuroraGlassCard { Width = 500, Padding = new Thickness(22), SpotlightEnabled = true };
         var sp = new StackPanel { Spacing = 10 };
@@ -543,7 +543,7 @@ public class StormWindosMainView : Grid
         try
         {
             string verRaw = WindosLoc.AppVersion.TrimStart('v', 'V');
-            if (verRaw == "1.0.0") verRaw = "1.10.2";
+            if (verRaw == "1.0.0") verRaw = "1.10.3";
             var curVer = AuroraDualMirrorUpdater.TryParseSemanticVersion(verRaw, out var parsed) ? parsed : new Version(1, 1, 0);
             var updater = new AuroraDualMirrorUpdater();
             var res = await updater.CheckStormWindosUpdateAsync(curVer, StormWindosUiState.Instance.Settings.DefaultUpdateSource, ct);

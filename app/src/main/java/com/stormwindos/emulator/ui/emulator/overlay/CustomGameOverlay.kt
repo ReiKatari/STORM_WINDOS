@@ -8,7 +8,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -824,8 +823,9 @@ fun CustomProfileEditorOverlay(
             }
         }
 
-        // Top Editor Toolbar
-        Row(
+        // Top Editor Toolbar (wrapped multi-row FlowRow, zero horizontal scroll per E280)
+        @OptIn(ExperimentalLayoutApi::class)
+        FlowRow(
             modifier = Modifier
                 .align(Alignment.TopCenter)
                 .fillMaxWidth()
@@ -835,10 +835,9 @@ fun CustomProfileEditorOverlay(
                 .clip(RoundedCornerShape(14.dp))
                 .background(colors.surface.copy(alpha = 0.94f))
                 .border(1.dp, colors.line, RoundedCornerShape(14.dp))
-                .horizontalScroll(rememberScrollState())
                 .padding(horizontal = 8.dp, vertical = 6.dp),
             horizontalArrangement = Arrangement.spacedBy(6.dp),
-            verticalAlignment = Alignment.CenterVertically,
+            verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             EditorToolbarPill(
                 icon = Icons.Rounded.Add,
@@ -1399,9 +1398,10 @@ private fun WidgetInspectorSheet(
                 1 -> {
                     var selectedCat by remember { mutableStateOf<WindosIconCategory?>(null) }
                     val curIconId = widget.effectiveMagicIconId()
-                    Row(
+                    FlowRow(
                         horizontalArrangement = Arrangement.spacedBy(5.dp),
-                        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                        verticalArrangement = Arrangement.spacedBy(5.dp),
+                        modifier = Modifier.fillMaxWidth(),
                     ) {
                         Box(
                             modifier = Modifier
@@ -1503,7 +1503,7 @@ private fun WidgetInspectorSheet(
                         colors = SliderDefaults.colors(thumbColor = colors.green, activeTrackColor = colors.green),
                     )
 
-                    Row(horizontalArrangement = Arrangement.spacedBy(5.dp), modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalArrangement = Arrangement.spacedBy(5.dp), modifier = Modifier.fillMaxWidth()) {
                         listOf(
                             CustomWidgetShape.CIRCLE to stringResource(R.string.profile_shape_circle),
                             CustomWidgetShape.ROUNDED to stringResource(R.string.profile_shape_rounded),
@@ -1988,11 +1988,11 @@ fun GameControlProfileManagerDialog(
                         ),
                         modifier = Modifier.fillMaxWidth(),
                     )
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .horizontalScroll(rememberScrollState()),
+                    @OptIn(ExperimentalLayoutApi::class)
+                    FlowRow(
+                        modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
                         GameProfileTemplateId.entries.forEach { tpl ->
                             val sel = selectedTemplate == tpl

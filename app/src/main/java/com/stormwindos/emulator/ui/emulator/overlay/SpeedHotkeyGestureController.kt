@@ -28,6 +28,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -226,7 +230,9 @@ fun OverlaySpeedHotkeyButton(
     onDoubleTapWheelEnd: () -> Unit,
     content: @Composable (tint: Color) -> Unit,
 ) {
-    val activeAccent = if (kind == SpeedHotkeyKind.FAST_FORWARD) Color(0xFFF59E0B) else Color(0xFF22C55E)
+    val baseAccent = if (kind == SpeedHotkeyKind.FAST_FORWARD) Color(0xFFF59E0B) else Color(0xFFA855F7)
+    val borderGlow = if (kind == SpeedHotkeyKind.REWIND) Color(0xFF00E5FF) else style.glow
+    val activeAccent = lerp(borderGlow, baseAccent, 0.40f)
     val latestActive by rememberUpdatedState(active)
     val latestOnSetActive by rememberUpdatedState(onSetActive)
     val latestWheelStart by rememberUpdatedState(onDoubleTapWheelStart)
@@ -242,33 +248,39 @@ fun OverlaySpeedHotkeyButton(
     val visualActive = active || pressed
     val glowPulseTransition = rememberInfiniteTransition(label = "speedGlow_${kind.name}")
     val pulseAlpha by glowPulseTransition.animateFloat(
-        initialValue = 0.55f,
+        initialValue = 0.48f,
         targetValue = 1.0f,
-        animationSpec = infiniteRepeatable(tween(750), RepeatMode.Reverse),
+        animationSpec = infiniteRepeatable(tween(950), RepeatMode.Reverse),
         label = "speedGlowPulse_${kind.name}",
     )
     val glowFactor by animateFloatAsState(
-        targetValue = if (active) pulseAlpha else if (pressed) 0.8f else 0f,
-        animationSpec = tween(180),
+        targetValue = if (active) pulseAlpha else if (pressed) 0.85f else 0f,
+        animationSpec = tween(200),
         label = "speedGlowFactor_${kind.name}",
     )
+    val scaleAnim by animateFloatAsState(
+        targetValue = when {
+            pressed -> 1.08f
+            active -> 1.05f
+            else -> 1.0f
+        },
+        animationSpec = tween(200),
+        label = "speedScale_${kind.name}",
+    )
+    val idleBg = Color(0xCC111827)
     val borderColor by animateColorAsState(
-        targetValue = if (visualActive) activeAccent.copy(alpha = 0.65f + 0.35f * glowFactor) else style.glow.copy(alpha = 0.55f),
-        animationSpec = tween(160),
+        targetValue = if (visualActive) activeAccent.copy(alpha = 0.70f + 0.30f * glowFactor) else borderGlow.copy(alpha = 0.44f),
+        animationSpec = tween(200),
         label = "speedBorder_${kind.name}",
     )
     val bgColor by animateColorAsState(
-        targetValue = if (visualActive) {
-            if (kind == SpeedHotkeyKind.FAST_FORWARD) Color(0xD8291A06) else Color(0xD00B2218)
-        } else {
-            style.pillBg.copy(alpha = 0.78f)
-        },
-        animationSpec = tween(160),
+        targetValue = if (visualActive) lerp(idleBg, activeAccent, 0.30f) else idleBg,
+        animationSpec = tween(200),
         label = "speedBg_${kind.name}",
     )
     val tint by animateColorAsState(
-        targetValue = if (visualActive) activeAccent else style.labelColor,
-        animationSpec = tween(160),
+        targetValue = if (visualActive) lerp(activeAccent, Color.White, 0.25f) else baseAccent,
+        animationSpec = tween(200),
         label = "speedTint_${kind.name}",
     )
 
@@ -278,6 +290,24 @@ fun OverlaySpeedHotkeyButton(
     Box(
         modifier = Modifier
             .size(btnSizeDp)
+            .graphicsLayer {
+                scaleX = scaleAnim
+                scaleY = scaleAnim
+            }
+            .drawBehind {
+                if (glowFactor > 0.01f) {
+                    val haloR = size.minDimension * (0.68f + 0.14f * glowFactor)
+                    drawCircle(
+                        brush = Brush.radialGradient(
+                            colors = listOf(activeAccent.copy(alpha = 0.42f * glowFactor), Color.Transparent),
+                            center = center,
+                            radius = haloR,
+                        ),
+                        radius = haloR,
+                        center = center,
+                    )
+                }
+            }
             .alpha(itemAlpha.coerceIn(0.2f, 1.0f))
             .onGloballyPositioned { rootOrigin = it.positionInRoot() }
             .shadow(

@@ -15,10 +15,10 @@
         <item>Ultra</item>
     </string-array>
     <string-array name="storm_compiler_profile_descriptions">
-        <item>Automatically adapts x86 dynarec, cache size and SIMD tuning to device hardware</item>
+        <item>Automatically adapts STORM COMPILER, cache size and SIMD tuning to device hardware</item>
         <item>Safe normal x86 core and minimal 8 MB cache for maximum stability</item>
         <item>Dynamic recompiler with 32 MB cache, fast dispatch and SIMD optimization</item>
-        <item>High-speed dynarec with 64 MB cache, superblocks and max cycles</item>
+        <item>High-speed STORM COMPILER with 64 MB cache, superblocks and max cycles</item>
         <item>Peak aggressive chaining, 128 MB cache, MRU dispatch and 1.2x cycle boost</item>
     </string-array>
 </resources>

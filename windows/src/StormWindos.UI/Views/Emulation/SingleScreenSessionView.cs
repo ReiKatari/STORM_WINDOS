@@ -798,7 +798,7 @@ public class SingleScreenSessionView : Grid
             _statsText.IsVisible = st.ShowFpsCounter;
             string fgTxt = st.FrameGeneration ? " | FG 120" : string.Empty;
             string jitTxt = st.ShowCompilerTelemetry && metrics.CompilerStats.Mode > 0
-                ? $" | JIT {metrics.CompilerStats.EffectiveSpeedMhz:0.0}MHz ({metrics.CompilerStats.X86CompiledBlocks + metrics.CompilerStats.MsxSuperblockCompiled})"
+                ? $" | COMPILER {metrics.CompilerStats.EffectiveSpeedMhz:0.0}MHz ({metrics.CompilerStats.X86CompiledBlocks + metrics.CompilerStats.MsxSuperblockCompiled})"
                 : string.Empty;
             string statLine = $"{metrics.MeasuredFps:0.0} FPS{fgTxt} | {metrics.ActiveCore} ({metrics.Width}x{metrics.Height}){jitTxt}";
             _statsText.Text = statLine;

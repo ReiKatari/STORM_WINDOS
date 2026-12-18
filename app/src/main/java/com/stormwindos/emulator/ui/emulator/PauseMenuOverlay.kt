@@ -2434,7 +2434,7 @@ private fun CompilerSettingsDialog(
                         fontSize = 11.5.sp,
                     )
                     Text(
-                        text = "JIT: ${String.format(Locale.US, "%.1f", compilerStats.speedMhz)} MHz | x86: ${compilerStats.x86Blocks} (${compilerStats.x86Hits})",
+                        text = "COMPILER: ${String.format(Locale.US, "%.1f", compilerStats.speedMhz)} MHz | x86: ${compilerStats.x86Blocks} (${compilerStats.x86Hits})",
                         color = colors.text,
                         fontFamily = WatermelonMono,
                         fontSize = 11.sp,

@@ -77,6 +77,11 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
@@ -117,6 +122,35 @@ private fun resolveEffectivePreset(system: ConsoleSystem, presetKey: String): Ov
 /**
  * Sleek translucent icon-only top bar shared across Standard & Per-Game Custom Overlays.
  */
+internal fun computeWindosPortraitDockRect(
+    screenRect: Rect,
+    portraitControlsTopPx: Float,
+    containerW: Float,
+    containerH: Float,
+    safeLeftPx: Float,
+    safeTopPx: Float,
+    safeRightPx: Float,
+    dockHeightPx: Float,
+    densityPx: Float,
+): Rect {
+    val gapPx = 4f * densityPx
+    val minTop = safeTopPx + gapPx
+    val controlsLimit = if (portraitControlsTopPx > 1f) portraitControlsTopPx else containerH * 0.62f
+    val maxTop = (controlsLimit - dockHeightPx - gapPx).coerceAtLeast(minTop)
+    val baseTop = if (!screenRect.isEmpty && screenRect.bottom > 1f) {
+        screenRect.bottom + gapPx
+    } else {
+        minOf(containerH * 0.44f, maxTop)
+    }
+    val dockTop = baseTop.coerceIn(minTop, maxTop)
+    return Rect(
+        left = safeLeftPx,
+        top = dockTop,
+        right = (containerW - safeRightPx).coerceAtLeast(safeLeftPx + 100f),
+        bottom = dockTop + dockHeightPx,
+    )
+}
+
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun OverlayTopIconBar(
@@ -152,6 +186,8 @@ fun OverlayTopIconBar(
     onFastForwardRadialStart: (Offset) -> Unit = {},
     onFastForwardRadialMove: (Offset) -> Unit = {},
     onFastForwardRadialEnd: () -> Unit = {},
+    screenRect: Rect = Rect.Zero,
+    portraitControlsTopPx: Float = 0f,
 ) {
     val style = remember(buttonStyleKey) { ButtonThemeManager.resolve(buttonStyleKey) }
     val safeAlpha = alpha.coerceIn(0.25f, 1.0f)
@@ -169,140 +205,164 @@ fun OverlayTopIconBar(
     var extrasExpanded by remember { mutableStateOf(false) }
 
     if (!isLandscape) {
-        // PortraitDockBar: unified full-width edge-to-edge sharp rectangular hotkey bar matching STORM NES / SNES
-        Column(
-            modifier = modifier
-                .fillMaxWidth()
-                .background(Color(0xE80A0E18), RectangleShape)
-                .stormTopSystemBarPadding()
-                .border(0.8.dp, style.glow.copy(alpha = 0.42f), RectangleShape)
-                .padding(horizontal = 4.dp, vertical = 5.dp)
-                .alpha(safeAlpha.coerceIn(0.55f, 1.0f)),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(5.dp),
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceEvenly,
-                verticalAlignment = Alignment.CenterVertically,
+        // PortraitDockBar: unified full-width edge-to-edge sharp rectangular hotkey bar strictly BELOW gameRect.bottom (STORM NES / SNES standard)
+        BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+            val density = LocalDensity.current
+            val layoutDirection = LocalLayoutDirection.current
+            val safeInsets = WindowInsets.systemBars.union(WindowInsets.displayCutout)
+            val safeLeftPx = safeInsets.getLeft(density, layoutDirection).toFloat()
+            val safeTopPx = safeInsets.getTop(density).toFloat()
+            val safeRightPx = safeInsets.getRight(density, layoutDirection).toFloat()
+            val containerW = constraints.maxWidth.toFloat().coerceAtLeast(1f)
+            val containerH = constraints.maxHeight.toFloat().coerceAtLeast(1f)
+            val dockHeightPx = with(density) { (if (extrasExpanded) 86.dp else 46.dp).toPx() }
+            val computedDock = computeWindosPortraitDockRect(
+                screenRect = screenRect,
+                portraitControlsTopPx = portraitControlsTopPx,
+                containerW = containerW,
+                containerH = containerH,
+                safeLeftPx = safeLeftPx,
+                safeTopPx = safeTopPx,
+                safeRightPx = safeRightPx,
+                dockHeightPx = dockHeightPx,
+                densityPx = density.density,
+            )
+            val dockWDp = with(density) { computedDock.width.toDp() }
+            Column(
+                modifier = Modifier
+                    .offset { IntOffset(computedDock.left.roundToInt(), computedDock.top.roundToInt()) }
+                    .size(dockWDp, if (extrasExpanded) 86.dp else 46.dp)
+                    .background(Color(0xEB0B0F1A), RectangleShape)
+                    .border(0.8.dp, style.glow.copy(alpha = 0.35f), RectangleShape)
+                    .padding(horizontal = 4.dp, vertical = 4.dp)
+                    .alpha(safeAlpha.coerceIn(0.55f, 1.0f)),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
             ) {
-                if ("menu" !in hidden && (profile?.showMenuBtn != false)) {
-                    OverlayIconButton(stringResource(R.string.qbtn_menu), style, false, 0.92f, onClick = onOpenMenu) { tint ->
-                        Icon(Icons.Rounded.Menu, contentDescription = null, tint = tint, modifier = Modifier.size(18.dp))
-                    }
-                }
-                if ("qsave" !in hidden && (profile?.showQuickSaveBtn != false)) {
-                    OverlayIconButton(stringResource(R.string.save), style, false, 0.92f, onClick = onQuickSave) { tint ->
-                        Icon(Icons.Rounded.Save, contentDescription = null, tint = tint, modifier = Modifier.size(17.dp))
-                    }
-                }
-                if ("qload" !in hidden && (profile?.showQuickLoadBtn != false)) {
-                    OverlayIconButton(stringResource(R.string.load), style, false, 0.92f, onClick = onQuickLoad) { tint ->
-                        Icon(Icons.Rounded.History, contentDescription = null, tint = tint, modifier = Modifier.size(17.dp))
-                    }
-                }
-                if ("ff" !in hidden && (profile?.showFastForwardBtn != false)) {
-                    OverlaySpeedHotkeyButton(
-                        kind = SpeedHotkeyKind.FAST_FORWARD,
-                        contentDescription = stringResource(R.string.qbtn_ff),
-                        style = style,
-                        active = fastForwardActive,
-                        scale = 0.92f,
-                        onSetActive = { next ->
-                            if (onFastForwardChange != null) onFastForwardChange(next)
-                            else if (next != fastForwardActive) onToggleFastForward()
-                        },
-                        onDoubleTapWheelStart = onFastForwardRadialStart,
-                        onDoubleTapWheelMove = onFastForwardRadialMove,
-                        onDoubleTapWheelEnd = onFastForwardRadialEnd,
-                    ) { tint ->
-                        Icon(Icons.Rounded.FastForward, contentDescription = null, tint = tint, modifier = Modifier.size(17.dp))
-                    }
-                }
-                if ("rewind" !in hidden && (profile?.showRewindBtn != false)) {
-                    OverlaySpeedHotkeyButton(
-                        kind = SpeedHotkeyKind.REWIND,
-                        contentDescription = stringResource(R.string.qbtn_rewind),
-                        style = style,
-                        active = rewindActive,
-                        scale = 0.92f,
-                        onSetActive = onRewindChange,
-                        onDoubleTapWheelStart = onRewindRadialStart,
-                        onDoubleTapWheelMove = onRewindRadialMove,
-                        onDoubleTapWheelEnd = onRewindRadialEnd,
-                    ) { tint ->
-                        Icon(Icons.Rounded.FastRewind, contentDescription = null, tint = tint, modifier = Modifier.size(17.dp))
-                    }
-                }
-                if ("kbd" !in hidden) {
-                    OverlayIconButton(stringResource(R.string.qbtn_kbd), style, showVirtualKeyboard, 0.92f, onClick = onToggleKeyboard) { tint ->
-                        StormKeyboardVectorIcon(tint = tint, active = showVirtualKeyboard, modifier = Modifier.size(19.dp))
-                    }
-                }
-                if ("mouse" !in hidden) {
-                    OverlayIconButton(stringResource(R.string.ctrl_direct_touch_mouse), style, touchMouseEnabled, 0.92f, onClick = onToggleMouse) { tint ->
-                        Icon(Icons.Rounded.Mouse, contentDescription = null, tint = tint, modifier = Modifier.size(17.dp))
-                    }
-                }
-                OverlayIconButton("More", style, extrasExpanded, 0.92f, onClick = { extrasExpanded = !extrasExpanded }) { tint ->
-                    Icon(
-                        imageVector = if (extrasExpanded) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
-                        contentDescription = null,
-                        tint = tint,
-                        modifier = Modifier.size(18.dp),
-                    )
-                }
-            }
-            if (extrasExpanded) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceEvenly,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    if ("screenshot" !in hidden && (profile?.showScreenshotBtn == true)) {
-                        OverlayIconButton(stringResource(R.string.qbtn_screenshot), style, false, 0.92f, onClick = onTakeScreenshot) { tint ->
-                            Icon(Icons.Rounded.CameraAlt, contentDescription = null, tint = tint, modifier = Modifier.size(17.dp))
+                    if ("menu" !in hidden && (profile?.showMenuBtn != false)) {
+                        StormDrawerIconButton(stringResource(R.string.qbtn_menu), style, Color.White, false, 0.92f, onClick = onOpenMenu) { tint ->
+                            Icon(Icons.Rounded.Menu, contentDescription = null, tint = tint, modifier = Modifier.size(18.dp))
                         }
                     }
-                    OverlayIconButton("ControlMode", style, leftMode != 0, 0.92f, onClick = onCycleLeftControlMode) { tint ->
+                    if ("qsave" !in hidden && (profile?.showQuickSaveBtn != false)) {
+                        StormDrawerIconButton(stringResource(R.string.save), style, Color(0xFF38BDF8), false, 0.92f, onClick = onQuickSave) { tint ->
+                            Icon(Icons.Rounded.Save, contentDescription = null, tint = tint, modifier = Modifier.size(17.dp))
+                        }
+                    }
+                    if ("qload" !in hidden && (profile?.showQuickLoadBtn != false)) {
+                        StormDrawerIconButton(stringResource(R.string.load), style, Color(0xFFA855F7), false, 0.92f, onClick = onQuickLoad) { tint ->
+                            Icon(Icons.Rounded.History, contentDescription = null, tint = tint, modifier = Modifier.size(17.dp))
+                        }
+                    }
+                    if ("ff" !in hidden && (profile?.showFastForwardBtn != false)) {
+                        OverlaySpeedHotkeyButton(
+                            kind = SpeedHotkeyKind.FAST_FORWARD,
+                            contentDescription = stringResource(R.string.qbtn_ff),
+                            style = style,
+                            active = fastForwardActive,
+                            scale = 0.92f,
+                            onSetActive = { next ->
+                                if (onFastForwardChange != null) onFastForwardChange(next)
+                                else if (next != fastForwardActive) onToggleFastForward()
+                            },
+                            onDoubleTapWheelStart = onFastForwardRadialStart,
+                            onDoubleTapWheelMove = onFastForwardRadialMove,
+                            onDoubleTapWheelEnd = onFastForwardRadialEnd,
+                        ) { tint ->
+                            Icon(Icons.Rounded.FastForward, contentDescription = null, tint = tint, modifier = Modifier.size(17.dp))
+                        }
+                    }
+                    if ("rewind" !in hidden && (profile?.showRewindBtn != false)) {
+                        OverlaySpeedHotkeyButton(
+                            kind = SpeedHotkeyKind.REWIND,
+                            contentDescription = stringResource(R.string.qbtn_rewind),
+                            style = style,
+                            active = rewindActive,
+                            scale = 0.92f,
+                            onSetActive = onRewindChange,
+                            onDoubleTapWheelStart = onRewindRadialStart,
+                            onDoubleTapWheelMove = onRewindRadialMove,
+                            onDoubleTapWheelEnd = onRewindRadialEnd,
+                        ) { tint ->
+                            Icon(Icons.Rounded.FastRewind, contentDescription = null, tint = tint, modifier = Modifier.size(17.dp))
+                        }
+                    }
+                    if ("kbd" !in hidden) {
+                        StormDrawerIconButton(stringResource(R.string.qbtn_kbd), style, Color(0xFF00E5FF), showVirtualKeyboard, 0.92f, onClick = onToggleKeyboard) { tint ->
+                            StormKeyboardVectorIcon(tint = tint, active = showVirtualKeyboard, modifier = Modifier.size(19.dp))
+                        }
+                    }
+                    if ("mouse" !in hidden) {
+                        StormDrawerIconButton(stringResource(R.string.ctrl_direct_touch_mouse), style, Color(0xFF22C55E), touchMouseEnabled, 0.92f, onClick = onToggleMouse) { tint ->
+                            Icon(Icons.Rounded.Mouse, contentDescription = null, tint = tint, modifier = Modifier.size(17.dp))
+                        }
+                    }
+                    StormDrawerIconButton("More", style, Color(0xFFF59E0B), extrasExpanded, 0.92f, onClick = { extrasExpanded = !extrasExpanded }) { tint ->
                         Icon(
-                            imageVector = if (leftMode == 2) Icons.Rounded.TouchApp else Icons.Rounded.SportsEsports,
+                            imageVector = if (extrasExpanded) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
                             contentDescription = null,
                             tint = tint,
-                            modifier = Modifier.size(17.dp),
+                            modifier = Modifier.size(18.dp),
                         )
                     }
-                    OverlayIconButton("LeftHanded", style, leftHanded, 0.92f, onClick = onToggleLeftHanded) { tint ->
-                        Icon(Icons.Rounded.SwapHoriz, contentDescription = null, tint = tint, modifier = Modifier.size(17.dp))
-                    }
-                    if ("disk" !in hidden && diskCount > 1) {
-                        OverlayIconButton(stringResource(R.string.qbtn_disk), style, false, 0.92f, onClick = onSwapDisk) { tint ->
-                            Icon(Icons.Rounded.Album, contentDescription = null, tint = tint, modifier = Modifier.size(17.dp))
+                }
+                if (extrasExpanded) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceEvenly,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        if ("screenshot" !in hidden && (profile?.showScreenshotBtn == true)) {
+                            StormDrawerIconButton(stringResource(R.string.qbtn_screenshot), style, Color(0xFF00E5FF), false, 0.92f, onClick = onTakeScreenshot) { tint ->
+                                Icon(Icons.Rounded.CameraAlt, contentDescription = null, tint = tint, modifier = Modifier.size(17.dp))
+                            }
                         }
-                    }
-                    OverlayIconButton(
-                        contentDescription = stringResource(R.string.overlay_switch_mode_desc),
-                        style = style,
-                        highlighted = useCustomOverlay,
-                        scale = 0.92f,
-                        onClick = onToggleOverlayMode,
-                        onLongClick = onOpenProfileManager,
-                    ) { tint ->
-                        Icon(
-                            imageVector = Icons.Rounded.DashboardCustomize,
-                            contentDescription = null,
-                            tint = if (hasCustomProfile && useCustomOverlay) Color(0xFF22C55E) else tint,
-                            modifier = Modifier.size(17.dp),
-                        )
-                    }
-                    OverlayIconButton(stringResource(R.string.profile_edit_layout), style, false, 0.92f, onClick = onEditCustomProfile) { tint ->
-                        Icon(Icons.Rounded.Edit, contentDescription = null, tint = tint, modifier = Modifier.size(16.dp))
+                        StormDrawerIconButton("ControlMode", style, style.glow, leftMode != 0, 0.92f, onClick = onCycleLeftControlMode) { tint ->
+                            Icon(
+                                imageVector = if (leftMode == 2) Icons.Rounded.TouchApp else Icons.Rounded.SportsEsports,
+                                contentDescription = null,
+                                tint = tint,
+                                modifier = Modifier.size(17.dp),
+                            )
+                        }
+                        StormDrawerIconButton("LeftHanded", style, style.glow, leftHanded, 0.92f, onClick = onToggleLeftHanded) { tint ->
+                            Icon(Icons.Rounded.SwapHoriz, contentDescription = null, tint = tint, modifier = Modifier.size(17.dp))
+                        }
+                        if ("disk" !in hidden && diskCount > 1) {
+                            StormDrawerIconButton(stringResource(R.string.qbtn_disk), style, Color(0xFFFACC15), false, 0.92f, onClick = onSwapDisk) { tint ->
+                                Icon(Icons.Rounded.Album, contentDescription = null, tint = tint, modifier = Modifier.size(17.dp))
+                            }
+                        }
+                        StormDrawerIconButton(
+                            contentDescription = stringResource(R.string.overlay_switch_mode_desc),
+                            style = style,
+                            accentColor = Color(0xFF22C55E),
+                            highlighted = useCustomOverlay,
+                            scale = 0.92f,
+                            onClick = onToggleOverlayMode,
+                            onLongClick = onOpenProfileManager,
+                        ) { tint ->
+                            Icon(
+                                imageVector = Icons.Rounded.DashboardCustomize,
+                                contentDescription = null,
+                                tint = if (hasCustomProfile && useCustomOverlay) Color(0xFF22C55E) else tint,
+                                modifier = Modifier.size(17.dp),
+                            )
+                        }
+                        StormDrawerIconButton(stringResource(R.string.profile_edit_layout), style, Color(0xFFF97316), false, 0.92f, onClick = onEditCustomProfile) { tint ->
+                            Icon(Icons.Rounded.Edit, contentDescription = null, tint = tint, modifier = Modifier.size(16.dp))
+                        }
                     }
                 }
             }
         }
     } else {
-        // LandscapeWingHotkeysGrid: Symmetric 2x2 top-left and top-right wings (>= 44dp base, 102dp reserved clearance)
+        // LandscapeWingHotkeysGrid: Symmetric 2x2 top-left and top-right wings (>= 44dp base, 108dp reserved clearance)
         Row(
             modifier = modifier
                 .fillMaxWidth()
@@ -316,19 +376,19 @@ fun OverlayTopIconBar(
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     if ("menu" !in hidden && (profile?.showMenuBtn != false)) {
-                        OverlayIconButton(stringResource(R.string.qbtn_menu), style, false, wingScale, onClick = onOpenMenu) { tint ->
+                        StormDrawerIconButton(stringResource(R.string.qbtn_menu), style, Color.White, false, wingScale, onClick = onOpenMenu) { tint ->
                             Icon(Icons.Rounded.Menu, contentDescription = null, tint = tint, modifier = Modifier.size(20.dp))
                         }
                     }
                     if ("qsave" !in hidden && (profile?.showQuickSaveBtn != false)) {
-                        OverlayIconButton(stringResource(R.string.save), style, false, wingScale, onClick = onQuickSave) { tint ->
+                        StormDrawerIconButton(stringResource(R.string.save), style, Color(0xFF38BDF8), false, wingScale, onClick = onQuickSave) { tint ->
                             Icon(Icons.Rounded.Save, contentDescription = null, tint = tint, modifier = Modifier.size(19.dp))
                         }
                     }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     if ("qload" !in hidden && (profile?.showQuickLoadBtn != false)) {
-                        OverlayIconButton(stringResource(R.string.load), style, false, wingScale, onClick = onQuickLoad) { tint ->
+                        StormDrawerIconButton(stringResource(R.string.load), style, Color(0xFFA855F7), false, wingScale, onClick = onQuickLoad) { tint ->
                             Icon(Icons.Rounded.History, contentDescription = null, tint = tint, modifier = Modifier.size(19.dp))
                         }
                     }
@@ -373,18 +433,18 @@ fun OverlayTopIconBar(
                         }
                     }
                     if ("kbd" !in hidden) {
-                        OverlayIconButton(stringResource(R.string.qbtn_kbd), style, showVirtualKeyboard, wingScale, onClick = onToggleKeyboard) { tint ->
+                        StormDrawerIconButton(stringResource(R.string.qbtn_kbd), style, Color(0xFF00E5FF), showVirtualKeyboard, wingScale, onClick = onToggleKeyboard) { tint ->
                             StormKeyboardVectorIcon(tint = tint, active = showVirtualKeyboard, modifier = Modifier.size(22.dp))
                         }
                     }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     if ("mouse" !in hidden) {
-                        OverlayIconButton(stringResource(R.string.ctrl_direct_touch_mouse), style, touchMouseEnabled, wingScale, onClick = onToggleMouse) { tint ->
+                        StormDrawerIconButton(stringResource(R.string.ctrl_direct_touch_mouse), style, Color(0xFF22C55E), touchMouseEnabled, wingScale, onClick = onToggleMouse) { tint ->
                             Icon(Icons.Rounded.Mouse, contentDescription = null, tint = tint, modifier = Modifier.size(19.dp))
                         }
                     }
-                    OverlayIconButton("LeftHanded", style, leftHanded, wingScale, onClick = onToggleLeftHanded) { tint ->
+                    StormDrawerIconButton("LeftHanded", style, style.glow, leftHanded, wingScale, onClick = onToggleLeftHanded) { tint ->
                         Icon(Icons.Rounded.SwapHoriz, contentDescription = null, tint = tint, modifier = Modifier.size(19.dp))
                     }
                 }
@@ -397,9 +457,10 @@ fun OverlayTopIconBar(
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun OverlayIconButton(
+private fun StormDrawerIconButton(
     contentDescription: String,
     style: WindosButtonStyle,
+    accentColor: Color,
     highlighted: Boolean,
     scale: Float = 1.0f,
     itemAlpha: Float = 1.0f,
@@ -407,25 +468,82 @@ private fun OverlayIconButton(
     onLongClick: (() -> Unit)? = null,
     content: @Composable (tint: Color) -> Unit,
 ) {
-    val activeAccent = Color(0xFF22C55E)
-    val borderColor = if (highlighted) activeAccent else style.glow.copy(alpha = 0.55f)
-    val bgColor = if (highlighted) Color(0xD00B2218) else style.pillBg.copy(alpha = 0.78f)
-    val tint = if (highlighted) activeAccent else style.labelColor
+    val interactionSource = remember { MutableInteractionSource() }
+    val isPressed by interactionSource.collectIsPressedAsState()
+    val visualActive = highlighted || isPressed
+    val activeAccent = lerp(style.glow, accentColor, 0.35f)
+    val idleBg = Color(0xCC111827)
+    val bgColor by animateColorAsState(
+        targetValue = if (visualActive) lerp(idleBg, activeAccent, 0.30f) else idleBg,
+        animationSpec = tween(220),
+        label = "windosHkBg_$contentDescription",
+    )
+    val borderColor by animateColorAsState(
+        targetValue = if (visualActive) activeAccent else style.glow.copy(alpha = 0.44f),
+        animationSpec = tween(220),
+        label = "windosHkBorder_$contentDescription",
+    )
+    val tint by animateColorAsState(
+        targetValue = if (visualActive) lerp(activeAccent, Color.White, 0.25f) else accentColor,
+        animationSpec = tween(220),
+        label = "windosHkTint_$contentDescription",
+    )
+    val glowAlpha by animateFloatAsState(
+        targetValue = if (visualActive) 1f else 0f,
+        animationSpec = tween(220),
+        label = "windosHkGlow_$contentDescription",
+    )
+    val scaleAnim by animateFloatAsState(
+        targetValue = when {
+            isPressed -> 1.08f
+            highlighted -> 1.05f
+            else -> 1.0f
+        },
+        animationSpec = tween(220),
+        label = "windosHkScale_$contentDescription",
+    )
     val shape = RoundedCornerShape(12.dp)
     val btnSizeDp = (38f * scale.coerceIn(0.6f, 1.45f)).dp
 
     Box(
         modifier = Modifier
             .size(btnSizeDp)
+            .graphicsLayer {
+                scaleX = scaleAnim
+                scaleY = scaleAnim
+            }
+            .drawBehind {
+                if (glowAlpha > 0.01f) {
+                    val haloR = size.minDimension * 0.72f
+                    drawCircle(
+                        brush = Brush.radialGradient(
+                            colors = listOf(activeAccent.copy(alpha = 0.42f * glowAlpha), Color.Transparent),
+                            center = center,
+                            radius = haloR,
+                        ),
+                        radius = haloR,
+                        center = center,
+                    )
+                }
+            }
             .alpha(itemAlpha.coerceIn(0.2f, 1.0f))
             .clip(shape)
             .background(bgColor)
-            .border(if (highlighted) 1.5.dp else 1.dp, borderColor, shape)
+            .border(if (visualActive) 1.6.dp else 1.0.dp, borderColor, shape)
             .then(
                 if (onLongClick != null) {
-                    Modifier.combinedClickable(onClick = onClick, onLongClick = onLongClick)
+                    Modifier.combinedClickable(
+                        interactionSource = interactionSource,
+                        indication = null,
+                        onClick = onClick,
+                        onLongClick = onLongClick,
+                    )
                 } else {
-                    Modifier.clickable(onClick = onClick)
+                    Modifier.clickable(
+                        interactionSource = interactionSource,
+                        indication = null,
+                        onClick = onClick,
+                    )
                 },
             ),
         contentAlignment = Alignment.Center,
@@ -596,7 +714,7 @@ fun VirtualGamepadOverlay(
         val safeMarginPx = with(density) { 10.dp.toPx() }
         val leftSafePx = insetLeftPx + safeMarginPx
         val rightSafePx = insetRightPx + safeMarginPx
-        val landscapeHotkeyReservePx = if (isLandscape) with(density) { 102.dp.toPx() } else with(density) { 52.dp.toPx() }
+        val landscapeHotkeyReservePx = if (isLandscape) with(density) { 108.dp.toPx() } else with(density) { 48.dp.toPx() }
         val topSafePx = insetTopPx + landscapeHotkeyReservePx
         val bottomSafePx = insetBottomPx + with(density) { (if (isLandscape) 16.dp else 54.dp).toPx() }
 
@@ -635,6 +753,56 @@ fun VirtualGamepadOverlay(
                     onGamepadMaskChanged(next)
                 }
             }
+            // Compute clamped bounds for dpad, abxy, rightStick, select, start & enforce zero pairwise overlap
+            val dpadScaleVal = layout.dpadPos.scale.coerceIn(0.6f, 1.6f)
+            val dpadSizeDp = (132f * profile.overlayScale * dpadScaleVal).dp
+            val dpadPx = with(density) { dpadSizeDp.toPx() }
+            val (rawDpadX, rawDpadY) = clampWidgetTopLeftWithInsetsPx(
+                centerXFraction = effX(layout.dpadPos.xFraction),
+                centerYFraction = layout.dpadPos.yFraction,
+                widgetWidthPx = dpadPx,
+                widgetHeightPx = dpadPx,
+                containerW = maxW,
+                containerH = maxH,
+                leftMarginPx = leftSafePx,
+                rightMarginPx = rightSafePx,
+                topMarginPx = topSafePx,
+                bottomMarginPx = bottomSafePx,
+            )
+            val abxyScaleVal = layout.abxyPos.scale.coerceIn(0.6f, 1.6f)
+            val clusterSizeDp = (152f * profile.overlayScale * abxyScaleVal).dp
+            val clusterPx = with(density) { clusterSizeDp.toPx() }
+            val (rawClusterX, rawClusterY) = clampWidgetTopLeftWithInsetsPx(
+                centerXFraction = effX(layout.abxyPos.xFraction),
+                centerYFraction = layout.abxyPos.yFraction,
+                widgetWidthPx = clusterPx,
+                widgetHeightPx = clusterPx,
+                containerW = maxW,
+                containerH = maxH,
+                leftMarginPx = leftSafePx,
+                rightMarginPx = rightSafePx,
+                topMarginPx = topSafePx,
+                bottomMarginPx = bottomSafePx,
+            )
+            val gapPx = with(density) { 8.dp.toPx() }
+            var finalDpadX = rawDpadX
+            val finalDpadY = rawDpadY
+            var finalClusterX = rawClusterX
+            val finalClusterY = rawClusterY
+            if ("dpad" !in profile.hiddenControls && leftCtrlMode != 2 && "abxy" !in profile.hiddenControls) {
+                if (finalDpadX + dpadPx + gapPx > finalClusterX &&
+                    finalDpadY < finalClusterY + clusterPx + gapPx &&
+                    finalClusterY < finalDpadY + dpadPx + gapPx
+                ) {
+                    if (finalDpadX <= finalClusterX) {
+                        finalDpadX = leftSafePx
+                        finalClusterX = (maxW - rightSafePx - clusterPx).coerceAtLeast(finalDpadX + dpadPx + gapPx)
+                    } else {
+                        finalClusterX = leftSafePx
+                        finalDpadX = (maxW - rightSafePx - dpadPx).coerceAtLeast(finalClusterX + clusterPx + gapPx)
+                    }
+                }
+            }
             if ("dpad" !in profile.hiddenControls) {
                 if (leftCtrlMode == 2) {
                     // Invisible Floating Stick inside left (or mirrored right) zone
@@ -655,24 +823,9 @@ fun VirtualGamepadOverlay(
                             .size(zoneWidthDp, zoneHeightDp),
                     )
                 } else {
-                    val dpadScale = layout.dpadPos.scale.coerceIn(0.6f, 1.6f)
-                    val dpadSizeDp = (132f * profile.overlayScale * dpadScale).dp
-                    val dpadPx = with(density) { dpadSizeDp.toPx() }
-                    val (dpadX, dpadY) = clampWidgetTopLeftWithInsetsPx(
-                        centerXFraction = effX(layout.dpadPos.xFraction),
-                        centerYFraction = layout.dpadPos.yFraction,
-                        widgetWidthPx = dpadPx,
-                        widgetHeightPx = dpadPx,
-                        containerW = maxW,
-                        containerH = maxH,
-                        leftMarginPx = leftSafePx,
-                        rightMarginPx = rightSafePx,
-                        topMarginPx = topSafePx,
-                        bottomMarginPx = bottomSafePx,
-                    )
                     Box(
                         modifier = Modifier
-                            .offset { IntOffset(dpadX.roundToInt(), dpadY.roundToInt()) }
+                            .offset { IntOffset(finalDpadX.roundToInt(), finalDpadY.roundToInt()) }
                             .size(dpadSizeDp)
                             .alpha((alpha * layout.dpadPos.alpha).coerceIn(0.15f, 1.0f)),
                     ) {
@@ -698,12 +851,12 @@ fun VirtualGamepadOverlay(
                 }
             }
 
-            // Optional Animated Right Stick (Mouse Look / Arrows / Numpad / WASD / Custom Keys)
+            // Optional Animated Right Stick (Mouse Look / Arrows / Numpad / WASD / Custom Keys) with overlap guard
             if (profile.showRightStick && "rightStick" !in profile.hiddenControls) {
                 val rScale = layout.rightStickPos.scale.coerceIn(0.6f, 1.6f)
                 val rSizeDp = (116f * profile.overlayScale * rScale).dp
                 val rPx = with(density) { rSizeDp.toPx() }
-                val (rxPos, ryPos) = clampWidgetTopLeftWithInsetsPx(
+                val (rawRxPos, rawRyPos) = clampWidgetTopLeftWithInsetsPx(
                     centerXFraction = effX(layout.rightStickPos.xFraction),
                     centerYFraction = layout.rightStickPos.yFraction,
                     widgetWidthPx = rPx,
@@ -715,6 +868,32 @@ fun VirtualGamepadOverlay(
                     topMarginPx = topSafePx,
                     bottomMarginPx = bottomSafePx,
                 )
+                var rxPos = rawRxPos
+                var ryPos = rawRyPos
+                if ("abxy" !in profile.hiddenControls) {
+                    val abOverlapX = rxPos < finalClusterX + clusterPx + gapPx && finalClusterX < rxPos + rPx + gapPx
+                    val abOverlapY = ryPos < finalClusterY + clusterPx + gapPx && finalClusterY < ryPos + rPx + gapPx
+                    if (abOverlapX && abOverlapY) {
+                        val candidateLeft = (finalClusterX - gapPx - rPx).coerceAtLeast(leftSafePx)
+                        if (candidateLeft + rPx + gapPx <= finalClusterX) {
+                            rxPos = candidateLeft
+                        } else {
+                            ryPos = (finalClusterY - gapPx - rPx).coerceAtLeast(topSafePx)
+                        }
+                    }
+                }
+                if ("dpad" !in profile.hiddenControls && leftCtrlMode != 2) {
+                    val dpOverlapX = rxPos < finalDpadX + dpadPx + gapPx && finalDpadX < rxPos + rPx + gapPx
+                    val dpOverlapY = ryPos < finalDpadY + dpadPx + gapPx && finalDpadY < ryPos + rPx + gapPx
+                    if (dpOverlapX && dpOverlapY) {
+                        val candidateRight = finalDpadX + dpadPx + gapPx
+                        if (candidateRight + rPx <= maxW - rightSafePx) {
+                            rxPos = candidateRight
+                        } else {
+                            ryPos = (finalDpadY - gapPx - rPx).coerceAtLeast(topSafePx)
+                        }
+                    }
+                }
                 Box(
                     modifier = Modifier
                         .offset { IntOffset(rxPos.roundToInt(), ryPos.roundToInt()) }
@@ -740,24 +919,9 @@ fun VirtualGamepadOverlay(
 
             // Right Action Cluster clamped strictly inside safe screen margins (zero clipped B button)
             if ("abxy" !in profile.hiddenControls) {
-                val abxyScale = layout.abxyPos.scale.coerceIn(0.6f, 1.6f)
-                val clusterSizeDp = (152f * profile.overlayScale * abxyScale).dp
-                val clusterPx = with(density) { clusterSizeDp.toPx() }
-                val (clusterX, clusterY) = clampWidgetTopLeftWithInsetsPx(
-                    centerXFraction = effX(layout.abxyPos.xFraction),
-                    centerYFraction = layout.abxyPos.yFraction,
-                    widgetWidthPx = clusterPx,
-                    widgetHeightPx = clusterPx,
-                    containerW = maxW,
-                    containerH = maxH,
-                    leftMarginPx = leftSafePx,
-                    rightMarginPx = rightSafePx,
-                    topMarginPx = topSafePx,
-                    bottomMarginPx = bottomSafePx,
-                )
                 Box(
                     modifier = Modifier
-                        .offset { IntOffset(clusterX.roundToInt(), clusterY.roundToInt()) }
+                        .offset { IntOffset(finalClusterX.roundToInt(), finalClusterY.roundToInt()) }
                         .size(clusterSizeDp)
                         .alpha((alpha * layout.abxyPos.alpha).coerceIn(0.15f, 1.0f)),
                 ) {
@@ -768,16 +932,16 @@ fun VirtualGamepadOverlay(
                                 verticalArrangement = Arrangement.spacedBy(8.dp),
                                 horizontalAlignment = Alignment.CenterHorizontally,
                             ) {
-                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    HoldActionButton("1", buttonStyle.btnATop, 44) {
+                                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    HoldActionButton("1", buttonStyle.btnATop, 42) {
                                         setBit(NativeCore.KEY_A, it)
                                         onSendRetroKey('1'.code, it, '1'.code)
                                     }
-                                    HoldActionButton("2", buttonStyle.btnBTop, 44) {
+                                    HoldActionButton("2", buttonStyle.btnBTop, 42) {
                                         setBit(NativeCore.KEY_B, it)
                                         onSendRetroKey('2'.code, it, '2'.code)
                                     }
-                                    HoldActionButton("3", Color(0xFFF59E0B), 44) {
+                                    HoldActionButton("3", Color(0xFFF59E0B), 42) {
                                         setBit(NativeCore.KEY_X, it)
                                         onSendRetroKey('3'.code, it, '3'.code)
                                     }
@@ -813,10 +977,10 @@ fun VirtualGamepadOverlay(
                                         onSendMouseDelta(0, 0, mouseButtons)
                                     }
                                 }
-                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    HoldActionButton("BTN3", Color(0xFF8B5CF6), 44) { setBit(NativeCore.KEY_X, it) }
-                                    TapActionButton("VR", Color(0xFF00E5FF), 44, onToggleVrMode)
-                                    TapActionButton("RST", Color(0xFF22C55E), 44, onResetVrHead)
+                                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    HoldActionButton("BTN3", Color(0xFF8B5CF6), 42) { setBit(NativeCore.KEY_X, it) }
+                                    TapActionButton("VR", Color(0xFF00E5FF), 42, onToggleVrMode)
+                                    TapActionButton("RST", Color(0xFF22C55E), 42, onResetVrHead)
                                 }
                             }
                         }
@@ -837,10 +1001,10 @@ fun VirtualGamepadOverlay(
                                         onSendMouseDelta(0, 0, mouseButtons)
                                     }
                                 }
-                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    TapActionButton("WIN", Color(0xFF8B5CF6), 48) { onSendSpecialKey(3) }
-                                    TapActionButton("CAD", Color(0xFFEF4444), 48) { onSendSpecialKey(1) }
-                                    TapActionButton("DSK", Color(0xFF22C55E), 48, onSwapDisk)
+                                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    TapActionButton("WIN", Color(0xFF8B5CF6), 42) { onSendSpecialKey(3) }
+                                    TapActionButton("CAD", Color(0xFFEF4444), 42) { onSendSpecialKey(1) }
+                                    TapActionButton("DSK", Color(0xFF22C55E), 42, onSwapDisk)
                                 }
                             }
                         }
@@ -968,7 +1132,7 @@ fun VirtualGamepadOverlay(
                     val sH = (26f * profile.overlayScale * sScale).dp
                     val sWPx = with(density) { sW.toPx() }
                     val sHPx = with(density) { sH.toPx() }
-                    val (sx, sy) = clampWidgetTopLeftWithInsetsPx(
+                    val (rawSx, rawSy) = clampWidgetTopLeftWithInsetsPx(
                         centerXFraction = effX(layout.selectPos.xFraction),
                         centerYFraction = layout.selectPos.yFraction,
                         widgetWidthPx = sWPx,
@@ -980,6 +1144,19 @@ fun VirtualGamepadOverlay(
                         topMarginPx = topSafePx,
                         bottomMarginPx = bottomSafePx,
                     )
+                    var sx = rawSx
+                    var sy = rawSy
+                    if ("dpad" !in profile.hiddenControls && leftCtrlMode != 2 &&
+                        sx < finalDpadX + dpadPx + gapPx && finalDpadX < sx + sWPx + gapPx &&
+                        sy < finalDpadY + dpadPx + gapPx && finalDpadY < sy + sHPx + gapPx
+                    ) {
+                        val pushDown = finalDpadY + dpadPx + gapPx
+                        if (pushDown + sHPx <= maxH - bottomSafePx) {
+                            sy = pushDown
+                        } else {
+                            sx = (finalDpadX + dpadPx + gapPx).coerceAtMost(maxW - rightSafePx - sWPx)
+                        }
+                    }
                     Box(
                         modifier = Modifier
                             .offset { IntOffset(sx.roundToInt(), sy.roundToInt()) }
@@ -997,7 +1174,7 @@ fun VirtualGamepadOverlay(
                     val stH = (26f * profile.overlayScale * stScale).dp
                     val stWPx = with(density) { stW.toPx() }
                     val stHPx = with(density) { stH.toPx() }
-                    val (stx, sty) = clampWidgetTopLeftWithInsetsPx(
+                    val (rawStx, rawSty) = clampWidgetTopLeftWithInsetsPx(
                         centerXFraction = effX(layout.startPos.xFraction),
                         centerYFraction = layout.startPos.yFraction,
                         widgetWidthPx = stWPx,
@@ -1009,6 +1186,19 @@ fun VirtualGamepadOverlay(
                         topMarginPx = topSafePx,
                         bottomMarginPx = bottomSafePx,
                     )
+                    var stx = rawStx
+                    var sty = rawSty
+                    if ("abxy" !in profile.hiddenControls &&
+                        stx < finalClusterX + clusterPx + gapPx && finalClusterX < stx + stWPx + gapPx &&
+                        sty < finalClusterY + clusterPx + gapPx && finalClusterY < sty + stHPx + gapPx
+                    ) {
+                        val pushDown = finalClusterY + clusterPx + gapPx
+                        if (pushDown + stHPx <= maxH - bottomSafePx) {
+                            sty = pushDown
+                        } else {
+                            stx = (finalClusterX - gapPx - stWPx).coerceAtLeast(leftSafePx)
+                        }
+                    }
                     Box(
                         modifier = Modifier
                             .offset { IntOffset(stx.roundToInt(), sty.roundToInt()) }
@@ -1097,15 +1287,35 @@ fun VirtualGamepadOverlay(
             } else {
                 maxH - bottomSafePx
             }
+            val portraitDockBottomPx = if (!isLandscape) {
+                computeWindosPortraitDockRect(
+                    screenRect = screenRect,
+                    portraitControlsTopPx = dpadTopEstPx,
+                    containerW = maxW,
+                    containerH = maxH,
+                    safeLeftPx = leftSafePx,
+                    safeTopPx = insetTopPx,
+                    safeRightPx = rightSafePx,
+                    dockHeightPx = with(density) { 46.dp.toPx() },
+                    densityPx = density.density,
+                ).bottom + with(density) { 4.dp.toPx() }
+            } else {
+                topSafePx
+            }
+            val effScreenRectForBar = if (!isLandscape && !screenRect.isEmpty && portraitDockBottomPx > screenRect.bottom) {
+                screenRect.copy(bottom = portraitDockBottomPx)
+            } else {
+                screenRect
+            }
             val (barX, barY) = computeMouseControlsBarTopLeftPx(
                 containerW = maxW,
                 containerH = maxH,
                 isLandscape = isLandscape,
-                screenRect = screenRect,
+                screenRect = effScreenRectForBar,
                 barWidthPx = barWidthPx,
                 barHeightPx = barHeightPx,
                 leftSafePx = leftSafePx,
-                topSafePx = topSafePx,
+                topSafePx = maxOf(topSafePx, portraitDockBottomPx),
                 rightSafePx = rightSafePx,
                 bottomSafePx = bottomSafePx,
                 controlsTopPx = dpadTopEstPx,

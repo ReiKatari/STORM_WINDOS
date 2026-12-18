@@ -10,6 +10,7 @@ import com.stormwindos.emulator.ui.emulator.overlay.GameControlCatalog
 import com.stormwindos.emulator.ui.emulator.overlay.clampWidgetTopLeftPx
 import com.stormwindos.emulator.ui.emulator.overlay.clampWidgetTopLeftWithInsetsPx
 import com.stormwindos.emulator.ui.emulator.overlay.computeMouseControlsBarTopLeftPx
+import com.stormwindos.emulator.ui.emulator.overlay.computeWindosPortraitDockRect
 import com.stormwindos.emulator.ui.emulator.skin.WindosSkinId
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -108,7 +109,7 @@ class ConsoleSkinsAndLayoutTest {
         val maxH = 2400f
         val density = 3.0f
         val sideM = 10f * density
-        val topM = 52f * density
+        val topM = 48f * density
         val bottomM = 54f * density
 
         for (sys in ConsoleSystem.entries) {
@@ -134,9 +135,9 @@ class ConsoleSkinsAndLayoutTest {
             val (stx, sty) = clampWidgetTopLeftWithInsetsPx(layout.startPos.xFraction, layout.startPos.yFraction, stW, stH, maxW, maxH, sideM, sideM, topM, bottomM)
             items.add(NamedRect("start", Rect(stx, sty, stx + stW, sty + stH)))
 
-            items.add(NamedRect("topBar", Rect(0f, 0f, maxW, 50f * density)))
             items.add(NamedRect("quickKeys", Rect(sideM, maxH - 46f * density, maxW - sideM, maxH - 12f * density)))
 
+            val controlsTop = minOf(dy, ay)
             val screenRect = BezelLayoutMath.computeSafeViewportRect(
                 containerW = maxW,
                 containerH = maxH,
@@ -149,13 +150,27 @@ class ConsoleSkinsAndLayoutTest {
                 safeBottomPx = 0f,
                 controlsVisible = true,
                 hotkeysVisible = true,
-                topBarReservePx = 50f * density,
+                topBarReservePx = 0f,
                 bottomHotkeysReservePx = 44f * density,
                 leftControlReservePx = 0f,
                 rightControlReservePx = 0f,
-                portraitControlsTopPx = minOf(dy, ay),
+                portraitControlsTopPx = controlsTop - 54f * density,
             )
             items.add(NamedRect("screenRect", screenRect))
+
+            val portraitDock = computeWindosPortraitDockRect(
+                screenRect = screenRect,
+                portraitControlsTopPx = controlsTop,
+                containerW = maxW,
+                containerH = maxH,
+                safeLeftPx = 0f,
+                safeTopPx = 0f,
+                safeRightPx = 0f,
+                dockHeightPx = 46f * density,
+                densityPx = density,
+            )
+            assertTrue("Portrait dock must be strictly below screenRect.bottom", portraitDock.top >= screenRect.bottom)
+            items.add(NamedRect("portraitDockBar", portraitDock))
 
             val barW = 196f * density
             val barH = 36f * density
@@ -163,14 +178,14 @@ class ConsoleSkinsAndLayoutTest {
                 containerW = maxW,
                 containerH = maxH,
                 isLandscape = false,
-                screenRect = screenRect,
+                screenRect = screenRect.copy(bottom = portraitDock.bottom + 4f * density),
                 barWidthPx = barW,
                 barHeightPx = barH,
                 leftSafePx = sideM,
-                topSafePx = topM,
+                topSafePx = maxOf(topM, portraitDock.bottom + 4f * density),
                 rightSafePx = sideM,
                 bottomSafePx = bottomM,
-                controlsTopPx = minOf(dy, ay),
+                controlsTopPx = controlsTop,
             )
             items.add(NamedRect("mouseBar", Rect(bx, by, bx + barW, by + barH)))
 

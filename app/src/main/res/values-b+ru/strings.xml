@@ -1064,7 +1064,7 @@
     <string name="compiler_mode_max">Макс</string>
     <string name="compiler_mode_off_desc">Только интерпретатор</string>
     <string name="compiler_mode_balanced_desc">Экономичный и стабильный</string>
-    <string name="compiler_mode_turbo_desc">Быстрая JIT-рекомпиляция</string>
+    <string name="compiler_mode_turbo_desc">Быстрая рекомпиляция STORM COMPILER</string>
     <string name="compiler_mode_max_desc">Агрессивная динамическая рекомпиляция</string>
     <string name="overlay_preset_pc_gamepad">ПК-геймпад</string>
     <string name="overlay_preset_msx_computer">Компьютер MSX</string>
@@ -1107,7 +1107,7 @@
     <string name="badge_show_region">Показывать бейдж региона</string>
     <string name="badge_show_hardware">Показывать бейджи версии / eXo / MOD</string>
     <string name="badge_show_ra">Показывать бейдж RetroAchievements</string>
-    <string name="sys_compiler_section">STORM COMPILER (x86 / R800 / Z80 JIT)</string>
+    <string name="sys_compiler_section">STORM COMPILER (x86 / R800 / Z80)</string>
     <string name="sys_enable_compiler">Включить STORM COMPILER</string>
     <string name="sys_compiler_telemetry">Телеметрия компилятора на экране</string>
     <string name="sys_show_fps">Показывать счётчик FPS</string>
@@ -1470,4 +1470,6 @@
     <string name="storage_volumes_sub">Поиск карт памяти MicroSD и USB OTG накопителей для папок с играми</string>
     <string name="swap_players_btn">Поменять 1P &lt;-&gt; 2P</string>
     <string name="input_assigned_controller">Назначенный контроллер</string>
+    <string name="library_sort_label">Сортировка</string>
+    <string name="library_sort_platform_chip">По платформе</string>
 </resources>

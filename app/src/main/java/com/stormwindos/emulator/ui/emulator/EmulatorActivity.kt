@@ -568,14 +568,20 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                         )
                     }
 
-                    val topBarResPx = with(density) { 50.dp.toPx() }
+                    val topBarResPx = if (isLandscape) with(density) { 50.dp.toPx() } else 0f
+                    val portraitDockResPx = if (!isLandscape && overlayProfile.showVirtualControls && showHotkeyBarTouch) {
+                        with(density) { 54.dp.toPx() }
+                    } else {
+                        0f
+                    }
+                    val effPortraitCtrlTop = (portraitCtrlTop - portraitDockResPx).coerceAtLeast(safeTopPx + 120f)
                     val bottomHotkeysResPx = with(density) { 44.dp.toPx() }
                     val screenRect = remember(
-                        wPx, hPx, activeScreenCfg, bezelPlan, overlayProfile.bezelAutoFitScreen,
+                        wPx, hPx, isLandscape, activeScreenCfg, bezelPlan, overlayProfile.bezelAutoFitScreen,
                         videoWidthState.intValue, videoHeightState.intValue,
                         safeLeftPx, safeTopPx, safeRightPx, safeBottomPx,
                         overlayProfile.showVirtualControls, showGameplayTouch, showHotkeyBarTouch,
-                        leftCtrlReserve, rightCtrlReserve, portraitCtrlTop,
+                        leftCtrlReserve, rightCtrlReserve, effPortraitCtrlTop,
                     ) {
                         if (bezelPlan != null && overlayProfile.bezelAutoFitScreen) {
                             bezelPlan.viewportRect
@@ -596,7 +602,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                                 bottomHotkeysReservePx = bottomHotkeysResPx,
                                 leftControlReservePx = leftCtrlReserve,
                                 rightControlReservePx = rightCtrlReserve,
-                                portraitControlsTopPx = portraitCtrlTop,
+                                portraitControlsTopPx = effPortraitCtrlTop,
                             )
                         }
                     }
@@ -855,6 +861,8 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                                 },
                                 modifier = Modifier.align(Alignment.TopCenter),
                                 profile = overlayProfile,
+                                screenRect = screenRect,
+                                portraitControlsTopPx = portraitCtrlTop,
                                 rewindActive = rewindActiveState.value,
                                 fastForwardActive = fastForwardState.value,
                                 diskCount = diskCountState.intValue,
@@ -2727,7 +2735,7 @@ private fun FpsBadge(
                 else -> stringResource(R.string.compiler_profile_auto)
             }
             Text(
-                text = "JIT:$modeName ${String.format(Locale.US, "%.1f", stats.speedMhz)}MHz B:${stats.x86Blocks + stats.msxBlocks}",
+                text = "COMPILER:$modeName ${String.format(Locale.US, "%.1f", stats.speedMhz)}MHz B:${stats.x86Blocks + stats.msxBlocks}",
                 color = Color(0xFF22C55E),
                 fontFamily = WatermelonMono,
                 fontSize = 9.5.sp,

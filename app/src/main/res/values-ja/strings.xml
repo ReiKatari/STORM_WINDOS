@@ -1107,7 +1107,7 @@
     <string name="badge_show_region">リージョンバッジを表示</string>
     <string name="badge_show_hardware">バージョン / eXo / MOD バッジを表示</string>
     <string name="badge_show_ra">RetroAchievements バッジを表示</string>
-    <string name="sys_compiler_section">STORM COMPILER (x86 / R800 / Z80 JIT)</string>
+    <string name="sys_compiler_section">STORM COMPILER (x86 / R800 / Z80)</string>
     <string name="sys_enable_compiler">STORM COMPILER を有効にする</string>
     <string name="sys_compiler_telemetry">コンパイラテレメトリ HUD</string>
     <string name="sys_show_fps">FPSカウンターを表示</string>
@@ -1470,4 +1470,6 @@
     <string name="storage_volumes_sub">MicroSD カードと USB OTG ドライブを ROM フォルダーとして検出します</string>
     <string name="swap_players_btn">入替 1P &lt;-&gt; 2P</string>
     <string name="input_assigned_controller">割り当てコントローラー</string>
+    <string name="library_sort_label">並び替え</string>
+    <string name="library_sort_platform_chip">プラットフォーム別</string>
 </resources>

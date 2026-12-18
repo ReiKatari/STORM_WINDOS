@@ -442,7 +442,7 @@ public class SettingsView : Grid
         // Unified STORM CORE Status / Architecture Card
         string coreVer = NativeCoreBindings.IsAvailable
             ? NativeCoreBindings.GetVersionString().TrimStart('v', 'V')
-            : "1.10.2";
+            : "1.10.3";
         var coreCard = new Border
         {
             Padding = new Thickness(12, 10),
@@ -2246,7 +2246,7 @@ public class SettingsView : Grid
         var aboutCol = new StackPanel { Spacing = 8 };
         aboutCol.Children.Add(new TextBlock
         {
-            Text = WindosLoc.Format("SetAboutMplDescFmt", WindosLoc.AppVersion.TrimStart('v', 'V') == "1.0.0" ? "1.10.2" : WindosLoc.AppVersion.TrimStart('v', 'V')),
+            Text = WindosLoc.Format("SetAboutMplDescFmt", WindosLoc.AppVersion.TrimStart('v', 'V') == "1.0.0" ? "1.10.3" : WindosLoc.AppVersion.TrimStart('v', 'V')),
             FontSize = 11.5,
             Foreground = StormThemeBrushes.BodyText,
             TextWrapping = TextWrapping.Wrap

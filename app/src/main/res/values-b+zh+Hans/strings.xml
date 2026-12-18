@@ -1064,7 +1064,7 @@
     <string name="compiler_mode_max">极限</string>
     <string name="compiler_mode_off_desc">仅解释器</string>
     <string name="compiler_mode_balanced_desc">低功耗与高稳定性</string>
-    <string name="compiler_mode_turbo_desc">高速 JIT 动态重编译</string>
+    <string name="compiler_mode_turbo_desc">高速 STORM COMPILER 动态重编译</string>
     <string name="compiler_mode_max_desc">激进动态重编译</string>
     <string name="overlay_preset_pc_gamepad">PC 手柄</string>
     <string name="overlay_preset_msx_computer">MSX 电脑</string>
@@ -1107,7 +1107,7 @@
     <string name="badge_show_region">显示地区徽章</string>
     <string name="badge_show_hardware">显示版本 / eXo / MOD 徽章</string>
     <string name="badge_show_ra">显示 RetroAchievements 徽章</string>
-    <string name="sys_compiler_section">STORM COMPILER (x86 / R800 / Z80 JIT)</string>
+    <string name="sys_compiler_section">STORM COMPILER (x86 / R800 / Z80)</string>
     <string name="sys_enable_compiler">启用 STORM COMPILER</string>
     <string name="sys_compiler_telemetry">编译器遥测 HUD</string>
     <string name="sys_show_fps">显示 FPS 计数器</string>
@@ -1470,4 +1470,6 @@
     <string name="storage_volumes_sub">自动检测 MicroSD 卡和 USB OTG 驱动器作为游戏文件夹</string>
     <string name="swap_players_btn">交换 1P &lt;-&gt; 2P</string>
     <string name="input_assigned_controller">已分配手柄</string>
+    <string name="library_sort_label">排序</string>
+    <string name="library_sort_platform_chip">按平台</string>
 </resources>
