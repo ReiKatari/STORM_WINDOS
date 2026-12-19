@@ -97,10 +97,9 @@ import com.stormwindos.emulator.ui.emulator.overlay.formatRewindSpeedLabel
 import com.stormwindos.emulator.ui.emulator.overlay.formatSpeedPresetLabel
 import com.stormwindos.emulator.ui.emulator.bezel.BezelLayoutMath
 import com.stormwindos.emulator.ui.emulator.bezel.BezelOverlayView
-import com.stormwindos.emulator.ui.emulator.bezel.BezelPickerDialog
 import com.stormwindos.emulator.ui.emulator.shader.RetroArchShaderEditorDialog
 import com.stormwindos.emulator.ui.emulator.skin.ConsoleSkinOverlayView
-import com.stormwindos.emulator.ui.emulator.skin.ConsoleSkinPickerDialog
+import com.stormwindos.emulator.ui.emulator.skin.UnifiedSkinBezelDialog
 import com.stormwindos.emulator.ui.emulator.skin.WindosSkinId
 import com.stormwindos.emulator.ui.ra.GameAchievementsDialog
 import com.stormwindos.emulator.ui.ra.RetroAchievementsAccountDialog
@@ -173,6 +172,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
     private val pendingVkRender = AtomicBoolean(false)
     private val vkFailureStreak = AtomicInteger(0)
     @Volatile private var displayRefreshHz: Float = 60f
+    @Volatile private var lastPauseToggleMs: Long = 0L
     @Volatile private var activeGraphicsBackend: Int = 0
     @Volatile private var activeCustomDriverPath: String = ""
 
@@ -1148,15 +1148,25 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                     }
 
                     if (showSkinPickerState.value) {
-                        ConsoleSkinPickerDialog(
+                        UnifiedSkinBezelDialog(
                             initialSystem = activeSystem,
+                            initialSection = 0,
+                            onBezelChanged = { sys, id ->
+                                if (sys == activeSystem) {
+                                    activityScope.launch {
+                                        activeBezelGraphicsState.value = BezelRepository.loadBezelGraphics(this@EmulatorActivity, id)
+                                        requestVideoRender()
+                                    }
+                                }
+                            },
                             onDismiss = { showSkinPickerState.value = false },
                         )
                     }
 
                     if (showBezelPickerState.value) {
-                        BezelPickerDialog(
+                        UnifiedSkinBezelDialog(
                             initialSystem = activeSystem,
+                            initialSection = 1,
                             onBezelChanged = { sys, id ->
                                 if (sys == activeSystem) {
                                     activityScope.launch {
@@ -1703,6 +1713,8 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                     diskCountState.intValue = NativeCore.nativeGetDiskCount(h).coerceAtLeast(0)
                     currentDiskIndex = 0
                     val sampleRate = NativeCore.nativeGetAudioSampleRate(h).let { if (it > 0) it else 44100 }
+                    NativeCore.nativeAudioSetLatencyMs(WindosPrefs.audioLatencyMsState.intValue)
+                    NativeCore.nativeAudioSetStereoPanorama(WindosPrefs.audioStereoPanoramaState.intValue)
                     NativeCore.nativeAudioStart(sampleRate)
                     if (prefs.getBoolean("audio_muted", false)) {
                         NativeCore.nativeAudioPause(true)
@@ -1755,6 +1767,8 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
             }
         }
         runCatching {
+            NativeCore.nativeAudioSetLatencyMs(WindosPrefs.audioLatencyMsState.intValue)
+            NativeCore.nativeAudioSetStereoPanorama(WindosPrefs.audioStereoPanoramaState.intValue)
             NativeCore.nativeSetEmulationThreadTuning(
                 WindosPrefs.adpfEnabledState.value,
                 WindosPrefs.pinBigCoresState.value,
@@ -2104,6 +2118,9 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
     }
 
     private fun togglePauseMenu() {
+        val now = android.os.SystemClock.uptimeMillis()
+        if (now - lastPauseToggleMs < 280L) return
+        lastPauseToggleMs = now
         setPaused(!showPauseMenuState.value)
     }
 
@@ -2527,7 +2544,17 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
         return super.onKeyUp(keyCode, event)
     }
 
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (com.stormwindos.emulator.ui.theme.isSoftwareKeyboardVisible(window?.decorView)) {
+            return super.dispatchKeyEvent(event)
+        }
+        return super.dispatchKeyEvent(event)
+    }
+
     override fun dispatchGenericMotionEvent(ev: MotionEvent?): Boolean {
+        if (com.stormwindos.emulator.ui.theme.isSoftwareKeyboardVisible(window?.decorView)) {
+            return super.dispatchGenericMotionEvent(ev)
+        }
         if (ev != null &&
             !showPauseMenuState.value &&
             ((ev.source and InputDevice.SOURCE_JOYSTICK) == InputDevice.SOURCE_JOYSTICK ||

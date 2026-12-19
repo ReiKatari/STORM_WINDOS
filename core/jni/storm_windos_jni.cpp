@@ -391,6 +391,16 @@ Java_ru_stormgames_windos_NativeCore_nativeAudioClearRing(JNIEnv*, jclass) {
     storm::android_audio_clear_ring();
 }
 
+JNIEXPORT void JNICALL
+Java_ru_stormgames_windos_NativeCore_nativeAudioSetLatencyMs(JNIEnv*, jclass, jint latencyMs) {
+    storm::android_audio_set_latency_ms(static_cast<int>(latencyMs));
+}
+
+JNIEXPORT void JNICALL
+Java_ru_stormgames_windos_NativeCore_nativeAudioSetStereoPanorama(JNIEnv*, jclass, jint level) {
+    storm::android_audio_set_stereo_panorama(static_cast<int>(level));
+}
+
 /* GLES3 */
 JNIEXPORT void JNICALL
 Java_ru_stormgames_windos_NativeCore_nativeGlesSetCacheDir(JNIEnv* env, jclass, jstring cacheDir) {

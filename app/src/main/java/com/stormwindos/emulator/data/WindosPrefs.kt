@@ -59,6 +59,10 @@ object WindosPrefs {
     val pinBigCoresState = mutableStateOf(true)
     val sgwDirectPlayEnabledState = mutableStateOf(false)
     val screenViewLockedState = mutableStateOf(false)
+    val audioLatencyMsState = mutableIntStateOf(48)
+    val audioStereoPanoramaState = mutableIntStateOf(0)
+    val tvCalibrationModeState = mutableStateOf("off")
+    val tvCalibrationAsBackgroundState = mutableStateOf(false)
 
     // Graphics & Renderer (1=Vulkan default with safe OpenGL fallback, 2=OpenGL)
     val rendererBackendState = mutableIntStateOf(1)
@@ -229,6 +233,10 @@ object WindosPrefs {
         pinBigCoresState.value = prefs.getBoolean("pin_big_cores", true)
         sgwDirectPlayEnabledState.value = prefs.getBoolean("sgw_direct_play_enabled", false)
         screenViewLockedState.value = prefs.getBoolean("screen_view_locked", false)
+        audioLatencyMsState.intValue = prefs.getInt("audio_latency_ms", 48).coerceIn(6, 192)
+        audioStereoPanoramaState.intValue = prefs.getInt("audio_stereo_panorama", 0).coerceIn(0, 12)
+        tvCalibrationModeState.value = prefs.getString("tv_calibration_mode", "off") ?: "off"
+        tvCalibrationAsBackgroundState.value = prefs.getBoolean("tv_calibration_background", false)
 
         val rawBackend = prefs.getInt("renderer_backend", 1)
         rendererBackendState.intValue = if (rawBackend == 2) 2 else 1
@@ -325,13 +333,27 @@ object WindosPrefs {
             prefs.edit().putBoolean("auto_skin_bezel_orientation", enabled).apply()
         }
         if (enabled) {
-            setEnable3dChassis(true)
+            enableAutoSkinBezelDefaults()
+        } else {
+            val skinEnabled = false
+            setEnable3dChassis(skinEnabled)
+            val bezelDisabledKey = "off"
             ConsoleSystem.entries.forEach { sys ->
                 val cur = getOverlayProfile(sys)
-                if (cur.bezelId.isBlank() || cur.bezelId.equals("none", ignoreCase = true)) {
-                    val platDir = if (sys == ConsoleSystem.SPECTRAVIDEO_SV318) "spectravideo" else sys.name.lowercase()
-                    saveOverlayProfile(sys, cur.copy(bezelId = "${platDir}__hardware_art"))
+                if (cur.bezelId.isNotBlank() && !cur.bezelId.equals(bezelDisabledKey, ignoreCase = true)) {
+                    saveOverlayProfile(sys, cur.copy(bezelId = ""))
                 }
+            }
+        }
+    }
+
+    private fun enableAutoSkinBezelDefaults() {
+        setEnable3dChassis(true)
+        ConsoleSystem.entries.forEach { sys ->
+            val cur = getOverlayProfile(sys)
+            if (cur.bezelId.isBlank() || cur.bezelId.equals("none", ignoreCase = true)) {
+                val platDir = if (sys == ConsoleSystem.SPECTRAVIDEO_SV318) "spectravideo" else sys.name.lowercase()
+                saveOverlayProfile(sys, cur.copy(bezelId = "${platDir}__hardware_art"))
             }
         }
     }
@@ -424,6 +446,29 @@ object WindosPrefs {
     fun setScreenViewLocked(locked: Boolean) {
         screenViewLockedState.value = locked
         if (::prefs.isInitialized) prefs.edit().putBoolean("screen_view_locked", locked).apply()
+    }
+
+    fun setAudioLatencyMs(latencyMs: Int) {
+        val clamped = latencyMs.coerceIn(6, 192)
+        audioLatencyMsState.intValue = clamped
+        if (::prefs.isInitialized) prefs.edit().putInt("audio_latency_ms", clamped).apply()
+    }
+
+    fun setAudioStereoPanorama(level: Int) {
+        val clamped = level.coerceIn(0, 12)
+        audioStereoPanoramaState.intValue = clamped
+        if (::prefs.isInitialized) prefs.edit().putInt("audio_stereo_panorama", clamped).apply()
+    }
+
+    fun setTvCalibrationMode(modeId: String) {
+        val clean = modeId.trim().ifBlank { "off" }
+        tvCalibrationModeState.value = clean
+        if (::prefs.isInitialized) prefs.edit().putString("tv_calibration_mode", clean).apply()
+    }
+
+    fun setTvCalibrationAsBackground(enabled: Boolean) {
+        tvCalibrationAsBackgroundState.value = enabled
+        if (::prefs.isInitialized) prefs.edit().putBoolean("tv_calibration_background", enabled).apply()
     }
 
     fun getSkinDimming(system: ConsoleSystem): Int = systemSkinDimmingStates[system]?.intValue ?: 100

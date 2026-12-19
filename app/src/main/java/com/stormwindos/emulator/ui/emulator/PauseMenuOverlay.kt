@@ -25,15 +25,19 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.material.icons.filled.FastForward
+import androidx.compose.material.icons.filled.History
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
@@ -141,6 +145,9 @@ import com.stormwindos.emulator.ui.common.WatermelonSwitch
 import com.stormwindos.emulator.ui.common.bouncingClickable
 import com.stormwindos.emulator.ui.common.stormHorizontalSafePadding
 import com.stormwindos.emulator.ui.common.stormTopSystemBarPadding
+import com.stormwindos.emulator.ui.emulator.overlay.STORM_FF_SPEED_PRESETS
+import com.stormwindos.emulator.ui.emulator.overlay.formatRewindSpeedLabel
+import com.stormwindos.emulator.ui.emulator.overlay.formatSpeedPresetLabel
 import com.stormwindos.emulator.ui.emulator.shader.StormShaderBeforeAfterPreview
 import com.stormwindos.emulator.ui.emulator.shader.StormShaderGalleryDialog
 import com.stormwindos.emulator.ui.settings.InterlockInlineHint
@@ -152,6 +159,8 @@ import com.stormwindos.emulator.ui.settings.readDisplayRefreshHz
 import com.stormwindos.emulator.ui.theme.Manrope
 import com.stormwindos.emulator.ui.theme.SpaceGrotesk
 import com.stormwindos.emulator.ui.theme.WatermelonMono
+import com.stormwindos.emulator.ui.theme.rememberStormBlockFocusCycle
+import com.stormwindos.emulator.ui.theme.stormBlockFocusCycle
 import com.stormwindos.emulator.ui.theme.watermelon
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -175,6 +184,8 @@ private enum class PauseSubDialog {
     COMPILER,
     VFX1_VR,
     CUSTOMIZER,
+    SPEED_FF,
+    SPEED_REWIND,
 }
 
 private enum class ConfirmAction {
@@ -404,15 +415,6 @@ fun PauseMenuOverlay(
             onOpenAchievements()
         },
         PauseTileItem(
-            key = "bezels",
-            label = stringResource(R.string.pause_bezels),
-            icon = Icons.Filled.Image,
-            badge = if (curProf.bezelId.isNotBlank()) activeBadgeText else null,
-            highlighted = curProf.bezelId.isNotBlank(),
-        ) {
-            onOpenBezelPicker()
-        },
-        PauseTileItem(
             key = "shaders",
             label = stringResource(R.string.pause_shaders),
             icon = Icons.Filled.AutoFixHigh,
@@ -423,8 +425,10 @@ fun PauseMenuOverlay(
         },
         PauseTileItem(
             key = "skins",
-            label = stringResource(R.string.pause_skins),
+            label = stringResource(R.string.skin_bezel_unified_title),
             icon = Icons.Filled.Devices,
+            badge = if (WindosPrefs.enable3dChassisState.value || curProf.bezelId.isNotBlank()) activeBadgeText else null,
+            highlighted = WindosPrefs.enable3dChassisState.value || curProf.bezelId.isNotBlank(),
         ) {
             onOpenSkinPicker()
         },
@@ -550,9 +554,19 @@ fun PauseMenuOverlay(
         },
     )
 
-    val displayedTiles = remember(allTiles, isExtended, hiddenKeys) {
+    val isLandscapePauseSplit = isLandscape
+    val leftPaneWeight = 0.42f
+    val excludeSpeedTiles = isLandscapePauseSplit
+    val ffMultNow = WindosPrefs.fastForwardMultiplierState.value
+    val rwSpeedNow = WindosPrefs.rewindSpeedState.value
+    val ffSpeedLabel = formatSpeedPresetLabel(ffMultNow)
+    val rwSpeedLabel = formatRewindSpeedLabel(rwSpeedNow)
+
+    val displayedTiles = remember(allTiles, isExtended, hiddenKeys, excludeSpeedTiles) {
         allTiles.filter { tile ->
-            (isExtended || !tile.extendedOnly) && !hiddenKeys.contains(tile.key)
+            (!excludeSpeedTiles || (tile.key != "fast_forward" && tile.key != "rewind")) &&
+                (isExtended || !tile.extendedOnly) &&
+                !hiddenKeys.contains(tile.key)
         }
     }
 
@@ -560,21 +574,13 @@ fun PauseMenuOverlay(
         when {
             displayedTiles.size <= 9 -> 3
             displayedTiles.size <= 14 -> 4
-            else -> 5
+            else -> 4
         }
     } else {
         3
     }
-    val panelMaxWidth = if (isLandscape) {
-        when (gridColumns) {
-            3 -> 480.dp
-            4 -> 560.dp
-            else -> 650.dp
-        }
-    } else {
-        460.dp
-    }
-    val horizontalEdge = if (isLandscape) 12.dp else 12.dp
+    val panelMaxWidth = if (isLandscape) 960.dp else 460.dp
+    val horizontalEdge = 12.dp
     val compactHeight = isLandscape || displayedTiles.size > 12
     val firstTileFocusRequester = remember { FocusRequester() }
     val resolvedCoverPath = remember(rom.path, rom.coverPath) {
@@ -588,17 +594,326 @@ fun PauseMenuOverlay(
             .background(Color.Black.copy(alpha = if (colors.isDark) 0.84f else 0.68f))
             .focusProperties { canFocus = false }
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { onResume() },
-        contentAlignment = Alignment.BottomCenter,
+        contentAlignment = if (isLandscapePauseSplit) Alignment.TopCenter else Alignment.BottomCenter,
     ) {
+        if (isLandscapePauseSplit) {
+            val pauseFocusCycle = rememberStormBlockFocusCycle(2)
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .stormTopSystemBarPadding()
+                    .stormHorizontalSafePadding()
+                    .navigationBarsPadding()
+                    .padding(horizontal = horizontalEdge, vertical = 6.dp)
+                    .focusProperties { canFocus = false }
+                    .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {},
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Row(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                        .stormBlockFocusCycle(pauseFocusCycle),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .weight(leftPaneWeight)
+                            .fillMaxHeight()
+                            .focusRequester(pauseFocusCycle.blocks[0])
+                            .onFocusChanged { if (it.hasFocus) pauseFocusCycle.syncActiveBlock(0) }
+                            .focusGroup()
+                            .verticalScroll(rememberScrollState()),
+                        verticalArrangement = Arrangement.spacedBy(5.dp),
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(16.dp))
+                                .background(colors.surface)
+                                .border(1.dp, colors.line, RoundedCornerShape(16.dp))
+                                .padding(horizontal = 11.dp, vertical = 6.dp),
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(34.dp)
+                                        .clip(RoundedCornerShape(8.dp))
+                                        .background(colors.surface2)
+                                        .border(1.dp, colors.line, RoundedCornerShape(8.dp)),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    if (!resolvedCoverPath.isNullOrBlank()) {
+                                        AsyncImage(
+                                            model = ImageRequest.Builder(context).data(File(resolvedCoverPath)).build(),
+                                            contentDescription = null,
+                                            contentScale = ContentScale.Crop,
+                                            modifier = Modifier.fillMaxSize(),
+                                        )
+                                    } else {
+                                        Icon(
+                                            imageVector = Icons.Filled.VideogameAsset,
+                                            contentDescription = null,
+                                            tint = colors.green,
+                                            modifier = Modifier.size(18.dp),
+                                        )
+                                    }
+                                }
+                                Spacer(Modifier.width(9.dp))
+                                Column(Modifier.weight(1f)) {
+                                    Text(
+                                        text = rom.title.ifBlank { rom.fileName },
+                                        color = colors.text,
+                                        fontFamily = Manrope,
+                                        fontSize = 13.5.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 1.dp)) {
+                                        Box(
+                                            modifier = Modifier
+                                                .clip(RoundedCornerShape(4.dp))
+                                                .background(colors.red.copy(alpha = 0.15f))
+                                                .padding(horizontal = 5.dp, vertical = 1.dp),
+                                        ) {
+                                            Text(
+                                                text = stringResource(R.string.pause_paused_label),
+                                                color = colors.red,
+                                                fontFamily = Manrope,
+                                                fontSize = 8.sp,
+                                                fontWeight = FontWeight.Bold,
+                                                letterSpacing = 0.5.sp,
+                                            )
+                                        }
+                                        Text(
+                                            text = buildString {
+                                                append(" ")
+                                                append(system.fullName)
+                                                append(" - ")
+                                                append(currentTimeStr)
+                                                if (batteryLevel != null) append(" - $batteryLevel%")
+                                                append(" - ")
+                                                append(formattedSession)
+                                            },
+                                            color = colors.text2,
+                                            fontFamily = Manrope,
+                                            fontSize = 9.5.sp,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                    }
+                                }
+                                Spacer(Modifier.width(8.dp))
+                                Box(
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(10.dp))
+                                        .background(colors.surface2)
+                                        .border(1.5.dp, colors.green.copy(alpha = 0.75f), RoundedCornerShape(10.dp))
+                                        .bouncingClickable(onClick = onResume)
+                                        .padding(horizontal = 11.dp, vertical = 6.dp),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Icon(
+                                            imageVector = Icons.Filled.PlayArrow,
+                                            contentDescription = stringResource(R.string.pause_resume),
+                                            tint = colors.green,
+                                            modifier = Modifier.size(15.dp),
+                                        )
+                                        Spacer(Modifier.width(4.dp))
+                                        Text(
+                                            text = stringResource(R.string.pause_resume),
+                                            color = colors.green,
+                                            fontFamily = Manrope,
+                                            fontSize = 12.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            maxLines = 1,
+                                        )
+                                    }
+                                }
+                            }
+                        }
+
+                        // Quick Speed Pickers (Fast-Forward & Rewind Speed)
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .background(colors.surface2)
+                                    .border(1.dp, colors.line, RoundedCornerShape(10.dp))
+                                    .clickable { subDialog = PauseSubDialog.SPEED_FF }
+                                    .padding(horizontal = 10.dp, vertical = 7.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f, fill = false)) {
+                                    Icon(Icons.Filled.FastForward, contentDescription = null, tint = colors.green, modifier = Modifier.size(14.dp))
+                                    Spacer(Modifier.width(5.dp))
+                                    Text(stringResource(R.string.pause_fast_forward), color = colors.text, fontFamily = Manrope, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                }
+                                Spacer(Modifier.width(4.dp))
+                                Text(ffSpeedLabel, color = colors.green, fontFamily = WatermelonMono, fontSize = 10.5.sp, fontWeight = FontWeight.Bold)
+                            }
+                            Row(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .background(colors.surface2)
+                                    .border(1.dp, colors.line, RoundedCornerShape(10.dp))
+                                    .clickable { subDialog = PauseSubDialog.SPEED_REWIND }
+                                    .padding(horizontal = 10.dp, vertical = 7.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f, fill = false)) {
+                                    Icon(Icons.Filled.History, contentDescription = null, tint = Color(0xFFA855F7), modifier = Modifier.size(14.dp))
+                                    Spacer(Modifier.width(5.dp))
+                                    Text(stringResource(R.string.pause_rewind), color = colors.text, fontFamily = Manrope, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                }
+                                Spacer(Modifier.width(4.dp))
+                                Text(rwSpeedLabel, color = Color(0xFFA855F7), fontFamily = WatermelonMono, fontSize = 10.5.sp, fontWeight = FontWeight.Bold)
+                            }
+                        }
+
+                        // Slot + Extended + Customize
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .height(38.dp)
+                                    .clip(RoundedCornerShape(11.dp))
+                                    .background(colors.surface2)
+                                    .border(1.dp, colors.line, RoundedCornerShape(11.dp))
+                                    .clickable { subDialog = PauseSubDialog.SLOTS }
+                                    .padding(horizontal = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            ) {
+                                Icon(Icons.Filled.Layers, contentDescription = null, tint = colors.green, modifier = Modifier.size(15.dp))
+                                Text(stringResource(R.string.pause_quick_slot_fmt, activeQuickSlot), color = colors.green, fontFamily = Manrope, fontSize = 11.5.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                            }
+                            Row(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(38.dp)
+                                    .clip(RoundedCornerShape(11.dp))
+                                    .background(colors.surface2)
+                                    .border(1.dp, colors.line, RoundedCornerShape(11.dp))
+                                    .clickable {
+                                        val next = !isExtended
+                                        isExtended = next
+                                        prefs.edit().putBoolean("extended_pause_menu", next).apply()
+                                    }
+                                    .padding(horizontal = 10.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.weight(1f, fill = false)) {
+                                    Icon(Icons.Filled.DashboardCustomize, contentDescription = null, tint = if (isExtended) colors.green else colors.text2, modifier = Modifier.size(15.dp))
+                                    Text(stringResource(R.string.pause_extended_menu), color = colors.text, fontFamily = Manrope, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                }
+                                Switch(
+                                    checked = isExtended,
+                                    onCheckedChange = { v ->
+                                        isExtended = v
+                                        prefs.edit().putBoolean("extended_pause_menu", v).apply()
+                                    },
+                                    colors = SwitchDefaults.colors(checkedThumbColor = colors.green, checkedTrackColor = colors.greenDim, uncheckedThumbColor = colors.surface3, uncheckedTrackColor = colors.line),
+                                )
+                            }
+                            Box(
+                                modifier = Modifier
+                                    .height(38.dp)
+                                    .clip(RoundedCornerShape(11.dp))
+                                    .background(colors.surface2)
+                                    .border(1.dp, colors.line, RoundedCornerShape(11.dp))
+                                    .bouncingClickable { subDialog = PauseSubDialog.CUSTOMIZER }
+                                    .padding(horizontal = 11.dp),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                                    Icon(Icons.Filled.Tune, contentDescription = null, tint = colors.green, modifier = Modifier.size(15.dp))
+                                    Text(stringResource(R.string.pause_customize), color = colors.text, fontFamily = Manrope, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold)
+                                }
+                            }
+                        }
+                    }
+
+                    Column(
+                        modifier = Modifier
+                            .weight(1f - leftPaneWeight)
+                            .fillMaxHeight()
+                            .focusRequester(pauseFocusCycle.blocks[1])
+                            .onFocusChanged { if (it.hasFocus) pauseFocusCycle.syncActiveBlock(1) }
+                            .focusGroup(),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 2.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                text = stringResource(R.string.pause_landscape_actions_header),
+                                color = colors.text,
+                                fontFamily = SpaceGrotesk,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Bold,
+                            )
+                            Text(
+                                text = stringResource(R.string.gamepad_block_switch_hint),
+                                color = colors.text2,
+                                fontSize = 10.sp,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                        LazyVerticalGrid(
+                            columns = GridCells.Fixed(gridColumns),
+                            horizontalArrangement = Arrangement.spacedBy(7.dp),
+                            verticalArrangement = Arrangement.spacedBy(7.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .weight(1f)
+                                .padding(vertical = 2.dp),
+                        ) {
+                            items(displayedTiles, key = { it.key }) { tile ->
+                                PauseTileCard(
+                                    tile = tile,
+                                    isLandscape = isLandscape,
+                                    compactHeight = compactHeight,
+                                    focusRequester = if (tile.key == displayedTiles.firstOrNull()?.key) firstTileFocusRequester else null,
+                                )
+                            }
+                        }
+                    }
+                }
+                Spacer(Modifier.height(4.dp))
+                UnifiedBackButton(
+                    onClick = onResume,
+                    modifier = Modifier.align(Alignment.CenterHorizontally),
+                )
+            }
+        } else {
         Column(
             modifier = Modifier
-                .widthIn(max = if (isLandscape) maxOf(panelMaxWidth, 720.dp) else panelMaxWidth)
+                .widthIn(max = panelMaxWidth)
                 .fillMaxWidth()
-                .let { m -> if (isLandscape) m.fillMaxHeight() else m }
                 .stormTopSystemBarPadding()
                 .stormHorizontalSafePadding()
                 .navigationBarsPadding()
-                .padding(top = if (isLandscape) 4.dp else 8.dp, bottom = 6.dp)
+                .padding(top = 8.dp, bottom = 6.dp)
                 .focusProperties { canFocus = false }
                 .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {},
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -991,6 +1306,7 @@ fun PauseMenuOverlay(
                 modifier = Modifier.align(Alignment.CenterHorizontally),
             )
         }
+        }
     }
 
     if (confirmAction != ConfirmAction.NONE) {
@@ -1067,6 +1383,30 @@ fun PauseMenuOverlay(
             onDismiss = { subDialog = PauseSubDialog.NONE },
         )
         PauseSubDialog.NONE -> {}
+        PauseSubDialog.SPEED_FF -> StormSettingsChoiceDialog(
+            title = stringResource(R.string.pause_fast_forward),
+            icon = Icons.Filled.FastForward,
+            options = STORM_FF_SPEED_PRESETS.map { StormChoiceOption(title = formatSpeedPresetLabel(it)) },
+            selectedIndex = STORM_FF_SPEED_PRESETS.indexOfFirst { kotlin.math.abs(it - ffMultNow) < 0.2f }.coerceAtLeast(1),
+            onSelect = { idx ->
+                val chosen = STORM_FF_SPEED_PRESETS.getOrElse(idx) { 2.0f }
+                WindosPrefs.setFastForwardMultiplier(chosen)
+                onConfigApplied()
+            },
+            onDismiss = { subDialog = PauseSubDialog.NONE },
+        )
+        PauseSubDialog.SPEED_REWIND -> StormSettingsChoiceDialog(
+            title = stringResource(R.string.pause_rewind),
+            icon = Icons.Filled.History,
+            options = RewindSpeedStepper.PRESETS.map { StormChoiceOption(title = formatRewindSpeedLabel(it)) },
+            selectedIndex = RewindSpeedStepper.PRESETS.indexOfFirst { kotlin.math.abs(it - rwSpeedNow) < 0.15f }.coerceAtLeast(1),
+            onSelect = { idx ->
+                val chosen = RewindSpeedStepper.PRESETS.getOrElse(idx) { 1.0f }
+                WindosPrefs.setRewindSpeed(chosen)
+                onConfigApplied()
+            },
+            onDismiss = { subDialog = PauseSubDialog.NONE },
+        )
     }
 }
 
@@ -1081,7 +1421,6 @@ private fun PauseTileCard(
     val interactionSource = remember { MutableInteractionSource() }
     val isFocused by interactionSource.collectIsFocusedAsState()
     val shape = RoundedCornerShape(14.dp)
-
     val bg = when {
         isFocused -> colors.surface3
         tile.destructive -> lerp(colors.surface2, colors.red, if (colors.isDark) 0.16f else 0.12f)
@@ -1094,15 +1433,8 @@ private fun PauseTileCard(
         tile.highlighted -> colors.green.copy(alpha = 0.70f)
         else -> colors.line
     }
-    val iconColor = if (tile.destructive) colors.red else colors.green
     val textColor = if (tile.destructive) colors.red else colors.text
-    val tileHeight = when {
-        isLandscape && compactHeight -> 60.dp
-        isLandscape -> 66.dp
-        compactHeight -> 62.dp
-        else -> 68.dp
-    }
-
+    val tileHeight = if (compactHeight) 62.dp else 68.dp
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -1115,17 +1447,8 @@ private fun PauseTileCard(
             .padding(horizontal = 8.dp, vertical = 5.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center,
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            Icon(
-                imageVector = tile.icon,
-                contentDescription = null,
-                tint = iconColor,
-                modifier = Modifier.size(if (compactHeight) 20.dp else 22.dp),
-            )
+        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center, modifier = Modifier.fillMaxWidth()) {
+            StormPauseTileIcon(tileKey = tile.key, fallback = tile.icon, destructive = tile.destructive, locked = false, badgeSize = if (compactHeight) 28.dp else 32.dp, iconSize = if (compactHeight) 16.dp else 18.dp)
             Spacer(Modifier.height(4.dp))
             Text(
                 text = tile.label,

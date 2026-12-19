@@ -11,6 +11,8 @@ import android.os.Bundle
 import android.os.Environment
 import android.provider.DocumentsContract
 import android.provider.OpenableColumns
+import android.view.KeyEvent
+import android.view.MotionEvent
 import android.widget.Toast
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
@@ -23,6 +25,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -84,8 +87,11 @@ import com.stormwindos.emulator.ui.sgw.StormGamesWorldViewModel
 import com.stormwindos.emulator.ui.theme.AppThemeManager
 import com.stormwindos.emulator.ui.theme.Manrope
 import com.stormwindos.emulator.ui.theme.SpaceGrotesk
+import com.stormwindos.emulator.ui.theme.StormTvCalibrationBackgroundLayer
 import com.stormwindos.emulator.ui.theme.StormWatermelonTheme
+import com.stormwindos.emulator.ui.theme.TvCalibrationMode
 import com.stormwindos.emulator.ui.theme.WatermelonMono
+import com.stormwindos.emulator.ui.theme.isSoftwareKeyboardVisible
 import com.stormwindos.emulator.ui.theme.watermelon
 import com.stormwindos.emulator.update.DualMirrorUpdateBundle
 import com.stormwindos.emulator.update.StormUpdateDialog
@@ -148,6 +154,7 @@ class MainActivity : AppCompatActivity() {
     private var raConfirmJob: Job? = null
     private var pendingCoverRom: RomEntry? = null
     private var pendingImportSaveTargetRom: RomEntry? = null
+    private var onCycleFocusBlock: ((Int) -> Boolean)? = null
     private val pendingImportSaveConfirmState = mutableStateOf<Pair<RomEntry, Uri>?>(null)
     private val quickResumeHasSaveState = mutableStateOf(false)
     private val quickResumeTimestampState = mutableStateOf<Long?>(null)
@@ -427,7 +434,20 @@ class MainActivity : AppCompatActivity() {
                     quickResumeTimestampState.value = qrTimestamp
                 }
 
-                RomBrowserScreen(
+                val activeTvMode = TvCalibrationMode.fromId(WindosPrefs.tvCalibrationModeState.value)
+                val tvBgActive = WindosPrefs.tvCalibrationAsBackgroundState.value && activeTvMode != TvCalibrationMode.OFF
+
+                Box(modifier = Modifier.fillMaxSize()) {
+                    if (tvBgActive) {
+                        StormTvCalibrationBackgroundLayer(
+                            mode = activeTvMode,
+                            enabled = true,
+                            opacity = 0.28f,
+                            isDarkTheme = watermelon.isDark,
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                    }
+                    RomBrowserScreen(
                     roms = filteredRoms,
                     continuePlayingRoms = continuePlayingRoms,
                     quickResumeHasSave = quickResumeHasSaveState.value,
@@ -560,7 +580,10 @@ class MainActivity : AppCompatActivity() {
                         val customFile = File(File(filesDir, "custom_covers"), "${rom.id}.png")
                         customFile.isFile && customFile.length() > 0L
                     },
+                    tvBackgroundActive = tvBgActive,
+                    onRegisterFocusCycle = { cb -> onCycleFocusBlock = cb },
                 )
+                }
 
                 pendingImportSaveConfirmState.value?.let { (targetRom, importUri) ->
                     val colors = watermelon
@@ -1095,6 +1118,27 @@ class MainActivity : AppCompatActivity() {
         }.onFailure {
             Toast.makeText(this, getString(R.string.toast_core_start_fail), Toast.LENGTH_SHORT).show()
         }
+    }
+
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (isSoftwareKeyboardVisible(window?.decorView) && event.keyCode != KeyEvent.KEYCODE_BUTTON_B) {
+            return super.dispatchKeyEvent(event)
+        }
+        if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
+            when (event.keyCode) {
+                KeyEvent.KEYCODE_BUTTON_L1 -> if (onCycleFocusBlock?.invoke(-1) == true) return true
+                KeyEvent.KEYCODE_BUTTON_R1 -> if (onCycleFocusBlock?.invoke(1) == true) return true
+                KeyEvent.KEYCODE_TAB -> if (onCycleFocusBlock?.invoke(if (event.isShiftPressed) -1 else 1) == true) return true
+            }
+        }
+        return super.dispatchKeyEvent(event)
+    }
+
+    override fun dispatchGenericMotionEvent(event: MotionEvent?): Boolean {
+        if (isSoftwareKeyboardVisible(window?.decorView)) {
+            return super.dispatchGenericMotionEvent(event)
+        }
+        return super.dispatchGenericMotionEvent(event)
     }
 
     private fun runManualUpdateCheck() {

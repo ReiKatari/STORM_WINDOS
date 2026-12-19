@@ -2,25 +2,25 @@
   "schema": "storm.emu.qa/1",
   "emulator": "STORM WINDOS",
   "package": "com.stormwindos.emulator",
-  "version": "1.10.5",
-  "version_code": 11005,
-  "artifact_path": "releases/STORM_WINDOS_1.10.5.apk",
-  "artifact_sha256": "f431bd6f141ce2a522b550c2a45547849f895ef42a13ecebe86e28e8a01ec818",
+  "version": "1.10.6",
+  "version_code": 11006,
+  "artifact_path": "releases/STORM_WINDOS_1.10.6.apk",
+  "artifact_sha256": "193b4fde2065dcd17df909d494b8524afc7995c7ef3db31a1e9d3e0a06e50f5f",
   "release_artifacts": {
     "android_apk": {
-      "path": "releases/STORM_WINDOS_1.10.5.apk",
-      "sha256": "f431bd6f141ce2a522b550c2a45547849f895ef42a13ecebe86e28e8a01ec818",
-      "size_bytes": 45172529
+      "path": "releases/STORM_WINDOS_1.10.6.apk",
+      "sha256": "193b4fde2065dcd17df909d494b8524afc7995c7ef3db31a1e9d3e0a06e50f5f",
+      "size_bytes": 45236217
     },
     "windows_setup": {
-      "path": "releases/STORM_WINDOS_1.10.5_Setup.exe",
-      "sha256": "62b3c97482f6af12be2aa9d0815bf51230fbef4535c86ceeece69aa0a4db053d",
+      "path": "releases/STORM_WINDOS_1.10.6_Setup.exe",
+      "sha256": "c922713012abad27a84d4dcf45e3564d5b95281971d06896222acbcff74f4a6f",
       "size_bytes": 141808040
     },
     "windows_zip": {
-      "path": "releases/STORM_WINDOS_1.10.5_Windows.zip",
-      "sha256": "d05db4981defa9c364abb9e31a54bf8d69188b68f0e7b0a61d9cf13d42b81549",
-      "size_bytes": 89731086
+      "path": "releases/STORM_WINDOS_1.10.6_Windows.zip",
+      "sha256": "078dee4a04aace921d1ddfa641e95b0d99b99398eb3b20d858691b6aace6870d",
+      "size_bytes": 89731116
     }
   },
   "device": {
@@ -32,7 +32,7 @@
     "resolution": "1440x3120",
     "gpu": "Adreno 830"
   },
-  "rules_version_audited": 290,
+  "rules_version_audited": 300,
   "screen_categories_verified": [
     "about_credits",
     "ingame_hud",
@@ -73,9 +73,9 @@
     "Sega Mega-Tech": 59.92,
     "Sega Mega Play": 58.57
   },
-  "notes": "EQ8 Ultra 290-rule release (Block 21: foreign brand purge, 3 always-visible equal filters, no double padding, unified Settings with STORM SWITCH squircle badges, generic disc parent-folder titles, RU plural hygiene)",
-  "verified_at_utc": "2026-12-18T22:24:12Z",
-  "previous_version": "1.10.4",
+  "notes": "EQ8 Ultra 300-rule release (Block 22: GBCA audio sync & menu hotkey fix, Mali optimization, 6/12ms audio latency & Stereo Panorama 1-12, uniform red hotkey border, 2-block landscape Pause Menu + WINDOS full UI parity, unified Skin+Bezel dialog with cascade-off, bezel-invariant outer landscape controls, gamepad D-Pad Down + L1/R1/Tab block switching + IME safety + Settings cursor restore, TV Calibration Snow & 7 Test Cards)",
+  "verified_at_utc": "2026-12-19T15:15:24Z",
+  "previous_version": "1.10.5",
   "platforms_verified": [
     {
       "platform": "MS-DOS",

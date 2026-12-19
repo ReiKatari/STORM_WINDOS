@@ -368,7 +368,7 @@ fun BezelPickerDialog(
 }
 
 @Composable
-private fun BezelSourceTabChip(
+fun BezelSourceTabChip(
     title: String,
     selected: Boolean,
     modifier: Modifier = Modifier,
@@ -397,7 +397,7 @@ private fun BezelSourceTabChip(
 }
 
 @Composable
-private fun BezelThumbCard(
+fun BezelThumbCard(
     entry: BezelEntry,
     selected: Boolean,
     modifier: Modifier = Modifier,

@@ -189,6 +189,7 @@ fun StormGamesWorldScreen(
     onUpdateRom: (SgwUpdateCandidate) -> Unit,
     onCancelDownload: () -> Unit,
     onDismissResult: () -> Unit,
+    tvBackgroundActive: Boolean = false,
 ) {
     val colors = watermelon
     val pills = rememberStormPillPalette()
@@ -363,7 +364,7 @@ fun StormGamesWorldScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(colors.bg),
+            .background(if (tvBackgroundActive) colors.bg.copy(alpha = 0.68f) else colors.bg),
     ) {
         // 1. Top Header Bar (100% STORM DS Watermelon style)
         Column(

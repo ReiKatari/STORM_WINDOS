@@ -37,6 +37,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -225,6 +226,7 @@ fun OverlaySpeedHotkeyButton(
     style: WindosButtonStyle,
     active: Boolean,
     scale: Float = 1.0f,
+    sizeDp: Dp = Dp.Unspecified,
     itemAlpha: Float = 1.0f,
     onSetActive: (Boolean) -> Unit,
     onDoubleTapWheelStart: (Offset) -> Unit,
@@ -233,8 +235,9 @@ fun OverlaySpeedHotkeyButton(
     content: @Composable (tint: Color) -> Unit,
 ) {
     val baseAccent = if (kind == SpeedHotkeyKind.FAST_FORWARD) Color(0xFFEF4444) else Color(0xFFA855F7)
-    val borderGlow = if (kind == SpeedHotkeyKind.REWIND) Color(0xFF00E5FF) else Color(0xFFEF4444)
-    val activeAccent = lerp(borderGlow, baseAccent, 0.35f)
+    val borderGlow = Color(0xFFEF4444)
+    val engagedBorderGlow = if (kind == SpeedHotkeyKind.REWIND) Color(0xFF00E5FF) else Color(0xFFEF4444)
+    val activeAccent = lerp(engagedBorderGlow, baseAccent, 0.35f)
     val latestActive by rememberUpdatedState(active)
     val latestOnSetActive by rememberUpdatedState(onSetActive)
     val latestWheelStart by rememberUpdatedState(onDoubleTapWheelStart)
@@ -287,7 +290,7 @@ fun OverlaySpeedHotkeyButton(
     )
 
     val shape = CircleShape
-    val btnSizeDp = (38f * scale.coerceIn(0.6f, 1.45f)).dp
+    val btnSizeDp = if (sizeDp != Dp.Unspecified) sizeDp else (46.dp * scale.coerceIn(0.6f, 1.45f))
 
     Box(
         modifier = Modifier

@@ -369,7 +369,7 @@ fun ConsoleSkinPickerDialog(
 }
 
 @Composable
-private fun SkinMiniPreview(
+internal fun SkinMiniPreview(
     skin: WindosSkinId,
     dimming: Int,
     skinKeyOverride: String? = null,
