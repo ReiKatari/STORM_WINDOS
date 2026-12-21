@@ -13,7 +13,7 @@ public sealed record GbcaLanguageInfo(string Code, string NativeName, string Eng
 /// </summary>
 public static class WindosLoc
 {
-    public const string AppVersion = "1.10.8";
+    public const string AppVersion = "1.10.9";
 
     public static event Action<string>? LanguageChanged;
 

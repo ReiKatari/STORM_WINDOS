@@ -1816,14 +1816,6 @@ private fun WindosSettingsSystemPage(
             prefs.edit().putBoolean("enable_rewind", c).apply()
         },
     )
-    val rwSpeed = WindosPrefs.rewindSpeedState.value
-    StormDsPreferenceCard(
-        title = stringResource(R.string.rewind_speed_title),
-        summary = "${formatRewindSpeedLabel(rwSpeed)} \u2022 ${stringResource(R.string.rewind_speed_sub)}",
-        icon = Icons.Filled.Speed,
-        enabled = uiState.enableRewind,
-        onClick = { uiState.showRewindSpeedChoice = true },
-    )
     StormDsSwitchPreferenceCard(
         title = "ADPF Thermal / Performance Hint",
         summary = "Android PerformanceHintManager frame pacing",
@@ -2222,6 +2214,14 @@ private fun WindosSettingsControlsPage(
         summary = "${WindosPrefs.fastForwardSpeedState.intValue}x",
         icon = Icons.Filled.Speed,
         onClick = { uiState.showFfSpeedChoice = true },
+    )
+    val rwSpeed = WindosPrefs.rewindSpeedState.value
+    StormDsPreferenceCard(
+        title = stringResource(R.string.rewind_speed_title),
+        summary = "${formatRewindSpeedLabel(rwSpeed)} \u2022 ${stringResource(R.string.rewind_speed_sub)}",
+        icon = Icons.Filled.Speed,
+        enabled = uiState.enableRewind,
+        onClick = { uiState.showRewindSpeedChoice = true },
     )
 
     StormDsPreferenceCategory(stringResource(R.string.ctrl_gamepad))

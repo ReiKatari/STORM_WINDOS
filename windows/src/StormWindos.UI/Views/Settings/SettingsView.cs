@@ -629,13 +629,8 @@ public class SettingsView : Grid
             rwCheck.Opacity = 0.5;
         }
         p.Children.Add(rwCheck);
-        float[] rwSpeeds = [0.5f, 1.0f, 1.5f, 2.0f, 3.0f, 4.0f];
-        string[] rwSpeedLabels = ["0.5x", "1.0x", "1.5x", "2.0x", "3.0x", "4.0x"];
-        int rwSpeedIdx = Array.FindIndex(rwSpeeds, v => Math.Abs(v - s.RewindSpeed) < 0.25f);
-        p.Children.Add(CreateCombo(WindosUiLoc.T("RewindSpeedLabel"), rwSpeedLabels, Math.Max(0, rwSpeedIdx), i => s.RewindSpeed = rwSpeeds[Math.Clamp(i, 0, rwSpeeds.Length - 1)]));
         p.Children.Add(CreateSlider(WindosLoc.T("SetRunAheadLabel"), 0, 2, s.RunAheadFrames, WindosLoc.T("UnitFrames"), v => s.RunAheadFrames = (int)v));
         p.Children.Add(CreateSlider(WindosLoc.T("SetRewindBufLabel"), 8, 64, s.RewindBufferMb, WindosLoc.T("UnitMb"), v => s.RewindBufferMb = (int)v));
-        p.Children.Add(CreateSlider(WindosLoc.T("SetFastForwardLabel"), 1, 8, s.FastForwardMultiplier, "x", v => s.FastForwardMultiplier = (float)v));
 
         p.Children.Add(CreateSectionTitle(WindosLoc.T("SetSecBiosFiles")));
         string[] diskPatterns = ["*.img", "*.ima", "*.vhd", "*.vhdx", "*.vmdk", "*.vdi", "*.hdd", "*.iso"];
@@ -1684,6 +1679,11 @@ public class SettingsView : Grid
     private void BuildInputTab(StackPanel p)
     {
         var s = StormWindosUiState.Instance.Settings;
+        float[] rwSpeeds = [0.5f, 1.0f, 1.5f, 2.0f, 3.0f, 4.0f];
+        string[] rwSpeedLabels = ["0.5x", "1.0x", "1.5x", "2.0x", "3.0x", "4.0x"];
+        int rwSpeedIdx = Array.FindIndex(rwSpeeds, v => Math.Abs(v - s.RewindSpeed) < 0.25f);
+        p.Children.Add(CreateCombo(WindosUiLoc.T("RewindSpeedLabel"), rwSpeedLabels, Math.Max(0, rwSpeedIdx), i => s.RewindSpeed = rwSpeeds[Math.Clamp(i, 0, rwSpeeds.Length - 1)]));
+        p.Children.Add(CreateSlider(WindosLoc.T("SetFastForwardLabel"), 1, 8, s.FastForwardMultiplier, "x", v => s.FastForwardMultiplier = (float)v));
         p.Children.Add(CreateSectionTitle(WindosLoc.T("SetSecKeyboard")));
 
         var grid = new UniformGrid { Columns = _isWideInputCols ? 2 : 1 };

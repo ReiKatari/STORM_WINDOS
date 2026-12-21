@@ -2,25 +2,25 @@
   "schema": "storm.emu.qa/1",
   "emulator": "STORM WINDOS",
   "package": "com.stormwindos.emulator",
-  "version": "1.10.8",
-  "version_code": 11008,
-  "artifact_path": "releases/STORM_WINDOS_1.10.8.apk",
-  "artifact_sha256": "d0cf69f1b3baf0f8351be1eb2b272d04c8185c0b84be29c5327e468a99b5c6d9",
+  "version": "1.10.9",
+  "version_code": 11009,
+  "artifact_path": "releases/STORM_WINDOS_1.10.9.apk",
+  "artifact_sha256": "d7d26ab3dc527a51fe0c00d2d5975d15fd241d94cf42d9a01e427fc682d93843",
   "release_artifacts": {
     "android_apk": {
-      "path": "releases/STORM_WINDOS_1.10.8.apk",
-      "sha256": "d0cf69f1b3baf0f8351be1eb2b272d04c8185c0b84be29c5327e468a99b5c6d9",
-      "size_bytes": 45253777
+      "path": "releases/STORM_WINDOS_1.10.9.apk",
+      "sha256": "d7d26ab3dc527a51fe0c00d2d5975d15fd241d94cf42d9a01e427fc682d93843",
+      "size_bytes": 45258665
     },
     "windows_setup": {
-      "path": "releases/STORM_WINDOS_1.10.8_Setup.exe",
-      "sha256": "2714e0cb178ea81be0861dd2d635ccee5fe5362942a105e20212c917d4828db9",
-      "size_bytes": 142753192
+      "path": "releases/STORM_WINDOS_1.10.9_Setup.exe",
+      "sha256": "310f4d34ba47bffe8be3cf6e0977aba456a9267e51eef9bbc88692336b4c5ed9",
+      "size_bytes": 142753704
     },
     "windows_zip": {
-      "path": "releases/STORM_WINDOS_1.10.8_Windows.zip",
-      "sha256": "e40c67ea8fc095277f35669f331b152294e67dd3b9bfa8eb348d41ca9088e567",
-      "size_bytes": 90676664
+      "path": "releases/STORM_WINDOS_1.10.9_Windows.zip",
+      "sha256": "c3e235404adbe515bdd083bd96495111d6e644fa5d5fc06a1ad25d147fd29b9c",
+      "size_bytes": 90676955
     }
   },
   "device": {
@@ -32,7 +32,7 @@
     "resolution": "1440x3120",
     "gpu": "Adreno 830"
   },
-  "rules_version_audited": 317,
+  "rules_version_audited": 322,
   "screen_categories_verified": [
     "about_credits",
     "ingame_hud",
@@ -79,8 +79,8 @@
     "Sega Mega Play": 58.57
   },
   "notes": "EQ8 Ultra 300-rule release (Block 22: GBCA audio sync & menu hotkey fix, Mali optimization, 6/12ms audio latency & Stereo Panorama 1-12, uniform red hotkey border, 2-block landscape Pause Menu + WINDOS full UI parity, unified Skin+Bezel dialog with cascade-off, bezel-invariant outer landscape controls, gamepad D-Pad Down + L1/R1/Tab block switching + IME safety + Settings cursor restore, TV Calibration Snow & 7 Test Cards)",
-  "verified_at_utc": "2026-12-21T14:52:27Z",
-  "previous_version": "1.10.7",
+  "verified_at_utc": "2026-12-21T21:27:49Z",
+  "previous_version": "1.10.8",
   "platforms_verified": [
     {
       "platform": "MS-DOS",

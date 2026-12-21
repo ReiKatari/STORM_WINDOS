@@ -1,4 +1,6 @@
 #include "storm_windos_core.h"
+#include "StormAudioStereoPanorama.hpp"
+#include <cmath>
 #include <cassert>
 #include <cstdio>
 #include <cstring>
@@ -175,9 +177,17 @@ static bool test_b2_optimizations_and_netplay() {
     }
     storm_windos_netplay_stop(host);
 
-    // 3b. Real TCP LAN host <-> client on 127.0.0.1
-    const uint16_t tcp_port = 54388;
-    if (storm_windos_netplay_start_lan_host(host, "B2 LAN Game", "TestRoom", tcp_port) != 0) {
+    // 3b. Real TCP LAN host <-> client on 127.0.0.1 (probe fallback ports if ephemeral range busy)
+    uint16_t tcp_port = 54388;
+    bool lan_hosted = false;
+    for (uint16_t cand_port : { uint16_t(54388), uint16_t(54398), uint16_t(54408), uint16_t(54418), uint16_t(47388) }) {
+        if (storm_windos_netplay_start_lan_host(host, "B2 LAN Game", "TestRoom", cand_port) == 0) {
+            tcp_port = cand_port;
+            lan_hosted = true;
+            break;
+        }
+    }
+    if (!lan_hosted) {
         std::printf("[FAIL] B2 Netplay LAN host start failed on port %u\n", tcp_port);
         storm_windos_destroy(host); storm_windos_destroy(cli);
         return false;
@@ -250,6 +260,34 @@ static bool test_b2_optimizations_and_netplay() {
 
 } // namespace
 
+
+static bool test_e319_stereo_panorama() {
+    auto measure_sep = [](int level) -> double {
+        std::vector<int16_t> buf(2048 * 2);
+        for (size_t i = 0; i < 2048; ++i) {
+            const float s = 0.4f * std::sin(6.2831853f * 440.0f * static_cast<float>(i) / 48000.0f);
+            const int16_t v = static_cast<int16_t>(s * 32767.0f);
+            buf[i * 2] = v;
+            buf[i * 2 + 1] = v;
+        }
+        const auto orig = buf;
+        storm::audio::storm_apply_stereo_panorama_s16(buf.data(), 2048, level);
+        if (level == 0) return (buf == orig) ? 0.0 : 999.0;
+        double acc = 0.0;
+        for (size_t i = 512; i < 2048; ++i) {
+            acc += std::fabs(static_cast<double>(buf[i * 2]) - static_cast<double>(buf[i * 2 + 1]));
+        }
+        return acc / 1536.0;
+    };
+    const double l0 = measure_sep(0), l1 = measure_sep(1), l3 = measure_sep(3), l6 = measure_sep(6), l12 = measure_sep(12);
+    if (l0 != 0.0 || !(l1 > 0.0 && l1 < l3 && l3 < l6 && l6 < l12)) {
+        std::printf("[FAIL] E319 StereoPanorama check failed: L0=%.2f L1=%.2f L3=%.2f L6=%.2f L12=%.2f\n", l0, l1, l3, l6, l12);
+        return false;
+    }
+    std::printf("[PASS] E319 StereoPanorama monotonic (L0=0, L1=%.1f < L3=%.1f < L6=%.1f < L12=%.1f)\n", l1, l3, l6, l12);
+    return true;
+}
+
 int main() {
     const char* ver = storm_windos_version();
     if (!ver || ver[0] == 'v' || ver[0] == 'V') {
@@ -278,6 +316,7 @@ int main() {
     if (!test_b2_optimizations_and_netplay()) {
         return 1;
     }
+    if (!test_e319_stereo_panorama()) return 1;
     std::printf("ALL SMOKE TESTS PASSED\n");
     return 0;
 }
