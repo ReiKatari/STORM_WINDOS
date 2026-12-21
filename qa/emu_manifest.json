@@ -2,25 +2,25 @@
   "schema": "storm.emu.qa/1",
   "emulator": "STORM WINDOS",
   "package": "com.stormwindos.emulator",
-  "version": "1.10.7",
-  "version_code": 11007,
-  "artifact_path": "releases/STORM_WINDOS_1.10.7.apk",
-  "artifact_sha256": "f27188ab9fd67ca6e454fd68b404a22be2e2a55b8b3ac6a7de092ff898937578",
+  "version": "1.10.8",
+  "version_code": 11008,
+  "artifact_path": "releases/STORM_WINDOS_1.10.8.apk",
+  "artifact_sha256": "d0cf69f1b3baf0f8351be1eb2b272d04c8185c0b84be29c5327e468a99b5c6d9",
   "release_artifacts": {
     "android_apk": {
-      "path": "releases/STORM_WINDOS_1.10.7.apk",
-      "sha256": "f27188ab9fd67ca6e454fd68b404a22be2e2a55b8b3ac6a7de092ff898937578",
-      "size_bytes": 45251877
+      "path": "releases/STORM_WINDOS_1.10.8.apk",
+      "sha256": "d0cf69f1b3baf0f8351be1eb2b272d04c8185c0b84be29c5327e468a99b5c6d9",
+      "size_bytes": 45253777
     },
     "windows_setup": {
-      "path": "releases/STORM_WINDOS_1.10.7_Setup.exe",
-      "sha256": "bc7434db062d493632cef67cb0da0d9c1bf16491fc2b81fbe48b8ba63480bf66",
-      "size_bytes": 142731688
+      "path": "releases/STORM_WINDOS_1.10.8_Setup.exe",
+      "sha256": "2714e0cb178ea81be0861dd2d635ccee5fe5362942a105e20212c917d4828db9",
+      "size_bytes": 142753192
     },
     "windows_zip": {
-      "path": "releases/STORM_WINDOS_1.10.7_Windows.zip",
-      "sha256": "1f471d74831470ab7e97abc4f01bdd7cf4b04c550492d8ec90ddcb7d03868a1b",
-      "size_bytes": 90654779
+      "path": "releases/STORM_WINDOS_1.10.8_Windows.zip",
+      "sha256": "e40c67ea8fc095277f35669f331b152294e67dd3b9bfa8eb348d41ca9088e567",
+      "size_bytes": 90676664
     }
   },
   "device": {
@@ -32,7 +32,7 @@
     "resolution": "1440x3120",
     "gpu": "Adreno 830"
   },
-  "rules_version_audited": 308,
+  "rules_version_audited": 317,
   "screen_categories_verified": [
     "about_credits",
     "ingame_hud",
@@ -55,7 +55,12 @@
     "audio_clean_verified": true,
     "rewind_slowmo_verified": true,
     "hotkey_no_overlap_verified": true,
-    "windows_parity_verified": true
+    "windows_parity_verified": true,
+    "ui_canonical_12_locale_verified": true,
+    "zero_hscroll_and_overlap_verified": true,
+    "compiler_simd_wx_verified": true,
+    "hotpath_zero_alloc_verified": true,
+    "internal_storage_storm_root_verified": true
   },
   "measured_fps_sm_s938b": {
     "Sega Genesis": 59.7,
@@ -74,8 +79,8 @@
     "Sega Mega Play": 58.57
   },
   "notes": "EQ8 Ultra 300-rule release (Block 22: GBCA audio sync & menu hotkey fix, Mali optimization, 6/12ms audio latency & Stereo Panorama 1-12, uniform red hotkey border, 2-block landscape Pause Menu + WINDOS full UI parity, unified Skin+Bezel dialog with cascade-off, bezel-invariant outer landscape controls, gamepad D-Pad Down + L1/R1/Tab block switching + IME safety + Settings cursor restore, TV Calibration Snow & 7 Test Cards)",
-  "verified_at_utc": "2026-12-21T06:58:20Z",
-  "previous_version": "1.10.6",
+  "verified_at_utc": "2026-12-21T14:52:27Z",
+  "previous_version": "1.10.7",
   "platforms_verified": [
     {
       "platform": "MS-DOS",

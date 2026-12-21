@@ -69,12 +69,12 @@ std::atomic<uint16_t> g_msx_gen{1};
 uint32_t g_lru_clock = 1;
 uint32_t g_msx_lru_clock = 1;
 
-std::atomic<uint64_t> g_x86_compiled{0};
-std::atomic<uint64_t> g_x86_hits{0};
-std::atomic<uint64_t> g_x86_misses{0};
+alignas(64) uint64_t g_x86_compiled = 0;
+alignas(64) uint64_t g_x86_hits = 0;
+alignas(64) uint64_t g_x86_misses = 0;
 std::atomic<uint32_t> g_x86_used_kb{0};
-std::atomic<uint64_t> g_msx_compiled{0};
-std::atomic<uint64_t> g_msx_hits{0};
+alignas(64) uint64_t g_msx_compiled = 0;
+alignas(64) uint64_t g_msx_hits = 0;
 std::atomic<uint64_t> g_shader_hits{0};
 
 char g_backend_name[96] = "STORM COMPILER Idle";
@@ -148,12 +148,12 @@ int32_t storm_compiler_get_effective_mode(void) {
 }
 
 void storm_compiler_reset_stats(const char* backend_label) {
-    g_x86_compiled.store(0, std::memory_order_relaxed);
-    g_x86_hits.store(0, std::memory_order_relaxed);
-    g_x86_misses.store(0, std::memory_order_relaxed);
+    g_x86_compiled = 0;
+    g_x86_hits = 0;
+    g_x86_misses = 0;
     g_x86_used_kb.store(0, std::memory_order_relaxed);
-    g_msx_compiled.store(0, std::memory_order_relaxed);
-    g_msx_hits.store(0, std::memory_order_relaxed);
+    g_msx_compiled = 0;
+    g_msx_hits = 0;
     storm_compiler_x86_invalidate_all();
     storm_compiler_msx_invalidate_all();
     if (backend_label && backend_label[0]) {
@@ -168,13 +168,13 @@ void storm_compiler_get_stats(StormWindosCompilerStats* out_stats) {
     int32_t raw_m = g_mode.load(std::memory_order_relaxed);
     int32_t eff_m = storm_compiler_get_effective_mode();
     out_stats->mode = raw_m;
-    out_stats->x86_compiled_blocks = g_x86_compiled.load(std::memory_order_relaxed);
-    out_stats->x86_fast_dispatch_hits = g_x86_hits.load(std::memory_order_relaxed);
-    out_stats->x86_fast_dispatch_misses = g_x86_misses.load(std::memory_order_relaxed);
+    out_stats->x86_compiled_blocks = g_x86_compiled;
+    out_stats->x86_fast_dispatch_hits = g_x86_hits;
+    out_stats->x86_fast_dispatch_misses = g_x86_misses;
     out_stats->x86_code_cache_used_kb = g_x86_used_kb.load(std::memory_order_relaxed);
     out_stats->x86_code_cache_capacity_kb = static_cast<uint32_t>(storm_compiler_get_x86_cache_bytes() / 1024u);
-    out_stats->msx_superblock_compiled = g_msx_compiled.load(std::memory_order_relaxed);
-    out_stats->msx_superblock_hits = g_msx_hits.load(std::memory_order_relaxed);
+    out_stats->msx_superblock_compiled = g_msx_compiled;
+    out_stats->msx_superblock_hits = g_msx_hits;
     out_stats->shader_cache_hits = g_shader_hits.load(std::memory_order_relaxed);
     switch (eff_m) {
         case STORM_COMPILER_OFF:         out_stats->effective_speed_mhz = 16.0f; break;
@@ -245,12 +245,12 @@ void* storm_compiler_x86_lookup_fast(uint32_t ip_point, uint32_t phys_page, uint
         X86FastWay& e = s.way[w];
         if (e.generation == gen && e.page_epoch == p_ep && e.ip_point == ip_point && e.phys_page == phys_page && e.code_big == code_big && e.chandler == cur_chandler && e.block != nullptr) {
             e.lru_stamp = ++g_lru_clock;
-            g_x86_hits.fetch_add(1, std::memory_order_relaxed);
+            ++g_x86_hits;
             if (out_chandler) *out_chandler = e.chandler;
             return e.block;
         }
     }
-    g_x86_misses.fetch_add(1, std::memory_order_relaxed);
+    ++g_x86_misses;
     return nullptr;
 }
 
@@ -279,7 +279,7 @@ void storm_compiler_x86_insert_fast(uint32_t ip_point, uint32_t phys_page, uint8
 }
 
 void storm_compiler_x86_record_compile(uint32_t bytes_used) {
-    g_x86_compiled.fetch_add(1, std::memory_order_relaxed);
+    ++g_x86_compiled;
     g_x86_used_kb.store(bytes_used / 1024u, std::memory_order_relaxed);
 }
 
@@ -331,7 +331,7 @@ int storm_compiler_msx_try_hit(uint16_t pc, uint8_t op0, uint8_t op1, uint8_t cp
         MsxBlockWay& e = s.way[w];
         if (e.generation == gen && e.pc == pc && e.op0 == op0 && e.op1 == op1 && e.cpu_mode == cpu_mode) {
             e.lru_stamp = ++g_msx_lru_clock;
-            g_msx_hits.fetch_add(1, std::memory_order_relaxed);
+            ++g_msx_hits;
             if (out_len) *out_len = e.len;
             return 1;
         }
@@ -359,7 +359,7 @@ void storm_compiler_msx_record_block(uint16_t pc, uint8_t op0, uint8_t op1, uint
     e.len = len;
     e.generation = gen;
     e.lru_stamp = ++g_msx_lru_clock;
-    g_msx_compiled.fetch_add(1, std::memory_order_relaxed);
+    ++g_msx_compiled;
 }
 
 void storm_compiler_set_shader_cache_hits(uint64_t hits) {
@@ -375,12 +375,66 @@ uint32_t storm_compiler_pc86_target_ips(uint32_t base_ips) {
 }
 
 void storm_compiler_pc86_record_batch(uint32_t blocks, uint32_t hits, uint32_t used_kb) {
-    if (blocks) g_x86_compiled.fetch_add(blocks, std::memory_order_relaxed);
-    if (hits)   g_x86_hits.fetch_add(hits, std::memory_order_relaxed);
+    if (blocks) g_x86_compiled += blocks;
+    if (hits)   g_x86_hits += hits;
     if (used_kb) g_x86_used_kb.store(used_kb, std::memory_order_relaxed);
 }
 
+
+#if defined(_MSC_VER) && (defined(_M_X64) || defined(_M_IX86))
+#include <intrin.h>
+#endif
+static bool cpu_supports_avx2() {
+#if defined(__x86_64__) || defined(_M_X64)
+  #if defined(_MSC_VER)
+    int info[4] = {};
+    __cpuid(info, 0);
+    if (info[0] < 7) return false;
+    __cpuidex(info, 7, 0);
+    return (info[1] & (1 << 5)) != 0;
+  #elif defined(__GNUC__) || defined(__clang__)
+    return __builtin_cpu_supports("avx2");
+  #else
+    return false;
+  #endif
+#else
+    return false;
+#endif
+}
+static bool simd_diff_64_windos(const uint8_t* a, const uint8_t* b) {
+#if defined(STORM_SIMD_NEON)
+    uint8x16_t d0 = veorq_u8(vld1q_u8(a + 0),  vld1q_u8(b + 0));
+    uint8x16_t d1 = veorq_u8(vld1q_u8(a + 16), vld1q_u8(b + 16));
+    uint8x16_t d2 = veorq_u8(vld1q_u8(a + 32), vld1q_u8(b + 32));
+    uint8x16_t d3 = veorq_u8(vld1q_u8(a + 48), vld1q_u8(b + 48));
+    uint8x16_t acc = vorrq_u8(vorrq_u8(d0, d1), vorrq_u8(d2, d3));
+  #if defined(__aarch64__) || defined(_M_ARM64)
+    return vmaxvq_u32(vreinterpretq_u32_u8(acc)) != 0u;
+  #else
+    uint64x2_t q = vreinterpretq_u64_u8(acc);
+    return (vgetq_lane_u64(q, 0) | vgetq_lane_u64(q, 1)) != 0u;
+  #endif
+#else
+    return std::memcmp(a, b, 64) != 0;
+#endif
+}
+static inline void simd_swizzle_4px_windos(const uint8_t* src, uint8_t* dst) {
+#if defined(STORM_SIMD_NEON)
+#if defined(__aarch64__) || defined(_M_ARM64)
+    static const uint8_t kIdx[16] = {2,1,0,3, 6,5,4,7, 10,9,8,11, 14,13,12,15};
+    vst1q_u8(dst, vqtbl1q_u8(vld1q_u8(src), vld1q_u8(kIdx)));
+#else
+    for (int i = 0; i < 16; i += 4) { dst[i]=src[i+2]; dst[i+1]=src[i+1]; dst[i+2]=src[i]; dst[i+3]=0xFFu; }
+#endif
+#else
+    for (int i = 0; i < 16; i += 4) { dst[i]=src[i+2]; dst[i+1]=src[i+1]; dst[i+2]=src[i]; dst[i+3]=0xFFu; }
+#endif
+}
+
 const char* storm_compiler_detect_simd_backend(int32_t* out_hw_simd) {
+    (void)&cpu_supports_avx2;
+    (void)&simd_diff_64_windos;
+    (void)&simd_swizzle_4px_windos;
 #if defined(__AVX2__)
     if (out_hw_simd) *out_hw_simd = 1;
     return "x86_64 AVX2";

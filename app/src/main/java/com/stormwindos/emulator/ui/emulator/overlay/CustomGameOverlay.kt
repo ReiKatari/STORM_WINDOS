@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.GenericShape
@@ -1595,7 +1596,7 @@ private fun WidgetInspectorSheet(
                         }
                     }
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text("Hue", color = colors.text2, fontSize = 9.5.sp, modifier = Modifier.width(28.dp))
+                        Text("Hue", color = colors.text2, fontSize = 9.5.sp, modifier = Modifier.widthIn(min = 28.dp))
                         Slider(
                             value = hue,
                             onValueChange = { hue = it; applyHsv() },
@@ -1605,7 +1606,7 @@ private fun WidgetInspectorSheet(
                         )
                     }
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text("Sat", color = colors.text2, fontSize = 9.5.sp, modifier = Modifier.width(28.dp))
+                        Text("Sat", color = colors.text2, fontSize = 9.5.sp, modifier = Modifier.widthIn(min = 28.dp))
                         Slider(
                             value = sat,
                             onValueChange = { sat = it; applyHsv() },
@@ -1613,7 +1614,7 @@ private fun WidgetInspectorSheet(
                             modifier = Modifier.weight(1f),
                             colors = SliderDefaults.colors(thumbColor = colors.green, activeTrackColor = colors.green),
                         )
-                        Text("Val", color = colors.text2, fontSize = 9.5.sp, modifier = Modifier.width(24.dp))
+                        Text("Val", color = colors.text2, fontSize = 9.5.sp, modifier = Modifier.widthIn(min = 24.dp))
                         Slider(
                             value = bri,
                             onValueChange = { bri = it; applyHsv() },

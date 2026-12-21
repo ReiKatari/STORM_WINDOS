@@ -1,3 +1,5 @@
+@file:OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+
 package com.stormwindos.emulator.update
 
 import android.content.Intent
@@ -11,6 +13,8 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -566,12 +570,10 @@ fun StormUpdateDialog(
                     }
 
                     // 2. Metadata Chips: Source, Size, Date in horizontally scrollable Row (1:1 STORM DS)
-                    Row(
+                    FlowRow(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         modifier = Modifier
-                            .fillMaxWidth()
-                            .horizontalScroll(rememberScrollState()),
-                    ) {
+                            .fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp),) {
                         MetadataChip(Icons.Filled.Public, mirrorLabel, colors, highlighted = true)
                         if (sizeLabel.isNotBlank()) {
                             MetadataChip(Icons.Filled.Storage, sizeLabel, colors)
@@ -900,14 +902,12 @@ fun StormUpdateProgressDialog(
                             color = colors.text,
                             fontFamily = SpaceGrotesk,
                             fontSize = 16.5.sp,
-                            fontWeight = FontWeight.Bold,
-                        )
+                            fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Text(
                             text = "STORM WINDOS $cleanVer",
                             color = colors.text2,
                             fontFamily = WatermelonMono,
-                            fontSize = 11.sp,
-                        )
+                            fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                     Box(
                         modifier = Modifier

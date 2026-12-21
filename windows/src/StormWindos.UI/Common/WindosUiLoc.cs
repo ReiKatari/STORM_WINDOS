@@ -160,7 +160,7 @@ public static class WindosUiLoc
             ["CoreBackendPc86"] = "STORM CORE",
             ["SetEnableCompilerJit"] = "Включить STORM COMPILER",
             ["SetCompilerModeLabel"] = "Режим STORM COMPILER:",
-            ["CompilerModeOff"] = "Выкл. (Интерпретатор)",
+            ["CompilerModeOff"] = "Выключено (Интерпретатор)",
             ["CompilerModeBalanced"] = "Сбалансированный",
             ["CompilerModeTurbo"] = "STORM TURBO",
             ["CompilerModeMax"] = "Максимум (128МБ/32МБ кэш)",

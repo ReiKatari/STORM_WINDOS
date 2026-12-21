@@ -184,15 +184,14 @@ fun RetroAchievementsSettingsContent(
                         }
                         Spacer(Modifier.width(12.dp))
                         Column(modifier = Modifier.weight(1f)) {
-                            Text(profile.username, color = colors.text, fontFamily = SpaceGrotesk, fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                            Text(profile.username, color = colors.text, fontFamily = SpaceGrotesk, fontWeight = FontWeight.Bold, fontSize = 17.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                 Box(Modifier.size(8.dp).clip(CircleShape).background(Color(0xFF22C55E)))
                                 Text(
                                     text = if (hardcore) stringResource(R.string.ra_mode_hardcore) else stringResource(R.string.ra_mode_casual),
                                     color = if (hardcore) Color(0xFFFACC15) else Color(0xFF38BDF8),
                                     fontSize = 12.sp,
-                                    fontWeight = FontWeight.Bold,
-                                )
+                                    fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
                             if (profile.motto.isNotBlank()) {
                                 Text(profile.motto, color = colors.text2, fontSize = 11.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -891,7 +890,7 @@ fun GameAchievementsDialog(
                                                         .padding(horizontal = 12.dp, vertical = 8.dp),
                                                     verticalAlignment = Alignment.CenterVertically,
                                                 ) {
-                                                    Text("#${e.rank}", color = Color(0xFFFACC15), fontFamily = WatermelonMono, fontWeight = FontWeight.Bold, fontSize = 12.sp, modifier = Modifier.width(38.dp))
+                                                    Text("#${e.rank}", color = Color(0xFFFACC15), fontFamily = WatermelonMono, fontWeight = FontWeight.Bold, fontSize = 12.sp, modifier = Modifier.widthIn(min = 38.dp))
                                                     Text(e.user, color = colors.text, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, modifier = Modifier.weight(1f))
                                                     Text(e.scoreFormatted, color = colors.green, fontFamily = WatermelonMono, fontWeight = FontWeight.Bold, fontSize = 12.sp)
                                                 }

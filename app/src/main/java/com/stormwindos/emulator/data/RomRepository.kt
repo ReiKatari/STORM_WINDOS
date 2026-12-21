@@ -398,12 +398,12 @@ object RomRepository {
     }
 
     fun getStateFile(context: Context, romPath: String, slot: Int): File {
-        val dir = File(context.getExternalFilesDir(null) ?: context.filesDir, "states").apply { mkdirs() }
+        val dir = StormUserStorage.resolveSubdir(context, "states")
         return File(dir, "${sha1Hex(romPath)}.st$slot")
     }
 
     fun getSaveDir(context: Context): File =
-        File(context.getExternalFilesDir(null) ?: context.filesDir, "saves").apply { mkdirs() }
+        StormUserStorage.resolveSubdir(context, "saves")
 
     private fun cleanTitle(raw: String): String {
         val stripped = raw.replace(Regex("""\s*[\(\[].*?[\)\]]"""), "")

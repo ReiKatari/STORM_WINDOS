@@ -188,7 +188,7 @@ class MainActivity : AppCompatActivity() {
         pendingCoverRom = null
         if (uri != null) {
             lifecycleScope.launch(Dispatchers.IO) {
-                val dest = File(File(filesDir, "custom_covers").apply { mkdirs() }, "${rom.id}.png")
+                val dest = File(com.stormwindos.emulator.data.StormUserStorage.resolveSubdir(this@MainActivity, "covers/custom"), "${rom.id}.png")
                 val ok = runCatching {
                     contentResolver.openInputStream(uri)?.use { input ->
                         FileOutputStream(dest).use { out -> input.copyTo(out) }
@@ -581,7 +581,7 @@ class MainActivity : AppCompatActivity() {
                     onClearCustomCover = { rom -> clearCustomCover(rom) },
                     onDeleteRom = { rom -> deleteLocalRom(rom) },
                     hasCustomCover = { rom ->
-                        val customFile = File(File(filesDir, "custom_covers"), "${rom.id}.png")
+                        val customFile = File(com.stormwindos.emulator.data.StormUserStorage.peekSubdir(this@MainActivity, "covers/custom"), "${rom.id}.png")
                         customFile.isFile && customFile.length() > 0L
                     },
                     tvBackgroundActive = tvBgActive,
@@ -752,6 +752,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        com.stormwindos.emulator.data.StormUserStorage.ensureAndMigrateAsync(this, force = true)
         supportActionBar?.hide()
         AppThemeManager.applyImmersiveFullscreen(this)
         StormUpdateSession.retryPendingInstallIfPermitted(this)
@@ -809,7 +810,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun refreshCoverMap(roms: List<RomEntry>) {
-        val coversDir = File(filesDir, "custom_covers")
+        val coversDir = com.stormwindos.emulator.data.StormUserStorage.peekSubdir(this, "covers/custom")
         val next = HashMap<String, String>(roms.size)
         val missing = ArrayList<RomEntry>()
         for (rom in roms) {
@@ -945,7 +946,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun clearCustomCover(rom: RomEntry) {
         lifecycleScope.launch(Dispatchers.IO) {
-            val customFile = File(File(filesDir, "custom_covers"), "${rom.id}.png")
+            val customFile = File(com.stormwindos.emulator.data.StormUserStorage.peekSubdir(this@MainActivity, "covers/custom"), "${rom.id}.png")
             val removed = customFile.exists() && customFile.delete()
             withContext(Dispatchers.Main) {
                 boxArtMap.remove(rom.path)

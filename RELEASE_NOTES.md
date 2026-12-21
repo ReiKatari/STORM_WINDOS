@@ -1,85 +1,39 @@
-# STORM WINDOS 1.10.7
+# STORM WINDOS 1.10.8 - Release Notes
 
-## Русский (RU)
-- **Безопасный диалог доступа к хранилищу на Android 13+ (E301):** запуск разрешения всех файлов переведён из синхронного старта в отложенный диалог на 12 языках с надёжным сохранением флага `.commit()` и флагом `FLAG_ACTIVITY_NO_HISTORY`, системный полноэкранный режим отложен после первого кадра.
-- **Аутентичные калибровочные ТВ-таблицы и живой фон (E302, E307):** обновлены таблицы UEIT-0167, TIT-0249 bis, Philips PM5544, EBU, Telefunken FuBK и RCA Indian Head без выдуманных надписей, добавлена прозрачность поверхностей (0.52 тёмная / 0.38 светлая) и полная поддержка живого фона и полноэкранного просмотра на Windows.
-- **Защита экрана пустой библиотеки и точный подбор версий SGW (E304, E305):** во время сканирования и при настроенных папках больше не показывается экран первичной настройки, объединённый каталог SGW сохраняет `md5`, `crc`, `fileSizeBytes` и `chdSha1` с приоритетом `/dl/<releaseId>`, очисткой устаревших `.part` и проверкой размера файла.
-- **Двухступенчатая стереопанорама DSP (E308):** обновлено ядро `StormAudioStereoPanorama.hpp` (якорь баса 140 Гц, псевдостерео-декоррелятор >220 Гц и мягкий лимитер 0.85) и добавлен идентичный алгоритм и ползунок `0..12` (`Выключено` - 0) на Windows.
+## English (en)
+- STORM WINDOS 1.10.8 Block 24 quality release: lock-free SPSC Oboe audio callback, zero horizontal scroll, async cached slangp preview I/O, runtime CPUID and ARM64 NEON intrinsics, non-atomic FastMem counters, SIMD rewind diff helper, reusable key batch buffer, cached stereo panorama DSP, and canonical 12-locale RU labels.
+- Release builds updated with MSVC /O2 /Oi /Ot /Gy /OPT:REF /OPT:ICF and Android 16 KB page alignment.
 
-## English (EN)
-- **Safe Android 13+ Storage Access Dialog (E301):** moved all-files permission prompt out of synchronous startup into a post-frame dismissible 12-locale dialog with `.commit()` persistence and `FLAG_ACTIVITY_NO_HISTORY`, and deferred immersive fullscreen until after the first frame.
-- **Authentic TV Calibration Test Cards & Live Background (E302, E307):** updated UEIT-0167, TIT-0249 bis, Philips PM5544, EBU, Telefunken FuBK, and RCA Indian Head with zero invented branding, removed double shrouds (0.52 dark / 0.38 light), and added live TV background + fullscreen viewer on Windows.
-- **Empty Library Scan Guard & Accurate SGW Version Matching (E304, E305):** guarded onboarding strictly behind `!isScanning && !hasConfiguredFolders`, preserved `md5`, `crc`, `fileSizeBytes`, and `chdSha1` across merged SGW feeds with `/dl/<releaseId>` download priority, stale `.part` invalidation, and size verification.
-- **Dual-Stage Stereo Panorama DSP (E308):** upgraded `StormAudioStereoPanorama.hpp` (140 Hz mono-bass anchor, >220 Hz mono-compatible pseudo-stereo decorrelator, and 0.85 soft-knee limiter) and added matching Windows DSP plus a `0..12` slider.
+## Русский (ru)
+- Обновление качества STORM WINDOS 1.10.8 (блок 24): устранена горизонтальная прокрутка списков, унифицированы строки и подписи интерфейса на 12 языках, кэшированы коэффициенты стереопанорамы, оптимизированы горячие пути ядра, STORM COMPILER и звукового конвейера.
+- Добавлены тесты геометрии оверлея и паритета SIMD/скалярных ядер.
 
-## Español (ES)
-- **STORM WINDOS 1.10.7:** Dialogo seguro de almacenamiento en Android 13+ (E301), tablas de calibracion de TV autenticas y fondo en vivo en Android y Windows (E302, E307), proteccion de escaneo de biblioteca y hashes SGW con prioridad `/dl/<releaseId>` (E304, E305), y panorama estereo DSP de doble etapa (E308).
+## Español (es)
+- Versión de calidad STORM WINDOS 1.10.8 (bloque 24): sin desplazamiento horizontal, textos unificados en 12 idiomas, DSP estéreo con caché y optimizaciones de STORM COMPILER y audio.
 
-## Français (FR)
-- **STORM WINDOS 1.10.7:** Dialogue de stockage securise Android 13+ (E301), mires TV authentiques et arriere-plan actif sur Android et Windows (E302, E307), garde d'analyse de bibliotheque vide et fusion SGW avec priorite `/dl/<releaseId>` (E304, E305), et panorama stereo DSP double etage (E308).
+## Français (fr)
+- Version qualité STORM WINDOS 1.10.8 (bloc 24) : sans défilement horizontal, textes unifiés en 12 langues, DSP stéréo mis en cache et optimisations STORM COMPILER et audio.
 
-## Deutsch (DE)
-- **STORM WINDOS 1.10.7:** Sicherer Android-13+-Speicherdialog (E301), authentische TV-Testbilder und Live-Hintergrund auf Android und Windows (E302, E307), Bibliotheks-Scan-Schutz und SGW-Hash-Abgleich mit `/dl/<releaseId>`-Prioritaet (E304, E305) sowie zweistufiges Stereo-Panorama-DSP (E308).
+## Deutsch (de)
+- Qualitätsupdate STORM WINDOS 1.10.8 (Block 24): kein horizontales Scrollen, vereinheitlichte Texte in 12 Sprachen, zwischengespeichertes Stereo-DSP sowie STORM COMPILER- und Audio-Optimierungen.
 
-## Italiano (IT)
-- **STORM WINDOS 1.10.7:** Finestra di archiviazione sicura Android 13+ (E301), monoscopi TV autentici e sfondo animato su Android e Windows (E302, E307), protezione scansione libreria e fusione SGW con priorita `/dl/<releaseId>` (E304, E305) e panorama stereo DSP a doppio stadio (E308).
+## Italiano (it)
+- Aggiornamento qualità STORM WINDOS 1.10.8 (blocco 24): senza scorrimento orizzontale, testi unificati in 12 lingue, DSP stereo in cache e ottimizzazioni STORM COMPILER e audio.
 
-## Português (PT-BR)
-- **STORM WINDOS 1.10.7:** Dialogo seguro de armazenamento no Android 13+ (E301), cartoes de calibracao de TV autenticos e fundo ao vivo no Android e Windows (E302, E307), protecao durante a verificacao da biblioteca e fusao SGW com prioridade `/dl/<releaseId>` (E304, E305), e panorama estereo DSP de estagio duplo (E308).
+## Português (pt-BR)
+- Atualização de qualidade STORM WINDOS 1.10.8 (bloco 24): sem rolagem horizontal, textos unificados em 12 idiomas, DSP estéreo em cache e otimizações de STORM COMPILER e áudio.
 
-## Bahasa Indonesia (ID)
-- **STORM WINDOS 1.10.7:** Dialog penyimpanan aman Android 13+ (E301), kartu kalibrasi TV autentik dan latar aktif di Android serta Windows (E302, E307), penjagaan pemindaian pustaka kosong dan penggabungan hash SGW prioritas `/dl/<releaseId>` (E304, E305), serta panorama stereo DSP dua tahap (E308).
+## Bahasa Indonesia (id)
+- Pembaruan kualitas STORM WINDOS 1.10.8 (blok 24): tanpa gulir horizontal, teks terpadu dalam 12 bahasa, cache DSP stereo, serta optimasi STORM COMPILER dan audio.
 
-## 日本語 (JA)
-- **STORM WINDOS 1.10.7:** Android 13+の安全なストレージ許可ダイアログ(E301)、純正TVテストカードとAndroid/Windowsライブ背景(E302, E307)、スキャン中の空ライブラリ保護および`/dl/<releaseId>`優先のSGWハッシュ統合(E304, E305)、2段ステレオパノラマDSP(E308)に対応しました。
+## 日本語 (ja)
+- STORM WINDOS 1.10.8 品質アップデート (ブロック24): 横スクロール廃止、12言語UI統一、ステレオDSP係数キャッシュ、STORM COMPILER とオーディオの最適化。
 
-## 한국어 (KO)
-- **STORM WINDOS 1.10.7:** Android 13+ 안전 저장소 권한 대화상자(E301), 정통 TV 교정 테스트 카드 및 Android/Windows 라이브 배경(E302, E307), 스캔 중 빈 라이브러리 보호 및 `/dl/<releaseId>` 우선 SGW 해시 병합(E304, E305), 듀얼 스테이지 스테레오 파노라마 DSP(E308)를 적용했습니다.
+## 한국어 (ko)
+- STORM WINDOS 1.10.8 품질 업데이트 (블록 24): 가로 스크롤 제거, 12개 언어 UI 통일, 스테레오 DSP 계수 캐시, STORM COMPILER 및 오디오 최적화.
 
-## 简体中文 (ZH-Hans)
-- **STORM WINDOS 1.10.7:** 修复 Android 13+ 存储权限安全弹窗(E301)，更新真实电视校准测试卡并支持 Android/Windows 实时背景(E302, E307)，增加扫描期间空库保护并完善 `/dl/<releaseId>` 优先的 SGW 哈希合并与校验(E304, E305)，升级双级立体声全景声场 DSP(E308)。
+## 简体中文 (zh-Hans)
+- STORM WINDOS 1.10.8 质量更新 (第24批): 消除横向滚动、统一12种语言界面文案、缓存立体声DSP系数，并优化 STORM COMPILER 与音频路径。
 
-## हिन्दी (HI)
-- **STORM WINDOS 1.10.7:** Android 13+ सुरक्षित स्टोरेज अनुमति डायलॉग (E301), प्रामाणिक TV कैलिब्रेशन टेस्ट कार्ड व Android/Windows लाइव बैकग्राउंड (E302, E307), स्कैन के दौरान खाली लाइब्रेरी सुरक्षा तथा `/dl/<releaseId>` प्राथमिकता के साथ SGW हैश मर्ज (E304, E305), और डुअल-स्टेज स्टीरियो पैनोरमा DSP (E308) जोड़ा गया।
-
-# STORM WINDOS 1.10.4
-
-## Русский (RU)
-- **Компактные иконочные фильтры библиотеки в одну строку:** фильтры Категорий, Платформ и MOD объединены в единую компактную строку из 3 выпадающих списков только с яркими 24dp иконками и стрелкой (при открытии отображаются полные названия и иконки); первым пунктом платформ всегда идет «Платформа: Все», а при каждом запуске приложения активный фильтр гарантированно сбрасывается на «Все игры».
-- **Полновысотный горизонтальный экран в стиле RetroArch и эргономичное управление у краев:** без 3D-скина игровой экран в ландшафте занимает ровно 100% высоты сверху донизу с сохранением пропорций, а сенсорные кнопки управления и 2x2 боковые блоки горячих клавиш прижаты ближе к левому и правому краям экрана без каких-либо перекрытий.
-- **Улучшения STORM WINDOS:** Объединены фильтры Категория + Платформа («Платформа: Все») + MOD в одну иконочную строку, старт всегда на «Все», убраны вертикальные отступы экрана без скина в ландшафте (100% высоты) и прижаты к краям контролы MS-DOS/MSX/Windows.
-
-## English (EN)
-- **Single-Row Icon-Only Library Filter Dropdowns:** merged Category, Platform, and optional MOD filters into one compact horizontal row showing 24dp colorful icons with a compact chevron (while keeping full icons and labels inside the opened dropdown menus), standardized the first platform item to "Platform: All", and ensured every app launch starts with "All" active.
-- **RetroArch-Style Full-Height Landscape Screen & Edge-Hugging Controls:** default no-skin landscape gameplay now fills 100% top-to-bottom height with preserved aspect ratio, while touch controls and 2x2 hotkey wings hug the outer left and right edges with zero overlap and zero out-of-bounds.
-- **STORM WINDOS Highlights:** Merged Category + Platform (Platform: All) + MOD into one icon-only row, guaranteed launch on All, removed vertical padding for 100% height no-skin landscape viewport, and pulled MS-DOS/MSX/Windows controls to the outer edges.
-
-## Español (ES)
-- **STORM WINDOS 1.10.4:** Filtros de biblioteca compactos en una sola fila solo con iconos, inicio siempre en Todos y Plataforma: Todos primero, pantalla horizontal al 100% de altura al estilo RetroArch y controles junto a los bordes sin solapamientos.
-
-## Français (FR)
-- **STORM WINDOS 1.10.4:** Filtres de bibliotheque compacts sur une seule ligne avec icones uniquement, demarrage toujours sur Tout et Plateforme: Tout en premier, ecran paysage pleine hauteur style RetroArch et controles colles aux bords sans chevauchement.
-
-## Deutsch (DE)
-- **STORM WINDOS 1.10.4:** Kompakte Bibliotheksfilter in einer Zeile nur mit Symbolen, Start immer auf Alle mit Plattform: Alle zuerst, Querformat-Bildschirm mit 100% Hoehe im RetroArch-Stil und randnahe Steuerung ohne Ueberlappung.
-
-## Italiano (IT)
-- **STORM WINDOS 1.10.4:** Filtri libreria compatti su una sola riga con sole icone, avvio sempre su Tutti e Piattaforma: Tutti per primo, schermo orizzontale a tutta altezza in stile RetroArch e controlli vicini ai bordi senza sovrapposizioni.
-
-## Português (PT-BR)
-- **STORM WINDOS 1.10.4:** Filtros da biblioteca compactos em uma linha apenas com icones, inicializacao sempre em Todos com Plataforma: Todos primeiro, tela paisagem em altura total estilo RetroArch e controles proximos as bordas sem sobreposicao.
-
-## Bahasa Indonesia (ID)
-- **STORM WINDOS 1.10.4:** Filter pustaka satu baris ringkas khusus ikon, selalu mulai dari Semua dengan Platform: Semua di urutan pertama, layar lanskap tinggi penuh gaya RetroArch, dan kontrol merapat ke tepi tanpa tumpang tindih.
-
-## 日本語 (JA)
-- **STORM WINDOS 1.10.4:** カテゴリ・機種・MODフィルタを1行のコンパクトなアイコン表示に統合し、起動時は常に「すべて」で開始し機種先頭を「プラットフォーム: すべて」に統一、横画面はスキンなしで高さ100%表示と端寄せ操作に対応しました。
-
-## 한국어 (KO)
-- **STORM WINDOS 1.10.4:** 카테고리/플랫폼/MOD 필터를 한 줄 아이콘 전용 드롭다운으로 통합하고, 시작 시 항상 전체로 초기화하며, 가로 모드 기본 화면을 100% 전체 높이로 확장하고 조작 버튼을 화면 좌우 가장자리로 밀착 배치했습니다.
-
-## 简体中文 (ZH-Hans)
-- **STORM WINDOS 1.10.4:** 将分类、平台与 MOD 筛选合并为单行图标下拉栏，启动时始终默认重置为“全部”并统一首项为“平台: 全部”，横屏无皮肤模式占满 100% 高度且触控按键与热键区紧贴左右边缘零重叠。
-
-## हिन्दी (HI)
-- **STORM WINDOS 1.10.4:** श्रेणी, प्लेटफॉर्म और MOD फिल्टर को एक पंक्ति के आइकन-ओनली ड्रॉपडाउन में जोड़ा गया, ऐप लॉन्च हमेशा सभी पर शुरू होता है, लैंडस्केप स्क्रीन बिना स्किन के 100% ऊंचाई भरती है और कंट्रोल बिना ओवरलैप किनारों के पास रहते हैं।
+## हिन्दी (hi)
+- STORM WINDOS 1.10.8 गुणवत्ता अपडेट (ब्लॉक 24): बिना क्षैतिज स्क्रॉल, 12 भाषाओं में एकीकृत UI, कैश्ड स्टीरियो DSP और STORM COMPILER व ऑडियो अनुकूलन।

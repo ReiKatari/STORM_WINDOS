@@ -13,7 +13,7 @@ public sealed record GbcaLanguageInfo(string Code, string NativeName, string Eng
 /// </summary>
 public static class WindosLoc
 {
-    public const string AppVersion = "1.10.4";
+    public const string AppVersion = "1.10.8";
 
     public static event Action<string>? LanguageChanged;
 
@@ -206,7 +206,7 @@ public static class WindosLoc
             ["OptHardwareBadges"] = "Показывать аппаратные бейджи (RTC / 3DFX / R800 / V9958)",
             ["OptRaBadge"] = "Показывать бейдж RetroAchievements (кубок)",
             ["BtnClearCoverCache"] = "Очистить кэш обложек",
-            ["BtnFetchCoversNow"] = "Загрузить обложки сейчас",
+            ["BtnFetchCoversNow"] = "Загрузить обложки",
             ["OptProfileTitle"] = "Профиль оптимизации оборудования (старые и новые ПК)",
             ["OptLite"] = "Лёгкий (Старые ПК / энергосбережение)",
             ["OptBalanced"] = "Сбалансированный (Рекомендуется)",
@@ -252,7 +252,7 @@ public static class WindosLoc
             ["UpdateCurrentLabel"] = "Текущая",
             ["UpdateNewLabel"] = "Новая",
             ["UpdateWhatsNewLabel"] = "Что нового:",
-            ["UpdateNowBtn"] = "Обновить сейчас",
+            ["UpdateNowBtn"] = "Обновить",
             ["UpdateRemindLaterBtn"] = "Напомнить позже",
             ["UpdateSkipVersionBtn"] = "Пропустить версию",
             ["UpdateOpenPageBtn"] = "Открыть страницу релиза",
@@ -821,7 +821,7 @@ public static class WindosLoc
             ["SetSecLangUpdater"] = "Язык интерфейса и автообновление (GitHub + STORM GAMES WORLD)",
             ["SetLangLabel"] = "Язык интерфейса:",
             ["SetAutoCheckUpdatesChk"] = "Автоматически проверять обновления при запуске",
-            ["SetBtnCheckUpdatesNow"] = "Проверить обновления сейчас",
+            ["SetBtnCheckUpdatesNow"] = "Проверить обновления",
             ["SetSecAboutOpenSource"] = "О программе, конфиденциальность и лицензии (Open Source)",
             ["SetAboutMplDescFmt"] = "STORM WINDOS {0} - 100% бесплатное ПО с открытым исходным кодом (MPL-2.0): без рекламы, без платных подписок и без телеметрии.",
             ["SetGithubSourceBtn"] = "Исходный код на GitHub",
@@ -1001,13 +1001,13 @@ public static class WindosLoc
             ["Np4RoomCreatedFmt"] = "Комната создана: {0}",
             ["Np4RoomJoinedFmt"] = "Вход в комнату {0} (P{1})",
             ["Np4ErrorFmt"] = "Ошибка релея: {0}",
-            ["Np4PacketsFmt"] = "Отпр. {0} / Получ. {1}",
+            ["Np4PacketsFmt"] = "Отправлено {0} / Получено {1}",
             ["Np4LocalStarted"] = "Локальный мультиплеер активен",
             ["AudStereoPanoramaTitle"] = "Стереопанорама",
             ["CommonOffState"] = "Выключено",
             ["TvCalSectionTitle"] = "Калибровочные ТВ-таблицы",
             ["TvCalPatternLabel"] = "Калибровочный экран",
-            ["TvCalWhiteSnow"] = "Белый шум (CRT)",
+            ["TvCalWhiteSnow"] = "Белый шум",
             ["TvCalUseAsBackground"] = "Использовать как фон приложения",
             ["TvCalOpenFullscreen"] = "Открыть на весь экран",
         },

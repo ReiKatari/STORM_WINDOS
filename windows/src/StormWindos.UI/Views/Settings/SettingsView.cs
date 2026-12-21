@@ -210,11 +210,12 @@ public class SettingsView : Grid
             {
                 RowDefinitions = new RowDefinitions("Auto,Auto,*");
                 ColumnDefinitions = new ColumnDefinitions("*,Auto");
-                _tabsRail.Orientation = Orientation.Horizontal;
+                _tabsRail.Orientation = Orientation.Vertical;
                 _tabsRail.Spacing = 6;
                 _tabsScroll.Padding = new Thickness(0, 0, 0, 8);
-                _tabsScroll.HorizontalScrollBarVisibility = ScrollBarVisibility.Auto;
-                _tabsScroll.VerticalScrollBarVisibility = ScrollBarVisibility.Disabled;
+                _tabsScroll.MaxHeight = 168;
+                _tabsScroll.HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled;
+                _tabsScroll.VerticalScrollBarVisibility = ScrollBarVisibility.Auto;
                 Grid.SetRow(_tabsScroll, 1);
                 Grid.SetColumn(_tabsScroll, 0);
                 Grid.SetColumnSpan(_tabsScroll, 2);
@@ -231,6 +232,7 @@ public class SettingsView : Grid
                 _tabsRail.Orientation = Orientation.Vertical;
                 _tabsRail.Spacing = 4;
                 _tabsScroll.Padding = new Thickness(0, 0, 10, 0);
+                _tabsScroll.MaxHeight = double.PositiveInfinity;
                 _tabsScroll.HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled;
                 _tabsScroll.VerticalScrollBarVisibility = ScrollBarVisibility.Auto;
                 Grid.SetRow(_tabsScroll, 1);

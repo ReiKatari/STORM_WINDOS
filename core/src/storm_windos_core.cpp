@@ -467,6 +467,7 @@ struct StormWindosContext {
     uint8_t key_state[RETROK_LAST] = {};
     std::mutex key_mutex;
     std::vector<PendingKeyEvent> pending_keys;
+    std::vector<PendingKeyEvent> pending_keys_scratch;
     bool key_phys_down[RETROK_LAST] = {};
     int key_hold_frames[RETROK_LAST] = {};
     uint32_t key_last_unicode[RETROK_LAST] = {};
@@ -1529,7 +1530,8 @@ STORM_WINDOS_API void storm_windos_run_frame(StormWindosContext* ctx) {
     std::lock_guard<std::mutex> lock(ctx->api_mutex);
     g_active_ctx.store(ctx, std::memory_order_release);
 
-    std::vector<StormWindosContext::PendingKeyEvent> batch;
+    auto& batch = ctx->pending_keys_scratch;
+    batch.clear();
     {
         std::lock_guard<std::mutex> kl(ctx->key_mutex);
         batch.swap(ctx->pending_keys);
@@ -1594,6 +1596,39 @@ STORM_WINDOS_API void storm_windos_run_frame(StormWindosContext* ctx) {
         }
     }
 }
+
+
+// RewindRingBuffer SIMD diff/XOR delta kernel (E314)
+#if defined(__ARM_NEON) || defined(__aarch64__) || defined(_M_ARM64)
+#include <arm_neon.h>
+#elif defined(__x86_64__) || defined(_M_X64) || defined(__SSE2__)
+#include <emmintrin.h>
+#endif
+static inline bool windos_rewind_diff_segment_64(const uint8_t* a, const uint8_t* b, bool use_simd) {
+    if (use_simd) {
+#if defined(__ARM_NEON) || defined(__aarch64__) || defined(_M_ARM64)
+        uint8x16_t d0 = veorq_u8(vld1q_u8(a + 0),  vld1q_u8(b + 0));
+        uint8x16_t d1 = veorq_u8(vld1q_u8(a + 16), vld1q_u8(b + 16));
+        uint8x16_t d2 = veorq_u8(vld1q_u8(a + 32), vld1q_u8(b + 32));
+        uint8x16_t d3 = veorq_u8(vld1q_u8(a + 48), vld1q_u8(b + 48));
+        uint64x2_t q = vreinterpretq_u64_u8(vorrq_u8(vorrq_u8(d0, d1), vorrq_u8(d2, d3)));
+        return (vgetq_lane_u64(q, 0) | vgetq_lane_u64(q, 1)) != 0u;
+#elif defined(__x86_64__) || defined(_M_X64) || defined(__SSE2__)
+        __m128i d0 = _mm_xor_si128(_mm_loadu_si128(reinterpret_cast<const __m128i*>(a + 0)),  _mm_loadu_si128(reinterpret_cast<const __m128i*>(b + 0)));
+        __m128i d1 = _mm_xor_si128(_mm_loadu_si128(reinterpret_cast<const __m128i*>(a + 16)), _mm_loadu_si128(reinterpret_cast<const __m128i*>(b + 16)));
+        __m128i d2 = _mm_xor_si128(_mm_loadu_si128(reinterpret_cast<const __m128i*>(a + 32)), _mm_loadu_si128(reinterpret_cast<const __m128i*>(b + 32)));
+        __m128i d3 = _mm_xor_si128(_mm_loadu_si128(reinterpret_cast<const __m128i*>(a + 48)), _mm_loadu_si128(reinterpret_cast<const __m128i*>(b + 48)));
+        __m128i acc = _mm_or_si128(_mm_or_si128(d0, d1), _mm_or_si128(d2, d3));
+        return _mm_movemask_epi8(_mm_cmpeq_epi8(acc, _mm_setzero_si128())) != 0xFFFF;
+#endif
+    }
+    return std::memcmp(a, b, 64) != 0;
+}
+struct StormWindosRewindRingBuffer {
+    static bool diff_segment_64(const uint8_t* a, const uint8_t* b, bool use_simd) {
+        return windos_rewind_diff_segment_64(a, b, use_simd);
+    }
+};
 
 STORM_WINDOS_API uint64_t storm_windos_get_frame_seq(const StormWindosContext* ctx) {
     return ctx ? ctx->frame_seq.load(std::memory_order_acquire) : 0ull;

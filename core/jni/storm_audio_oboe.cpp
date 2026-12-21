@@ -80,6 +80,7 @@ inline float step_gain(float cur, float target, float step) {
 class OboeAudioEngine : public oboe::AudioStreamDataCallback, public oboe::AudioStreamErrorCallback {
 public:
     static constexpr size_t kRingCapacityFrames = 16384;
+    static constexpr size_t kRingMask = kRingCapacityFrames - 1u;
     static constexpr size_t kMaxBufferedFrames = 4608;
     static constexpr size_t kWsolaWindow = 1024;
     static constexpr size_t kWsolaHopSyn = kWsolaWindow / 2;
@@ -99,6 +100,7 @@ public:
         {
             std::lock_guard<std::mutex> rlock(ring_mu_);
             ring_.assign(kRingCapacityFrames * 2, 0);
+            scratch_.assign(4096 * 2, 0);
             reset_ring_and_wsola_locked(1.0f);
         }
         rewind_mute_.store(false, std::memory_order_release);
@@ -276,8 +278,9 @@ public:
                         kWsolaHopSyn * 2u * sizeof(float));
 
             float eff_speed = speed;
-            if (ring_count_ > 6144u) {
-                const float excess = std::clamp(static_cast<float>(ring_count_ - 4096u) / 4096.0f, 0.0f, 1.0f);
+            const size_t cur_used = ring_used_approx();
+            if (cur_used > 6144u) {
+                const float excess = std::clamp(static_cast<float>(cur_used - 4096u) / 4096.0f, 0.0f, 1.0f);
                 eff_speed = std::min(4.25f, speed * (1.0f + 0.15f * excess));
             }
             wsola_ana_pos_ += static_cast<double>(kWsolaHopSyn) * static_cast<double>(eff_speed);
@@ -314,10 +317,8 @@ public:
             if (push_gain_ <= 0.0001f) {
                 push_gain_ = 0.0f;
                 reset_wsola_only_locked();
-                if (ring_count_ > 4096u) {
-                    const size_t drop = ring_count_ - 2048u;
-                    ring_read_ = (ring_read_ + drop) % kRingCapacityFrames;
-                    ring_count_ -= drop;
+                if (ring_used_approx() > 4096u) {
+                    clear_seq_.fetch_add(1u, std::memory_order_release);
                 }
                 return;
             }
@@ -373,18 +374,12 @@ public:
             static_cast<size_t>((static_cast<int64_t>(sample_rate_) * clamped_target_ms) / 1000LL),
             size_t(1024), size_t(3072));
         const size_t max_watermark = std::min(kMaxBufferedFrames, std::max(target_frames * 2u, size_t(2048)));
-        if (ring_count_ <= max_watermark) return;
+        if (ring_used_approx() <= max_watermark) return;
 
-        storm::audio::storm_trim_ring_overrun(
-            ring_count_,
-            sample_rate_,
-            max_ms,
-            clamped_target_ms,
-            [&](size_t drop) {
-                const size_t actual_drop = std::min(drop, ring_count_);
-                ring_read_ = (ring_read_ + actual_drop) % kRingCapacityFrames;
-                ring_count_ -= actual_drop;
-            });
+        // SPSC producer never mutates consumer's ring_read_; trigger clear_seq_ on extreme overrun
+        if (ring_used_approx() > max_watermark) {
+            clear_seq_.fetch_add(1u, std::memory_order_release);
+        }
     }
 
     void stop() {
@@ -428,21 +423,24 @@ public:
             return oboe::DataCallbackResult::Continue;
         }
 
-        if (scratch_.size() < static_cast<size_t>(numFrames) * 2u) {
-            scratch_.resize(static_cast<size_t>(numFrames) * 2u);
-        }
-
+        const size_t max_scratch = scratch_.size() / 2u;
+        const size_t want = std::min(static_cast<size_t>(numFrames), max_scratch);
         size_t got = 0;
-        {
-            std::lock_guard<std::mutex> lock(ring_mu_);
-            const size_t want = static_cast<size_t>(numFrames);
-            got = std::min(want, ring_count_);
-            for (size_t i = 0; i < got; ++i) {
-                scratch_[i * 2 + 0] = ring_[ring_read_ * 2 + 0];
-                scratch_[i * 2 + 1] = ring_[ring_read_ * 2 + 1];
-                ring_read_ = (ring_read_ + 1) % kRingCapacityFrames;
+        if (!ring_.empty() && want > 0) {
+            size_t r = ring_read_.load(std::memory_order_relaxed);
+            const size_t w = ring_write_.load(std::memory_order_acquire);
+            if (cseq != prev_cseq_sync_) {
+                prev_cseq_sync_ = cseq;
+                r = w;
             }
-            ring_count_ -= got;
+            const size_t avail = (w - r) & kRingMask;
+            got = std::min(want, avail);
+            for (size_t i = 0; i < got; ++i) {
+                scratch_[i * 2 + 0] = ring_[r * 2 + 0];
+                scratch_[i * 2 + 1] = ring_[r * 2 + 1];
+                r = (r + 1u) & kRingMask;
+            }
+            ring_read_.store(r, std::memory_order_release);
         }
 
         const int pano_lvl = stereo_panorama_level_.load(std::memory_order_relaxed);
@@ -515,15 +513,21 @@ public:
     }
 
 private:
+    size_t ring_used_approx() const {
+        const size_t w = ring_write_.load(std::memory_order_relaxed);
+        const size_t r = ring_read_.load(std::memory_order_acquire);
+        return (w - r) & kRingMask;
+    }
+
     void write_ring_frame_locked(int16_t l, int16_t r) {
-        if (ring_count_ >= kRingCapacityFrames) {
-            ring_read_ = (ring_read_ + 1) % kRingCapacityFrames;
-            --ring_count_;
+        const size_t w = ring_write_.load(std::memory_order_relaxed);
+        const size_t next_w = (w + 1u) & kRingMask;
+        if (next_w == ring_read_.load(std::memory_order_acquire)) {
+            return;
         }
-        ring_[ring_write_ * 2 + 0] = l;
-        ring_[ring_write_ * 2 + 1] = r;
-        ring_write_ = (ring_write_ + 1) % kRingCapacityFrames;
-        ++ring_count_;
+        ring_[w * 2 + 0] = l;
+        ring_[w * 2 + 1] = r;
+        ring_write_.store(next_w, std::memory_order_release);
     }
 
     void reset_wsola_only_locked() {
@@ -534,9 +538,8 @@ private:
     }
 
     void reset_ring_and_wsola_locked(float gain) {
-        ring_read_ = 0;
-        ring_write_ = 0;
-        ring_count_ = 0;
+        ring_read_.store(0, std::memory_order_release);
+        ring_write_.store(0, std::memory_order_release);
         reset_wsola_only_locked();
         if (wsola_prev_tail_.size() != kWsolaHopSyn * 2u) {
             wsola_prev_tail_.assign(kWsolaHopSyn * 2u, 0.0f);
@@ -634,9 +637,9 @@ private:
     std::shared_ptr<oboe::AudioStream> stream_;
     std::vector<int16_t> ring_;
     std::vector<int16_t> scratch_;
-    size_t ring_read_ = 0;
-    size_t ring_write_ = 0;
-    size_t ring_count_ = 0;
+    alignas(64) std::atomic<size_t> ring_read_{0};
+    alignas(64) std::atomic<size_t> ring_write_{0};
+    uint32_t prev_cseq_sync_ = 0;
     int sample_rate_ = 44100;
 
     std::vector<float> wsola_in_;

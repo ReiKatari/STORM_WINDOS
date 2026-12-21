@@ -88,7 +88,7 @@ class RomDetailsActivity : AppCompatActivity() {
         val rom = romState.value ?: return@registerForActivityResult
         if (uri != null) {
             lifecycleScope.launch(Dispatchers.IO) {
-                val dest = File(File(filesDir, "custom_covers").apply { mkdirs() }, "${rom.id}.png")
+                val dest = File(com.stormwindos.emulator.data.StormUserStorage.resolveSubdir(this@RomDetailsActivity, "covers/custom"), "${rom.id}.png")
                 val ok = runCatching {
                     contentResolver.openInputStream(uri)?.use { input ->
                         FileOutputStream(dest).use { out -> input.copyTo(out) }
@@ -332,7 +332,7 @@ class RomDetailsActivity : AppCompatActivity() {
 
     private fun refreshArtAndSaveState(rom: RomEntry) {
         lifecycleScope.launch(Dispatchers.IO) {
-            val customFile = File(File(filesDir, "custom_covers"), "${rom.id}.png")
+            val customFile = File(com.stormwindos.emulator.data.StormUserStorage.peekSubdir(this@RomDetailsActivity, "covers/custom"), "${rom.id}.png")
             val hasCustom = customFile.isFile && customFile.length() > 0L
             val stateExists = (0..10).any { slot -> RomRepository.getStateFile(this@RomDetailsActivity, rom.path, slot).exists() }
             val resolvedArt = when {
@@ -350,7 +350,7 @@ class RomDetailsActivity : AppCompatActivity() {
 
     private fun resetCustomCover(rom: RomEntry) {
         lifecycleScope.launch(Dispatchers.IO) {
-            val customFile = File(File(filesDir, "custom_covers"), "${rom.id}.png")
+            val customFile = File(com.stormwindos.emulator.data.StormUserStorage.peekSubdir(this@RomDetailsActivity, "covers/custom"), "${rom.id}.png")
             val removed = customFile.exists() && customFile.delete()
             withContext(Dispatchers.Main) {
                 hasCustomCoverState.value = false

@@ -1,3 +1,5 @@
+@file:OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+
 package com.stormwindos.emulator.ui.emulator.overlay
 
 import androidx.compose.foundation.layout.Spacer
@@ -19,6 +21,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.displayCutout
@@ -1280,16 +1284,14 @@ fun VirtualGamepadOverlay(
 
             // Bottom System Keys Strip (kept visible in hotkeysOnly mode when keepHotkeys is enabled)
             if ((hotkeysOnly || (profile.showQuickKeysBar && activePreset != OverlayLayoutPreset.COMPACT_MINIMAL)) && "hotkeys" !in profile.hiddenControls) {
-                Row(
+                FlowRow(
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
                         .stormBottomSystemBarPadding()
                         .stormHorizontalSafePadding()
-                        .horizontalScroll(rememberScrollState())
                         .padding(horizontal = 10.dp, vertical = 12.dp)
                         .alpha(alpha),
-                    horizontalArrangement = Arrangement.spacedBy(7.dp),
-                ) {
+                    horizontalArrangement = Arrangement.spacedBy(7.dp), verticalArrangement = Arrangement.spacedBy(6.dp),) {
                         when (activePreset) {
                             OverlayLayoutPreset.WORKSTATION_NT -> {
                                 HoldQuickKeyChip("ESC", NativeCore.RETROK_ESCAPE, 27, accent, onSendRetroKey)

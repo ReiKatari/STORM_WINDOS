@@ -1,5 +1,7 @@
 package com.stormwindos.emulator.ui.common
 
+import kotlinx.coroutines.launch
+
 import android.content.Context
 import android.graphics.Bitmap
 import android.opengl.EGL14
@@ -274,10 +276,22 @@ void main() {
         val grayscale: Boolean = false,
     )
 
+    private val slangpHintsCache = java.util.concurrent.ConcurrentHashMap<String, SlangPresetHints>()
+    private val slangpIoScope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.IO)
+
     private fun parseSlangpHints(slangpPath: String): SlangPresetHints {
         if (slangpPath.isBlank()) return SlangPresetHints()
+        slangpHintsCache[slangpPath]?.let { return it }
         val lower = slangpPath.lowercase(Locale.ROOT)
-        val raw = runCatching { File(slangpPath).takeIf { it.isFile && it.length() < 65536 }?.readText() }.getOrNull().orEmpty()
+        val isMain = android.os.Looper.myLooper() == android.os.Looper.getMainLooper()
+        if (isMain) {
+            slangpIoScope.launch {
+                runCatching { parseSlangpHints(slangpPath) }
+            }
+        }
+        val raw = if (isMain) "" else runCatching {
+            File(slangpPath).takeIf { it.isFile && it.length() < 65536 }?.readText()
+        }.getOrNull().orEmpty()
         val hasCurvature = lower.contains("geom") || lower.contains("curved") || raw.contains("warpX", ignoreCase = true)
         val scan = when {
             lower.contains("lottes") || lower.contains("guest") -> 0.36f
@@ -286,12 +300,14 @@ void main() {
         }
         val sharp = if (lower.contains("cas") || lower.contains("sharp") || lower.contains("fsr")) 1.15f else 1.0f
         val gray = lower.contains("grayscale") || lower.contains("pocket") || lower.contains("mono")
-        return SlangPresetHints(
+        val hints = SlangPresetHints(
             curvature = if (hasCurvature) 0.14f else 0f,
             scanStrength = scan,
             sharpness = sharp,
             grayscale = gray,
         )
+        if (!isMain) slangpHintsCache[slangpPath] = hints
+        return hints
     }
 
     private fun compileShader(type: Int, src: String): Int {

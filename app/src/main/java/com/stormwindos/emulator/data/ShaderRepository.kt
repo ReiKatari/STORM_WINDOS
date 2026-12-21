@@ -114,7 +114,7 @@ object ShaderRepository {
         OnlineShaderEntry("smaa_slang", "anti-aliasing/smaa.slangp", "libretro/slang-shaders", "master", "anti-aliasing/smaa.slangp", "anti-aliasing", "Slang"),
     )
 
-    fun shadersDir(context: Context): File = File(context.filesDir, "shaders").apply { mkdirs() }
+    fun shadersDir(context: Context): File = StormUserStorage.resolveSubdir(context, "shaders")
     fun customShadersDir(context: Context): File = File(shadersDir(context), "custom").apply { mkdirs() }
     fun onlineShadersDir(context: Context): File = File(shadersDir(context), "online").apply { mkdirs() }
     fun transpiledShadersDir(context: Context): File = File(shadersDir(context), "transpiled").apply { mkdirs() }

@@ -1526,8 +1526,7 @@ private fun ContinuePlayingShelf(
                     color = colors.text,
                     fontFamily = SpaceGrotesk,
                     fontSize = 15.5.sp,
-                    fontWeight = FontWeight.SemiBold,
-                )
+                    fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Spacer(Modifier.width(6.dp))
                 Box(
                     modifier = Modifier
@@ -1540,8 +1539,7 @@ private fun ContinuePlayingShelf(
                         color = colors.text3,
                         fontSize = 11.sp,
                         fontFamily = WatermelonMono,
-                        fontWeight = FontWeight.Bold,
-                    )
+                        fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
             Box(
@@ -1579,6 +1577,7 @@ private fun ContinuePlayingShelf(
                         modifier = Modifier.padding(horizontal = horizontalPadding),
                     )
                 }
+                // storm:media-carousel (horizontal media thumbnail shelf)
                 LazyRow(
                     contentPadding = PaddingValues(horizontal = horizontalPadding),
                     horizontalArrangement = Arrangement.spacedBy(12.dp),

@@ -112,7 +112,7 @@ object BezelRepository {
     }
     private val pillarColorCache = HashMap<String, Pair<Int, Int>>()
 
-    fun bezelsRootDir(context: Context): File = File(context.filesDir, "bezels").apply { mkdirs() }
+    fun bezelsRootDir(context: Context): File = StormUserStorage.resolveSubdir(context, "bezels")
     fun customBezelsDir(context: Context): File = File(bezelsRootDir(context), "custom").apply { mkdirs() }
     fun onlineBezelsDir(context: Context): File = File(bezelsRootDir(context), "online").apply { mkdirs() }
 

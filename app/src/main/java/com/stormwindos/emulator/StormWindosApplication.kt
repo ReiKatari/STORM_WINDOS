@@ -13,6 +13,7 @@ import coil.ImageLoader
 import coil.ImageLoaderFactory
 import coil.disk.DiskCache
 import coil.memory.MemoryCache
+import com.stormwindos.emulator.data.StormUserStorage
 import com.stormwindos.emulator.data.WindosPrefs
 import com.stormwindos.emulator.sgw.SgwApiClient
 import com.stormwindos.emulator.ui.theme.AppOrientationManager
@@ -52,6 +53,7 @@ class StormWindosApplication : Application(), ImageLoaderFactory {
         AppOrientationManager.registerLifecycleCallbacks(this)
         AppThemeManager.init(this)
         createNotificationChannels()
+        StormUserStorage.ensureAndMigrateAsync(this)
     }
 
     override fun newImageLoader(): ImageLoader {
