@@ -1020,7 +1020,7 @@ private fun SettingsScreen(
             StormTvCalibrationBackgroundLayer(
                 mode = activeTvMode,
                 enabled = true,
-                opacity = 0.28f,
+                opacity = if (colors.isDark) 0.52f else 0.38f,
                 isDarkTheme = colors.isDark,
                 modifier = Modifier.fillMaxSize(),
             )
@@ -1028,7 +1028,7 @@ private fun SettingsScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .background(if (tvBgActive) colors.bg.copy(alpha = 0.68f) else colors.bg),
+                .background(if (tvBgActive) Color.Transparent else colors.bg),
         ) {
             // Unified STORM DS Settings Header with Search + Return-to-Game toolbar button
             Column(
@@ -1552,7 +1552,7 @@ private fun SettingsScreen(
 
         StormBottomBackBar(
             onBack = handleBack,
-            backgroundColor = if (tvBgActive) colors.bg.copy(alpha = 0.78f) else colors.bg,
+            backgroundColor = if (tvBgActive) Color.Transparent else colors.bg,
             showDivider = true,
             applyNavigationBarPadding = true,
         )

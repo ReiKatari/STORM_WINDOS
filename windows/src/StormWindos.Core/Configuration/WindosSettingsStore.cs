@@ -376,6 +376,9 @@ public sealed class GbcaAppSettings
     public bool DynamicRateControl { get; set; } = true;
     public float DrcMaxSkew { get; set; } = 0.005f;
     public bool AudioMuted { get; set; } = false;
+    public int AudioStereoPanorama { get; set; } = 0;
+    public string TvCalibrationMode { get; set; } = "off";
+    public bool TvCalibrationAsBackground { get; set; } = false;
 
     // Independent Per-System 3D Skins (50 custom PC/CRT/MSX/Windows/Workstation/Soviet/Zemmix/SVI skins)
     public WindosHardwareSkin DosConsoleSkin { get; set; } = WindosHardwareSkin.DosClassicCrt;
@@ -896,6 +899,8 @@ public static class WindosSettingsStore
         s.XInputHotkeyBindings.TryAdd("SwapDisk", string.Empty);
         s.RewindSpeed = Math.Clamp(s.RewindSpeed <= 0f ? 1.0f : s.RewindSpeed, 0.5f, 4.0f);
         s.FastForwardMode = string.Equals(s.FastForwardMode, "toggle", StringComparison.OrdinalIgnoreCase) ? "toggle" : "hold";
+        s.AudioStereoPanorama = Math.Clamp(s.AudioStereoPanorama, 0, 12);
+        s.TvCalibrationMode = string.IsNullOrWhiteSpace(s.TvCalibrationMode) ? "off" : s.TvCalibrationMode.Trim().ToLowerInvariant();
         s.RomDirectories ??= [];
         s.FavoriteRoms ??= [];
         s.RecentRoms ??= [];

@@ -50,6 +50,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -73,6 +74,7 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.Button
 import androidx.compose.material.ButtonDefaults
+import androidx.compose.material.CircularProgressIndicator
 import androidx.compose.material.DropdownMenu
 import androidx.compose.material.DropdownMenuItem
 import androidx.compose.material.Icon
@@ -214,6 +216,7 @@ fun RomBrowserScreen(
     viewMode: RomViewMode,
     searchQuery: String,
     isScanning: Boolean,
+    hasConfiguredFolders: Boolean = false,
     hasRomSearchDirectories: Boolean = true,
     hasUpdateAvailable: Boolean,
     availableAppVersion: String? = null,
@@ -292,7 +295,7 @@ fun RomBrowserScreen(
     }
 
     Surface(
-        color = if (tvBackgroundActive) colors.bg.copy(alpha = 0.68f) else colors.bg,
+        color = if (tvBackgroundActive) Color.Transparent else colors.bg,
         modifier = Modifier.fillMaxSize().stormBlockFocusCycle(focusCycle),
     ) {
         Column(
@@ -560,6 +563,8 @@ fun RomBrowserScreen(
                     showAlphabetBar = showAlphabetBar,
                     alphabetIndex = alphabetIndex,
                     isScanning = isScanning,
+                    hasConfiguredFolders = hasConfiguredFolders,
+                    onRefresh = onRefresh,
                     hasRomSearchDirectories = hasRomSearchDirectories,
                     activeFilter = filter,
                     searchQuery = searchQuery,
@@ -723,6 +728,7 @@ private fun LibraryItemsArea(
     showAlphabetBar: Boolean,
     alphabetIndex: Map<Char, Int>,
     isScanning: Boolean,
+    hasConfiguredFolders: Boolean = false,
     hasRomSearchDirectories: Boolean = true,
     activeFilter: RomFilter = RomFilter.ALL,
     searchQuery: String = "",
@@ -732,6 +738,7 @@ private fun LibraryItemsArea(
     onLongPressRom: (RomEntry) -> Unit,
     onOpenDetailsRom: (RomEntry) -> Unit,
     onUpdateRomFromSgw: (SgwUpdateCandidate) -> Unit,
+    onRefresh: () -> Unit = {},
     onAddFolder: () -> Unit,
     onAddVolumePath: (String) -> Unit = {},
     onOpenSingleFile: () -> Unit,
@@ -768,6 +775,13 @@ private fun LibraryItemsArea(
                     onAddVolumePath = onAddVolumePath,
                     onOpenSingleFile = onOpenSingleFile,
                     onOpenCatalog = { onOpenCatalog(false) },
+                )
+            } else if (isScanning) {
+                ScanningLibraryCard()
+            } else if (hasConfiguredFolders) {
+                EmptyConfiguredFoldersCard(
+                    onRescan = onRefresh,
+                    onAddFolder = onAddFolder,
                 )
             } else {
                 EmptyLibraryOnboarding(
@@ -2208,21 +2222,44 @@ private fun NoRomSearchDirectoriesOnboarding(
 }
 
 @Composable
-private fun EmptyLibraryOnboarding(
-    isScanning: Boolean,
+private fun ScanningLibraryCard() {
+    val colors = watermelon
+    Box(
+        modifier = Modifier.fillMaxSize().padding(28.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Column(
+            modifier = Modifier
+                .widthIn(max = 380.dp)
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(20.dp))
+                .background(colors.surface.copy(alpha = if (colors.isDark) 0.90f else 0.94f))
+                .border(1.dp, colors.line, RoundedCornerShape(20.dp))
+                .padding(horizontal = 24.dp, vertical = 28.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            CircularProgressIndicator(color = colors.green, modifier = Modifier.size(36.dp), strokeWidth = 3.dp)
+            Text(
+                text = stringResource(R.string.scanning_library),
+                color = colors.text,
+                fontFamily = SpaceGrotesk,
+                fontSize = 16.sp,
+                fontWeight = FontWeight.Bold,
+                textAlign = TextAlign.Center,
+            )
+        }
+    }
+}
+
+@Composable
+private fun EmptyConfiguredFoldersCard(
+    onRescan: () -> Unit,
     onAddFolder: () -> Unit,
-    onOpenSingleFile: () -> Unit,
-    onOpenCatalog: () -> Unit,
 ) {
     val colors = watermelon
-    val accent = colors.green
-    val onAccent = if (accent.luminance() > 0.5f) Color(0xFF05060A) else Color.White
-
     Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(24.dp),
+        modifier = Modifier.fillMaxSize().padding(28.dp),
         contentAlignment = Alignment.Center,
     ) {
         Column(
@@ -2230,15 +2267,106 @@ private fun EmptyLibraryOnboarding(
                 .widthIn(max = 420.dp)
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(20.dp))
-                .background(colors.surface)
+                .background(colors.surface.copy(alpha = if (colors.isDark) 0.90f else 0.94f))
                 .border(1.dp, colors.line, RoundedCornerShape(20.dp))
-                .padding(horizontal = 24.dp, vertical = 24.dp),
+                .padding(horizontal = 22.dp, vertical = 24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            WatermelonMark(height = 64.dp)
             Text(
-                text = if (isScanning) stringResource(R.string.scanning_library) else stringResource(R.string.empty_library_title),
+                text = stringResource(R.string.empty_configured_folders_title),
+                color = colors.text,
+                fontFamily = SpaceGrotesk,
+                fontSize = 16.sp,
+                fontWeight = FontWeight.Bold,
+                textAlign = TextAlign.Center,
+            )
+            Text(
+                text = stringResource(R.string.empty_configured_folders_desc),
+                color = colors.text2,
+                fontSize = 13.sp,
+                textAlign = TextAlign.Center,
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(48.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(colors.green)
+                        .clickable(onClick = onRescan)
+                        .padding(horizontal = 10.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = stringResource(R.string.rescan_library_action),
+                        color = Color(0xFF05060A),
+                        fontFamily = SpaceGrotesk,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 13.sp,
+                        maxLines = 2,
+                        textAlign = TextAlign.Center,
+                    )
+                }
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(48.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(colors.surface2)
+                        .border(1.dp, colors.line, RoundedCornerShape(12.dp))
+                        .clickable(onClick = onAddFolder)
+                        .padding(horizontal = 10.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = stringResource(R.string.add_rom_folder),
+                        color = colors.text,
+                        fontFamily = SpaceGrotesk,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 13.sp,
+                        maxLines = 2,
+                        textAlign = TextAlign.Center,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun EmptyLibraryOnboarding(
+    isScanning: Boolean,
+    onAddFolder: () -> Unit,
+    onOpenSingleFile: () -> Unit,
+    onOpenCatalog: () -> Unit,
+) {
+    val colors = watermelon
+    if (isScanning) {
+        ScanningLibraryCard()
+        return
+    }
+    Box(
+        modifier = Modifier.fillMaxSize().padding(24.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Column(
+            modifier = Modifier
+                .widthIn(max = 440.dp)
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(22.dp))
+                .background(colors.surface.copy(alpha = if (colors.isDark) 0.90f else 0.94f))
+                .border(1.dp, colors.line, RoundedCornerShape(22.dp))
+                .padding(horizontal = 22.dp, vertical = 24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            WatermelonMark(height = 72.dp)
+            Text(
+                text = stringResource(R.string.empty_library_title),
                 color = colors.text,
                 fontFamily = SpaceGrotesk,
                 fontSize = 18.sp,
@@ -2248,47 +2376,78 @@ private fun EmptyLibraryOnboarding(
             Text(
                 text = stringResource(R.string.empty_library_desc),
                 color = colors.text2,
-                fontFamily = Manrope,
                 fontSize = 13.sp,
-                lineHeight = 19.sp,
                 textAlign = TextAlign.Center,
             )
-            Spacer(Modifier.height(4.dp))
-            Button(
-                onClick = onAddFolder,
-                shape = RoundedCornerShape(12.dp),
-                colors = ButtonDefaults.buttonColors(
-                    backgroundColor = accent,
-                    contentColor = onAccent,
-                ),
-                modifier = Modifier.fillMaxWidth().height(46.dp),
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                Icon(Icons.Filled.FolderOpen, contentDescription = null, tint = onAccent, modifier = Modifier.size(18.dp))
-                Spacer(Modifier.width(8.dp))
-                Text(stringResource(R.string.add_rom_folder), color = onAccent, fontFamily = SpaceGrotesk, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(48.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(colors.green)
+                        .clickable(onClick = onAddFolder)
+                        .padding(horizontal = 10.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        stringResource(R.string.add_rom_folder),
+                        color = Color(0xFF05060A),
+                        fontFamily = SpaceGrotesk,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 13.sp,
+                        maxLines = 2,
+                        textAlign = TextAlign.Center,
+                    )
+                }
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(48.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(colors.surface2)
+                        .border(1.dp, colors.line, RoundedCornerShape(12.dp))
+                        .clickable(onClick = onOpenSingleFile)
+                        .padding(horizontal = 10.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        stringResource(R.string.open_rom_file),
+                        color = colors.text,
+                        fontFamily = SpaceGrotesk,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 13.sp,
+                        maxLines = 2,
+                        textAlign = TextAlign.Center,
+                    )
+                }
             }
-            OutlinedButton(
-                onClick = onOpenSingleFile,
-                shape = RoundedCornerShape(12.dp),
-                colors = ButtonDefaults.outlinedButtonColors(backgroundColor = Color.Transparent, contentColor = colors.text),
-                border = BorderStroke(1.dp, colors.line),
-                modifier = Modifier.fillMaxWidth().height(44.dp),
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(48.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(colors.green.copy(alpha = 0.14f))
+                    .border(1.dp, colors.green.copy(alpha = 0.55f), RoundedCornerShape(12.dp))
+                    .clickable(onClick = onOpenCatalog)
+                    .padding(horizontal = 14.dp),
+                contentAlignment = Alignment.Center,
             ) {
-                Text(stringResource(R.string.open_rom_file), color = colors.text, fontFamily = SpaceGrotesk, fontWeight = FontWeight.SemiBold, fontSize = 13.5.sp)
-            }
-            OutlinedButton(
-                onClick = onOpenCatalog,
-                shape = RoundedCornerShape(12.dp),
-                colors = ButtonDefaults.outlinedButtonColors(
-                    backgroundColor = colors.green.copy(alpha = 0.12f),
-                    contentColor = colors.green,
-                ),
-                border = BorderStroke(1.dp, colors.green.copy(alpha = 0.55f)),
-                modifier = Modifier.fillMaxWidth().height(44.dp),
-            ) {
-                Icon(Icons.Filled.CloudDownload, contentDescription = null, tint = colors.green, modifier = Modifier.size(17.dp))
-                Spacer(Modifier.width(7.dp))
-                Text(stringResource(R.string.sgw_open_catalog_cta), color = colors.green, fontFamily = SpaceGrotesk, fontWeight = FontWeight.Bold, fontSize = 13.5.sp)
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                    Icon(Icons.Filled.CloudDownload, contentDescription = null, tint = colors.green, modifier = Modifier.size(17.dp))
+                    Text(
+                        stringResource(R.string.sgw_open_catalog_cta),
+                        color = colors.green,
+                        fontFamily = SpaceGrotesk,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 13.sp,
+                        maxLines = 2,
+                        textAlign = TextAlign.Center,
+                    )
+                }
             }
         }
     }

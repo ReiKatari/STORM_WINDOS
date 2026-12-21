@@ -53,6 +53,7 @@ object RomFileReplacementManager {
         var extractedTempFile: File? = null
 
         try {
+            preparePartFileWithReleaseGuard(partFile, entry)
             val outcome = SgwApiClient.downloadWithResume(entry, partFile, onProgress, isCancelled)
             if (!outcome.success) {
                 return@withContext SgwReplaceResult(
@@ -149,6 +150,7 @@ object RomFileReplacementManager {
         var extractedTempFile: File? = null
 
         try {
+            preparePartFileWithReleaseGuard(partFile, entry)
             val outcome = SgwApiClient.downloadWithResume(entry, partFile, onProgress, isCancelled)
             if (!outcome.success) {
                 return@withContext SgwReplaceResult(
@@ -348,6 +350,19 @@ object RomFileReplacementManager {
             regions = entry.regions,
         )
         WindosPrefs.saveSgwInstalledMeta(metaMap)
+    }
+
+    private fun preparePartFileWithReleaseGuard(partFile: File, entry: SgwGameEntry) {
+        val metaFile = File(partFile.parentFile, "${partFile.name}.meta")
+        val fingerprint = "${entry.id}|${entry.translationReleaseId ?: 0}|${entry.translationVersion.orEmpty()}|${entry.fileSizeBytes}|${entry.chdSha1.orEmpty()}"
+        val prev = runCatching { if (metaFile.isFile) metaFile.readText(Charsets.UTF_8).trim() else null }.getOrNull()
+        if (prev != fingerprint) {
+            if (partFile.exists()) partFile.delete()
+            runCatching {
+                partFile.parentFile?.mkdirs()
+                metaFile.writeText(fingerprint, Charsets.UTF_8)
+            }
+        }
     }
 
     private fun defaultExtFor(platform: SgwPlatform): String = when (platform) {

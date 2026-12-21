@@ -131,7 +131,7 @@ public static class WindosLoc
             ["SetHideTouchOnGamepad"] = "Скрывать сенсорный оверлей при подключении геймпада",
             ["SetFastForwardMode"] = "Режим клавиши ускорения:",
             ["FastForwardHold"] = "Удержание кнопки",
-            ["FastForwardToggle"] = "Вкл / Выкл нажатием",
+            ["FastForwardToggle"] = "Включение / Выключение нажатием",
             ["BindHoldFastForward"] = "Ускорение (удержание)",
             ["BindOpenMenu"] = "Открыть меню паузы",
             ["SetScreenViewLocked"] = "Закрепить вид экрана (блокировка от случайных изменений)",
@@ -697,7 +697,7 @@ public static class WindosLoc
             ["SetCpuOverclockHardcore"] = "Разгон процессора (Hardcore 100%):",
             ["SetCpuOverclockLabel"] = "Разгон процессора (CPU Overclock):",
             ["SetFrameSkipLabel"] = "Пропуск кадров (Frame Skip):",
-            ["SetFrameSkip0"] = "Выкл (0)",
+            ["SetFrameSkip0"] = "Выключено (0)",
             ["SetFrameSkip1"] = "1 кадр",
             ["SetFrameSkip2"] = "2 кадра",
             ["SetFrameSkip3"] = "3 кадра",
@@ -1003,6 +1003,13 @@ public static class WindosLoc
             ["Np4ErrorFmt"] = "Ошибка релея: {0}",
             ["Np4PacketsFmt"] = "Отпр. {0} / Получ. {1}",
             ["Np4LocalStarted"] = "Локальный мультиплеер активен",
+            ["AudStereoPanoramaTitle"] = "Стереопанорама",
+            ["CommonOffState"] = "Выключено",
+            ["TvCalSectionTitle"] = "Калибровочные ТВ-таблицы",
+            ["TvCalPatternLabel"] = "Калибровочный экран",
+            ["TvCalWhiteSnow"] = "Белый шум (CRT)",
+            ["TvCalUseAsBackground"] = "Использовать как фон приложения",
+            ["TvCalOpenFullscreen"] = "Открыть на весь экран",
         },
         ["en"] = new(StringComparer.OrdinalIgnoreCase)
         {
@@ -1884,6 +1891,13 @@ public static class WindosLoc
             ["Np4ErrorFmt"] = "Relay error: {0}",
             ["Np4PacketsFmt"] = "TX {0} / RX {1}",
             ["Np4LocalStarted"] = "Local multiplayer active",
+            ["AudStereoPanoramaTitle"] = "Stereo Panorama",
+            ["CommonOffState"] = "Off",
+            ["TvCalSectionTitle"] = "TV Calibration Cards",
+            ["TvCalPatternLabel"] = "Calibration Pattern",
+            ["TvCalWhiteSnow"] = "White Snow (CRT)",
+            ["TvCalUseAsBackground"] = "Use as App Background",
+            ["TvCalOpenFullscreen"] = "Open Fullscreen Preview",
         },
         ["de"] = new(StringComparer.OrdinalIgnoreCase)
         {
@@ -2765,6 +2779,13 @@ public static class WindosLoc
             ["Np4ErrorFmt"] = "Relay-Fehler: {0}",
             ["Np4PacketsFmt"] = "TX {0} / RX {1}",
             ["Np4LocalStarted"] = "Lokaler Mehrspieler aktiv",
+            ["AudStereoPanoramaTitle"] = "Stereo-Panorama",
+            ["CommonOffState"] = "Aus",
+            ["TvCalSectionTitle"] = "TV-Testbilder",
+            ["TvCalPatternLabel"] = "Kalibrierungsmuster",
+            ["TvCalWhiteSnow"] = "Weißes Rauschen (CRT)",
+            ["TvCalUseAsBackground"] = "Als App-Hintergrund verwenden",
+            ["TvCalOpenFullscreen"] = "Vollbildvorschau öffnen",
         },
         ["fr"] = new(StringComparer.OrdinalIgnoreCase)
         {
@@ -3646,6 +3667,13 @@ public static class WindosLoc
             ["Np4ErrorFmt"] = "Erreur relais : {0}",
             ["Np4PacketsFmt"] = "TX {0} / RX {1}",
             ["Np4LocalStarted"] = "Multijoueur local actif",
+            ["AudStereoPanoramaTitle"] = "Panorama stéréo",
+            ["CommonOffState"] = "Désactivé",
+            ["TvCalSectionTitle"] = "Mires TV de calibration",
+            ["TvCalPatternLabel"] = "Motif de calibration",
+            ["TvCalWhiteSnow"] = "Neige blanche (CRT)",
+            ["TvCalUseAsBackground"] = "Utiliser comme fond",
+            ["TvCalOpenFullscreen"] = "Aperçu plein écran",
         },
         ["es"] = new(StringComparer.OrdinalIgnoreCase)
         {
@@ -4527,6 +4555,13 @@ public static class WindosLoc
             ["Np4ErrorFmt"] = "Error de relay: {0}",
             ["Np4PacketsFmt"] = "TX {0} / RX {1}",
             ["Np4LocalStarted"] = "Multijugador local activo",
+            ["AudStereoPanoramaTitle"] = "Panorama estéreo",
+            ["CommonOffState"] = "Desactivado",
+            ["TvCalSectionTitle"] = "Cartas de ajuste de TV",
+            ["TvCalPatternLabel"] = "Patrón de calibración",
+            ["TvCalWhiteSnow"] = "Nieve blanca (CRT)",
+            ["TvCalUseAsBackground"] = "Usar como fondo de la app",
+            ["TvCalOpenFullscreen"] = "Vista previa a pantalla completa",
         },
         ["it"] = new(StringComparer.OrdinalIgnoreCase)
         {
@@ -5408,6 +5443,13 @@ public static class WindosLoc
             ["Np4ErrorFmt"] = "Errore relay: {0}",
             ["Np4PacketsFmt"] = "TX {0} / RX {1}",
             ["Np4LocalStarted"] = "Multigiocatore locale attivo",
+            ["AudStereoPanoramaTitle"] = "Panorama stereo",
+            ["CommonOffState"] = "Disattivato",
+            ["TvCalSectionTitle"] = "Schede di calibrazione TV",
+            ["TvCalPatternLabel"] = "Schema di calibrazione",
+            ["TvCalWhiteSnow"] = "Neve bianca (CRT)",
+            ["TvCalUseAsBackground"] = "Usa come sfondo dell app",
+            ["TvCalOpenFullscreen"] = "Anteprima a schermo intero",
         },
         ["pt"] = new(StringComparer.OrdinalIgnoreCase)
         {
@@ -6289,6 +6331,13 @@ public static class WindosLoc
             ["Np4ErrorFmt"] = "Erro de relay: {0}",
             ["Np4PacketsFmt"] = "TX {0} / RX {1}",
             ["Np4LocalStarted"] = "Multijogador local ativo",
+            ["AudStereoPanoramaTitle"] = "Panorama estéreo",
+            ["CommonOffState"] = "Desativado",
+            ["TvCalSectionTitle"] = "Cartões de calibração de TV",
+            ["TvCalPatternLabel"] = "Padrão de calibração",
+            ["TvCalWhiteSnow"] = "Neve branca (CRT)",
+            ["TvCalUseAsBackground"] = "Usar como fundo do app",
+            ["TvCalOpenFullscreen"] = "Abrir prévia em tela cheia",
         },
         ["ja"] = new(StringComparer.OrdinalIgnoreCase)
         {
@@ -7170,6 +7219,13 @@ public static class WindosLoc
             ["Np4ErrorFmt"] = "リレーエラー: {0}",
             ["Np4PacketsFmt"] = "送信 {0} / 受信 {1}",
             ["Np4LocalStarted"] = "ローカルマルチプレイ有効",
+            ["AudStereoPanoramaTitle"] = "ステレオパノラマ",
+            ["CommonOffState"] = "オフ",
+            ["TvCalSectionTitle"] = "TVテストパターン",
+            ["TvCalPatternLabel"] = "調整パターン",
+            ["TvCalWhiteSnow"] = "ホワイトノイズ (CRT)",
+            ["TvCalUseAsBackground"] = "アプリの背景に使用",
+            ["TvCalOpenFullscreen"] = "全画面プレビューを開く",
         },
         ["zh"] = new(StringComparer.OrdinalIgnoreCase)
         {
@@ -8051,6 +8107,13 @@ public static class WindosLoc
             ["Np4ErrorFmt"] = "中继错误: {0}",
             ["Np4PacketsFmt"] = "发送 {0} / 接收 {1}",
             ["Np4LocalStarted"] = "本地多人已启用",
+            ["AudStereoPanoramaTitle"] = "立体声声场",
+            ["CommonOffState"] = "关闭",
+            ["TvCalSectionTitle"] = "电视校准测试卡",
+            ["TvCalPatternLabel"] = "校准图案",
+            ["TvCalWhiteSnow"] = "雪花噪点 (CRT)",
+            ["TvCalUseAsBackground"] = "用作应用背景",
+            ["TvCalOpenFullscreen"] = "打开全屏预览",
         },
         ["ko"] = new(StringComparer.OrdinalIgnoreCase)
         {
@@ -8932,6 +8995,13 @@ public static class WindosLoc
             ["Np4ErrorFmt"] = "릴레이 오류: {0}",
             ["Np4PacketsFmt"] = "송신 {0} / 수신 {1}",
             ["Np4LocalStarted"] = "로컬 멀티플레이 활성화됨",
+            ["AudStereoPanoramaTitle"] = "스테레오 파노라마",
+            ["CommonOffState"] = "끄기",
+            ["TvCalSectionTitle"] = "TV 보정 테스트 카드",
+            ["TvCalPatternLabel"] = "보정 패턴",
+            ["TvCalWhiteSnow"] = "화이트 노이즈 (CRT)",
+            ["TvCalUseAsBackground"] = "앱 배경으로 사용",
+            ["TvCalOpenFullscreen"] = "전체 화면 미리보기",
         },
         ["hi"] = new(StringComparer.OrdinalIgnoreCase)
         {
@@ -9813,6 +9883,13 @@ public static class WindosLoc
             ["Np4ErrorFmt"] = "रिले त्रुटि: {0}",
             ["Np4PacketsFmt"] = "TX {0} / RX {1}",
             ["Np4LocalStarted"] = "लोकल मल्टीप्लेयर सक्रिय है",
+            ["AudStereoPanoramaTitle"] = "स्टीरियो पैनोरमा",
+            ["CommonOffState"] = "बंद",
+            ["TvCalSectionTitle"] = "टीवी कैलिब्रेशन कार्ड",
+            ["TvCalPatternLabel"] = "कैलिब्रेशन पैटर्न",
+            ["TvCalWhiteSnow"] = "सफेद शोर (CRT)",
+            ["TvCalUseAsBackground"] = "ऐप पृष्ठभूमि के रूप में उपयोग करें",
+            ["TvCalOpenFullscreen"] = "पूर्णस्क्रीन पूर्वावलोकन खोलें",
         },
         ["id"] = new(StringComparer.OrdinalIgnoreCase)
         {
@@ -10676,6 +10753,13 @@ public static class WindosLoc
             ["Np4ErrorFmt"] = "Kesalahan relay: {0}",
             ["Np4PacketsFmt"] = "TX {0} / RX {1}",
             ["Np4LocalStarted"] = "Multipemain lokal aktif",
+            ["AudStereoPanoramaTitle"] = "Panorama Stereo",
+            ["CommonOffState"] = "Mati",
+            ["TvCalSectionTitle"] = "Kartu Kalibrasi TV",
+            ["TvCalPatternLabel"] = "Pola Kalibrasi",
+            ["TvCalWhiteSnow"] = "Derau Putih (CRT)",
+            ["TvCalUseAsBackground"] = "Gunakan sebagai Latar Belakang",
+            ["TvCalOpenFullscreen"] = "Buka Pratinjau Layar Penuh",
         }
     };
 }

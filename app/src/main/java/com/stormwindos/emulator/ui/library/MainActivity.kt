@@ -442,7 +442,7 @@ class MainActivity : AppCompatActivity() {
                         StormTvCalibrationBackgroundLayer(
                             mode = activeTvMode,
                             enabled = true,
-                            opacity = 0.28f,
+                            opacity = if (watermelon.isDark) 0.52f else 0.38f,
                             isDarkTheme = watermelon.isDark,
                             modifier = Modifier.fillMaxSize(),
                         )
@@ -465,6 +465,7 @@ class MainActivity : AppCompatActivity() {
                     viewMode = viewModeState.value,
                     searchQuery = searchQueryState.value,
                     isScanning = isScanningState.value,
+                        hasConfiguredFolders = WindosPrefs.romFoldersState.value.isNotEmpty(),
                     hasRomSearchDirectories = WindosPrefs.romFoldersState.value.isNotEmpty() ||
                         romsState.value.isNotEmpty() ||
                         hasAutoDiscoveredFoldersState.value,
@@ -515,7 +516,10 @@ class MainActivity : AppCompatActivity() {
                     onAddVolumePath = { volPath ->
                         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R && !android.os.Environment.isExternalStorageManager()) {
                             runCatching {
-                                startActivity(Intent(android.provider.Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, Uri.parse("package:$packageName")))
+                                val permIntent = Intent(android.provider.Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, Uri.parse("package:$packageName")).apply { addFlags(Intent.FLAG_ACTIVITY_NO_HISTORY) }
+                                if (runCatching { startActivity(permIntent) }.isFailure) {
+                                    runCatching { startActivity(Intent(android.provider.Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION).apply { addFlags(Intent.FLAG_ACTIVITY_NO_HISTORY) }) }
+                                }
                             }
                         } else {
                             WindosPrefs.setRomFolders((WindosPrefs.romFoldersState.value + volPath).distinct())
@@ -762,7 +766,7 @@ class MainActivity : AppCompatActivity() {
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
         if (hasFocus) {
-            AppThemeManager.applyImmersiveFullscreen(this)
+            window?.decorView?.post { AppThemeManager.applyImmersiveFullscreen(this) }
         }
     }
 
@@ -777,7 +781,7 @@ class MainActivity : AppCompatActivity() {
                 hasAutoDiscoveredFoldersState.value = hasAuto
                 val scanned = RomRepository.scanFolders(this@MainActivity)
                 withContext(Dispatchers.IO) {
-                    WindosPrefs.pruneMissingCachedRoms(this@MainActivity)
+                    if (!isScanningState.value) WindosPrefs.pruneMissingCachedRoms(this@MainActivity) else WindosPrefs.getCachedRoms()
                 }
                 installedMetaByPathState.value = WindosPrefs.getSgwInstalledMeta()
                 romsState.value = scanned

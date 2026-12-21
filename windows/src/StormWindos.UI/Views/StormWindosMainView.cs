@@ -49,6 +49,8 @@ public class StormWindosMainView : Grid
     private readonly StormStatusBar _statusBar;
     private readonly DropImportOverlay _dropOverlay;
     private readonly AuroraModalHost _modalHost;
+    private readonly StormTvCalibrationBackgroundControl _tvBgControl;
+    private StormTvCalibrationFullscreenOverlay? _tvOverlay;
     private readonly Border _topToastBanner;
     private readonly TextBlock _topToastText;
     private long _topToastUntilTickMs;
@@ -76,6 +78,10 @@ public class StormWindosMainView : Grid
         RowDefinitions = includeTitleBar
             ? new RowDefinitions("Auto,Auto,*,Auto")
             : new RowDefinitions("Auto,*,Auto");
+
+        _tvBgControl = new StormTvCalibrationBackgroundControl();
+        Children.Add(_tvBgControl);
+        Grid.SetRowSpan(_tvBgControl, totalRows);
 
         if (includeTitleBar)
         {
@@ -211,7 +217,10 @@ public class StormWindosMainView : Grid
         StormWindosUiState.Instance.RomModalRequested += ShowRomModal;
         StormWindosUiState.Instance.CoverViewerRequested += ShowCoverViewer;
         WindosLoc.LanguageChanged += _ => Dispatcher.UIThread.Post(ApplyHeaderTextsAndTheme);
-        StormThemeBrushes.BindTheme(this, ApplyHeaderTextsAndTheme);
+        StormWindosUiState.Instance.TvCalibrationChanged += ApplyTvCalibrationBackground;
+        StormWindosUiState.Instance.TvCalibrationPreviewRequested += ShowTvCalibrationOverlay;
+        StormThemeBrushes.BindTheme(this, () => { ApplyHeaderTextsAndTheme(); ApplyTvCalibrationBackground(); });
+        ApplyTvCalibrationBackground();
 
         _ = ScanLibraryAndCheckGameUpdatesAsync();
 
@@ -302,7 +311,9 @@ public class StormWindosMainView : Grid
 
     private void ApplyHeaderTextsAndTheme()
     {
-        _bodyHeaderGrid.Background = StormThemeBrushes.ChromeSurface;
+        var cfgTv = StormWindosUiState.Instance.Settings;
+        bool tvActive = cfgTv.TvCalibrationAsBackground && StormTvCalibrationModes.FromId(cfgTv.TvCalibrationMode) != StormTvCalibrationMode.Off;
+        _bodyHeaderGrid.Background = tvActive ? Brushes.Transparent : StormThemeBrushes.ChromeSurface;
         if (_stormTitleText != null) _stormTitleText.Foreground = StormThemeBrushes.Accent;
         if (_gbcaTitleText != null) _gbcaTitleText.Foreground = StormThemeBrushes.PrimaryText;
         if (_subTitleText != null)
@@ -786,5 +797,47 @@ public class StormWindosMainView : Grid
                 break;
             }
         }
+    }
+
+    private void ApplyTvCalibrationBackground()
+    {
+        var s = StormWindosUiState.Instance.Settings;
+        bool active = s.TvCalibrationAsBackground && StormTvCalibrationModes.FromId(s.TvCalibrationMode) != StormTvCalibrationMode.Off;
+        _tvBgControl.Configure(s.TvCalibrationMode, active, StormThemeBrushes.IsDark);
+        _bodyHeaderGrid.Background = active ? Brushes.Transparent : StormThemeBrushes.ChromeSurface;
+    }
+
+    private void ShowTvCalibrationOverlay()
+    {
+        if (_tvOverlay != null)
+        {
+            Children.Remove(_tvOverlay);
+            _tvOverlay = null;
+        }
+        var s = StormWindosUiState.Instance.Settings;
+        string toggleLbl = WindosLoc.T("TvCalUseAsBackground");
+        _tvOverlay = new StormTvCalibrationFullscreenOverlay(
+            s.TvCalibrationMode,
+            s.TvCalibrationAsBackground,
+            StormThemeBrushes.IsDark,
+            toggleLbl,
+            (modeId, bgEnabled) =>
+            {
+                s.TvCalibrationMode = modeId;
+                s.TvCalibrationAsBackground = bgEnabled;
+                StormWindosUiState.Instance.SaveSettings();
+                StormWindosUiState.Instance.NotifyTvCalibrationChanged();
+            },
+            () =>
+            {
+                if (_tvOverlay != null)
+                {
+                    Children.Remove(_tvOverlay);
+                    _tvOverlay = null;
+                }
+            });
+        Children.Add(_tvOverlay);
+        Grid.SetRowSpan(_tvOverlay, RowDefinitions.Count);
+        _tvOverlay.Focus();
     }
 }

@@ -1593,6 +1593,46 @@ public class SettingsView : Grid
             p.Children.Add(CreateSlider(chLabels[idx], 0.0, 1.5, s.ChannelVolumes[idx], "x", v => s.ChannelVolumes[idx] = (float)v));
         }
 
+                string panoTitle = WindosLoc.T("AudStereoPanoramaTitle");
+        var panoLabel = new TextBlock
+        {
+            Text = s.AudioStereoPanorama <= 0
+                ? $"{panoTitle}: {WindosLoc.T("CommonOffState")}"
+                : $"{panoTitle}: {s.AudioStereoPanorama}/12",
+            FontSize = 11.5,
+            FontWeight = FontWeight.SemiBold,
+            Foreground = StormThemeBrushes.PrimaryText,
+        };
+        var panoSlider = new Slider
+        {
+            Minimum = 0,
+            Maximum = 12,
+            TickFrequency = 1,
+            IsSnapToTickEnabled = true,
+            Value = Math.Clamp(s.AudioStereoPanorama, 0, 12),
+        };
+        panoSlider.PropertyChanged += (_, ch) =>
+        {
+            if (ch.Property == RangeBase.ValueProperty)
+            {
+                int lvl = Math.Clamp((int)Math.Round(panoSlider.Value), 0, 12);
+                s.AudioStereoPanorama = lvl;
+                panoLabel.Text = lvl <= 0
+                    ? $"{panoTitle}: {WindosLoc.T("CommonOffState")}"
+                    : $"{panoTitle}: {lvl}/12";
+                ScheduleDebouncedSave();
+            }
+        };
+        var panoCard = new Border
+        {
+            Padding = new Thickness(12, 10),
+            CornerRadius = new CornerRadius(10),
+            Background = StormThemeBrushes.RowSurface,
+            BorderBrush = StormThemeBrushes.SubtleBorder,
+            BorderThickness = new Thickness(1),
+            Child = new StackPanel { Spacing = 6, Children = { panoLabel, panoSlider } },
+        };
+        p.Children.Add(panoCard);
         p.Children.Add(CreateCheck(WindosLoc.T("AudUiSoundsLabel"), s.UiTactileAudioEnabled, v =>
         {
             s.UiTactileAudioEnabled = v;
@@ -2205,6 +2245,57 @@ public class SettingsView : Grid
             langGrid.Children.Add(lBtn);
         }
         p.Children.Add(langGrid);
+        p.Children.Add(CreateSectionTitle(WindosLoc.T("TvCalSectionTitle")));
+        string[] tvCardLabels =
+        [
+            WindosLoc.T("CommonOffState"),
+            WindosLoc.T("TvCalWhiteSnow"),
+            "UEIT-0167",
+            "TIT-0249",
+            "SMPTE",
+            "Philips PM5544",
+            "EBU",
+            "Telefunken FuBK",
+            "RCA Indian Head",
+        ];
+        string[] tvCardIds = ["off", "white_snow", "ueit", "tit_0249", "smpte", "pm5544", "ebu", "fubk", "indian_head"];
+        int tvIdx = Math.Max(0, Array.IndexOf(tvCardIds, (s.TvCalibrationMode ?? "off").Trim().ToLowerInvariant()));
+        p.Children.Add(CreateCombo(
+            WindosLoc.T("TvCalPatternLabel"),
+            tvCardLabels,
+            tvIdx,
+            idx =>
+            {
+                s.TvCalibrationMode = tvCardIds[Math.Clamp(idx, 0, tvCardIds.Length - 1)];
+                if (s.TvCalibrationMode == "off") s.TvCalibrationAsBackground = false;
+                StormWindosUiState.Instance.SaveSettings();
+                StormWindosUiState.Instance.NotifyTvCalibrationChanged();
+            }));
+        p.Children.Add(CreateCheck(
+            WindosLoc.T("TvCalUseAsBackground"),
+            s.TvCalibrationAsBackground,
+            v =>
+            {
+                if (v && string.Equals(s.TvCalibrationMode, "off", StringComparison.OrdinalIgnoreCase))
+                {
+                    s.TvCalibrationMode = "white_snow";
+                }
+                s.TvCalibrationAsBackground = v;
+                StormWindosUiState.Instance.SaveSettings();
+                StormWindosUiState.Instance.NotifyTvCalibrationChanged();
+            }));
+        var tvPreviewBtn = new AuroraVolumetricButton { Height = 36, Padding = new Thickness(16, 0), HorizontalAlignment = HorizontalAlignment.Left };
+        tvPreviewBtn.Content = new TextBlock
+        {
+            Text = WindosLoc.T("TvCalOpenFullscreen"),
+            FontSize = 11.5,
+            FontWeight = FontWeight.SemiBold,
+            Foreground = StormThemeBrushes.PrimaryText,
+            VerticalAlignment = VerticalAlignment.Center,
+        };
+        tvPreviewBtn.Click += (_, _) => StormWindosUiState.Instance.RequestTvCalibrationPreview();
+        p.Children.Add(tvPreviewBtn);
+
 
         p.Children.Add(CreateCheck(WindosLoc.T("SetAutoCheckUpdatesChk"), s.AutoCheckUpdates, v => s.AutoCheckUpdates = v));
         int srcIdx = (s.DefaultUpdateSource ?? string.Empty).Trim().ToLowerInvariant() switch

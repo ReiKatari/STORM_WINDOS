@@ -364,7 +364,7 @@ fun StormGamesWorldScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(if (tvBackgroundActive) colors.bg.copy(alpha = 0.68f) else colors.bg),
+            .background(if (tvBackgroundActive) Color.Transparent else colors.bg),
     ) {
         // 1. Top Header Bar (100% STORM DS Watermelon style)
         Column(

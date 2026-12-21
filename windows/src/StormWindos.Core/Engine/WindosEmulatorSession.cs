@@ -186,6 +186,7 @@ public sealed unsafe partial class WindosEmulatorSession : IDisposable
 
             _audioOut.IsMuted = settings.AudioMuted;
             _audioOut.Volume = Math.Clamp(settings.MasterVolume, 0f, 1.5f);
+            _audioOut.StereoPanoramaLevel = Math.Clamp(settings.AudioStereoPanorama, 0, 12);
             _fastForwardMult = Math.Clamp(settings.FastForwardMultiplier, 1.5f, 8.0f);
         }
     }
