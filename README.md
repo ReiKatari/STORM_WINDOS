@@ -9,7 +9,7 @@
 
 > Унифицированный бесплатный эмулятор классических x86 ПК, систем Microsoft MS-DOS, IBM PC / PCjr, советских PC/XT-клонов, MSX / MSX2 / MSX2+ / Turbo R, SpectraVideo, рабочих станций Windows 3x / 9x / NT / 2000 / XP и IBM OS-2 для Android и Windows x64. Построен на едином нативном движке STORM CORE с ускорителем STORM COMPILER, Vulkan / OpenGL ES 3.2 / librashader, 50 процедурными 3D-корпусами и каталогом STORM GAMES WORLD.
 
-**Версия:** `1.10.9` | **GitHub:** [ReiKatari/STORM_WINDOS](https://github.com/ReiKatari/STORM_WINDOS) | **Релизы:** [STORM WINDOS 1.10.9](https://github.com/ReiKatari/STORM_WINDOS/releases/tag/1.10.9) | **STORM GAMES WORLD:** [Страница проекта](https://stormgamesworld.ru/programs?repo=STORM_WINDOS) | **Конфиденциальность:** [PRIVACY_POLICY.md](PRIVACY_POLICY.md) | **Лицензии:** [LICENSES.md](LICENSES.md)
+**Версия:** `1.10.10` | **GitHub:** [ReiKatari/STORM_WINDOS](https://github.com/ReiKatari/STORM_WINDOS) | **Релизы:** [STORM WINDOS 1.10.10](https://github.com/ReiKatari/STORM_WINDOS/releases/tag/1.10.10) | **STORM GAMES WORLD:** [Страница проекта](https://stormgamesworld.ru/programs?repo=STORM_WINDOS) | **Конфиденциальность:** [PRIVACY_POLICY.md](PRIVACY_POLICY.md) | **Лицензии:** [LICENSES.md](LICENSES.md)
 
 ---
 
@@ -47,9 +47,9 @@
 
 | Артефакт | Платформа | Назначение |
 | --- | --- | --- |
-| `STORM_WINDOS_1.10.9.apk` | Android 8.0+ (`arm64-v8a`, `armeabi-v7a`, `x86_64`) | Подписанная универсальная сборка с ядром `storm_windos_core`, Google Oboe, librashader, хабом драйверов Vulkan / PanVK и каталогом STORM GAMES WORLD |
-| `STORM_WINDOS_1.10.9_Windows.zip` | Windows 10/11 (x64) | Портативная сборка с `STORM WINDOS.exe` и нативным ядром `storm_windos_core.dll` |
-| `STORM_WINDOS_1.10.9_Setup.exe` | Windows 10/11 (x64) | Подписанный установщик STORM INSTALLER (Standard / Portable, 11 языков) |
+| `STORM_WINDOS_1.10.10.apk` | Android 8.0+ (`arm64-v8a`, `armeabi-v7a`, `x86_64`) | Подписанная универсальная сборка с ядром `storm_windos_core`, Google Oboe, librashader, хабом драйверов Vulkan / PanVK и каталогом STORM GAMES WORLD |
+| `STORM_WINDOS_1.10.10_Windows.zip` | Windows 10/11 (x64) | Портативная сборка с `STORM WINDOS.exe` и нативным ядром `storm_windos_core.dll` |
+| `STORM_WINDOS_1.10.10_Setup.exe` | Windows 10/11 (x64) | Подписанный установщик STORM INSTALLER (Standard / Portable, 11 языков) |
 
 ---
 
@@ -110,7 +110,7 @@ dotnet publish windows/src/StormWindos.Desktop/StormWindos.Desktop.csproj -c Rel
 ./gradlew :app:assembleRelease --max-workers=2 -Dorg.gradle.priority=low
 ```
 
-Готовые артефакты релиза сохраняются в папку `releases/` (`STORM_WINDOS_1.10.9.apk`, `STORM_WINDOS_1.10.9_Windows.zip`, `STORM_WINDOS_1.10.9_Setup.exe`).
+Готовые артефакты релиза сохраняются в папку `releases/` (`STORM_WINDOS_1.10.10.apk`, `STORM_WINDOS_1.10.10_Windows.zip`, `STORM_WINDOS_1.10.10_Setup.exe`).
 
 ---
 

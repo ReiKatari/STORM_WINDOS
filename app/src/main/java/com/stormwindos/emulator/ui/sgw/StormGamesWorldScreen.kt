@@ -423,15 +423,15 @@ fun StormGamesWorldScreen(
                         totalCatalogCount > 0 -> {
                             val activeLabel = when {
                                 selectedTab == SgwStoreTab.ALL -> "${stringResource(R.string.sgw_filter_all)}: $totalCatalogCount"
-                                selectedTab == SgwStoreTab.UPDATES -> stringResource(R.string.sgw_tab_updates, snapshot.updates.size)
+                                selectedTab == SgwStoreTab.UPDATES -> "${stringResource(R.string.sgw_filter_installed)}: ${snapshot.updates.size}"
                                 selectedTab.toSgwPlatform() != null -> {
                                     val plat = selectedTab.toSgwPlatform()!!
                                     "${plat.label}: ${snapshot.gamesByPlatform[plat].orEmpty().size}"
                                 }
-                                else -> "${stringResource(R.string.sgw_tab_translations)}: ${snapshot.translations.size}"
+                                else -> "${stringResource(R.string.sgw_filter_translations)}: ${snapshot.translations.size}"
                             }
                             if (selectedTab == SgwStoreTab.ALL) {
-                                "$activeLabel - ${stringResource(R.string.sgw_tab_translations)}: ${snapshot.translations.size}"
+                                "$activeLabel - ${stringResource(R.string.sgw_filter_translations)}: ${snapshot.translations.size}"
                             } else {
                                 "$totalCatalogCount - $activeLabel"
                             }
@@ -544,26 +544,12 @@ fun StormGamesWorldScreen(
                         accentColor = Color(plat.toConsoleSystem().accentHex),
                     )
                 }
-            } + listOf(
-                StormDropdownOption(
-                    value = SgwStoreTab.TRANSLATIONS,
-                    label = stringResource(R.string.sgw_tab_translations),
-                    iconRes = R.drawable.ic_cat_translations,
-                    badgeText = "${snapshot.translations.size}",
-                ),
-                StormDropdownOption(
-                    value = SgwStoreTab.UPDATES,
-                    label = stringResource(R.string.sgw_tab_updates, snapshot.updates.size),
-                    iconRes = R.drawable.ic_cat_all_games,
-                    badgeText = "${snapshot.updates.size}",
-                ),
-            )
+            }
             StormIconDropdown(
                 selectedValue = selectedTab,
                 options = tabs,
                 onSelect = { tab ->
                     selectedItemKey = null
-                    modFilter = RomModFilter.NONE
                     onSelectTab(tab)
                 },
                 compact = true,
@@ -572,7 +558,7 @@ fun StormGamesWorldScreen(
                     .padding(horizontal = 12.dp),
             )
 
-            // Status/Team, Region & MOD Filter Dropdowns (Rule 25 bespoke icons)
+            // Status/Team & Region Filter Dropdowns (STORM DREAM 3-dropdown parity)
             val otherTeams = remember(rawItemsForTab) {
                 rawItemsForTab
                     .mapNotNull { item ->
@@ -648,25 +634,7 @@ fun StormGamesWorldScreen(
                     compact = true,
                     modifier = Modifier.weight(1f),
                 )
-                if (availableModOptions.isNotEmpty()) {
-                    val allModsLabel = stringResource(R.string.rom_filter_mods_all)
-                    val modDropdownOptions: List<StormDropdownOption<RomModFilter>> = listOf<StormDropdownOption<RomModFilter>>(
-                        StormDropdownOption(value = RomModFilter.NONE, label = stringResource(R.string.rom_filter_all)),
-                        StormDropdownOption(value = RomModFilter.ANY_MOD, label = "$allModsLabel ($totalModEntriesCount)"),
-                    ) + availableModOptions.map { option ->
-                        StormDropdownOption<RomModFilter>(
-                            value = RomModFilter.SPECIFIC(option.tag),
-                            label = "${option.tag} (${option.count})",
-                        )
-                    }
-                    StormIconDropdown(
-                        selectedValue = modFilter,
-                        options = modDropdownOptions,
-                        onSelect = { modFilter = it },
-                        compact = true,
-                        modifier = Modifier.weight(1f),
-                    )
-                }
+
             }
 
             // Active Download Progress Card

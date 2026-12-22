@@ -72,6 +72,7 @@ import androidx.compose.ui.window.DialogProperties
 import com.stormwindos.emulator.BuildConfig
 import com.stormwindos.emulator.R
 import com.stormwindos.emulator.ui.common.StormDialogImmersiveEffect
+import com.stormwindos.emulator.ui.common.UnifiedBackButton
 import com.stormwindos.emulator.ui.common.stormHorizontalSafePadding
 import com.stormwindos.emulator.ui.common.stormTopSystemBarPadding
 import com.stormwindos.emulator.ui.theme.SpaceGrotesk
@@ -381,21 +382,30 @@ private fun UpdateDialogCardShell(
                 .padding(16.dp),
             contentAlignment = Alignment.Center,
         ) {
-            Surface(
-                shape = RoundedCornerShape(20.dp),
-                color = colors.surface,
-                elevation = 20.dp,
+            Column(
                 modifier = Modifier
                     .widthIn(max = maxWidth)
-                    .fillMaxWidth()
-                    .border(1.2.dp, colors.line, RoundedCornerShape(20.dp))
-                    .clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null,
-                        onClick = {},
-                    ),
+                    .fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                Column(modifier = Modifier.fillMaxWidth(), content = content)
+                Surface(
+                    shape = RoundedCornerShape(20.dp),
+                    color = colors.surface,
+                    elevation = 20.dp,
+                    modifier = Modifier
+                        .weight(1f, fill = false)
+                        .fillMaxWidth()
+                        .border(1.2.dp, colors.line, RoundedCornerShape(20.dp))
+                        .clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null,
+                            onClick = {},
+                        ),
+                ) {
+                    Column(modifier = Modifier.fillMaxWidth(), content = content)
+                }
+                UnifiedBackButton(onClick = onDismissBackdrop)
             }
         }
     }

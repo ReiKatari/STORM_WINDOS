@@ -151,6 +151,8 @@ class MainActivity : AppCompatActivity() {
     private var rescanJob: Job? = null
     private var sgwUpdateCheckJob: Job? = null
     private var lastKnownStoragePermGranted = false
+    private val showStoragePermissionPromptState = mutableStateOf(false)
+    private var pendingStorageMarkPrompted: (() -> Boolean)? = null
     private var coverFetchJob: Job? = null
     private var raConfirmJob: Job? = null
     private var pendingCoverRom: RomEntry? = null
@@ -705,6 +707,22 @@ class MainActivity : AppCompatActivity() {
                     )
                 }
 
+                if (showStoragePermissionPromptState.value) {
+                    com.stormwindos.emulator.ui.common.StoragePermissionPromptDialog(
+                        onAllow = {
+                            pendingStorageMarkPrompted?.invoke()
+                            pendingStorageMarkPrompted = null
+                            showStoragePermissionPromptState.value = false
+                            launchStoragePermissionRequest()
+                        },
+                        onLater = {
+                            pendingStorageMarkPrompted?.invoke()
+                            pendingStorageMarkPrompted = null
+                            showStoragePermissionPromptState.value = false
+                        },
+                    )
+                }
+
                 if (showMultiplayerDialogState.value) {
                     MultiplayerDialog(
                         nativeHandle = 0L,
@@ -790,48 +808,37 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun showStoragePermissionPromptDialog(markPrompted: () -> Boolean) {
-        android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-            .setTitle(R.string.storage_all_files_dialog_title)
-            .setMessage(R.string.storage_all_files_dialog_message)
-            .setCancelable(true)
-            .setNegativeButton(R.string.storage_all_files_dialog_later) { d, _ ->
-                markPrompted()
-                d.dismiss()
+        pendingStorageMarkPrompted = markPrompted
+        showStoragePermissionPromptState.value = true
+    }
+
+    private fun launchStoragePermissionRequest() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            val intent = Intent(android.provider.Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION).apply {
+                data = android.net.Uri.parse("package:$packageName")
+                addFlags(Intent.FLAG_ACTIVITY_NO_HISTORY)
             }
-            .setPositiveButton(R.string.storage_all_files_dialog_grant) { d, _ ->
-                markPrompted()
-                d.dismiss()
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                    val intent = Intent(android.provider.Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION).apply {
-                        data = android.net.Uri.parse("package:$packageName")
-                        addFlags(Intent.FLAG_ACTIVITY_NO_HISTORY)
-                    }
-                    try {
-                        startActivity(intent)
-                    } catch (_: Exception) {
-                        runCatching {
-                            startActivity(
-                                Intent(android.provider.Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION).apply {
-                                    addFlags(Intent.FLAG_ACTIVITY_NO_HISTORY)
-                                }
-                            )
+            try {
+                startActivity(intent)
+            } catch (_: Exception) {
+                runCatching {
+                    startActivity(
+                        Intent(android.provider.Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION).apply {
+                            addFlags(Intent.FLAG_ACTIVITY_NO_HISTORY)
                         }
-                    }
-                } else if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
-                    androidx.core.app.ActivityCompat.requestPermissions(
-                        this,
-                        arrayOf(
-                            android.Manifest.permission.READ_EXTERNAL_STORAGE,
-                            android.Manifest.permission.WRITE_EXTERNAL_STORAGE,
-                        ),
-                        4033,
                     )
                 }
             }
-            .setOnCancelListener {
-                markPrompted()
-            }
-            .show()
+        } else if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+            androidx.core.app.ActivityCompat.requestPermissions(
+                this,
+                arrayOf(
+                    android.Manifest.permission.READ_EXTERNAL_STORAGE,
+                    android.Manifest.permission.WRITE_EXTERNAL_STORAGE,
+                ),
+                4033,
+            )
+        }
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
