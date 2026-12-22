@@ -152,7 +152,8 @@ import com.stormwindos.emulator.ui.emulator.shader.StormShaderBeforeAfterPreview
 import com.stormwindos.emulator.ui.emulator.shader.StormShaderGalleryDialog
 import com.stormwindos.emulator.ui.settings.InterlockInlineHint
 import com.stormwindos.emulator.ui.settings.VideoInterlockBanner
-import com.stormwindos.emulator.ui.settings.VideoInterlockCompactLine
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.input.TextFieldValue
 import com.stormwindos.emulator.ui.settings.applyBalancedCompilerProfile
 import com.stormwindos.emulator.ui.settings.computeVideoInterlockState
 import com.stormwindos.emulator.ui.settings.readDisplayRefreshHz
@@ -1827,7 +1828,8 @@ fun InGameCheatsDialog(
 
     if (showEditor) {
         var name by remember(editingCheat) { mutableStateOf(editingCheat?.name ?: "") }
-        var code by remember(editingCheat) { mutableStateOf(editingCheat?.code ?: "") }
+        var code by remember(editingCheat) { mutableStateOf(TextFieldValue(editingCheat?.code ?: "")) }
+        val codeFocus = remember { FocusRequester() }
         val fieldColors = TextFieldDefaults.outlinedTextFieldColors(
             textColor = colors.text,
             cursorColor = colors.green,
@@ -1863,34 +1865,55 @@ fun InGameCheatsDialog(
                     OutlinedTextField(
                         value = code,
                         onValueChange = { code = it },
-                        singleLine = true,
+                        singleLine = false,
+                        minLines = 2,
+                        maxLines = 8,
+                        textStyle = androidx.compose.ui.text.TextStyle(color = colors.text, fontFamily = WatermelonMono, fontSize = 12.5.sp),
                         label = { Text(stringResource(R.string.rom_cheats_code_hint)) },
                         colors = fieldColors,
                         shape = RoundedCornerShape(10.dp),
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier.fillMaxWidth().focusRequester(codeFocus),
                     )
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(colors.green)
-                            .clickable {
-                                val cleanCode = code.trim()
-                                if (cleanCode.isBlank()) return@clickable
-                                val cleanName = name.trim().ifBlank { cleanCode.take(24) }
-                                val existing = editingCheat
-                                val updated = if (existing == null) {
-                                    cheats + InGameCheatEntry(UUID.randomUUID().toString(), cleanName, cleanCode, enabled = true)
-                                } else {
-                                    cheats.map { if (it.id == existing.id) it.copy(name = cleanName, code = cleanCode) else it }
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(colors.surface2)
+                                .border(1.dp, colors.green, RoundedCornerShape(10.dp))
+                                .clickable {
+                                    val nextTxt = if (code.text.isEmpty() || code.text.endsWith("\n")) code.text else code.text + "\n"
+                                    code = TextFieldValue(text = nextTxt, selection = TextRange(nextTxt.length))
+                                    codeFocus.requestFocus()
                                 }
-                                persist(updated)
-                                showEditor = false
-                            }
-                            .padding(vertical = 10.dp),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(stringResource(R.string.save), color = Color(0xFF05060A), fontFamily = SpaceGrotesk, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                                .padding(vertical = 10.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(stringResource(R.string.cheat_add_to_code), color = colors.green, fontFamily = SpaceGrotesk, fontWeight = FontWeight.Bold, fontSize = 12.5.sp)
+                        }
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(colors.green)
+                                .clickable {
+                                    val cleanCode = code.text.trim()
+                                    if (cleanCode.isBlank()) return@clickable
+                                    val cleanName = name.trim().ifBlank { cleanCode.lineSequence().firstOrNull().orEmpty().take(24) }
+                                    val existing = editingCheat
+                                    val updated = if (existing == null) {
+                                        cheats + InGameCheatEntry(UUID.randomUUID().toString(), cleanName, cleanCode, enabled = true)
+                                    } else {
+                                        cheats.map { if (it.id == existing.id) it.copy(name = cleanName, code = cleanCode) else it }
+                                    }
+                                    persist(updated)
+                                    showEditor = false
+                                }
+                                .padding(vertical = 10.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(stringResource(R.string.save), color = Color(0xFF05060A), fontFamily = SpaceGrotesk, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                        }
                     }
                 }
             }

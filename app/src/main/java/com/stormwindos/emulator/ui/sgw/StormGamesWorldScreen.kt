@@ -530,7 +530,7 @@ fun StormGamesWorldScreen(
             val tabs = listOf(
                 StormDropdownOption(
                     value = SgwStoreTab.ALL,
-                    label = stringResource(R.string.sgw_filter_all),
+                    label = stringResource(R.string.sgw_all_platforms),
                     iconRes = sgwPlatformIconRes(null),
                     badgeText = "$totalCatalogCount",
                 ),

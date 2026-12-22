@@ -219,8 +219,7 @@ public sealed class CatalogView : Grid
         {
             _filterChoices.Add((CatalogFilterKind.Platform, desc.Platform));
         }
-        _filterChoices.Add((CatalogFilterKind.Translations, null));
-        _filterChoices.Add((CatalogFilterKind.Updates, null));
+
 
         _filterCombo = new ComboBox
         {
@@ -298,7 +297,7 @@ public sealed class CatalogView : Grid
         filtersBar.Children.Add(_filterCombo);
         filtersBar.Children.Add(_sourceCombo);
         filtersBar.Children.Add(_regionCombo);
-        filtersBar.Children.Add(_modCombo);
+
         Children.Add(filtersBar);
         Grid.SetRow(filtersBar, 1);
 
@@ -563,7 +562,7 @@ public sealed class CatalogView : Grid
                 var (kind, plat) = _filterChoices[i];
                 string lbl = kind switch
                 {
-                    CatalogFilterKind.All => WindosLoc.T("CatalogFilterAll"),
+                    CatalogFilterKind.All => WindosLoc.T("FilterAllPlatforms"),
                     CatalogFilterKind.Platform when plat.HasValue => WindosUiLoc.GetPlatformDisplayName(plat.Value),
                     CatalogFilterKind.Translations => WindosLoc.T("CatalogFilterTranslations"),
                     CatalogFilterKind.Updates => string.Format(CultureInfo.InvariantCulture, WindosLoc.T("CatalogFilterUpdatesFmt"), updateCount),

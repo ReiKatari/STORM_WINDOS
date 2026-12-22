@@ -1,39 +1,39 @@
-# STORM WINDOS 1.10.10 - Release Notes
+# STORM WINDOS 1.10.11 - Release Notes
 
 ## English (en)
-- Block 26 unification and polish (E323-E329): unified STORM GAMES WORLD to the exact 3-dropdown STORM DREAM layout (removed inline Translations/Updates options and 4th MOD dropdown), replaced storage permission dialog with dark `StormModalDialog`, and added `UnifiedBackButton` below the Update Dialog card shell.
-- Preserves all 1.10.9 Block 25 fixes (E318-E322): bounded Update Dialog, upgraded dual-tap Haas Stereo Panorama DSP, first-launch dark storage permission prompt for `/storage/emulated/0/STORM WINDOS/`, and Controls-only FF/Rewind speed settings.
+- Block 27 unification and polish (E323, E330, E331): switched Row 1 SGW platform dropdown to localized `All Platforms` (12 locales, Android + Windows, removed Translations/Updates and 4th MOD dropdown on Windows), cleaned Pause Menu imports (0 `VideoInterlockCompactLine` banners), and added multi-line cheat input with localized `Add to code` button (Android + Windows).
+- Preserves all 1.10.10 Block 25-26 fixes (E318-E329): unified STORM GAMES WORLD layout, dark `StormModalDialog` storage prompt with bottom back button, streaming ROM I/O, and upgraded E319 Stereo Panorama DSP.
 
 ## Русский (ru)
-- Унификация и полировка блока 26 (E323-E329): каталог STORM GAMES WORLD приведен к единому 3-списковому макету STORM DREAM (убраны лишние пункты «Переводы» и «Обновления» и 4-й список MOD), диалог доступа к памяти переведен на темный `StormModalDialog`, добавлена кнопка `UnifiedBackButton` под карточкой окна обновлений.
-- Сохранены все исправления 1.10.9 блока 25 (E318-E322): корректная разметка окна обновлений, усиленная двухступенчатая стереопанорама Хааса, темный запрос доступа к `/storage/emulated/0/STORM WINDOS/` и перенос скоростей ускорения и перемотки в «Управление и геймпады».
+- Унификация и полировка блока 27 (E323, E330, E331): список платформ SGW переведен на «Все платформы» (12 локалей, Android + Windows, убраны «Переводы», «Обновления» и 4-й список MOD на Windows), очищен импорт `VideoInterlockCompactLine` в меню паузы, добавлен многострочный ввод читов с кнопкой «Добавить к коду» (Android + Windows).
+- Сохранены все исправления 1.10.10 блоков 25-26 (E318-E329): единый каталог STORM GAMES WORLD, темный запрос доступа к памяти `StormModalDialog` с нижней кнопкой «Назад», потоковое чтение ROM и усиленная стереопанорама E319.
 
 ## Español (es)
-- Bloque 26 (E323-E329): SGW 3 dropdowns (DREAM parity), StormModalDialog storage prompt, UnifiedBackButton in UpdateDialogCardShell. Incluye todas las correcciones de 1.10.9 (E318-E322).
+- Bloque 27 (E323, E330, E331): SGW All Platforms (12 locales, Android + Windows), clean Pause Menu, multi-line cheats + Add to code. Conserva todas las mejoras de 1.10.10 (E318-E329).
 
 ## Français (fr)
-- Bloc 26 (E323-E329): SGW 3 dropdowns (DREAM parity), StormModalDialog storage prompt, UnifiedBackButton in UpdateDialogCardShell. Inclut tous les correctifs de 1.10.9 (E318-E322).
+- Bloc 27 (E323, E330, E331): SGW All Platforms (12 locales, Android + Windows), clean Pause Menu, multi-line cheats + Add to code. Conserve toutes les améliorations de 1.10.10 (E318-E329).
 
 ## Deutsch (de)
-- Block 26 (E323-E329): SGW 3 dropdowns (DREAM parity), StormModalDialog storage prompt, UnifiedBackButton in UpdateDialogCardShell. Inklusive aller Korrekturen aus 1.10.9 (E318-E322).
+- Block 27 (E323, E330, E331): SGW All Platforms (12 locales, Android + Windows), clean Pause Menu, multi-line cheats + Add to code. Inklusive aller Verbesserungen aus 1.10.10 (E318-E329).
 
 ## Italiano (it)
-- Blocco 26 (E323-E329): SGW 3 dropdowns (DREAM parity), StormModalDialog storage prompt, UnifiedBackButton in UpdateDialogCardShell. Incluse tutte le correzioni di 1.10.9 (E318-E322).
+- Blocco 27 (E323, E330, E331): SGW All Platforms (12 locales, Android + Windows), clean Pause Menu, multi-line cheats + Add to code. Mantiene tutti i miglioramenti di 1.10.10 (E318-E329).
 
 ## Português (pt-BR)
-- Bloco 26 (E323-E329): SGW 3 dropdowns (DREAM parity), StormModalDialog storage prompt, UnifiedBackButton in UpdateDialogCardShell. Inclui todas as correções de 1.10.9 (E318-E322).
+- Bloco 27 (E323, E330, E331): SGW All Platforms (12 locales, Android + Windows), clean Pause Menu, multi-line cheats + Add to code. Mantém todas as melhorias de 1.10.10 (E318-E329).
 
 ## Bahasa Indonesia (id)
-- Blok 26 (E323-E329): SGW 3 dropdowns (DREAM parity), StormModalDialog storage prompt, UnifiedBackButton in UpdateDialogCardShell. Termasuk seluruh perbaikan 1.10.9 (E318-E322).
+- Blok 27 (E323, E330, E331): SGW All Platforms (12 locales, Android + Windows), clean Pause Menu, multi-line cheats + Add to code. Mempertahankan seluruh peningkatan 1.10.10 (E318-E329).
 
 ## 日本語 (ja)
-- ブロック 26 (E323-E329): SGW 3 dropdowns (DREAM parity), StormModalDialog storage prompt, UnifiedBackButton in UpdateDialogCardShell. 1.10.9 の全修正 (E318-E322) を収録。
+- ブロック 27 (E323, E330, E331): SGW All Platforms (12 locales, Android + Windows), clean Pause Menu, multi-line cheats + Add to code. 1.10.10 の全改善 (E318-E329) を収録。
 
 ## 한국어 (ko)
-- 블록 26 (E323-E329): SGW 3 dropdowns (DREAM parity), StormModalDialog storage prompt, UnifiedBackButton in UpdateDialogCardShell. 1.10.9 전체 수정 사항 (E318-E322) 포함.
+- 블록 27 (E323, E330, E331): SGW All Platforms (12 locales, Android + Windows), clean Pause Menu, multi-line cheats + Add to code. 1.10.10의 모든 개선 사항 (E318-E329) 포함.
 
 ## 简体中文 (zh-Hans)
-- 模块 26 (E323-E329): SGW 3 dropdowns (DREAM parity), StormModalDialog storage prompt, UnifiedBackButton in UpdateDialogCardShell. 包含 1.10.9 的全部修复 (E318-E322)。
+- 模块 27 (E323, E330, E331): SGW All Platforms (12 locales, Android + Windows), clean Pause Menu, multi-line cheats + Add to code. 保留 1.10.10 的全部改进 (E318-E329)。
 
 ## हिन्दी (hi)
-- ब्लॉक 26 (E323-E329): SGW 3 dropdowns (DREAM parity), StormModalDialog storage prompt, UnifiedBackButton in UpdateDialogCardShell. 1.10.9 के सभी सुधारों (E318-E322) सहित।
+- ब्लॉक 27 (E323, E330, E331): SGW All Platforms (12 locales, Android + Windows), clean Pause Menu, multi-line cheats + Add to code. 1.10.10 के सभी सुधार (E318-E329) शामिल।
