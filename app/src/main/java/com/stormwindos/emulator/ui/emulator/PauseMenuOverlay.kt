@@ -136,6 +136,7 @@ import com.stormwindos.emulator.model.RomEntry
 import com.stormwindos.emulator.ui.common.SettingsDialogScaffold
 import com.stormwindos.emulator.ui.common.StormBackButtonBottomPadding
 import com.stormwindos.emulator.ui.common.StormChoiceOption
+import com.stormwindos.emulator.ui.common.StormHintTrigger
 import com.stormwindos.emulator.ui.common.StormModalBackBarReservedHeight
 import com.stormwindos.emulator.ui.common.StormModalDialog
 import com.stormwindos.emulator.ui.common.StormPreferenceCardRow
@@ -2426,7 +2427,22 @@ private fun VideoSettingsDialog(
             }
 
             // AMD FSR 1 / FSR 3 selector with mode description
-            Text(stringResource(R.string.vid_fsr_section), color = colors.text, fontFamily = WatermelonMono, fontSize = 11.5.sp)
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(
+                    stringResource(R.string.vid_fsr_section),
+                    color = colors.text,
+                    fontFamily = WatermelonMono,
+                    fontSize = 11.5.sp,
+                    modifier = Modifier.weight(1f),
+                )
+                StormHintTrigger(
+                    title = stringResource(R.string.vid_fsr_section),
+                    message = stringResource(R.string.vid_fsr_mode_1_desc),
+                )
+            }
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
                 listOf(
                     0 to stringResource(R.string.off_label),
@@ -2630,6 +2646,9 @@ private fun AudioSettingsDialog(
     val context = LocalContext.current
     val prefs = remember(context) { PreferenceManager.getDefaultSharedPreferences(context.applicationContext) }
     var muted by remember { mutableStateOf(prefs.getBoolean("audio_muted", false)) }
+    var volumePct by remember {
+        mutableFloatStateOf(prefs.getInt("audio_volume", 100).coerceIn(0, 200).toFloat())
+    }
 
     StormModalDialog(onDismissRequest = onDismiss, showBottomBackButton = true, maxWidth = 520.dp) {
         Surface(
@@ -2643,6 +2662,11 @@ private fun AudioSettingsDialog(
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                     Text(stringResource(R.string.set_audio_title), color = colors.text, fontFamily = SpaceGrotesk, fontSize = 16.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                    StormHintTrigger(
+                        title = stringResource(R.string.set_audio_title),
+                        message = stringResource(R.string.set_audio_summary),
+                    )
+                    Spacer(Modifier.width(4.dp))
                     Icon(Icons.Filled.Close, contentDescription = null, tint = colors.text, modifier = Modifier.size(20.dp).clickable(onClick = onDismiss))
                 }
 
@@ -2656,6 +2680,45 @@ private fun AudioSettingsDialog(
                             NativeCore.nativeAudioPause(m)
                             onConfigApplied()
                         },
+                    )
+                }
+
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .alpha(if (muted) 0.42f else 1f),
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                        Text(
+                            text = stringResource(R.string.aud_master),
+                            color = colors.text,
+                            fontSize = 14.sp,
+                            modifier = Modifier.weight(1f),
+                        )
+                        Text(
+                            text = "${volumePct.roundToInt().coerceIn(0, 200)}%",
+                            color = colors.green,
+                            fontFamily = WatermelonMono,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold,
+                        )
+                    }
+                    Slider(
+                        value = volumePct.coerceIn(0f, 200f),
+                        onValueChange = { volumePct = it },
+                        onValueChangeFinished = {
+                            val clamped = volumePct.coerceIn(0f, 200f)
+                            WindosPrefs.setMasterVolume(clamped / 100f)
+                            onConfigApplied()
+                        },
+                        valueRange = 0f..200f,
+                        enabled = !muted,
+                        colors = SliderDefaults.colors(
+                            thumbColor = colors.green,
+                            activeTrackColor = colors.green,
+                            inactiveTrackColor = colors.switchOff,
+                        ),
+                        modifier = Modifier.fillMaxWidth(),
                     )
                 }
             }
@@ -2705,6 +2768,11 @@ private fun CompilerSettingsDialog(
                         fontWeight = FontWeight.Bold,
                         modifier = Modifier.weight(1f),
                     )
+                    StormHintTrigger(
+                        title = stringResource(R.string.compiler_dialog_title),
+                        message = stringResource(R.string.compiler_dialog_desc),
+                    )
+                    Spacer(Modifier.width(4.dp))
                     Icon(Icons.Filled.Close, contentDescription = null, tint = colors.text, modifier = Modifier.size(20.dp).clickable(onClick = onDismiss))
                 }
 

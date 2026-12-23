@@ -1,10 +1,13 @@
 package com.stormwindos.emulator.ui.emulator.bezel
 
 import android.graphics.Bitmap
+import android.graphics.Paint as AndroidPaint
 import android.graphics.Rect as AndroidRect
+import android.graphics.RectF as AndroidRectF
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -33,6 +36,13 @@ fun BezelOverlayView(
     modifier: Modifier = Modifier,
 ) {
     val alpha = opacity.coerceIn(0.15f, 1.0f)
+    val paint = remember {
+        AndroidPaint().apply {
+            isFilterBitmap = true
+        }
+    }
+    val srcRect = remember { AndroidRect() }
+    val dstRect = remember { AndroidRectF() }
     Canvas(modifier = modifier.fillMaxSize()) {
         val activeBitmap = when {
             plan.mode == BezelAdaptMode.PORTRAIT_DEDICATED && graphics.portraitBitmap != null -> graphics.portraitBitmap
@@ -57,6 +67,9 @@ fun BezelOverlayView(
                     srcNorm = NormalizedRect(0f, 0f, 1f, 1f),
                     dst = plan.bezelDrawRect,
                     alpha = alpha,
+                    paint = paint,
+                    srcRect = srcRect,
+                    dstRect = dstRect,
                 )
             }
 
@@ -66,14 +79,14 @@ fun BezelOverlayView(
                 val lDst = plan.leftStripDst
                 if (lSrc != null && lDst != null) {
                     drawRect(color = leftColor, topLeft = Offset(lDst.left, lDst.top), size = Size(lDst.width, lDst.height))
-                    drawImageRect(activeBitmap, lSrc, lDst, alpha)
+                    drawImageRect(activeBitmap, lSrc, lDst, alpha, paint, srcRect, dstRect)
                 }
 
                 val rSrc = plan.rightStripSrcNorm
                 val rDst = plan.rightStripDst
                 if (rSrc != null && rDst != null) {
                     drawRect(color = rightColor, topLeft = Offset(rDst.left, rDst.top), size = Size(rDst.width, rDst.height))
-                    drawImageRect(activeBitmap, rSrc, rDst, alpha)
+                    drawImageRect(activeBitmap, rSrc, rDst, alpha, paint, srcRect, dstRect)
                 }
 
                 // Draw top & bottom molded monitor bands framing the central screen
@@ -116,6 +129,9 @@ private fun DrawScope.drawImageRect(
     srcNorm: NormalizedRect,
     dst: Rect,
     alpha: Float,
+    paint: AndroidPaint,
+    srcRect: AndroidRect,
+    dstRect: AndroidRectF,
 ) {
     val sx = (srcNorm.left * bitmap.width).roundToInt().coerceIn(0, bitmap.width - 1)
     val sy = (srcNorm.top * bitmap.height).roundToInt().coerceIn(0, bitmap.height - 1)
@@ -123,12 +139,9 @@ private fun DrawScope.drawImageRect(
     val sh = (srcNorm.height * bitmap.height).roundToInt().coerceIn(1, bitmap.height - sy)
 
     drawIntoCanvas { canvas ->
-        val paint = android.graphics.Paint().apply {
-            isFilterBitmap = true
-            this.alpha = (alpha * 255f).roundToInt().coerceIn(0, 255)
-        }
-        val srcRect = AndroidRect(sx, sy, sx + sw, sy + sh)
-        val dstRect = android.graphics.RectF(dst.left, dst.top, dst.right, dst.bottom)
+        paint.alpha = (alpha * 255f).roundToInt().coerceIn(0, 255)
+        srcRect.set(sx, sy, sx + sw, sy + sh)
+        dstRect.set(dst.left, dst.top, dst.right, dst.bottom)
         canvas.nativeCanvas.drawBitmap(bitmap, srcRect, dstRect, paint)
     }
 }

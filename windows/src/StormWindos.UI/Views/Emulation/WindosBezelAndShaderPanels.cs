@@ -55,7 +55,7 @@ public sealed class WindosBezelGalleryPanel : StackPanel
         var hdr = new WrapPanel { Orientation = Orientation.Horizontal };
         hdr.Children.Add(new TextBlock
         {
-            Text = Loc("BezelGalleryTitle", "System Graphic Bezels (Landscape & Portrait Auto-Fit)", "Графические безелы системы (альбомный / портретный авто-подбор)"),
+            Text = Loc("BezelGalleryTitle", "System Graphic Bezels (Landscape & Portrait Auto-Fit)", "Графические безели системы (альбомный / портретный авто-подбор)"),
             FontSize = 12,
             FontWeight = FontWeight.Bold,
             Foreground = StormThemeBrushes.Accent,
@@ -115,7 +115,7 @@ public sealed class WindosBezelGalleryPanel : StackPanel
         };
         Children.Add(autoFitChk);
 
-        var portAdaptChk = new AuroraNeonCheckBox { Label = Loc("BezelPortraitAdaptTitle", "Auto-adapt 16:9 bezels for vertical orientation (no squish)", "Автоадаптация горизонтальных безелов под вертикальный вид"), IsChecked = prof.BezelPortraitAutoAdapt };
+        var portAdaptChk = new AuroraNeonCheckBox { Label = Loc("BezelPortraitAdaptTitle", "Auto-adapt 16:9 bezels for vertical orientation (no squish)", "Автоадаптация горизонтальных безелей под вертикальный вид"), IsChecked = prof.BezelPortraitAutoAdapt };
         portAdaptChk.IsCheckedChanged += (_, v) =>
         {
             prof.BezelPortraitAutoAdapt = v;
