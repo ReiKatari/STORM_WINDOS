@@ -629,7 +629,7 @@ private fun SettingsScreen(
     var searchQuery by rememberSaveable { mutableStateOf("") }
 
     var audioMuted by remember { mutableStateOf(prefs.getBoolean("audio_muted", false)) }
-    var audioVolume by remember { mutableFloatStateOf(prefs.getInt("audio_volume", 100).coerceIn(0, 100) / 100f) }
+    var audioVolume by remember { mutableFloatStateOf(prefs.getInt("audio_volume", 100).coerceIn(0, 200) / 100f) }
     var audioDrc by remember { mutableStateOf(prefs.getBoolean("audio_drc", true)) }
     var autoSaveOnExit by remember { mutableStateOf(prefs.getBoolean("auto_save_state_on_exit", false)) }
     var autoLoadOnLaunch by remember { mutableStateOf(prefs.getBoolean("auto_load_state_on_launch", false)) }
@@ -1325,7 +1325,11 @@ private fun SettingsScreen(
                 }
 
                 SettingsPage.AUDIO -> {
-                    StormDsPreferenceCategory(stringResource(R.string.set_audio_title))
+                    StormDsPreferenceCategory(
+                        title = stringResource(R.string.set_audio_title),
+                        hintTitle = stringResource(R.string.set_audio_title),
+                        hintMessage = stringResource(R.string.set_audio_summary),
+                    )
                     StormDsSwitchPreferenceCard(
                         title = stringResource(R.string.aud_mute),
                         checked = audioMuted,
@@ -1337,15 +1341,15 @@ private fun SettingsScreen(
                     )
                     StormDsSeekBarPreferenceCard(
                         title = stringResource(R.string.aud_master),
-                        valueText = "${(audioVolume * 100f).roundToInt()}%",
-                        value = (audioVolume * 100f).coerceIn(0f, 100f),
-                        valueRange = 0f..100f,
-                        formatValue = { "${it.roundToInt().coerceIn(0, 100)}%" },
+                        valueText = "${(audioVolume * 100f).roundToInt().coerceIn(0, 200)}%",
+                        value = (audioVolume * 100f).coerceIn(0f, 200f),
+                        valueRange = 0f..200f,
+                        formatValue = { "${it.roundToInt().coerceIn(0, 200)}%" },
                         enabled = !audioMuted,
                         onValueChangeFinished = { pct ->
-                            val clamped = (pct / 100f).coerceIn(0f, 1f)
+                            val clamped = (pct / 100f).coerceIn(0f, 2.0f)
                             audioVolume = clamped
-                            prefs.edit().putInt("audio_volume", pct.roundToInt().coerceIn(0, 100)).apply()
+                            WindosPrefs.setMasterVolume(clamped)
                         },
                     )
                     val audioLatMs = WindosPrefs.audioLatencyMsState.intValue
@@ -1703,7 +1707,11 @@ private fun WindosSettingsSystemPage(
     )
     val deviceInfo = stringResource(R.string.opt_device_info_fmt, WindosPrefs.detectedPrimaryAbi, WindosPrefs.detectedTotalRamMb, recLabel)
 
-    StormDsPreferenceCategory(stringResource(R.string.sys_engine_section))
+    StormDsPreferenceCategory(
+        title = stringResource(R.string.sys_engine_section),
+        hintTitle = stringResource(R.string.compiler_dialog_title),
+        hintMessage = stringResource(R.string.compiler_dialog_desc),
+    )
     StormDsPreferenceCard(
         title = "STORM CORE $cleanAppVer",
         summary = stringResource(R.string.sys_core_arch_subtitle),
@@ -2003,7 +2011,11 @@ private fun WindosSettingsVideoPage(
     )
     val curQ = fsrQualities.getOrElse(fsrQ.coerceIn(0, 5)) { fsrQualities[1] }
 
-    StormDsPreferenceCategory(stringResource(R.string.vid_fsr_section))
+    StormDsPreferenceCategory(
+        title = stringResource(R.string.vid_fsr_section),
+        hintTitle = stringResource(R.string.vid_fsr_section),
+        hintMessage = stringResource(R.string.vid_fsr_mode_1_desc),
+    )
     Box(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
         VideoInterlockBanner(
             state = interlock,

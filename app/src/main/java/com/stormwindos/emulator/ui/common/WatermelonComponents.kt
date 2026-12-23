@@ -49,11 +49,14 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.AlertDialog
 import androidx.compose.material.Icon
+import androidx.compose.material.IconButton
 import androidx.compose.material.Slider
 import androidx.compose.material.SliderDefaults
 import androidx.compose.material.Surface
 import androidx.compose.material.Text
+import androidx.compose.material.TextButton
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
@@ -131,6 +134,7 @@ import com.stormwindos.emulator.ui.theme.SpaceGrotesk
 import com.stormwindos.emulator.ui.theme.WatermelonMono
 import com.stormwindos.emulator.ui.theme.findComponentActivity
 import com.stormwindos.emulator.ui.theme.watermelon
+import androidx.compose.foundation.layout.navigationBars
 
 @Composable
 fun WatermelonSwitch(
@@ -286,7 +290,7 @@ fun stormTopSystemBarInsets(): WindowInsets =
         .union(WindowInsets.displayCutout.only(WindowInsetsSides.Top))
 
 @Composable
-fun stormBottomSystemBarInsets(): WindowInsets = WindowInsets(0, 0, 0, 0)
+fun stormBottomSystemBarInsets(): WindowInsets = WindowInsets.navigationBars.union(WindowInsets.displayCutout.only(WindowInsetsSides.Bottom))
 
 @Composable
 fun stormHorizontalSafeInsets(): WindowInsets =
@@ -316,7 +320,7 @@ fun Modifier.stormAllSystemBarsPadding(): Modifier = composed {
 
 val StormBackButtonSize: Dp = 42.dp
 val StormBackButtonLandscapeSize: Dp = 38.dp
-val StormBackButtonIconSize: Dp = 20.dp
+val StormBackButtonIconSize: Dp = 19.dp
 val StormBackButtonTopPadding: Dp = 6.dp
 val StormBackButtonBottomPadding: Dp = 6.dp
 val StormModalBackBarReservedHeight: Dp = StormBackButtonSize + StormBackButtonTopPadding + StormBackButtonBottomPadding + 6.dp
@@ -672,22 +676,104 @@ fun StormDsSwitch(
 }
 
 @Composable
-fun StormDsPreferenceCategory(
+fun StormHintTrigger(
     title: String,
+    message: String,
+    contentDescription: String? = title,
+    tint: Color = watermelon.text2,
     modifier: Modifier = Modifier,
 ) {
     val colors = watermelon
-    Text(
-        text = title.uppercase(),
-        color = colors.green,
-        fontFamily = SpaceGrotesk,
-        fontSize = 12.5.sp,
-        fontWeight = FontWeight.Bold,
-        letterSpacing = 1.0.sp,
+    var showHint by remember { mutableStateOf(false) }
+
+    IconButton(
+        onClick = { showHint = true },
+        modifier = modifier.size(30.dp),
+    ) {
+        Icon(
+            imageVector = Icons.Filled.Info,
+            contentDescription = contentDescription,
+            tint = tint,
+            modifier = Modifier.size(18.dp),
+        )
+    }
+
+    if (showHint) {
+        StormModalDialog(
+            onDismissRequest = { showHint = false },
+            showBottomBackButton = true,
+            maxWidth = 420.dp,
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(colors.surface2, RoundedCornerShape(16.dp))
+                    .border(1.dp, colors.line, RoundedCornerShape(16.dp))
+                    .padding(20.dp),
+            ) {
+                Text(
+                    text = title,
+                    color = colors.text,
+                    fontFamily = SpaceGrotesk,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 15.sp,
+                )
+                Spacer(Modifier.height(10.dp))
+                Text(
+                    text = message,
+                    color = colors.text2,
+                    fontSize = 13.sp,
+                    lineHeight = 18.sp,
+                )
+                Spacer(Modifier.height(14.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.End,
+                ) {
+                    TextButton(onClick = { showHint = false }) {
+                        Text(
+                            text = stringResource(R.string.ok),
+                            color = colors.green,
+                            fontWeight = FontWeight.Bold,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun StormDsPreferenceCategory(
+    title: String,
+    modifier: Modifier = Modifier,
+    hintTitle: String? = null,
+    hintMessage: String? = null,
+) {
+    val colors = watermelon
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
         modifier = modifier
             .fillMaxWidth()
-            .padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 8.dp),
-    )
+            .padding(start = 20.dp, end = 14.dp, top = 20.dp, bottom = 8.dp),
+    ) {
+        Text(
+            text = title.uppercase(),
+            color = colors.green,
+            fontFamily = SpaceGrotesk,
+            fontSize = 12.5.sp,
+            fontWeight = FontWeight.Bold,
+            letterSpacing = 1.0.sp,
+            modifier = Modifier.weight(1f),
+        )
+        if (!hintMessage.isNullOrBlank()) {
+            StormHintTrigger(
+                title = hintTitle?.takeIf { it.isNotBlank() } ?: title,
+                message = hintMessage,
+                tint = colors.green.copy(alpha = 0.85f),
+            )
+        }
+    }
 }
 
 @Composable

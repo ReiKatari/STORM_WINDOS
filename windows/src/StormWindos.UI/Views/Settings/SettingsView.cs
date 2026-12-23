@@ -142,6 +142,7 @@ public class SettingsView : Grid
             AuroraTactileFeedbackService.Instance.PlayAchievementChime();
             CommitSave(showBanner: true);
         };
+        StormTooltipHelper.SetTip(savePill, WindosLoc.T("SaveSettingsBtn"));
         topRight.Children.Add(savePill);
         topHeader.Children.Add(topRight);
         Grid.SetColumn(topRight, 1);
@@ -339,6 +340,7 @@ public class SettingsView : Grid
             }
             LoadTab(idx);
         };
+        StormTooltipHelper.SetTip(btn, WindosLoc.T(title));
         _tabsRail.Children.Add(btn);
         _tabButtons.Add((idx, icon, title, btn));
     }
@@ -521,6 +523,13 @@ public class SettingsView : Grid
         coreCard.Child = coreCol;
         p.Children.Add(coreCard);
 
+        string optDescKey = s.OptimizationProfile switch
+        {
+            StormOptimizationProfile.Lite => "OptLiteDesc",
+            StormOptimizationProfile.Balanced => "OptBalancedDesc",
+            StormOptimizationProfile.HighAccuracy => "OptAccuracyDesc",
+            _ => "OptPerformanceDesc",
+        };
         p.Children.Add(CreateSectionTitle(WindosLoc.T("OptProfileTitle")));
         p.Children.Add(CreateCombo(WindosLoc.T("OptProfileTitle") + ":",
         [
@@ -559,14 +568,7 @@ public class SettingsView : Grid
                 s.AudioHighpassMode = StormAudioHighpassMode.Accurate;
                 s.RewindBufferMb = Math.Max(s.RewindBufferMb, 24);
             }
-        }, reloadAfter: true));
-        string optDescKey = s.OptimizationProfile switch
-        {
-            StormOptimizationProfile.Lite => "OptLiteDesc",
-            StormOptimizationProfile.Balanced => "OptBalancedDesc",
-            StormOptimizationProfile.HighAccuracy => "OptAccuracyDesc",
-            _ => "OptPerformanceDesc",
-        };
+        }, reloadAfter: true, tooltip: WindosLoc.T(optDescKey)));
         p.Children.Add(new TextBlock
         {
             Text = WindosLoc.T(optDescKey),
@@ -585,6 +587,14 @@ public class SettingsView : Grid
 
         p.Children.Add(CreateSectionTitle(WindosLoc.T("SetSecCoreBios")));
         string[] compProfiles = ["auto", "compatibility", "balanced", "performance", "ultra"];
+        string compDescKey = effectiveProfileIdx switch
+        {
+            1 => "CompilerProfileCompatibilityDesc",
+            2 => "CompilerProfileBalancedDesc",
+            3 => "CompilerProfilePerformanceDesc",
+            4 => "CompilerProfileUltraDesc",
+            _ => "CompilerProfileAutoDesc",
+        };
         p.Children.Add(CreateCombo(
             WindosUiLoc.T("SetCompilerModeLabel"),
             [
@@ -603,15 +613,8 @@ public class SettingsView : Grid
                     StormWindosUiState.Instance.Emulator.ApplySettings(s);
                 }
             },
-            reloadAfter: true));
-        string compDescKey = effectiveProfileIdx switch
-        {
-            1 => "CompilerProfileCompatibilityDesc",
-            2 => "CompilerProfileBalancedDesc",
-            3 => "CompilerProfilePerformanceDesc",
-            4 => "CompilerProfileUltraDesc",
-            _ => "CompilerProfileAutoDesc",
-        };
+            reloadAfter: true,
+            tooltip: WindosUiLoc.T(compDescKey)));
         p.Children.Add(new TextBlock
         {
             Text = WindosUiLoc.T(compDescKey),
@@ -1125,7 +1128,7 @@ public class SettingsView : Grid
             s.FrameGeneration = v;
             StormWindosUiState.Instance.NotifySkinOrOverlayChanged();
             Dispatcher.UIThread.Post(ReloadActiveTabPreservingScroll);
-        });
+        }, tooltip: WindosLoc.T("FrameGenNote"));
         fgCheck.IsEnabled = !isLiteProfile;
         fgCheck.Opacity = isLiteProfile ? 0.5 : 1.0;
         p.Children.Add(fgCheck);
@@ -2392,7 +2395,7 @@ public class SettingsView : Grid
         TextWrapping = TextWrapping.Wrap
     };
 
-    private Control CreateCheck(string label, bool initial, Action<bool> onChange)
+    private Control CreateCheck(string label, bool initial, Action<bool> onChange, string? tooltip = null)
     {
         var cb = new AuroraNeonCheckBox { Label = label, IsChecked = initial, Margin = new Thickness(0, 2) };
         cb.IsCheckedChanged += (_, chk) =>
@@ -2400,10 +2403,11 @@ public class SettingsView : Grid
             onChange(chk);
             CommitSave();
         };
+        StormTooltipHelper.SetTip(cb, tooltip ?? label);
         return cb;
     }
 
-    private Grid CreateSlider(string label, double min, double max, double initial, string unit, Action<double> onChange, Func<double, double>? quantize = null)
+    private Grid CreateSlider(string label, double min, double max, double initial, string unit, Action<double> onChange, Func<double, double>? quantize = null, string? tooltip = null)
     {
         double initVal = quantize != null ? quantize(initial) : initial;
         var g = new Grid { Margin = new Thickness(0, 4), RowDefinitions = new RowDefinitions("Auto,Auto") };
@@ -2417,12 +2421,14 @@ public class SettingsView : Grid
             onChange(qv);
             ScheduleDebouncedSave();
         };
+        StormTooltipHelper.SetTip(g, tooltip ?? label);
+        StormTooltipHelper.SetTip(slider, tooltip ?? label);
         g.Children.Add(slider);
         Grid.SetRow(slider, 1);
         return g;
     }
 
-    private Grid CreateCombo(string label, string[] options, int selectedIndex, Action<int> onSelect, bool reloadAfter = false)
+    private Grid CreateCombo(string label, string[] options, int selectedIndex, Action<int> onSelect, bool reloadAfter = false, string? tooltip = null)
     {
         var g = new Grid { ColumnDefinitions = new ColumnDefinitions("*,210"), Margin = new Thickness(0, 4) };
         g.Children.Add(new TextBlock
@@ -2453,12 +2459,14 @@ public class SettingsView : Grid
                 }
             }
         };
+        StormTooltipHelper.SetTip(g, tooltip ?? label);
+        StormTooltipHelper.SetTip(combo, tooltip ?? label);
         g.Children.Add(combo);
         Grid.SetColumn(combo, 1);
         return g;
     }
 
-    private Grid CreateTextRow(string label, string initial, Action<string> onChange)
+    private Grid CreateTextRow(string label, string initial, Action<string> onChange, string? tooltip = null)
     {
         var g = new Grid { ColumnDefinitions = new ColumnDefinitions("*,210"), Margin = new Thickness(0, 4) };
         g.Children.Add(new TextBlock
@@ -2476,12 +2484,14 @@ public class SettingsView : Grid
             onChange(tb.Text ?? string.Empty);
             ScheduleDebouncedSave();
         };
+        StormTooltipHelper.SetTip(g, tooltip ?? label);
+        StormTooltipHelper.SetTip(tb, tooltip ?? label);
         g.Children.Add(tb);
         Grid.SetColumn(tb, 1);
         return g;
     }
 
-    private Grid CreatePathRow(string label, string initial, string[] patterns, Action<string> onTextChange, Action<string> onPicked)
+    private Grid CreatePathRow(string label, string initial, string[] patterns, Action<string> onTextChange, Action<string> onPicked, string? tooltip = null)
     {
         var g = new Grid { ColumnDefinitions = new ColumnDefinitions("*,180,Auto"), Margin = new Thickness(0, 4) };
         g.Children.Add(new TextBlock
@@ -2495,6 +2505,8 @@ public class SettingsView : Grid
         });
         var tb = new TextBox { Text = initial, Height = 30, MinWidth = 0 };
         tb.TextChanged += (_, _) => onTextChange(tb.Text ?? string.Empty);
+        StormTooltipHelper.SetTip(g, tooltip ?? label);
+        StormTooltipHelper.SetTip(tb, tooltip ?? label);
         g.Children.Add(tb);
         Grid.SetColumn(tb, 1);
         var btn = new Button
@@ -2506,6 +2518,7 @@ public class SettingsView : Grid
             Padding = new Thickness(10, 0),
             Cursor = new Cursor(StandardCursorType.Hand)
         };
+        StormTooltipHelper.SetTip(btn, WindosLoc.T("BtnBrowse"));
         btn.Click += async (_, _) =>
         {
             var top = TopLevel.GetTopLevel(this);

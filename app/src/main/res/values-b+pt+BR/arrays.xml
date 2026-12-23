@@ -14,4 +14,11 @@
         <item>STORM COMPILER rápido com cache de 64 MB, superblocos e ciclos máximos</item>
         <item>Encadeamento máximo, cache de 128 MB, MRU e impulso de ciclos 1.2x</item>
     </string-array>
+    <string-array name="storm_compiler_profile_values">
+        <item>auto</item>
+        <item>compatibility</item>
+        <item>balanced</item>
+        <item>performance</item>
+        <item>ultra</item>
+    </string-array>
 </resources>

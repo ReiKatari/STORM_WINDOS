@@ -81,6 +81,7 @@ import com.stormwindos.emulator.model.OverlayLayoutPreset
 import com.stormwindos.emulator.model.RomEntry
 import com.stormwindos.emulator.ui.common.StormChoiceOption
 import com.stormwindos.emulator.ui.common.StormColorPill
+import com.stormwindos.emulator.ui.common.StormHintTrigger
 import com.stormwindos.emulator.ui.common.StormModalDialog
 import com.stormwindos.emulator.ui.common.StormSettingsChoiceDialog
 import com.stormwindos.emulator.ui.common.WatermelonCard
@@ -356,6 +357,11 @@ fun RomConfigTab(
                         lineHeight = 13.5.sp,
                     )
                 }
+                StormHintTrigger(
+                    title = stringResource(R.string.rom_config_section_system),
+                    message = stringResource(R.string.v870_rom_config_overrides_desc) + "\n" + stringResource(R.string.v870_rom_config_global_desc),
+                    tint = colors.text2,
+                )
             }
         }
 
@@ -446,7 +452,19 @@ fun RomConfigTab(
         }
 
         if (showSystem) {
-            WatermelonSectionLabel(stringResource(R.string.rom_config_section_system))
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                WatermelonSectionLabel(
+                    stringResource(R.string.rom_config_section_system),
+                    modifier = Modifier.weight(1f),
+                )
+                StormHintTrigger(
+                    title = stringResource(R.string.compiler_dialog_title),
+                    message = stringResource(R.string.compiler_dialog_desc),
+                )
+            }
             WatermelonCard {
                 Column {
                     ConfigRow(

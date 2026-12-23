@@ -831,6 +831,8 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                                 onResetVrHead = { resetVfx1HeadTracking() },
                                 onToggleVrMode = { cycleVrMode() },
                                 onSwapDisk = { swapNextDisk() },
+                                skinId = effectiveSkinId,
+                                skinKeyOverride = skinKey,
                             )
                             }
                         }

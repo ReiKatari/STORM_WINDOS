@@ -221,12 +221,7 @@ public sealed class CatalogView : Grid
         }
 
 
-        _filterCombo = new ComboBox
-        {
-            MinWidth = 250,
-            ItemTemplate = StormDropdownIcons.ItemTemplate,
-            VerticalAlignment = VerticalAlignment.Center
-        };
+        _filterCombo = StormPlatformDropdownHelper.CreateIconDropdown(minWidth: 250, maxWidth: 340);
         _filterCombo.SelectionChanged += (_, _) =>
         {
             if (_suppressComboEvents || _filterCombo.SelectedIndex < 0 || _filterCombo.SelectedIndex >= _filterChoices.Count) return;
@@ -238,12 +233,7 @@ public sealed class CatalogView : Grid
             RebuildCards();
         };
 
-        _sourceCombo = new ComboBox
-        {
-            MinWidth = 175,
-            ItemTemplate = StormDropdownIcons.ItemTemplate,
-            VerticalAlignment = VerticalAlignment.Center
-        };
+        _sourceCombo = StormPlatformDropdownHelper.CreateIconDropdown(minWidth: 175, maxWidth: 280);
         _sourceCombo.SelectionChanged += (_, _) =>
         {
             if (_suppressComboEvents || _sourceCombo.SelectedIndex < 0 || _sourceCombo.SelectedIndex >= _sourceChoices.Count) return;
@@ -255,12 +245,7 @@ public sealed class CatalogView : Grid
             RebuildCards();
         };
 
-        _regionCombo = new ComboBox
-        {
-            MinWidth = 145,
-            ItemTemplate = StormDropdownIcons.ItemTemplate,
-            VerticalAlignment = VerticalAlignment.Center
-        };
+        _regionCombo = StormPlatformDropdownHelper.CreateIconDropdown(minWidth: 145, maxWidth: 220);
         _regionCombo.SelectionChanged += (_, _) =>
         {
             if (_suppressComboEvents || _regionCombo.SelectedIndex < 0 || _regionCombo.SelectedIndex >= _regionChoices.Count) return;
@@ -270,12 +255,7 @@ public sealed class CatalogView : Grid
             RebuildCards();
         };
 
-        _modCombo = new ComboBox
-        {
-            MinWidth = 170,
-            ItemTemplate = StormDropdownIcons.ItemTemplate,
-            VerticalAlignment = VerticalAlignment.Center
-        };
+        _modCombo = StormPlatformDropdownHelper.CreateIconDropdown(minWidth: 170, maxWidth: 260);
         _modCombo.SelectionChanged += (_, _) =>
         {
             if (_suppressComboEvents || _modCombo.SelectedIndex < 0) return;
@@ -555,7 +535,7 @@ public sealed class CatalogView : Grid
         _suppressComboEvents = true;
         try
         {
-            var items = new List<DropdownOptionItem>(_filterChoices.Count);
+            var items = new List<StormDropdownOptionItem>(_filterChoices.Count);
             int selIdx = 0;
             for (int i = 0; i < _filterChoices.Count; i++)
             {
@@ -570,12 +550,12 @@ public sealed class CatalogView : Grid
                 };
                 string icon = kind switch
                 {
-                    CatalogFilterKind.Platform when plat.HasValue => WindosUiLoc.GetPlatformIconFile(plat.Value),
+                    CatalogFilterKind.Platform when plat.HasValue => StormPlatformDropdownHelper.GetPlatformIconFile(plat.Value),
                     CatalogFilterKind.Translations => "ic_cat_translations.png",
                     CatalogFilterKind.Updates => "ic_cat_recent.png",
                     _ => "ic_plat_all.png"
                 };
-                items.Add(new DropdownOptionItem(lbl, icon));
+                items.Add(new StormDropdownOptionItem { Key = plat?.ToString() ?? kind.ToString(), Label = lbl, IconFile = icon });
                 if (kind == _activeFilter && (kind != CatalogFilterKind.Platform || plat == _activePlatform))
                 {
                     selIdx = i;
@@ -586,12 +566,12 @@ public sealed class CatalogView : Grid
 
             // Source / Team Dropdown (Rule 25)
             _sourceChoices.Clear();
-            var sourceItems = new List<DropdownOptionItem>
+            var sourceItems = new List<StormDropdownOptionItem>
             {
-                new(WindosLoc.T("CatalogFilterAll"), StormDropdownIcons.GetSgwSourceIconFile("ALL")),
-                new("STORM TEAM", StormDropdownIcons.GetSgwSourceIconFile("STORM_TEAM")),
-                new(WindosLoc.T("CatalogFilterTranslations"), StormDropdownIcons.GetSgwSourceIconFile("TRANSLATIONS")),
-                new(WindosLoc.T("CatalogInstalledBadge"), StormDropdownIcons.GetSgwSourceIconFile("INSTALLED")),
+                new() { Key = "ALL", Label = WindosLoc.T("CatalogFilterAll"), IconFile = StormPlatformDropdownHelper.GetSourceTeamIconFile("ALL") },
+                new() { Key = "STORM_TEAM", Label = "STORM TEAM", IconFile = StormPlatformDropdownHelper.GetSourceTeamIconFile("STORM_TEAM") },
+                new() { Key = "TRANSLATIONS", Label = WindosLoc.T("CatalogFilterTranslations"), IconFile = StormPlatformDropdownHelper.GetSourceTeamIconFile("TRANSLATIONS") },
+                new() { Key = "INSTALLED", Label = WindosLoc.T("CatalogInstalledBadge"), IconFile = StormPlatformDropdownHelper.GetSourceTeamIconFile("INSTALLED") },
             };
             _sourceChoices.Add((CatalogSourceKind.All, null));
             _sourceChoices.Add((CatalogSourceKind.StormTeam, null));
@@ -607,7 +587,7 @@ public sealed class CatalogView : Grid
             foreach (string team in otherTeams)
             {
                 _sourceChoices.Add((CatalogSourceKind.Team, team));
-                sourceItems.Add(new DropdownOptionItem(team, StormDropdownIcons.GetSgwSourceIconFile(team)));
+                sourceItems.Add(new StormDropdownOptionItem { Key = team, Label = team, IconFile = StormPlatformDropdownHelper.GetSourceTeamIconFile(team) });
             }
             int srcSelIdx = 0;
             for (int i = 0; i < _sourceChoices.Count; i++)
@@ -636,13 +616,13 @@ public sealed class CatalogView : Grid
                 ("KR", "KOR"),
                 ("RU", "RUS"),
             ];
-            var regionItems = new List<DropdownOptionItem>(regions.Length);
+            var regionItems = new List<StormDropdownOptionItem>(regions.Length);
             int regSelIdx = 0;
             for (int i = 0; i < regions.Length; i++)
             {
                 var (code, lbl) = regions[i];
                 _regionChoices.Add(code);
-                regionItems.Add(new DropdownOptionItem(lbl, StormDropdownIcons.GetSgwRegionIconFile(code)));
+                regionItems.Add(new StormDropdownOptionItem { Key = code ?? "ALL", Label = lbl, IconFile = StormPlatformDropdownHelper.GetRegionIconFile(code) });
                 if (string.Equals(code, _activeRegion, StringComparison.OrdinalIgnoreCase))
                 {
                     regSelIdx = i;
@@ -651,12 +631,12 @@ public sealed class CatalogView : Grid
             _regionCombo.ItemsSource = regionItems;
             _regionCombo.SelectedIndex = regSelIdx;
 
-            DropdownOptionItem[] modItems =
+            StormDropdownOptionItem[] modItems =
             [
-                new(WindosLoc.T("CatalogFilterAll"), "ic_cat_all_games.png"),
-                new(WindosUiLoc.T("ModChipAll"), "ic_cat_translations.png"),
-                new(WindosUiLoc.T("ModChipModRus"), "ic_cat_translations.png"),
-                new(WindosUiLoc.T("ModChipRus"), "ic_cat_translations.png"),
+                new() { Key = "ALL", Label = WindosLoc.T("CatalogFilterAll"), IconFile = "ic_cat_all_games.png" },
+                new() { Key = "MOD_ALL", Label = WindosUiLoc.T("ModChipAll"), IconFile = "ic_cat_translations.png" },
+                new() { Key = "MOD_RUS", Label = WindosUiLoc.T("ModChipModRus"), IconFile = "ic_cat_translations.png" },
+                new() { Key = "RUS", Label = WindosUiLoc.T("ModChipRus"), IconFile = "ic_cat_translations.png" },
             ];
             _modCombo.ItemsSource = modItems;
             _modCombo.SelectedIndex = Math.Clamp((int)_activeModFilter, 0, modItems.Length - 1);

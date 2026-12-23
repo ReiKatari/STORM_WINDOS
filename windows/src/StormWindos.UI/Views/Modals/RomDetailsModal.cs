@@ -12,6 +12,7 @@ using Storm.AuroraFluid.Kit.Services;
 using StormWindos.Core.Configuration;
 using StormWindos.Core.Library;
 using StormWindos.Core.Localization;
+using StormWindos.Core.Native;
 using StormWindos.Core.Paths;
 using StormWindos.Core.Subsystems;
 using StormWindos.UI.Common;
@@ -68,6 +69,7 @@ public class RomDetailsModal : AuroraGlassCard
             Content = new AuroraVectorIcon { Kind = AuroraIconKind.WindowClose, Size = 13 }
         };
         closeBtn.Click += (_, _) => CloseRequested?.Invoke();
+        StormTooltipHelper.SetTip(closeBtn, WindosLoc.T("ActionClose"));
         header.Children.Add(closeBtn);
         Grid.SetColumn(closeBtn, 2);
         mainGrid.Children.Add(header);
@@ -76,6 +78,7 @@ public class RomDetailsModal : AuroraGlassCard
         AddTabHeader(0, AuroraIconKind.InfoCrystal, WindosLoc.T("RomDetailsTabInfo"));
         AddTabHeader(1, AuroraIconKind.CheatMatrix, WindosLoc.T("InspectorBtnCheats"));
         AddTabHeader(2, AuroraIconKind.SaveSlotRibbon, WindosLoc.T("RomDetailsTabSaves"));
+        AddTabHeader(3, AuroraIconKind.SettingsCore, WindosLoc.T("MenuSettings"));
         mainGrid.Children.Add(_tabBar);
         Grid.SetRow(_tabBar, 1);
 
@@ -87,11 +90,12 @@ public class RomDetailsModal : AuroraGlassCard
 
         WindosLoc.LanguageChanged += _ => Avalonia.Threading.Dispatcher.UIThread.Post(() =>
         {
-            if (_tabLabels.Count >= 3)
+            if (_tabLabels.Count >= 4)
             {
                 _tabLabels[0].Text = WindosLoc.T("RomDetailsTabInfo");
                 _tabLabels[1].Text = WindosLoc.T("InspectorBtnCheats");
                 _tabLabels[2].Text = WindosLoc.T("RomDetailsTabSaves");
+                _tabLabels[3].Text = WindosLoc.T("MenuSettings");
             }
             LoadTab(_selectedTab);
         });
@@ -126,6 +130,7 @@ public class RomDetailsModal : AuroraGlassCard
             AuroraTactileFeedbackService.Instance.PlayClick();
             LoadTab(idx);
         };
+        StormTooltipHelper.SetTip(btn, title);
         _tabBar.Children.Add(btn);
     }
 
@@ -155,6 +160,7 @@ public class RomDetailsModal : AuroraGlassCard
             case 0: BuildInfoTab(stack); break;
             case 1: BuildCheatsTab(stack); break;
             case 2: BuildSavesTab(stack); break;
+            case 3: BuildConfigTab(stack); break;
         }
         scroll.Content = stack;
         _tabContent.Content = scroll;
@@ -333,6 +339,7 @@ public class RomDetailsModal : AuroraGlassCard
                 rg.Children.Add(cb);
 
                 var del = new Button { Width = 28, Height = 28, Background = Brushes.Transparent, BorderThickness = new Thickness(0), Cursor = new Cursor(StandardCursorType.Hand), Content = new AuroraVectorIcon { Kind = AuroraIconKind.TrashClean, Size = 13 } };
+                StormTooltipHelper.SetTip(del, WindosLoc.T("BtnRemoveFolder"));
                 del.Click += (_, _) =>
                 {
                     cheats.RemoveCheat(idx, romKey);
@@ -353,6 +360,7 @@ public class RomDetailsModal : AuroraGlassCard
         var codeBox = new TextBox { PlaceholderText = WindosLoc.T("CheatCodePlaceholder"), MinHeight = 64, MaxHeight = 156, AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, IsEnabled = !cheatsBlocked };
         var addToCodeBtn = new AuroraVolumetricButton { Height = 32, MinWidth = 150, Padding = new Thickness(12, 0), IsEnabled = !cheatsBlocked };
         addToCodeBtn.Content = new TextBlock { Text = WindosLoc.T("CheatAddToCode"), FontSize = 11.5, FontWeight = FontWeight.SemiBold, Foreground = StormThemeBrushes.PrimaryText, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+        StormTooltipHelper.SetTip(addToCodeBtn, WindosLoc.T("CheatAddToCode"));
         addToCodeBtn.Click += (_, _) =>
         {
             string cur = codeBox.Text ?? string.Empty;
@@ -363,6 +371,7 @@ public class RomDetailsModal : AuroraGlassCard
         };
         var addBtn = new AuroraVolumetricButton { Height = 32, Width = 180, HorizontalAlignment = HorizontalAlignment.Left, IsEnabled = !cheatsBlocked };
         addBtn.Content = new TextBlock { Text = WindosLoc.T("BtnAddCheatCode"), FontSize = 11.5, FontWeight = FontWeight.SemiBold, Foreground = StormThemeBrushes.PrimaryText, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+        StormTooltipHelper.SetTip(addBtn, WindosLoc.T("BtnAddCheatCode"));
         addBtn.Click += (_, _) =>
         {
             string n = (nameBox.Text ?? string.Empty).Trim();
@@ -440,6 +449,7 @@ public class RomDetailsModal : AuroraGlassCard
             if (exists)
             {
                 var delBtn = new Button { Width = 28, Height = 28, Background = Brushes.Transparent, BorderThickness = new Thickness(0), Cursor = new Cursor(StandardCursorType.Hand), Content = new AuroraVectorIcon { Kind = AuroraIconKind.TrashClean, Size = 13 } };
+                StormTooltipHelper.SetTip(delBtn, WindosLoc.T("BtnRemoveFolder"));
                 delBtn.Click += (_, _) =>
                 {
                     try { File.Delete(slotPath); } catch { }
@@ -454,11 +464,162 @@ public class RomDetailsModal : AuroraGlassCard
         }
     }
 
+    private void BuildConfigTab(StackPanel stack)
+    {
+        var ui = StormWindosUiState.Instance;
+        string globalLbl = WindosUiLoc.T("ScaleDefault");
+
+        StormVideoFilter? pendingFilter = _rom.OverrideVideoFilter;
+        WindosScaleMode? pendingScale = _rom.OverrideScaleMode;
+        float? pendingFastForward = _rom.OverrideFastForwardMultiplier;
+        bool? pendingRewind = _rom.OverrideRewindEnabled;
+
+        stack.Children.Add(new TextBlock
+        {
+            Text = _rom.GetCleanTitleBeforeYear(),
+            FontSize = 12,
+            FontWeight = FontWeight.SemiBold,
+            Foreground = StormThemeBrushes.PrimaryText,
+            TextTrimming = TextTrimming.CharacterEllipsis,
+            Margin = new Thickness(0, 0, 0, 4)
+        });
+
+        ComboBox AddComboRow(string label, string[] items, int selectedIdx, Action<int> onPick)
+        {
+            var g = new Grid { ColumnDefinitions = new ColumnDefinitions("210,*"), ColumnSpacing = 8, Margin = new Thickness(0, 2) };
+            var lbl = new TextBlock
+            {
+                Text = label,
+                FontSize = 11.5,
+                Foreground = StormThemeBrushes.SecondaryText,
+                VerticalAlignment = VerticalAlignment.Center,
+                TextTrimming = TextTrimming.CharacterEllipsis
+            };
+            g.Children.Add(lbl);
+            var cb = new ComboBox
+            {
+                ItemsSource = items,
+                SelectedIndex = Math.Clamp(selectedIdx, 0, Math.Max(0, items.Length - 1)),
+                HorizontalAlignment = HorizontalAlignment.Stretch,
+                FontSize = 11.5
+            };
+            cb.SelectionChanged += (_, _) =>
+            {
+                if (cb.SelectedIndex >= 0) onPick(cb.SelectedIndex);
+            };
+            StormTooltipHelper.SetTip(cb, label);
+            StormTooltipHelper.SetTip(g, label);
+            g.Children.Add(cb);
+            Grid.SetColumn(cb, 1);
+            stack.Children.Add(g);
+            return cb;
+        }
+
+        string[] filterNames =
+        [
+            globalLbl,
+            WindosLoc.T("FilterNearest"),
+            WindosLoc.T("FilterBilinear"),
+            WindosLoc.T("FilterLcdGrid"),
+            WindosLoc.T("FilterRgbSubpixel"),
+            WindosLoc.T("FilterXbrzLite"),
+            WindosLoc.T("FilterCrtScanlines"),
+            WindosLoc.T("FilterSharpBilinear"),
+            WindosLoc.T("FilterFsr1"),
+            WindosLoc.T("FilterFsr3"),
+        ];
+        int filterIdx = pendingFilter.HasValue ? (int)pendingFilter.Value + 1 : 0;
+        AddComboRow(WindosLoc.T("SetVideoFilterLabel"), filterNames, filterIdx, idx =>
+        {
+            pendingFilter = idx == 0 ? null : (StormVideoFilter)(idx - 1);
+        });
+
+        string[] scaleNames =
+        [
+            globalLbl,
+            WindosLoc.T("SetAspectKeep"),
+            WindosLoc.T("SetAspectInt"),
+            WindosLoc.T("SetAspectStretch"),
+        ];
+        int scaleIdx = pendingScale.HasValue ? (int)pendingScale.Value + 1 : 0;
+        AddComboRow(WindosLoc.T("SetAspectModeLabel"), scaleNames, scaleIdx, idx =>
+        {
+            pendingScale = idx == 0 ? null : (WindosScaleMode)(idx - 1);
+        });
+
+        float[] ffVals = [1.5f, 2.0f, 3.0f, 4.0f, 6.0f, 8.0f];
+        string[] ffNames = [globalLbl, "1.5x", "2.0x", "3.0x", "4.0x", "6.0x", "8.0x"];
+        int ffIdx = pendingFastForward.HasValue
+            ? Array.FindIndex(ffVals, v => Math.Abs(v - pendingFastForward.Value) < 0.05f) + 1
+            : 0;
+        AddComboRow(WindosLoc.T("SetFastForwardLabel"), ffNames, Math.Max(0, ffIdx), idx =>
+        {
+            pendingFastForward = idx == 0 ? null : ffVals[idx - 1];
+        });
+
+        string[] boolOpts = [globalLbl, WindosLoc.T("HudRewindBtn"), WindosLoc.T("CommonOffState")];
+        int rewindIdx = pendingRewind.HasValue ? (pendingRewind.Value ? 1 : 2) : 0;
+        AddComboRow(WindosLoc.T("SetRewindEnable"), boolOpts, rewindIdx, idx =>
+        {
+            pendingRewind = idx == 0 ? null : (idx == 1);
+        });
+
+        var btnRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10, Margin = new Thickness(0, 12, 0, 4) };
+        var saveBtn = new AuroraVolumetricButton
+        {
+            IsHero = true,
+            Height = 34,
+            Padding = new Thickness(16, 4),
+            Content = new TextBlock { Text = WindosLoc.T("SaveSettingsBtn"), FontSize = 12, FontWeight = FontWeight.Bold, Foreground = Brushes.White }
+        };
+        saveBtn.Click += (_, _) =>
+        {
+            _rom.OverrideVideoFilter = pendingFilter;
+            _rom.OverrideScaleMode = pendingScale;
+            _rom.OverrideFastForwardMultiplier = pendingFastForward;
+            _rom.OverrideRewindEnabled = pendingRewind;
+            ui.Library.SaveMetadataChanges();
+            if (ui.IsEmulationActive && string.Equals(ui.Emulator.ActiveRomKey, Path.GetFileNameWithoutExtension(_rom.FilePath), StringComparison.OrdinalIgnoreCase))
+            {
+                ui.Emulator.ApplyRomOverrides(_rom, ui.Settings, ui.RetroAchievements.IsHardcoreMode);
+            }
+            ui.NotifyStatus(WindosLoc.T("UiConfigSaved"));
+        };
+        StormTooltipHelper.SetTip(saveBtn, WindosLoc.T("SaveSettingsBtn"));
+
+        var resetBtn = new AuroraVolumetricButton
+        {
+            Height = 34,
+            Padding = new Thickness(14, 4),
+            Content = new TextBlock { Text = WindosUiLoc.T("ResetDefaults"), FontSize = 12, FontWeight = FontWeight.SemiBold, Foreground = StormThemeBrushes.PrimaryText }
+        };
+        resetBtn.Click += (_, _) =>
+        {
+            _rom.OverrideVideoFilter = null;
+            _rom.OverrideScaleMode = null;
+            _rom.OverrideFastForwardMultiplier = null;
+            _rom.OverrideRewindEnabled = null;
+            ui.Library.SaveMetadataChanges();
+            if (ui.IsEmulationActive && string.Equals(ui.Emulator.ActiveRomKey, Path.GetFileNameWithoutExtension(_rom.FilePath), StringComparison.OrdinalIgnoreCase))
+            {
+                ui.Emulator.ApplyRomOverrides(_rom, ui.Settings, ui.RetroAchievements.IsHardcoreMode);
+            }
+            ui.NotifyStatus(WindosLoc.T("UiConfigSaved"));
+            LoadTab(3);
+        };
+        StormTooltipHelper.SetTip(resetBtn, WindosUiLoc.T("ResetDefaults"));
+
+        btnRow.Children.Add(saveBtn);
+        btnRow.Children.Add(resetBtn);
+        stack.Children.Add(btnRow);
+    }
+
     private static Grid CreateMetaRow(string label, string val)
     {
         var g = new Grid { ColumnDefinitions = new ColumnDefinitions("190,*"), Margin = new Thickness(0, 2) };
         g.Children.Add(new TextBlock { Text = label, FontSize = 11, Foreground = StormThemeBrushes.SecondaryText });
         var vt = new TextBlock { Text = val, FontSize = 11, FontWeight = FontWeight.SemiBold, Foreground = StormThemeBrushes.PrimaryText, TextTrimming = TextTrimming.CharacterEllipsis };
+        StormTooltipHelper.SetTip(vt, $"{label} {val}");
         g.Children.Add(vt);
         Grid.SetColumn(vt, 1);
         return g;

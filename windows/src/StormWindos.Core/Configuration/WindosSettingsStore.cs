@@ -686,6 +686,19 @@ public sealed class WindosRomRecord
     public int PlayCount { get; set; }
     public DateTime? LastPlayedUtc { get; set; }
 
+    // Per-game launch overrides (null = inherit global GbcaAppSettings)
+    public StormVideoFilter? OverrideVideoFilter { get; set; }
+    public WindosScaleMode? OverrideScaleMode { get; set; }
+    public float? OverrideFastForwardMultiplier { get; set; }
+    public bool? OverrideRewindEnabled { get; set; }
+
+    [JsonIgnore]
+    public bool HasPerGameOverrides =>
+        OverrideVideoFilter.HasValue ||
+        OverrideScaleMode.HasValue ||
+        OverrideFastForwardMultiplier.HasValue ||
+        OverrideRewindEnabled.HasValue;
+
     [JsonIgnore]
     public string Crc32Hex => $"{Crc32:X8}";
 

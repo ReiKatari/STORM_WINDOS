@@ -110,6 +110,10 @@ public sealed unsafe partial class WindosEmulatorSession : IDisposable
     private int _currentDiskIndex;
     private StormWindosCompilerStats _lastCompilerStats;
     private GbcaAppSettings? _settings;
+    private StormVideoFilter? _romOverrideVideoFilter;
+    private WindosScaleMode? _romOverrideScaleMode;
+    private float? _romOverrideFastForwardMultiplier;
+    private bool? _romOverrideRewindEnabled;
     private readonly List<byte[]> _rewindRing = [];
     private long _rewindTotalBytes;
     private int _rewindSampleTick;
@@ -160,35 +164,88 @@ public sealed unsafe partial class WindosEmulatorSession : IDisposable
 
     public static IReadOnlyList<string> GetDmgPaletteNames() => ["Phosphor Green", "Amber CRT", "Paper White", "STORM CYAN"];
 
+    public StormVideoFilter EffectiveVideoFilter =>
+        _romOverrideVideoFilter ?? _settings?.VideoFilter ?? StormVideoFilter.CrtScanlines;
+    public WindosScaleMode EffectiveScaleMode =>
+        _romOverrideScaleMode ?? _settings?.ScaleMode ?? WindosScaleMode.AspectFit;
+
+    public void ApplyRomOverrides(WindosRomRecord rom, GbcaAppSettings globalSettings, bool hardcoreActive = false)
+    {
+        if (rom == null) return;
+        _romOverrideVideoFilter = rom.OverrideVideoFilter;
+        _romOverrideScaleMode = rom.OverrideScaleMode;
+        _romOverrideFastForwardMultiplier = rom.OverrideFastForwardMultiplier;
+        _romOverrideRewindEnabled = rom.OverrideRewindEnabled;
+        ApplySettings(globalSettings, hardcoreActive);
+    }
+
     public void ApplySettings(GbcaAppSettings settings, bool hardcoreActive = false)
     {
         if (_ctx == IntPtr.Zero) return;
         lock (_coreLock)
         {
-            _settings = settings;
-            string sysDir = !string.IsNullOrWhiteSpace(settings.CustomBiosDirectory) && Directory.Exists(settings.CustomBiosDirectory)
-                ? settings.CustomBiosDirectory
+            var effective = CreateEffectiveSettingsSnapshot(settings);
+            _settings = effective;
+            string sysDir = !string.IsNullOrWhiteSpace(effective.CustomBiosDirectory) && Directory.Exists(effective.CustomBiosDirectory)
+                ? effective.CustomBiosDirectory
                 : StormWindosPaths.MsxSystemDirectory;
             NativeCoreBindings.storm_windos_set_system_dir(_ctx, sysDir);
             NativeCoreBindings.storm_windos_set_save_dir(_ctx, StormWindosPaths.SavesDirectory);
-            NativeCoreBindings.storm_windos_set_compiler_mode(_ctx, (int)GbcaAppSettings.ProfileToMode(settings.GetEffectiveCompilerProfile()));
+            NativeCoreBindings.storm_windos_set_compiler_mode(_ctx, (int)GbcaAppSettings.ProfileToMode(effective.GetEffectiveCompilerProfile()));
             NativeCoreBindings.storm_windos_set_backend_override(_ctx, 0);
-            NativeCoreBindings.storm_windos_set_vr_mode(_ctx, settings.Depth3dMode == 3 ? 2 : 0);
-            NativeCoreBindings.storm_windos_set_upscale(_ctx, Math.Clamp(settings.ResolutionScale, 1, 4), (int)settings.UpscaleMode);
+            NativeCoreBindings.storm_windos_set_vr_mode(_ctx, effective.Depth3dMode == 3 ? 2 : 0);
+            NativeCoreBindings.storm_windos_set_upscale(_ctx, Math.Clamp(effective.ResolutionScale, 1, 4), (int)effective.UpscaleMode);
 
             string osDisk = ActivePlatform switch
             {
-                WindosPlatform.Windows9x => settings.Win9xOsDiskPath,
-                WindosPlatform.Windows3x => settings.Win3xOsDiskPath,
+                WindosPlatform.Windows9x => effective.Win9xOsDiskPath,
+                WindosPlatform.Windows3x => effective.Win3xOsDiskPath,
                 _ => string.Empty,
             };
             NativeCoreBindings.storm_windos_set_os_disk_image(_ctx, osDisk ?? string.Empty);
 
-            _audioOut.IsMuted = settings.AudioMuted;
-            _audioOut.Volume = Math.Clamp(settings.MasterVolume, 0f, 1.5f);
-            _audioOut.StereoPanoramaLevel = Math.Clamp(settings.AudioStereoPanorama, 0, 12);
-            _fastForwardMult = Math.Clamp(settings.FastForwardMultiplier, 1.5f, 8.0f);
+            _audioOut.IsMuted = effective.AudioMuted;
+            _audioOut.Volume = Math.Clamp(effective.MasterVolume, 0f, 1.5f);
+            _audioOut.StereoPanoramaLevel = Math.Clamp(effective.AudioStereoPanorama, 0, 12);
+            _fastForwardMult = Math.Clamp(effective.FastForwardMultiplier, 1.5f, 8.0f);
         }
+    }
+
+    private GbcaAppSettings CreateEffectiveSettingsSnapshot(GbcaAppSettings globalSettings)
+    {
+        if (!_romOverrideVideoFilter.HasValue &&
+            !_romOverrideScaleMode.HasValue &&
+            !_romOverrideFastForwardMultiplier.HasValue &&
+            !_romOverrideRewindEnabled.HasValue)
+        {
+            return globalSettings;
+        }
+
+        // Shallow copy of scalar runtime fields so globalSettings is never mutated.
+        return new GbcaAppSettings
+        {
+            CustomBiosDirectory = globalSettings.CustomBiosDirectory,
+            CompilerProfile = globalSettings.CompilerProfile,
+            CompilerMode = globalSettings.CompilerMode,
+            EnableStormCompiler = globalSettings.EnableStormCompiler,
+            Depth3dMode = globalSettings.Depth3dMode,
+            ResolutionScale = globalSettings.ResolutionScale,
+            UpscaleMode = globalSettings.UpscaleMode,
+            Win3xOsDiskPath = globalSettings.Win3xOsDiskPath,
+            Win9xOsDiskPath = globalSettings.Win9xOsDiskPath,
+            AudioMuted = globalSettings.AudioMuted,
+            MasterVolume = globalSettings.MasterVolume,
+            AudioStereoPanorama = globalSettings.AudioStereoPanorama,
+            SwapPlayers = globalSettings.SwapPlayers,
+            XInputHotkeyBindings = globalSettings.XInputHotkeyBindings,
+            FastForwardMode = globalSettings.FastForwardMode,
+            RewindSpeed = globalSettings.RewindSpeed,
+            RewindBufferMb = globalSettings.RewindBufferMb,
+            VideoFilter = _romOverrideVideoFilter ?? globalSettings.VideoFilter,
+            ScaleMode = _romOverrideScaleMode ?? globalSettings.ScaleMode,
+            FastForwardMultiplier = _romOverrideFastForwardMultiplier ?? globalSettings.FastForwardMultiplier,
+            RewindEnabled = _romOverrideRewindEnabled ?? globalSettings.RewindEnabled,
+        };
     }
 
     private static StormCoreBackend ResolveBackendForPlatform(WindosPlatform platform, GbcaAppSettings settings)
@@ -275,14 +332,31 @@ public sealed unsafe partial class WindosEmulatorSession : IDisposable
     {
         _ = cheatService;
         _ = raService;
-        return rom != null && LoadAndStartRom(rom.FilePath, settings, rom.RaHash, rom.Platform);
+        if (rom == null) return false;
+        _romOverrideVideoFilter = rom.OverrideVideoFilter;
+        _romOverrideScaleMode = rom.OverrideScaleMode;
+        _romOverrideFastForwardMultiplier = rom.OverrideFastForwardMultiplier;
+        _romOverrideRewindEnabled = rom.OverrideRewindEnabled;
+        return LoadAndStartRom(rom.FilePath, settings, rom.RaHash, rom.Platform, preserveRomOverrides: true);
     }
 
-    public bool LoadAndStartRom(string romPath, GbcaAppSettings settings, string? raHashOverride = null, WindosPlatform platformOverride = WindosPlatform.None)
+    public bool LoadAndStartRom(string romPath, GbcaAppSettings settings, string? raHashOverride = null, WindosPlatform platformOverride = WindosPlatform.None, bool preserveRomOverrides = false)
     {
         if (_ctx == IntPtr.Zero || string.IsNullOrWhiteSpace(romPath) || !File.Exists(romPath)) return false;
 
+        var savedFilter = _romOverrideVideoFilter;
+        var savedScale = _romOverrideScaleMode;
+        var savedFf = _romOverrideFastForwardMultiplier;
+        var savedRewind = _romOverrideRewindEnabled;
+
         Stop();
+        if (preserveRomOverrides)
+        {
+            _romOverrideVideoFilter = savedFilter;
+            _romOverrideScaleMode = savedScale;
+            _romOverrideFastForwardMultiplier = savedFf;
+            _romOverrideRewindEnabled = savedRewind;
+        }
         lock (_coreLock)
         {
             ActivePlatform = platformOverride != WindosPlatform.None
@@ -361,6 +435,10 @@ public sealed unsafe partial class WindosEmulatorSession : IDisposable
             _rewindTotalBytes = 0;
             _prevHotkeyState.Clear();
             _xinputFfToggleActive = false;
+            _romOverrideVideoFilter = null;
+            _romOverrideScaleMode = null;
+            _romOverrideFastForwardMultiplier = null;
+            _romOverrideRewindEnabled = null;
             if (_ctx != IntPtr.Zero)
             {
                 NativeCoreBindings.storm_windos_unload_game(_ctx);

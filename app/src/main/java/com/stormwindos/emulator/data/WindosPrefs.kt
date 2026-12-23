@@ -61,6 +61,7 @@ object WindosPrefs {
     val screenViewLockedState = mutableStateOf(false)
     val audioLatencyMsState = mutableIntStateOf(48)
     val audioStereoPanoramaState = mutableIntStateOf(0)
+    val masterVolumeState = mutableStateOf(1.0f) // 0.0f..2.0f (0..200%)
     val tvCalibrationModeState = mutableStateOf("off")
     val tvCalibrationAsBackgroundState = mutableStateOf(false)
 
@@ -235,6 +236,7 @@ object WindosPrefs {
         screenViewLockedState.value = prefs.getBoolean("screen_view_locked", false)
         audioLatencyMsState.intValue = prefs.getInt("audio_latency_ms", 48).coerceIn(6, 192)
         audioStereoPanoramaState.intValue = prefs.getInt("audio_stereo_panorama", 0).coerceIn(0, 12)
+        masterVolumeState.value = prefs.getInt("audio_volume", 100).coerceIn(0, 200) / 100f
         tvCalibrationModeState.value = prefs.getString("tv_calibration_mode", "off") ?: "off"
         tvCalibrationAsBackgroundState.value = prefs.getBoolean("tv_calibration_background", false)
 
@@ -602,6 +604,14 @@ object WindosPrefs {
 
     fun getEffectiveCompilerMode(): Int =
         NativeCore.profileToNativeMode(getEffectiveCompilerProfile())
+
+    fun setMasterVolume(volume: Float) {
+        val clamped = volume.coerceIn(0f, 2.0f)
+        masterVolumeState.value = clamped
+        if (::prefs.isInitialized) {
+            prefs.edit().putInt("audio_volume", (clamped * 100f).toInt().coerceIn(0, 200)).apply()
+        }
+    }
 
     fun setRendererBackend(backend: Int) {
         val normalized = if (backend == 2) 2 else 1

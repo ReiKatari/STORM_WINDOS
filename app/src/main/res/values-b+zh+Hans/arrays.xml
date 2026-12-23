@@ -14,4 +14,11 @@
         <item>64 MB 缓存高速动态重编译、超级块与最大周期</item>
         <item>激进块链接、128 MB 缓存、MRU 分发与 1.2x 周期加速</item>
     </string-array>
+    <string-array name="storm_compiler_profile_values">
+        <item>auto</item>
+        <item>compatibility</item>
+        <item>balanced</item>
+        <item>performance</item>
+        <item>ultra</item>
+    </string-array>
 </resources>
