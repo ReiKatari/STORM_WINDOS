@@ -37,7 +37,10 @@
       "cutLeft": 275,
       "cutTop": 56,
       "cutRight": 1325,
-      "cutBottom": 844
+      "cutBottom": 844,
+      "file": "ms_dos/hardware_art.webp",
+      "portraitFile": "ms_dos/hardware_art_portrait.webp",
+      "sizeBytes": 23550
     },
     {
       "id": "ms_dos__classic_cartridge",
@@ -74,7 +77,10 @@
       "cutLeft": 275,
       "cutTop": 56,
       "cutRight": 1325,
-      "cutBottom": 844
+      "cutBottom": 844,
+      "file": "ms_dos/classic_cartridge.webp",
+      "portraitFile": "ms_dos/classic_cartridge_portrait.webp",
+      "sizeBytes": 16054
     },
     {
       "id": "ms_dos__super_border",
@@ -111,7 +117,10 @@
       "cutLeft": 275,
       "cutTop": 56,
       "cutRight": 1325,
-      "cutBottom": 844
+      "cutBottom": 844,
+      "file": "ms_dos/super_border.webp",
+      "portraitFile": "ms_dos/super_border_portrait.webp",
+      "sizeBytes": 14970
     },
     {
       "id": "ms_dos__cyber_arcade",
@@ -148,7 +157,10 @@
       "cutLeft": 275,
       "cutTop": 56,
       "cutRight": 1325,
-      "cutBottom": 844
+      "cutBottom": 844,
+      "file": "ms_dos/cyber_arcade.webp",
+      "portraitFile": "ms_dos/cyber_arcade_portrait.webp",
+      "sizeBytes": 22956
     },
     {
       "id": "ms_dos__museum_dark",
@@ -185,7 +197,10 @@
       "cutLeft": 275,
       "cutTop": 56,
       "cutRight": 1325,
-      "cutBottom": 844
+      "cutBottom": 844,
+      "file": "ms_dos/museum_dark.webp",
+      "portraitFile": "ms_dos/museum_dark_portrait.webp",
+      "sizeBytes": 11326
     },
     {
       "id": "ms_dos__retro_magazine",
@@ -222,7 +237,10 @@
       "cutLeft": 275,
       "cutTop": 56,
       "cutRight": 1325,
-      "cutBottom": 844
+      "cutBottom": 844,
+      "file": "ms_dos/retro_magazine.webp",
+      "portraitFile": "ms_dos/retro_magazine_portrait.webp",
+      "sizeBytes": 32084
     },
     {
       "id": "windows_3x__hardware_art",
@@ -259,7 +277,10 @@
       "cutLeft": 275,
       "cutTop": 56,
       "cutRight": 1325,
-      "cutBottom": 844
+      "cutBottom": 844,
+      "file": "windows_3x/hardware_art.webp",
+      "portraitFile": "windows_3x/hardware_art_portrait.webp",
+      "sizeBytes": 21412
     },
     {
       "id": "windows_3x__classic_cartridge",
@@ -296,7 +317,10 @@
       "cutLeft": 275,
       "cutTop": 56,
       "cutRight": 1325,
-      "cutBottom": 844
+      "cutBottom": 844,
+      "file": "windows_3x/classic_cartridge.webp",
+      "portraitFile": "windows_3x/classic_cartridge_portrait.webp",
+      "sizeBytes": 17804
     },
     {
       "id": "windows_3x__super_border",
@@ -333,7 +357,10 @@
       "cutLeft": 275,
       "cutTop": 56,
       "cutRight": 1325,
-      "cutBottom": 844
+      "cutBottom": 844,
+      "file": "windows_3x/super_border.webp",
+      "portraitFile": "windows_3x/super_border_portrait.webp",
+      "sizeBytes": 15908
     },
     {
       "id": "windows_3x__cyber_arcade",
@@ -370,7 +397,10 @@
       "cutLeft": 275,
       "cutTop": 56,
       "cutRight": 1325,
-      "cutBottom": 844
+      "cutBottom": 844,
+      "file": "windows_3x/cyber_arcade.webp",
+      "portraitFile": "windows_3x/cyber_arcade_portrait.webp",
+      "sizeBytes": 22042
     },
     {
       "id": "windows_3x__museum_dark",
@@ -407,7 +437,10 @@
       "cutLeft": 275,
       "cutTop": 56,
       "cutRight": 1325,
-      "cutBottom": 844
+      "cutBottom": 844,
+      "file": "windows_3x/museum_dark.webp",
+      "portraitFile": "windows_3x/museum_dark_portrait.webp",
+      "sizeBytes": 12858
     },
     {
       "id": "windows_3x__retro_magazine",
@@ -444,7 +477,10 @@
       "cutLeft": 275,
       "cutTop": 56,
       "cutRight": 1325,
-      "cutBottom": 844
+      "cutBottom": 844,
+      "file": "windows_3x/retro_magazine.webp",
+      "portraitFile": "windows_3x/retro_magazine_portrait.webp",
+      "sizeBytes": 24498
     },
     {
       "id": "windows_9x__hardware_art",
@@ -481,7 +517,10 @@
       "cutLeft": 275,
       "cutTop": 56,
       "cutRight": 1325,
-      "cutBottom": 844
+      "cutBottom": 844,
+      "file": "windows_9x/hardware_art.webp",
+      "portraitFile": "windows_9x/hardware_art_portrait.webp",
+      "sizeBytes": 21120
     },
     {
       "id": "windows_9x__classic_cartridge",
@@ -518,7 +557,10 @@
       "cutLeft": 275,
       "cutTop": 56,
       "cutRight": 1325,
-      "cutBottom": 844
+      "cutBottom": 844,
+      "file": "windows_9x/classic_cartridge.webp",
+      "portraitFile": "windows_9x/classic_cartridge_portrait.webp",
+      "sizeBytes": 15298
     },
     {
       "id": "windows_9x__super_border",
@@ -555,7 +597,10 @@
       "cutLeft": 275,
       "cutTop": 56,
       "cutRight": 1325,
-      "cutBottom": 844
+      "cutBottom": 844,
+      "file": "windows_9x/super_border.webp",
+      "portraitFile": "windows_9x/super_border_portrait.webp",
+      "sizeBytes": 15318
     },
     {
       "id": "windows_9x__cyber_arcade",
@@ -592,7 +637,10 @@
       "cutLeft": 275,
       "cutTop": 56,
       "cutRight": 1325,
-      "cutBottom": 844
+      "cutBottom": 844,
+      "file": "windows_9x/cyber_arcade.webp",
+      "portraitFile": "windows_9x/cyber_arcade_portrait.webp",
+      "sizeBytes": 20512
     },
     {
       "id": "windows_9x__museum_dark",
@@ -629,7 +677,10 @@
       "cutLeft": 275,
       "cutTop": 56,
       "cutRight": 1325,
-      "cutBottom": 844
+      "cutBottom": 844,
+      "file": "windows_9x/museum_dark.webp",
+      "portraitFile": "windows_9x/museum_dark_portrait.webp",
+      "sizeBytes": 12354
     },
     {
       "id": "windows_9x__retro_magazine",
@@ -666,7 +717,10 @@
       "cutLeft": 275,
       "cutTop": 56,
       "cutRight": 1325,
-      "cutBottom": 844
+      "cutBottom": 844,
+      "file": "windows_9x/retro_magazine.webp",
+      "portraitFile": "windows_9x/retro_magazine_portrait.webp",
+      "sizeBytes": 25776
     },
     {
       "id": "ibm_pcjr__hardware_art",
@@ -703,7 +757,10 @@
       "cutLeft": 275,
       "cutTop": 56,
       "cutRight": 1325,
-      "cutBottom": 844
+      "cutBottom": 844,
+      "file": "ibm_pcjr/hardware_art.webp",
+      "portraitFile": "ibm_pcjr/hardware_art_portrait.webp",
+      "sizeBytes": 30802
     },
     {
       "id": "ibm_pcjr__classic_cartridge",
@@ -740,7 +797,10 @@
       "cutLeft": 275,
       "cutTop": 56,
       "cutRight": 1325,
-      "cutBottom": 844
+      "cutBottom": 844,
+      "file": "ibm_pcjr/classic_cartridge.webp",
+      "portraitFile": "ibm_pcjr/classic_cartridge_portrait.webp",
+      "sizeBytes": 23360
     },
     {
       "id": "ibm_pcjr__super_border",
@@ -777,7 +837,10 @@
       "cutLeft": 275,
       "cutTop": 56,
       "cutRight": 1325,
-      "cutBottom": 844
+      "cutBottom": 844,
+      "file": "ibm_pcjr/super_border.webp",
+      "portraitFile": "ibm_pcjr/super_border_portrait.webp",
+      "sizeBytes": 21692
     },
     {
       "id": "ibm_pcjr__cyber_arcade",
@@ -814,7 +877,10 @@
       "cutLeft": 275,
       "cutTop": 56,
       "cutRight": 1325,
-      "cutBottom": 844
+      "cutBottom": 844,
+      "file": "ibm_pcjr/cyber_arcade.webp",
+      "portraitFile": "ibm_pcjr/cyber_arcade_portrait.webp",
+      "sizeBytes": 28858
     },
     {
       "id": "ibm_pcjr__museum_dark",
@@ -851,7 +917,10 @@
       "cutLeft": 275,
       "cutTop": 56,
       "cutRight": 1325,
-      "cutBottom": 844
+      "cutBottom": 844,
+      "file": "ibm_pcjr/museum_dark.webp",
+      "portraitFile": "ibm_pcjr/museum_dark_portrait.webp",
+      "sizeBytes": 16618
     },
     {
       "id": "ibm_pcjr__retro_magazine",
@@ -888,7 +957,10 @@
       "cutLeft": 275,
       "cutTop": 56,
       "cutRight": 1325,
-      "cutBottom": 844
+      "cutBottom": 844,
+      "file": "ibm_pcjr/retro_magazine.webp",
+      "portraitFile": "ibm_pcjr/retro_magazine_portrait.webp",
+      "sizeBytes": 36358
     },
     {
       "id": "tandy_vis__hardware_art",
@@ -925,7 +997,10 @@
       "cutLeft": 275,
       "cutTop": 56,
       "cutRight": 1325,
-      "cutBottom": 844
+      "cutBottom": 844,
+      "file": "tandy_vis/hardware_art.webp",
+      "portraitFile": "tandy_vis/hardware_art_portrait.webp",
+      "sizeBytes": 56556
     },
     {
       "id": "tandy_vis__classic_cartridge",
@@ -962,7 +1037,10 @@
       "cutLeft": 275,
       "cutTop": 56,
       "cutRight": 1325,
-      "cutBottom": 844
+      "cutBottom": 844,
+      "file": "tandy_vis/classic_cartridge.webp",
+      "portraitFile": "tandy_vis/classic_cartridge_portrait.webp",
+      "sizeBytes": 31332
     },
     {
       "id": "tandy_vis__super_border",
@@ -999,7 +1077,10 @@
       "cutLeft": 275,
       "cutTop": 56,
       "cutRight": 1325,
-      "cutBottom": 844
+      "cutBottom": 844,
+      "file": "tandy_vis/super_border.webp",
+      "portraitFile": "tandy_vis/super_border_portrait.webp",
+      "sizeBytes": 38074
     },
     {
       "id": "tandy_vis__cyber_arcade",
@@ -1036,7 +1117,10 @@
       "cutLeft": 275,
       "cutTop": 56,
       "cutRight": 1325,
-      "cutBottom": 844
+      "cutBottom": 844,
+      "file": "tandy_vis/cyber_arcade.webp",
+      "portraitFile": "tandy_vis/cyber_arcade_portrait.webp",
+      "sizeBytes": 47806
     },
     {
       "id": "tandy_vis__museum_dark",
@@ -1073,7 +1157,10 @@
       "cutLeft": 275,
       "cutTop": 56,
       "cutRight": 1325,
-      "cutBottom": 844
+      "cutBottom": 844,
+      "file": "tandy_vis/museum_dark.webp",
+      "portraitFile": "tandy_vis/museum_dark_portrait.webp",
+      "sizeBytes": 26502
     },
     {
       "id": "tandy_vis__retro_magazine",
@@ -1110,7 +1197,10 @@
       "cutLeft": 275,
       "cutTop": 56,
       "cutRight": 1325,
-      "cutBottom": 844
+      "cutBottom": 844,
+      "file": "tandy_vis/retro_magazine.webp",
+      "portraitFile": "tandy_vis/retro_magazine_portrait.webp",
+      "sizeBytes": 65464
     },
     {
       "id": "msx__hardware_art",
@@ -1147,7 +1237,10 @@
       "cutLeft": 275,
       "cutTop": 56,
       "cutRight": 1325,
-      "cutBottom": 844
+      "cutBottom": 844,
+      "file": "msx/hardware_art.webp",
+      "portraitFile": "msx/hardware_art_portrait.webp",
+      "sizeBytes": 18998
     },
     {
       "id": "msx__classic_cartridge",
@@ -1184,7 +1277,10 @@
       "cutLeft": 275,
       "cutTop": 56,
       "cutRight": 1325,
-      "cutBottom": 844
+      "cutBottom": 844,
+      "file": "msx/classic_cartridge.webp",
+      "portraitFile": "msx/classic_cartridge_portrait.webp",
+      "sizeBytes": 12704
     },
     {
       "id": "msx__super_border",
@@ -1221,7 +1317,10 @@
       "cutLeft": 275,
       "cutTop": 56,
       "cutRight": 1325,
-      "cutBottom": 844
+      "cutBottom": 844,
+      "file": "msx/super_border.webp",
+      "portraitFile": "msx/super_border_portrait.webp",
+      "sizeBytes": 13494
     },
     {
       "id": "msx__cyber_arcade",
@@ -1258,7 +1357,10 @@
       "cutLeft": 275,
       "cutTop": 56,
       "cutRight": 1325,
-      "cutBottom": 844
+      "cutBottom": 844,
+      "file": "msx/cyber_arcade.webp",
+      "portraitFile": "msx/cyber_arcade_portrait.webp",
+      "sizeBytes": 16786
     },
     {
       "id": "msx__museum_dark",
@@ -1295,7 +1397,10 @@
       "cutLeft": 275,
       "cutTop": 56,
       "cutRight": 1325,
-      "cutBottom": 844
+      "cutBottom": 844,
+      "file": "msx/museum_dark.webp",
+      "portraitFile": "msx/museum_dark_portrait.webp",
+      "sizeBytes": 10278
     },
     {
       "id": "msx__retro_magazine",
@@ -1332,7 +1437,10 @@
       "cutLeft": 275,
       "cutTop": 56,
       "cutRight": 1325,
-      "cutBottom": 844
+      "cutBottom": 844,
+      "file": "msx/retro_magazine.webp",
+      "portraitFile": "msx/retro_magazine_portrait.webp",
+      "sizeBytes": 23910
     },
     {
       "id": "msx2__hardware_art",
@@ -1369,7 +1477,10 @@
       "cutLeft": 275,
       "cutTop": 56,
       "cutRight": 1325,
-      "cutBottom": 844
+      "cutBottom": 844,
+      "file": "msx2/hardware_art.webp",
+      "portraitFile": "msx2/hardware_art_portrait.webp",
+      "sizeBytes": 29272
     },
     {
       "id": "msx2__classic_cartridge",
@@ -1406,7 +1517,10 @@
       "cutLeft": 275,
       "cutTop": 56,
       "cutRight": 1325,
-      "cutBottom": 844
+      "cutBottom": 844,
+      "file": "msx2/classic_cartridge.webp",
+      "portraitFile": "msx2/classic_cartridge_portrait.webp",
+      "sizeBytes": 18250
     },
     {
       "id": "msx2__super_border",
@@ -1443,7 +1557,10 @@
       "cutLeft": 275,
       "cutTop": 56,
       "cutRight": 1325,
-      "cutBottom": 844
+      "cutBottom": 844,
+      "file": "msx2/super_border.webp",
+      "portraitFile": "msx2/super_border_portrait.webp",
+      "sizeBytes": 18800
     },
     {
       "id": "msx2__cyber_arcade",
@@ -1480,7 +1597,10 @@
       "cutLeft": 275,
       "cutTop": 56,
       "cutRight": 1325,
-      "cutBottom": 844
+      "cutBottom": 844,
+      "file": "msx2/cyber_arcade.webp",
+      "portraitFile": "msx2/cyber_arcade_portrait.webp",
+      "sizeBytes": 26440
     },
     {
       "id": "msx2__museum_dark",
@@ -1517,7 +1637,10 @@
       "cutLeft": 275,
       "cutTop": 56,
       "cutRight": 1325,
-      "cutBottom": 844
+      "cutBottom": 844,
+      "file": "msx2/museum_dark.webp",
+      "portraitFile": "msx2/museum_dark_portrait.webp",
+      "sizeBytes": 14544
     },
     {
       "id": "msx2__retro_magazine",
@@ -1554,7 +1677,10 @@
       "cutLeft": 275,
       "cutTop": 56,
       "cutRight": 1325,
-      "cutBottom": 844
+      "cutBottom": 844,
+      "file": "msx2/retro_magazine.webp",
+      "portraitFile": "msx2/retro_magazine_portrait.webp",
+      "sizeBytes": 36400
     },
     {
       "id": "msx2_plus__hardware_art",
@@ -1591,7 +1717,10 @@
       "cutLeft": 275,
       "cutTop": 56,
       "cutRight": 1325,
-      "cutBottom": 844
+      "cutBottom": 844,
+      "file": "msx2_plus/hardware_art.webp",
+      "portraitFile": "msx2_plus/hardware_art_portrait.webp",
+      "sizeBytes": 18602
     },
     {
       "id": "msx2_plus__classic_cartridge",
@@ -1628,7 +1757,10 @@
       "cutLeft": 275,
       "cutTop": 56,
       "cutRight": 1325,
-      "cutBottom": 844
+      "cutBottom": 844,
+      "file": "msx2_plus/classic_cartridge.webp",
+      "portraitFile": "msx2_plus/classic_cartridge_portrait.webp",
+      "sizeBytes": 13304
     },
     {
       "id": "msx2_plus__super_border",
@@ -1665,7 +1797,10 @@
       "cutLeft": 275,
       "cutTop": 56,
       "cutRight": 1325,
-      "cutBottom": 844
+      "cutBottom": 844,
+      "file": "msx2_plus/super_border.webp",
+      "portraitFile": "msx2_plus/super_border_portrait.webp",
+      "sizeBytes": 14272
     },
     {
       "id": "msx2_plus__cyber_arcade",
@@ -1702,7 +1837,10 @@
       "cutLeft": 275,
       "cutTop": 56,
       "cutRight": 1325,
-      "cutBottom": 844
+      "cutBottom": 844,
+      "file": "msx2_plus/cyber_arcade.webp",
+      "portraitFile": "msx2_plus/cyber_arcade_portrait.webp",
+      "sizeBytes": 19320
     },
     {
       "id": "msx2_plus__museum_dark",
@@ -1739,7 +1877,10 @@
       "cutLeft": 275,
       "cutTop": 56,
       "cutRight": 1325,
-      "cutBottom": 844
+      "cutBottom": 844,
+      "file": "msx2_plus/museum_dark.webp",
+      "portraitFile": "msx2_plus/museum_dark_portrait.webp",
+      "sizeBytes": 10986
     },
     {
       "id": "msx2_plus__retro_magazine",
@@ -1776,7 +1917,10 @@
       "cutLeft": 275,
       "cutTop": 56,
       "cutRight": 1325,
-      "cutBottom": 844
+      "cutBottom": 844,
+      "file": "msx2_plus/retro_magazine.webp",
+      "portraitFile": "msx2_plus/retro_magazine_portrait.webp",
+      "sizeBytes": 22058
     },
     {
       "id": "msx_turbo_r__hardware_art",
@@ -1813,7 +1957,10 @@
       "cutLeft": 275,
       "cutTop": 56,
       "cutRight": 1325,
-      "cutBottom": 844
+      "cutBottom": 844,
+      "file": "msx_turbo_r/hardware_art.webp",
+      "portraitFile": "msx_turbo_r/hardware_art_portrait.webp",
+      "sizeBytes": 21190
     },
     {
       "id": "msx_turbo_r__classic_cartridge",
@@ -1850,7 +1997,10 @@
       "cutLeft": 275,
       "cutTop": 56,
       "cutRight": 1325,
-      "cutBottom": 844
+      "cutBottom": 844,
+      "file": "msx_turbo_r/classic_cartridge.webp",
+      "portraitFile": "msx_turbo_r/classic_cartridge_portrait.webp",
+      "sizeBytes": 15110
     },
     {
       "id": "msx_turbo_r__super_border",
@@ -1887,7 +2037,10 @@
       "cutLeft": 275,
       "cutTop": 56,
       "cutRight": 1325,
-      "cutBottom": 844
+      "cutBottom": 844,
+      "file": "msx_turbo_r/super_border.webp",
+      "portraitFile": "msx_turbo_r/super_border_portrait.webp",
+      "sizeBytes": 16412
     },
     {
       "id": "msx_turbo_r__cyber_arcade",
@@ -1924,7 +2077,10 @@
       "cutLeft": 275,
       "cutTop": 56,
       "cutRight": 1325,
-      "cutBottom": 844
+      "cutBottom": 844,
+      "file": "msx_turbo_r/cyber_arcade.webp",
+      "portraitFile": "msx_turbo_r/cyber_arcade_portrait.webp",
+      "sizeBytes": 20582
     },
     {
       "id": "msx_turbo_r__museum_dark",
@@ -1961,7 +2117,10 @@
       "cutLeft": 275,
       "cutTop": 56,
       "cutRight": 1325,
-      "cutBottom": 844
+      "cutBottom": 844,
+      "file": "msx_turbo_r/museum_dark.webp",
+      "portraitFile": "msx_turbo_r/museum_dark_portrait.webp",
+      "sizeBytes": 12360
     },
     {
       "id": "msx_turbo_r__retro_magazine",
@@ -1998,7 +2157,10 @@
       "cutLeft": 275,
       "cutTop": 56,
       "cutRight": 1325,
-      "cutBottom": 844
+      "cutBottom": 844,
+      "file": "msx_turbo_r/retro_magazine.webp",
+      "portraitFile": "msx_turbo_r/retro_magazine_portrait.webp",
+      "sizeBytes": 24886
     },
     {
       "id": "spectravideo__hardware_art",
@@ -2035,7 +2197,10 @@
       "cutLeft": 275,
       "cutTop": 56,
       "cutRight": 1325,
-      "cutBottom": 844
+      "cutBottom": 844,
+      "file": "spectravideo/hardware_art.webp",
+      "portraitFile": "spectravideo/hardware_art_portrait.webp",
+      "sizeBytes": 37850
     },
     {
       "id": "spectravideo__classic_cartridge",
@@ -2072,7 +2237,10 @@
       "cutLeft": 275,
       "cutTop": 56,
       "cutRight": 1325,
-      "cutBottom": 844
+      "cutBottom": 844,
+      "file": "spectravideo/classic_cartridge.webp",
+      "portraitFile": "spectravideo/classic_cartridge_portrait.webp",
+      "sizeBytes": 21960
     },
     {
       "id": "spectravideo__super_border",
@@ -2109,7 +2277,10 @@
       "cutLeft": 275,
       "cutTop": 56,
       "cutRight": 1325,
-      "cutBottom": 844
+      "cutBottom": 844,
+      "file": "spectravideo/super_border.webp",
+      "portraitFile": "spectravideo/super_border_portrait.webp",
+      "sizeBytes": 23880
     },
     {
       "id": "spectravideo__cyber_arcade",
@@ -2146,7 +2317,10 @@
       "cutLeft": 275,
       "cutTop": 56,
       "cutRight": 1325,
-      "cutBottom": 844
+      "cutBottom": 844,
+      "file": "spectravideo/cyber_arcade.webp",
+      "portraitFile": "spectravideo/cyber_arcade_portrait.webp",
+      "sizeBytes": 32240
     },
     {
       "id": "spectravideo__museum_dark",
@@ -2183,7 +2357,10 @@
       "cutLeft": 275,
       "cutTop": 56,
       "cutRight": 1325,
-      "cutBottom": 844
+      "cutBottom": 844,
+      "file": "spectravideo/museum_dark.webp",
+      "portraitFile": "spectravideo/museum_dark_portrait.webp",
+      "sizeBytes": 17776
     },
     {
       "id": "spectravideo__retro_magazine",
@@ -2220,7 +2397,10 @@
       "cutLeft": 275,
       "cutTop": 56,
       "cutRight": 1325,
-      "cutBottom": 844
+      "cutBottom": 844,
+      "file": "spectravideo/retro_magazine.webp",
+      "portraitFile": "spectravideo/retro_magazine_portrait.webp",
+      "sizeBytes": 46968
     },
     {
       "id": "hardware_art",
@@ -2255,7 +2435,10 @@
       "cutLeft": 275,
       "cutTop": 56,
       "cutRight": 1325,
-      "cutBottom": 844
+      "cutBottom": 844,
+      "file": "hardware_art.webp",
+      "portraitFile": "hardware_art_portrait.webp",
+      "sizeBytes": 23550
     },
     {
       "id": "classic_cartridge",
@@ -2290,7 +2473,10 @@
       "cutLeft": 275,
       "cutTop": 56,
       "cutRight": 1325,
-      "cutBottom": 844
+      "cutBottom": 844,
+      "file": "classic_cartridge.webp",
+      "portraitFile": "classic_cartridge_portrait.webp",
+      "sizeBytes": 16054
     },
     {
       "id": "super_border",
@@ -2325,7 +2511,10 @@
       "cutLeft": 275,
       "cutTop": 56,
       "cutRight": 1325,
-      "cutBottom": 844
+      "cutBottom": 844,
+      "file": "super_border.webp",
+      "portraitFile": "super_border_portrait.webp",
+      "sizeBytes": 14970
     },
     {
       "id": "cyber_arcade",
@@ -2360,7 +2549,10 @@
       "cutLeft": 275,
       "cutTop": 56,
       "cutRight": 1325,
-      "cutBottom": 844
+      "cutBottom": 844,
+      "file": "cyber_arcade.webp",
+      "portraitFile": "cyber_arcade_portrait.webp",
+      "sizeBytes": 22956
     },
     {
       "id": "museum_dark",
@@ -2395,7 +2587,10 @@
       "cutLeft": 275,
       "cutTop": 56,
       "cutRight": 1325,
-      "cutBottom": 844
+      "cutBottom": 844,
+      "file": "museum_dark.webp",
+      "portraitFile": "museum_dark_portrait.webp",
+      "sizeBytes": 11326
     },
     {
       "id": "retro_magazine",
@@ -2430,7 +2625,10 @@
       "cutLeft": 275,
       "cutTop": 56,
       "cutRight": 1325,
-      "cutBottom": 844
+      "cutBottom": 844,
+      "file": "retro_magazine.webp",
+      "portraitFile": "retro_magazine_portrait.webp",
+      "sizeBytes": 32084
     },
     {
       "id": "bp_msdos_artwork",
@@ -2441,18 +2639,22 @@
         "MS_DOS"
       ],
       "assetFile": "bp_msdos_artwork.webp",
-      "portraitAssetFile": "hardware_art_portrait.webp",
-      "portraitCutoutLeft": 0.0602,
-      "portraitCutoutTop": 0.1917,
-      "portraitCutoutRight": 0.9398,
-      "portraitCutoutBottom": 0.4883,
+      "portraitAssetFile": "bp_msdos_artwork_portrait.webp",
+      "portraitCutoutLeft": 0.0597,
+      "portraitCutoutTop": 0.2,
+      "portraitCutoutRight": 0.9403,
+      "portraitCutoutBottom": 0.495,
       "width": 1280,
       "height": 720,
-      "cutoutLeft": 0.132,
-      "cutoutTop": 0.0139,
-      "cutoutRight": 0.8664,
-      "cutoutBottom": 0.9861,
-      "sizeBytes": 45398
+      "cutoutLeft": 0.1313,
+      "cutoutTop": 0.0125,
+      "cutoutRight": 0.8672,
+      "cutoutBottom": 0.9875,
+      "sizeBytes": 45398,
+      "file": "bp_msdos_artwork.webp",
+      "portraitFile": "bp_msdos_artwork_portrait.webp",
+      "portraitWidth": 720,
+      "portraitHeight": 1600
     },
     {
       "id": "bpsa_msdos_console",
@@ -2463,18 +2665,22 @@
         "MS_DOS"
       ],
       "assetFile": "bpsa_msdos_console.webp",
-      "portraitAssetFile": "hardware_art_portrait.webp",
-      "portraitCutoutLeft": 0.0602,
-      "portraitCutoutTop": 0.1917,
-      "portraitCutoutRight": 0.9398,
-      "portraitCutoutBottom": 0.4883,
+      "portraitAssetFile": "bpsa_msdos_console_portrait.webp",
+      "portraitCutoutLeft": 0.0597,
+      "portraitCutoutTop": 0.2,
+      "portraitCutoutRight": 0.9403,
+      "portraitCutoutBottom": 0.495,
       "width": 1280,
       "height": 720,
-      "cutoutLeft": 0.132,
-      "cutoutTop": 0.0139,
-      "cutoutRight": 0.8664,
-      "cutoutBottom": 0.9861,
-      "sizeBytes": 45194
+      "cutoutLeft": 0.1313,
+      "cutoutTop": 0.0125,
+      "cutoutRight": 0.8672,
+      "cutoutBottom": 0.9875,
+      "sizeBytes": 45194,
+      "file": "bpsa_msdos_console.webp",
+      "portraitFile": "bpsa_msdos_console_portrait.webp",
+      "portraitWidth": 720,
+      "portraitHeight": 1600
     },
     {
       "id": "nosh_msdos_retro",
@@ -2486,18 +2692,22 @@
         "WINDOWS_3X"
       ],
       "assetFile": "nosh_msdos_retro.webp",
-      "portraitAssetFile": "hardware_art_portrait.webp",
-      "portraitCutoutLeft": 0.0602,
-      "portraitCutoutTop": 0.1917,
-      "portraitCutoutRight": 0.9398,
-      "portraitCutoutBottom": 0.4883,
+      "portraitAssetFile": "nosh_msdos_retro_portrait.webp",
+      "portraitCutoutLeft": 0.0597,
+      "portraitCutoutTop": 0.2,
+      "portraitCutoutRight": 0.9403,
+      "portraitCutoutBottom": 0.4963,
       "width": 1280,
       "height": 720,
       "cutoutLeft": 0.125,
       "cutoutTop": 0.0,
       "cutoutRight": 0.875,
       "cutoutBottom": 1.0,
-      "sizeBytes": 89668
+      "sizeBytes": 89668,
+      "file": "nosh_msdos_retro.webp",
+      "portraitFile": "nosh_msdos_retro_portrait.webp",
+      "portraitWidth": 720,
+      "portraitHeight": 1600
     },
     {
       "id": "duimon_dosbox_day",
@@ -2511,17 +2721,21 @@
       ],
       "assetFile": "duimon_dosbox_day.webp",
       "portraitAssetFile": "duimon_dosbox_day_portrait.webp",
-      "portraitCutoutLeft": 0.1722,
-      "portraitCutoutTop": 0.4367,
-      "portraitCutoutRight": 0.8292,
-      "portraitCutoutBottom": 0.7156,
+      "portraitCutoutLeft": 0.0597,
+      "portraitCutoutTop": 0.2,
+      "portraitCutoutRight": 0.9403,
+      "portraitCutoutBottom": 0.4963,
       "width": 1280,
       "height": 720,
-      "cutoutLeft": 0.1891,
-      "cutoutTop": 0.0861,
-      "cutoutRight": 0.8109,
-      "cutoutBottom": 0.9139,
-      "sizeBytes": 26466
+      "cutoutLeft": 0.1883,
+      "cutoutTop": 0.0847,
+      "cutoutRight": 0.8117,
+      "cutoutBottom": 0.9153,
+      "sizeBytes": 26466,
+      "file": "duimon_dosbox_day.webp",
+      "portraitFile": "duimon_dosbox_day_portrait.webp",
+      "portraitWidth": 720,
+      "portraitHeight": 1600
     },
     {
       "id": "duimon_dosbox_night",
@@ -2535,17 +2749,21 @@
       ],
       "assetFile": "duimon_dosbox_night.webp",
       "portraitAssetFile": "duimon_dosbox_night_portrait.webp",
-      "portraitCutoutLeft": 0.1722,
-      "portraitCutoutTop": 0.4367,
-      "portraitCutoutRight": 0.8292,
-      "portraitCutoutBottom": 0.7156,
+      "portraitCutoutLeft": 0.0597,
+      "portraitCutoutTop": 0.2,
+      "portraitCutoutRight": 0.9403,
+      "portraitCutoutBottom": 0.4963,
       "width": 1280,
       "height": 720,
-      "cutoutLeft": 0.1891,
-      "cutoutTop": 0.0861,
-      "cutoutRight": 0.8109,
-      "cutoutBottom": 0.9139,
-      "sizeBytes": 23912
+      "cutoutLeft": 0.1883,
+      "cutoutTop": 0.0847,
+      "cutoutRight": 0.8117,
+      "cutoutBottom": 0.9153,
+      "sizeBytes": 23912,
+      "file": "duimon_dosbox_night.webp",
+      "portraitFile": "duimon_dosbox_night_portrait.webp",
+      "portraitWidth": 720,
+      "portraitHeight": 1600
     },
     {
       "id": "duimon_ibm_5151",
@@ -2556,18 +2774,22 @@
         "MS_DOS"
       ],
       "assetFile": "duimon_ibm_5151.webp",
-      "portraitAssetFile": "hardware_art_portrait.webp",
-      "portraitCutoutLeft": 0.0602,
-      "portraitCutoutTop": 0.1917,
-      "portraitCutoutRight": 0.9398,
-      "portraitCutoutBottom": 0.4883,
+      "portraitAssetFile": "duimon_ibm_5151_portrait.webp",
+      "portraitCutoutLeft": 0.0597,
+      "portraitCutoutTop": 0.2,
+      "portraitCutoutRight": 0.9403,
+      "portraitCutoutBottom": 0.4963,
       "width": 1280,
       "height": 720,
-      "cutoutLeft": 0.2727,
-      "cutoutTop": 0.1306,
-      "cutoutRight": 0.7273,
+      "cutoutLeft": 0.2719,
+      "cutoutTop": 0.1292,
+      "cutoutRight": 0.7281,
       "cutoutBottom": 0.7361,
-      "sizeBytes": 52128
+      "sizeBytes": 52128,
+      "file": "duimon_ibm_5151.webp",
+      "portraitFile": "duimon_ibm_5151_portrait.webp",
+      "portraitWidth": 720,
+      "portraitHeight": 1600
     },
     {
       "id": "duimon_ibm_5153",
@@ -2579,18 +2801,22 @@
         "IBM_PCJR"
       ],
       "assetFile": "duimon_ibm_5153.webp",
-      "portraitAssetFile": "hardware_art_portrait.webp",
-      "portraitCutoutLeft": 0.0602,
-      "portraitCutoutTop": 0.1917,
-      "portraitCutoutRight": 0.9398,
-      "portraitCutoutBottom": 0.4883,
+      "portraitAssetFile": "duimon_ibm_5153_portrait.webp",
+      "portraitCutoutLeft": 0.0597,
+      "portraitCutoutTop": 0.2,
+      "portraitCutoutRight": 0.9403,
+      "portraitCutoutBottom": 0.4963,
       "width": 1280,
       "height": 720,
-      "cutoutLeft": 0.2727,
-      "cutoutTop": 0.1306,
-      "cutoutRight": 0.7273,
+      "cutoutLeft": 0.2719,
+      "cutoutTop": 0.1292,
+      "cutoutRight": 0.7281,
       "cutoutBottom": 0.7361,
-      "sizeBytes": 52804
+      "sizeBytes": 52804,
+      "file": "duimon_ibm_5153.webp",
+      "portraitFile": "duimon_ibm_5153_portrait.webp",
+      "portraitWidth": 720,
+      "portraitHeight": 1600
     },
     {
       "id": "duimon_ibm_5154",
@@ -2602,18 +2828,22 @@
         "WINDOWS_3X"
       ],
       "assetFile": "duimon_ibm_5154.webp",
-      "portraitAssetFile": "hardware_art_portrait.webp",
-      "portraitCutoutLeft": 0.0602,
-      "portraitCutoutTop": 0.1917,
-      "portraitCutoutRight": 0.9398,
-      "portraitCutoutBottom": 0.4883,
+      "portraitAssetFile": "duimon_ibm_5154_portrait.webp",
+      "portraitCutoutLeft": 0.0597,
+      "portraitCutoutTop": 0.2,
+      "portraitCutoutRight": 0.9403,
+      "portraitCutoutBottom": 0.4963,
       "width": 1280,
       "height": 720,
-      "cutoutLeft": 0.2727,
-      "cutoutTop": 0.1306,
-      "cutoutRight": 0.7273,
+      "cutoutLeft": 0.2719,
+      "cutoutTop": 0.1292,
+      "cutoutRight": 0.7281,
       "cutoutBottom": 0.7361,
-      "sizeBytes": 54662
+      "sizeBytes": 54662,
+      "file": "duimon_ibm_5154.webp",
+      "portraitFile": "duimon_ibm_5154_portrait.webp",
+      "portraitWidth": 720,
+      "portraitHeight": 1600
     },
     {
       "id": "duimon_pvm20_studio",
@@ -2624,18 +2854,22 @@
         "ALL"
       ],
       "assetFile": "duimon_pvm20_studio.webp",
-      "portraitAssetFile": "hardware_art_portrait.webp",
-      "portraitCutoutLeft": 0.0602,
-      "portraitCutoutTop": 0.1917,
-      "portraitCutoutRight": 0.9398,
-      "portraitCutoutBottom": 0.4883,
+      "portraitAssetFile": "duimon_pvm20_studio_portrait.webp",
+      "portraitCutoutLeft": 0.0597,
+      "portraitCutoutTop": 0.2,
+      "portraitCutoutRight": 0.9403,
+      "portraitCutoutBottom": 0.4975,
       "width": 1280,
       "height": 720,
       "cutoutLeft": 0.2742,
-      "cutoutTop": 0.1194,
+      "cutoutTop": 0.1181,
       "cutoutRight": 0.7258,
       "cutoutBottom": 0.7208,
-      "sizeBytes": 37252
+      "sizeBytes": 37252,
+      "file": "duimon_pvm20_studio.webp",
+      "portraitFile": "duimon_pvm20_studio_portrait.webp",
+      "portraitWidth": 720,
+      "portraitHeight": 1600
     },
     {
       "id": "bp_msx_artwork",
@@ -2647,18 +2881,22 @@
         "SPECTRAVIDEO_SV318"
       ],
       "assetFile": "bp_msx_artwork.webp",
-      "portraitAssetFile": "hardware_art_portrait.webp",
-      "portraitCutoutLeft": 0.0602,
-      "portraitCutoutTop": 0.1917,
-      "portraitCutoutRight": 0.9398,
-      "portraitCutoutBottom": 0.4883,
+      "portraitAssetFile": "bp_msx_artwork_portrait.webp",
+      "portraitCutoutLeft": 0.0597,
+      "portraitCutoutTop": 0.2,
+      "portraitCutoutRight": 0.9403,
+      "portraitCutoutBottom": 0.495,
       "width": 1280,
       "height": 720,
-      "cutoutLeft": 0.1328,
-      "cutoutTop": 0.0139,
-      "cutoutRight": 0.8672,
-      "cutoutBottom": 0.9861,
-      "sizeBytes": 36010
+      "cutoutLeft": 0.132,
+      "cutoutTop": 0.0125,
+      "cutoutRight": 0.8688,
+      "cutoutBottom": 0.9875,
+      "sizeBytes": 36010,
+      "file": "bp_msx_artwork.webp",
+      "portraitFile": "bp_msx_artwork_portrait.webp",
+      "portraitWidth": 720,
+      "portraitHeight": 1600
     },
     {
       "id": "duimon_msx_day",
@@ -2670,18 +2908,22 @@
         "MSX2"
       ],
       "assetFile": "duimon_msx_day.webp",
-      "portraitAssetFile": "hardware_art_portrait.webp",
-      "portraitCutoutLeft": 0.0602,
-      "portraitCutoutTop": 0.1917,
-      "portraitCutoutRight": 0.9398,
-      "portraitCutoutBottom": 0.4883,
+      "portraitAssetFile": "duimon_msx_day_portrait.webp",
+      "portraitCutoutLeft": 0.0597,
+      "portraitCutoutTop": 0.2,
+      "portraitCutoutRight": 0.9403,
+      "portraitCutoutBottom": 0.4963,
       "width": 1280,
       "height": 720,
-      "cutoutLeft": 0.1891,
-      "cutoutTop": 0.0861,
-      "cutoutRight": 0.8109,
-      "cutoutBottom": 0.9139,
-      "sizeBytes": 28578
+      "cutoutLeft": 0.1883,
+      "cutoutTop": 0.0847,
+      "cutoutRight": 0.8117,
+      "cutoutBottom": 0.9153,
+      "sizeBytes": 28578,
+      "file": "duimon_msx_day.webp",
+      "portraitFile": "duimon_msx_day_portrait.webp",
+      "portraitWidth": 720,
+      "portraitHeight": 1600
     },
     {
       "id": "duimon_msx_night",
@@ -2693,18 +2935,22 @@
         "MSX2"
       ],
       "assetFile": "duimon_msx_night.webp",
-      "portraitAssetFile": "hardware_art_portrait.webp",
-      "portraitCutoutLeft": 0.0602,
-      "portraitCutoutTop": 0.1917,
-      "portraitCutoutRight": 0.9398,
-      "portraitCutoutBottom": 0.4883,
+      "portraitAssetFile": "duimon_msx_night_portrait.webp",
+      "portraitCutoutLeft": 0.0597,
+      "portraitCutoutTop": 0.2,
+      "portraitCutoutRight": 0.9403,
+      "portraitCutoutBottom": 0.4963,
       "width": 1280,
       "height": 720,
-      "cutoutLeft": 0.1891,
-      "cutoutTop": 0.0861,
-      "cutoutRight": 0.8109,
-      "cutoutBottom": 0.9139,
-      "sizeBytes": 23014
+      "cutoutLeft": 0.1883,
+      "cutoutTop": 0.0847,
+      "cutoutRight": 0.8117,
+      "cutoutBottom": 0.9153,
+      "sizeBytes": 23014,
+      "file": "duimon_msx_night.webp",
+      "portraitFile": "duimon_msx_night_portrait.webp",
+      "portraitWidth": 720,
+      "portraitHeight": 1600
     },
     {
       "id": "nosh_msx_banner",
@@ -2716,18 +2962,22 @@
         "MSX2"
       ],
       "assetFile": "nosh_msx_banner.webp",
-      "portraitAssetFile": "hardware_art_portrait.webp",
-      "portraitCutoutLeft": 0.0602,
-      "portraitCutoutTop": 0.1917,
-      "portraitCutoutRight": 0.9398,
-      "portraitCutoutBottom": 0.4883,
+      "portraitAssetFile": "nosh_msx_banner_portrait.webp",
+      "portraitCutoutLeft": 0.0597,
+      "portraitCutoutTop": 0.2,
+      "portraitCutoutRight": 0.9403,
+      "portraitCutoutBottom": 0.4963,
       "width": 1280,
       "height": 720,
       "cutoutLeft": 0.125,
       "cutoutTop": 0.0,
       "cutoutRight": 0.875,
       "cutoutBottom": 1.0,
-      "sizeBytes": 20964
+      "sizeBytes": 20964,
+      "file": "nosh_msx_banner.webp",
+      "portraitFile": "nosh_msx_banner_portrait.webp",
+      "portraitWidth": 720,
+      "portraitHeight": 1600
     },
     {
       "id": "bp_msx2_artwork",
@@ -2740,18 +2990,22 @@
         "MSX_TURBO_R"
       ],
       "assetFile": "bp_msx2_artwork.webp",
-      "portraitAssetFile": "hardware_art_portrait.webp",
-      "portraitCutoutLeft": 0.0602,
-      "portraitCutoutTop": 0.1917,
-      "portraitCutoutRight": 0.9398,
-      "portraitCutoutBottom": 0.4883,
+      "portraitAssetFile": "bp_msx2_artwork_portrait.webp",
+      "portraitCutoutLeft": 0.0597,
+      "portraitCutoutTop": 0.2,
+      "portraitCutoutRight": 0.9403,
+      "portraitCutoutBottom": 0.495,
       "width": 1280,
       "height": 720,
-      "cutoutLeft": 0.1328,
-      "cutoutTop": 0.0139,
-      "cutoutRight": 0.8672,
-      "cutoutBottom": 0.9861,
-      "sizeBytes": 36010
+      "cutoutLeft": 0.132,
+      "cutoutTop": 0.0125,
+      "cutoutRight": 0.8688,
+      "cutoutBottom": 0.9875,
+      "sizeBytes": 36010,
+      "file": "bp_msx2_artwork.webp",
+      "portraitFile": "bp_msx2_artwork_portrait.webp",
+      "portraitWidth": 720,
+      "portraitHeight": 1600
     },
     {
       "id": "duimon_msx2_day",
@@ -2763,18 +3017,22 @@
         "MSX2_PLUS"
       ],
       "assetFile": "duimon_msx2_day.webp",
-      "portraitAssetFile": "hardware_art_portrait.webp",
-      "portraitCutoutLeft": 0.0602,
-      "portraitCutoutTop": 0.1917,
-      "portraitCutoutRight": 0.9398,
-      "portraitCutoutBottom": 0.4883,
+      "portraitAssetFile": "duimon_msx2_day_portrait.webp",
+      "portraitCutoutLeft": 0.0597,
+      "portraitCutoutTop": 0.2,
+      "portraitCutoutRight": 0.9403,
+      "portraitCutoutBottom": 0.4963,
       "width": 1280,
       "height": 720,
-      "cutoutLeft": 0.1891,
-      "cutoutTop": 0.0861,
-      "cutoutRight": 0.8109,
-      "cutoutBottom": 0.9139,
-      "sizeBytes": 28606
+      "cutoutLeft": 0.1883,
+      "cutoutTop": 0.0847,
+      "cutoutRight": 0.8117,
+      "cutoutBottom": 0.9153,
+      "sizeBytes": 28606,
+      "file": "duimon_msx2_day.webp",
+      "portraitFile": "duimon_msx2_day_portrait.webp",
+      "portraitWidth": 720,
+      "portraitHeight": 1600
     },
     {
       "id": "duimon_msx2_night",
@@ -2787,18 +3045,22 @@
         "MSX_TURBO_R"
       ],
       "assetFile": "duimon_msx2_night.webp",
-      "portraitAssetFile": "hardware_art_portrait.webp",
-      "portraitCutoutLeft": 0.0602,
-      "portraitCutoutTop": 0.1917,
-      "portraitCutoutRight": 0.9398,
-      "portraitCutoutBottom": 0.4883,
+      "portraitAssetFile": "duimon_msx2_night_portrait.webp",
+      "portraitCutoutLeft": 0.0597,
+      "portraitCutoutTop": 0.2,
+      "portraitCutoutRight": 0.9403,
+      "portraitCutoutBottom": 0.4963,
       "width": 1280,
       "height": 720,
-      "cutoutLeft": 0.1891,
-      "cutoutTop": 0.0861,
-      "cutoutRight": 0.8109,
-      "cutoutBottom": 0.9139,
-      "sizeBytes": 23572
+      "cutoutLeft": 0.1883,
+      "cutoutTop": 0.0847,
+      "cutoutRight": 0.8117,
+      "cutoutBottom": 0.9153,
+      "sizeBytes": 23572,
+      "file": "duimon_msx2_night.webp",
+      "portraitFile": "duimon_msx2_night_portrait.webp",
+      "portraitWidth": 720,
+      "portraitHeight": 1600
     },
     {
       "id": "bp_msx2plus_artwork",
@@ -2809,18 +3071,22 @@
         "MSX2_PLUS"
       ],
       "assetFile": "bp_msx2plus_artwork.webp",
-      "portraitAssetFile": "hardware_art_portrait.webp",
-      "portraitCutoutLeft": 0.0602,
-      "portraitCutoutTop": 0.1917,
-      "portraitCutoutRight": 0.9398,
-      "portraitCutoutBottom": 0.4883,
+      "portraitAssetFile": "bp_msx2plus_artwork_portrait.webp",
+      "portraitCutoutLeft": 0.0597,
+      "portraitCutoutTop": 0.2,
+      "portraitCutoutRight": 0.9403,
+      "portraitCutoutBottom": 0.495,
       "width": 1280,
       "height": 720,
-      "cutoutLeft": 0.1328,
-      "cutoutTop": 0.0139,
-      "cutoutRight": 0.8672,
-      "cutoutBottom": 0.9861,
-      "sizeBytes": 36010
+      "cutoutLeft": 0.132,
+      "cutoutTop": 0.0125,
+      "cutoutRight": 0.8688,
+      "cutoutBottom": 0.9875,
+      "sizeBytes": 36010,
+      "file": "bp_msx2plus_artwork.webp",
+      "portraitFile": "bp_msx2plus_artwork_portrait.webp",
+      "portraitWidth": 720,
+      "portraitHeight": 1600
     },
     {
       "id": "bp_msxturbor_artwork",
@@ -2831,18 +3097,22 @@
         "MSX_TURBO_R"
       ],
       "assetFile": "bp_msxturbor_artwork.webp",
-      "portraitAssetFile": "hardware_art_portrait.webp",
-      "portraitCutoutLeft": 0.0602,
-      "portraitCutoutTop": 0.1917,
-      "portraitCutoutRight": 0.9398,
-      "portraitCutoutBottom": 0.4883,
+      "portraitAssetFile": "bp_msxturbor_artwork_portrait.webp",
+      "portraitCutoutLeft": 0.0597,
+      "portraitCutoutTop": 0.2,
+      "portraitCutoutRight": 0.9403,
+      "portraitCutoutBottom": 0.495,
       "width": 1280,
       "height": 720,
-      "cutoutLeft": 0.1328,
-      "cutoutTop": 0.0139,
-      "cutoutRight": 0.8672,
-      "cutoutBottom": 0.9861,
-      "sizeBytes": 36010
+      "cutoutLeft": 0.132,
+      "cutoutTop": 0.0125,
+      "cutoutRight": 0.8688,
+      "cutoutBottom": 0.9875,
+      "sizeBytes": 36010,
+      "file": "bp_msxturbor_artwork.webp",
+      "portraitFile": "bp_msxturbor_artwork_portrait.webp",
+      "portraitWidth": 720,
+      "portraitHeight": 1600
     },
     {
       "id": "storm_msdos_cyber",
@@ -2853,7 +3123,7 @@
         "MS_DOS"
       ],
       "assetFile": "storm_msdos_cyber.webp",
-      "portraitAssetFile": "hardware_art_portrait.webp",
+      "portraitAssetFile": "storm_msdos_cyber_portrait.webp",
       "width": 1280,
       "height": 720,
       "cutoutLeft": 0.1469,
@@ -2861,10 +3131,14 @@
       "cutoutRight": 0.8531,
       "cutoutBottom": 0.9708,
       "sizeBytes": 47866,
-      "portraitCutoutLeft": 0.0602,
-      "portraitCutoutTop": 0.1917,
-      "portraitCutoutRight": 0.9398,
-      "portraitCutoutBottom": 0.4883
+      "portraitCutoutLeft": 0.0597,
+      "portraitCutoutTop": 0.2,
+      "portraitCutoutRight": 0.9403,
+      "portraitCutoutBottom": 0.4963,
+      "file": "storm_msdos_cyber.webp",
+      "portraitFile": "storm_msdos_cyber_portrait.webp",
+      "portraitWidth": 720,
+      "portraitHeight": 1600
     },
     {
       "id": "storm_ibm_pcjr_home",
@@ -2876,7 +3150,7 @@
         "MS_DOS"
       ],
       "assetFile": "storm_ibm_pcjr_home.webp",
-      "portraitAssetFile": "hardware_art_portrait.webp",
+      "portraitAssetFile": "storm_ibm_pcjr_home_portrait.webp",
       "width": 1280,
       "height": 720,
       "cutoutLeft": 0.1469,
@@ -2884,10 +3158,14 @@
       "cutoutRight": 0.8531,
       "cutoutBottom": 0.9708,
       "sizeBytes": 41996,
-      "portraitCutoutLeft": 0.0602,
-      "portraitCutoutTop": 0.1917,
-      "portraitCutoutRight": 0.9398,
-      "portraitCutoutBottom": 0.4883
+      "portraitCutoutLeft": 0.0597,
+      "portraitCutoutTop": 0.2,
+      "portraitCutoutRight": 0.9403,
+      "portraitCutoutBottom": 0.4963,
+      "file": "storm_ibm_pcjr_home.webp",
+      "portraitFile": "storm_ibm_pcjr_home_portrait.webp",
+      "portraitWidth": 720,
+      "portraitHeight": 1600
     },
     {
       "id": "storm_tandy_vis_av",
@@ -2898,7 +3176,7 @@
         "TANDY_VIS"
       ],
       "assetFile": "storm_tandy_vis_av.webp",
-      "portraitAssetFile": "hardware_art_portrait.webp",
+      "portraitAssetFile": "storm_tandy_vis_av_portrait.webp",
       "width": 1280,
       "height": 720,
       "cutoutLeft": 0.1469,
@@ -2906,10 +3184,14 @@
       "cutoutRight": 0.8531,
       "cutoutBottom": 0.9708,
       "sizeBytes": 51726,
-      "portraitCutoutLeft": 0.0602,
-      "portraitCutoutTop": 0.1917,
-      "portraitCutoutRight": 0.9398,
-      "portraitCutoutBottom": 0.4883
+      "portraitCutoutLeft": 0.0597,
+      "portraitCutoutTop": 0.2,
+      "portraitCutoutRight": 0.9403,
+      "portraitCutoutBottom": 0.4963,
+      "file": "storm_tandy_vis_av.webp",
+      "portraitFile": "storm_tandy_vis_av_portrait.webp",
+      "portraitWidth": 720,
+      "portraitHeight": 1600
     },
     {
       "id": "storm_tandy_vis_living",
@@ -2920,7 +3202,7 @@
         "TANDY_VIS"
       ],
       "assetFile": "storm_tandy_vis_living.webp",
-      "portraitAssetFile": "hardware_art_portrait.webp",
+      "portraitAssetFile": "storm_tandy_vis_living_portrait.webp",
       "width": 1280,
       "height": 720,
       "cutoutLeft": 0.1469,
@@ -2928,10 +3210,14 @@
       "cutoutRight": 0.8531,
       "cutoutBottom": 0.9708,
       "sizeBytes": 50322,
-      "portraitCutoutLeft": 0.0602,
-      "portraitCutoutTop": 0.1917,
-      "portraitCutoutRight": 0.9398,
-      "portraitCutoutBottom": 0.4883
+      "portraitCutoutLeft": 0.0597,
+      "portraitCutoutTop": 0.2,
+      "portraitCutoutRight": 0.9403,
+      "portraitCutoutBottom": 0.4963,
+      "file": "storm_tandy_vis_living.webp",
+      "portraitFile": "storm_tandy_vis_living_portrait.webp",
+      "portraitWidth": 720,
+      "portraitHeight": 1600
     },
     {
       "id": "storm_vfx1_cybergear",
@@ -2942,7 +3228,7 @@
         "MS_DOS"
       ],
       "assetFile": "storm_vfx1_cybergear.webp",
-      "portraitAssetFile": "hardware_art_portrait.webp",
+      "portraitAssetFile": "storm_vfx1_cybergear_portrait.webp",
       "width": 1280,
       "height": 720,
       "cutoutLeft": 0.1469,
@@ -2950,10 +3236,14 @@
       "cutoutRight": 0.8531,
       "cutoutBottom": 0.9708,
       "sizeBytes": 50960,
-      "portraitCutoutLeft": 0.0602,
-      "portraitCutoutTop": 0.1917,
-      "portraitCutoutRight": 0.9398,
-      "portraitCutoutBottom": 0.4883
+      "portraitCutoutLeft": 0.0597,
+      "portraitCutoutTop": 0.2,
+      "portraitCutoutRight": 0.9403,
+      "portraitCutoutBottom": 0.4963,
+      "file": "storm_vfx1_cybergear.webp",
+      "portraitFile": "storm_vfx1_cybergear_portrait.webp",
+      "portraitWidth": 720,
+      "portraitHeight": 1600
     },
     {
       "id": "storm_vfx1_grid",
@@ -2964,7 +3254,7 @@
         "MS_DOS"
       ],
       "assetFile": "storm_vfx1_grid.webp",
-      "portraitAssetFile": "hardware_art_portrait.webp",
+      "portraitAssetFile": "storm_vfx1_grid_portrait.webp",
       "width": 1280,
       "height": 720,
       "cutoutLeft": 0.1469,
@@ -2972,10 +3262,14 @@
       "cutoutRight": 0.8531,
       "cutoutBottom": 0.9708,
       "sizeBytes": 45346,
-      "portraitCutoutLeft": 0.0602,
-      "portraitCutoutTop": 0.1917,
-      "portraitCutoutRight": 0.9398,
-      "portraitCutoutBottom": 0.4883
+      "portraitCutoutLeft": 0.0597,
+      "portraitCutoutTop": 0.2,
+      "portraitCutoutRight": 0.9403,
+      "portraitCutoutBottom": 0.4963,
+      "file": "storm_vfx1_grid.webp",
+      "portraitFile": "storm_vfx1_grid_portrait.webp",
+      "portraitWidth": 720,
+      "portraitHeight": 1600
     },
     {
       "id": "storm_soviet_iskra",
@@ -2986,7 +3280,7 @@
         "MS_DOS"
       ],
       "assetFile": "storm_soviet_iskra.webp",
-      "portraitAssetFile": "hardware_art_portrait.webp",
+      "portraitAssetFile": "storm_soviet_iskra_portrait.webp",
       "width": 1280,
       "height": 720,
       "cutoutLeft": 0.1469,
@@ -2994,10 +3288,14 @@
       "cutoutRight": 0.8531,
       "cutoutBottom": 0.9708,
       "sizeBytes": 42936,
-      "portraitCutoutLeft": 0.0602,
-      "portraitCutoutTop": 0.1917,
-      "portraitCutoutRight": 0.9398,
-      "portraitCutoutBottom": 0.4883
+      "portraitCutoutLeft": 0.0597,
+      "portraitCutoutTop": 0.2,
+      "portraitCutoutRight": 0.9403,
+      "portraitCutoutBottom": 0.4963,
+      "file": "storm_soviet_iskra.webp",
+      "portraitFile": "storm_soviet_iskra_portrait.webp",
+      "portraitWidth": 720,
+      "portraitHeight": 1600
     },
     {
       "id": "storm_soviet_poisk",
@@ -3008,7 +3306,7 @@
         "MS_DOS"
       ],
       "assetFile": "storm_soviet_poisk.webp",
-      "portraitAssetFile": "hardware_art_portrait.webp",
+      "portraitAssetFile": "storm_soviet_poisk_portrait.webp",
       "width": 1280,
       "height": 720,
       "cutoutLeft": 0.1469,
@@ -3016,10 +3314,14 @@
       "cutoutRight": 0.8531,
       "cutoutBottom": 0.9708,
       "sizeBytes": 45936,
-      "portraitCutoutLeft": 0.0602,
-      "portraitCutoutTop": 0.1917,
-      "portraitCutoutRight": 0.9398,
-      "portraitCutoutBottom": 0.4883
+      "portraitCutoutLeft": 0.0597,
+      "portraitCutoutTop": 0.2,
+      "portraitCutoutRight": 0.9403,
+      "portraitCutoutBottom": 0.4963,
+      "file": "storm_soviet_poisk.webp",
+      "portraitFile": "storm_soviet_poisk_portrait.webp",
+      "portraitWidth": 720,
+      "portraitHeight": 1600
     },
     {
       "id": "storm_soviet_ms1502",
@@ -3030,7 +3332,7 @@
         "MS_DOS"
       ],
       "assetFile": "storm_soviet_ms1502.webp",
-      "portraitAssetFile": "hardware_art_portrait.webp",
+      "portraitAssetFile": "storm_soviet_ms1502_portrait.webp",
       "width": 1280,
       "height": 720,
       "cutoutLeft": 0.1469,
@@ -3038,10 +3340,14 @@
       "cutoutRight": 0.8531,
       "cutoutBottom": 0.9708,
       "sizeBytes": 43446,
-      "portraitCutoutLeft": 0.0602,
-      "portraitCutoutTop": 0.1917,
-      "portraitCutoutRight": 0.9398,
-      "portraitCutoutBottom": 0.4883
+      "portraitCutoutLeft": 0.0597,
+      "portraitCutoutTop": 0.2,
+      "portraitCutoutRight": 0.9403,
+      "portraitCutoutBottom": 0.4963,
+      "file": "storm_soviet_ms1502.webp",
+      "portraitFile": "storm_soviet_ms1502_portrait.webp",
+      "portraitWidth": 720,
+      "portraitHeight": 1600
     },
     {
       "id": "storm_msx_turbo_gold",
@@ -3053,7 +3359,7 @@
         "MSX2_PLUS"
       ],
       "assetFile": "storm_msx_turbo_gold.webp",
-      "portraitAssetFile": "hardware_art_portrait.webp",
+      "portraitAssetFile": "storm_msx_turbo_gold_portrait.webp",
       "width": 1280,
       "height": 720,
       "cutoutLeft": 0.1469,
@@ -3061,10 +3367,14 @@
       "cutoutRight": 0.8531,
       "cutoutBottom": 0.9708,
       "sizeBytes": 50148,
-      "portraitCutoutLeft": 0.0602,
-      "portraitCutoutTop": 0.1917,
-      "portraitCutoutRight": 0.9398,
-      "portraitCutoutBottom": 0.4883
+      "portraitCutoutLeft": 0.0597,
+      "portraitCutoutTop": 0.2,
+      "portraitCutoutRight": 0.9403,
+      "portraitCutoutBottom": 0.4963,
+      "file": "storm_msx_turbo_gold.webp",
+      "portraitFile": "storm_msx_turbo_gold_portrait.webp",
+      "portraitWidth": 720,
+      "portraitHeight": 1600
     },
     {
       "id": "storm_msx2p_yjk",
@@ -3076,7 +3386,7 @@
         "MSX2"
       ],
       "assetFile": "storm_msx2p_yjk.webp",
-      "portraitAssetFile": "hardware_art_portrait.webp",
+      "portraitAssetFile": "storm_msx2p_yjk_portrait.webp",
       "width": 1280,
       "height": 720,
       "cutoutLeft": 0.1469,
@@ -3084,10 +3394,14 @@
       "cutoutRight": 0.8531,
       "cutoutBottom": 0.9708,
       "sizeBytes": 48114,
-      "portraitCutoutLeft": 0.0602,
-      "portraitCutoutTop": 0.1917,
-      "portraitCutoutRight": 0.9398,
-      "portraitCutoutBottom": 0.4883
+      "portraitCutoutLeft": 0.0597,
+      "portraitCutoutTop": 0.2,
+      "portraitCutoutRight": 0.9403,
+      "portraitCutoutBottom": 0.4963,
+      "file": "storm_msx2p_yjk.webp",
+      "portraitFile": "storm_msx2p_yjk_portrait.webp",
+      "portraitWidth": 720,
+      "portraitHeight": 1600
     },
     {
       "id": "storm_zemmix_v",
@@ -3098,7 +3412,7 @@
         "MSX2"
       ],
       "assetFile": "storm_zemmix_v.webp",
-      "portraitAssetFile": "hardware_art_portrait.webp",
+      "portraitAssetFile": "storm_zemmix_v_portrait.webp",
       "width": 1280,
       "height": 720,
       "cutoutLeft": 0.1469,
@@ -3106,10 +3420,14 @@
       "cutoutRight": 0.8531,
       "cutoutBottom": 0.9708,
       "sizeBytes": 48466,
-      "portraitCutoutLeft": 0.0602,
-      "portraitCutoutTop": 0.1917,
-      "portraitCutoutRight": 0.9398,
-      "portraitCutoutBottom": 0.4883
+      "portraitCutoutLeft": 0.0597,
+      "portraitCutoutTop": 0.2,
+      "portraitCutoutRight": 0.9403,
+      "portraitCutoutBottom": 0.4963,
+      "file": "storm_zemmix_v.webp",
+      "portraitFile": "storm_zemmix_v_portrait.webp",
+      "portraitWidth": 720,
+      "portraitHeight": 1600
     },
     {
       "id": "storm_zemmix_white",
@@ -3120,7 +3438,7 @@
         "MSX2"
       ],
       "assetFile": "storm_zemmix_white.webp",
-      "portraitAssetFile": "hardware_art_portrait.webp",
+      "portraitAssetFile": "storm_zemmix_white_portrait.webp",
       "width": 1280,
       "height": 720,
       "cutoutLeft": 0.1469,
@@ -3128,10 +3446,14 @@
       "cutoutRight": 0.8531,
       "cutoutBottom": 0.9708,
       "sizeBytes": 48304,
-      "portraitCutoutLeft": 0.0602,
-      "portraitCutoutTop": 0.1917,
-      "portraitCutoutRight": 0.9398,
-      "portraitCutoutBottom": 0.4883
+      "portraitCutoutLeft": 0.0597,
+      "portraitCutoutTop": 0.2,
+      "portraitCutoutRight": 0.9403,
+      "portraitCutoutBottom": 0.4963,
+      "file": "storm_zemmix_white.webp",
+      "portraitFile": "storm_zemmix_white_portrait.webp",
+      "portraitWidth": 720,
+      "portraitHeight": 1600
     },
     {
       "id": "storm_svi_318",
@@ -3142,7 +3464,7 @@
         "SPECTRAVIDEO_SV318"
       ],
       "assetFile": "storm_svi_318.webp",
-      "portraitAssetFile": "hardware_art_portrait.webp",
+      "portraitAssetFile": "storm_svi_318_portrait.webp",
       "width": 1280,
       "height": 720,
       "cutoutLeft": 0.1469,
@@ -3150,10 +3472,14 @@
       "cutoutRight": 0.8531,
       "cutoutBottom": 0.9708,
       "sizeBytes": 44784,
-      "portraitCutoutLeft": 0.0602,
-      "portraitCutoutTop": 0.1917,
-      "portraitCutoutRight": 0.9398,
-      "portraitCutoutBottom": 0.4883
+      "portraitCutoutLeft": 0.0597,
+      "portraitCutoutTop": 0.2,
+      "portraitCutoutRight": 0.9403,
+      "portraitCutoutBottom": 0.4963,
+      "file": "storm_svi_318.webp",
+      "portraitFile": "storm_svi_318_portrait.webp",
+      "portraitWidth": 720,
+      "portraitHeight": 1600
     },
     {
       "id": "storm_svi_328",
@@ -3164,7 +3490,7 @@
         "SPECTRAVIDEO_SV318"
       ],
       "assetFile": "storm_svi_328.webp",
-      "portraitAssetFile": "hardware_art_portrait.webp",
+      "portraitAssetFile": "storm_svi_328_portrait.webp",
       "width": 1280,
       "height": 720,
       "cutoutLeft": 0.1469,
@@ -3172,10 +3498,14 @@
       "cutoutRight": 0.8531,
       "cutoutBottom": 0.9708,
       "sizeBytes": 49958,
-      "portraitCutoutLeft": 0.0602,
-      "portraitCutoutTop": 0.1917,
-      "portraitCutoutRight": 0.9398,
-      "portraitCutoutBottom": 0.4883
+      "portraitCutoutLeft": 0.0597,
+      "portraitCutoutTop": 0.2,
+      "portraitCutoutRight": 0.9403,
+      "portraitCutoutBottom": 0.4963,
+      "file": "storm_svi_328.webp",
+      "portraitFile": "storm_svi_328_portrait.webp",
+      "portraitWidth": 720,
+      "portraitHeight": 1600
     },
     {
       "id": "storm_win3x_teal",
@@ -3186,7 +3516,7 @@
         "WINDOWS_3X"
       ],
       "assetFile": "storm_win3x_teal.webp",
-      "portraitAssetFile": "hardware_art_portrait.webp",
+      "portraitAssetFile": "storm_win3x_teal_portrait.webp",
       "width": 1280,
       "height": 720,
       "cutoutLeft": 0.1469,
@@ -3194,10 +3524,14 @@
       "cutoutRight": 0.8531,
       "cutoutBottom": 0.9708,
       "sizeBytes": 43784,
-      "portraitCutoutLeft": 0.0602,
-      "portraitCutoutTop": 0.1917,
-      "portraitCutoutRight": 0.9398,
-      "portraitCutoutBottom": 0.4883
+      "portraitCutoutLeft": 0.0597,
+      "portraitCutoutTop": 0.2,
+      "portraitCutoutRight": 0.9403,
+      "portraitCutoutBottom": 0.4963,
+      "file": "storm_win3x_teal.webp",
+      "portraitFile": "storm_win3x_teal_portrait.webp",
+      "portraitWidth": 720,
+      "portraitHeight": 1600
     },
     {
       "id": "storm_win3x_thinkpad",
@@ -3209,7 +3543,7 @@
         "MS_DOS"
       ],
       "assetFile": "storm_win3x_thinkpad.webp",
-      "portraitAssetFile": "hardware_art_portrait.webp",
+      "portraitAssetFile": "storm_win3x_thinkpad_portrait.webp",
       "width": 1280,
       "height": 720,
       "cutoutLeft": 0.1469,
@@ -3217,10 +3551,14 @@
       "cutoutRight": 0.8531,
       "cutoutBottom": 0.9708,
       "sizeBytes": 41576,
-      "portraitCutoutLeft": 0.0602,
-      "portraitCutoutTop": 0.1917,
-      "portraitCutoutRight": 0.9398,
-      "portraitCutoutBottom": 0.4883
+      "portraitCutoutLeft": 0.0597,
+      "portraitCutoutTop": 0.2,
+      "portraitCutoutRight": 0.9403,
+      "portraitCutoutBottom": 0.4963,
+      "file": "storm_win3x_thinkpad.webp",
+      "portraitFile": "storm_win3x_thinkpad_portrait.webp",
+      "portraitWidth": 720,
+      "portraitHeight": 1600
     },
     {
       "id": "storm_win9x_95",
@@ -3231,7 +3569,7 @@
         "WINDOWS_9X"
       ],
       "assetFile": "storm_win9x_95.webp",
-      "portraitAssetFile": "hardware_art_portrait.webp",
+      "portraitAssetFile": "storm_win9x_95_portrait.webp",
       "width": 1280,
       "height": 720,
       "cutoutLeft": 0.1469,
@@ -3239,10 +3577,14 @@
       "cutoutRight": 0.8531,
       "cutoutBottom": 0.9708,
       "sizeBytes": 46584,
-      "portraitCutoutLeft": 0.0602,
-      "portraitCutoutTop": 0.1917,
-      "portraitCutoutRight": 0.9398,
-      "portraitCutoutBottom": 0.4883
+      "portraitCutoutLeft": 0.0597,
+      "portraitCutoutTop": 0.2,
+      "portraitCutoutRight": 0.9403,
+      "portraitCutoutBottom": 0.4963,
+      "file": "storm_win9x_95.webp",
+      "portraitFile": "storm_win9x_95_portrait.webp",
+      "portraitWidth": 720,
+      "portraitHeight": 1600
     },
     {
       "id": "storm_win9x_voodoo",
@@ -3253,7 +3595,7 @@
         "WINDOWS_9X"
       ],
       "assetFile": "storm_win9x_voodoo.webp",
-      "portraitAssetFile": "hardware_art_portrait.webp",
+      "portraitAssetFile": "storm_win9x_voodoo_portrait.webp",
       "width": 1280,
       "height": 720,
       "cutoutLeft": 0.1469,
@@ -3261,10 +3603,14 @@
       "cutoutRight": 0.8531,
       "cutoutBottom": 0.9708,
       "sizeBytes": 42722,
-      "portraitCutoutLeft": 0.0602,
-      "portraitCutoutTop": 0.1917,
-      "portraitCutoutRight": 0.9398,
-      "portraitCutoutBottom": 0.4883
+      "portraitCutoutLeft": 0.0597,
+      "portraitCutoutTop": 0.2,
+      "portraitCutoutRight": 0.9403,
+      "portraitCutoutBottom": 0.4963,
+      "file": "storm_win9x_voodoo.webp",
+      "portraitFile": "storm_win9x_voodoo_portrait.webp",
+      "portraitWidth": 720,
+      "portraitHeight": 1600
     },
     {
       "id": "storm_quantum_all",
@@ -3275,7 +3621,7 @@
         "ALL"
       ],
       "assetFile": "storm_quantum_all.webp",
-      "portraitAssetFile": "hardware_art_portrait.webp",
+      "portraitAssetFile": "storm_quantum_all_portrait.webp",
       "width": 1280,
       "height": 720,
       "cutoutLeft": 0.1469,
@@ -3283,10 +3629,14 @@
       "cutoutRight": 0.8531,
       "cutoutBottom": 0.9708,
       "sizeBytes": 40326,
-      "portraitCutoutLeft": 0.0602,
-      "portraitCutoutTop": 0.1917,
-      "portraitCutoutRight": 0.9398,
-      "portraitCutoutBottom": 0.4883
+      "portraitCutoutLeft": 0.0597,
+      "portraitCutoutTop": 0.2,
+      "portraitCutoutRight": 0.9403,
+      "portraitCutoutBottom": 0.4963,
+      "file": "storm_quantum_all.webp",
+      "portraitFile": "storm_quantum_all_portrait.webp",
+      "portraitWidth": 720,
+      "portraitHeight": 1600
     }
   ],
   "onlineCatalog": []
