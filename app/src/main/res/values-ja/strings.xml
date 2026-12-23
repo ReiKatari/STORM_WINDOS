@@ -238,7 +238,7 @@
     <string name="update_latest">最新バージョン %s です</string>
     <string name="update_available_fmt">アップデート可能: %s</string>
     <string name="update_dialog_title">アップデート利用可能</string>
-    <string name="update_dialog_size_mb_fmt">サイズ %.1f MB</string>
+    <string name="update_dialog_size_mb_fmt">サイズ %1$.1f MB</string>
     <string name="update_now">更新</string>
     <string name="update_skip">スキップ</string>
     <string name="update_install">アップデートをインストール</string>

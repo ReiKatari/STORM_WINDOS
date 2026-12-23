@@ -238,7 +238,7 @@
     <string name="update_latest">Você tem a versão mais recente %s</string>
     <string name="update_available_fmt">Atualização disponível: %s</string>
     <string name="update_dialog_title">Atualização disponível</string>
-    <string name="update_dialog_size_mb_fmt">%.1f MB tamanho</string>
+    <string name="update_dialog_size_mb_fmt">%1$.1f MB tamanho</string>
     <string name="update_now">Atualizar</string>
     <string name="update_skip">Pular</string>
     <string name="update_install">Instalar atualização</string>
@@ -1241,7 +1241,7 @@
     <string name="ctrl_icon_save">Salvar</string>
     <string name="ctrl_icon_load">Carregar</string>
     <string name="ctrl_icon_keyboard">Teclado</string>
-    <string name="ctrl_icon_mouse">Mouse</string>
+    <string name="ctrl_icon_mouse">Rato</string>
     <string name="ctrl_icon_arrows">Direcional</string>
     <string name="ctrl_icon_enter">Enter (ENTER)</string>
     <string name="ctrl_icon_escape">Cancelar</string>
@@ -1278,7 +1278,7 @@
     <string name="shader_pass_editor_short">Passes</string>
     <string name="shader_apply_changes">Aplicar alteracoes</string>
     <string name="shader_apply_changes_sub">Aplicacao imediata de passes shader, filtragem, escala FBO e parametros</string>
-    <string name="shader_btn_presets">Presets</string>
+    <string name="shader_btn_presets">Predefinições</string>
     <string name="shader_btn_online">Catalogo online</string>
     <string name="shader_passes_title">Passes de shader</string>
     <string name="shader_passes_sub">Definir numero de passes (0-8) e atribuir arquivos .glsl ou .slang</string>
@@ -1396,7 +1396,7 @@
     <string name="qbtn_screenshot">Captura</string>
     <string name="qbtn_disk">Disco / CD</string>
     <string name="qbtn_kbd">Teclado</string>
-    <string name="qbtn_mouse">Mouse</string>
+    <string name="qbtn_mouse">Rato</string>
     <string name="layout_opacity">Opacidade</string>
     <string name="overlay_section_visibility">Visibilidade de botões e atalhos</string>
     <string name="layout_elements_title">Botões e atalhos</string>

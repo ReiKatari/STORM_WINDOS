@@ -92,7 +92,7 @@
     <string name="card_style_title">Kartenstil</string>
     <string name="card_style_3d">3D-Box</string>
     <string name="card_style_glass">Glas</string>
-    <string name="card_style_minimal">Minimal</string>
+    <string name="card_style_minimal">Minimalistisch</string>
     <string name="display_name_mode">Spieltitel-Quelle</string>
     <string name="display_name_file">Dateiname</string>
     <string name="display_name_header">ROM-Header</string>
@@ -238,7 +238,7 @@
     <string name="update_latest">Aktuelle Version %s installiert</string>
     <string name="update_available_fmt">Update verfügbar: %s</string>
     <string name="update_dialog_title">Update verfügbar</string>
-    <string name="update_dialog_size_mb_fmt">%.1f MB Größe</string>
+    <string name="update_dialog_size_mb_fmt">%1$.1f MB Größe</string>
     <string name="update_now">Aktualisieren</string>
     <string name="update_skip">Überspringen</string>
     <string name="update_install">Update installieren</string>
@@ -565,7 +565,7 @@
     <string name="video_interlock_banner_fsr_vulkan_fmt">Aktiv: %1$s (Vulkan CPU-Upscaling; für GPU-Shader OpenGL oder .slangp wählen)</string>
     <string name="video_interlock_banner_builtin">Integrierter Filter aktiv. Für Schärfe und Presets AMD FSR 1 oder AMD FSR 3 wählen</string>
     <string name="video_interlock_locked_by_slangp">Durch aktives .slangp-Preset gesperrt</string>
-    <string name="video_interlock_locked_by_max_perf_tag">Im Leistungsprofil gesperrt</string>
+    <string name="video_interlock_locked_by_max_perf_tag">In Leistung gesperrt</string>
     <string name="video_interlock_frame_gen_locked_max_perf">Im Leistungsprofil gesperrt. Optimierungsprofil auf Ausgewogen oder Hohe Genauigkeit stellen</string>
     <string name="fsr_interlock_requires_fsr">Nur verfügbar, wenn AMD FSR 1 oder AMD FSR 3.1 gewählt ist</string>
     <string name="video_interlock_frame_gen_vulkan_hz_warn">Vulkan benötigt ein 90+ Hz Display; bei 60 Hz OpenGL nutzen</string>
@@ -822,7 +822,7 @@
     <string name="shader_name_lcd_dmg">CRT Grüner Phosphor</string>
     <string name="shader_name_lcd3x">LCD 3x Scharf</string>
     <string name="shader_name_ags101">VGA Trinitron Lebhaft</string>
-    <string name="shader_name_gbc_color">MSX2 / CGA Palette</string>
+    <string name="shader_name_gbc_color">MSX2 / CGA-Palette</string>
     <string name="shader_name_xbrz">xBRZ Glatt HD</string>
     <string name="shader_name_sharp_bilinear">Scharf Bilinear</string>
     <string name="shader_name_crt">CRT-Bildzeilen</string>
@@ -1099,9 +1099,9 @@
     <string name="save_directory_title">Speicherverzeichnis</string>
     <string name="rom_card_style_title">Kartenstil</string>
     <string name="rom_card_style_glass">Glassmorphismus</string>
-    <string name="rom_card_style_solid">Solid</string>
+    <string name="rom_card_style_solid">Einfarbig</string>
     <string name="rom_card_style_3d">3D-Box</string>
-    <string name="rom_card_style_flat">Minimal</string>
+    <string name="rom_card_style_flat">Minimalistisch</string>
     <string name="library_badges_section">Karten-Badges</string>
     <string name="badge_show_platform">Plattform-Badge anzeigen</string>
     <string name="badge_show_region">Regions-Badge anzeigen</string>
@@ -1252,7 +1252,7 @@
     <string name="layout_mode_screen">Bildschirm</string>
     <string name="layout_mode_controls">Tasten</string>
     <string name="layout_pick_platform">Plattform wählen</string>
-    <string name="pause_bezels">Bezels</string>
+    <string name="pause_bezels">Rahmen</string>
     <string name="pause_shaders">Shader</string>
     <string name="ctrl_bezel_fmt">Grafik-Bezel (%1$s)</string>
     <string name="bezel_picker_title">System-Grafik-Bezels</string>
@@ -1278,7 +1278,7 @@
     <string name="shader_pass_editor_short">Passes</string>
     <string name="shader_apply_changes">Aenderungen anwenden</string>
     <string name="shader_apply_changes_sub">Sofortige Uebernahme von Shader-Passes, Filterung, FBO-Skalierung und Parametern</string>
-    <string name="shader_btn_presets">Presets</string>
+    <string name="shader_btn_presets">Voreinstellungen</string>
     <string name="shader_btn_online">Online-Katalog</string>
     <string name="shader_passes_title">Shader-Passes</string>
     <string name="shader_passes_sub">Anzahl der Passes (0-8) festlegen und .glsl/.slang-Shader zuweisen</string>
@@ -1317,7 +1317,7 @@
     <string name="video_shader_catalog_title">Shader-Katalog (51 Presets)</string>
     <string name="video_shader_catalog_summary">Gruppierte RetroArch- &amp; libretro-Shader</string>
     <string name="shader_cat_featured">Empfohlen</string>
-    <string name="shader_cat_handheld">Handheld LCD</string>
+    <string name="shader_cat_handheld">Handheld-LCD</string>
     <string name="shader_cat_crt">CRT-Monitore</string>
     <string name="shader_cat_pixel">Pixelschärfe</string>
     <string name="shader_cat_upscale_aa">Upscaling &amp; Kantenglättung</string>

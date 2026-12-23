@@ -238,7 +238,7 @@
     <string name="update_latest">Tienes la última versión %s</string>
     <string name="update_available_fmt">Actualización disponible: %s</string>
     <string name="update_dialog_title">Actualización disponible</string>
-    <string name="update_dialog_size_mb_fmt">%.1f MB tamaño</string>
+    <string name="update_dialog_size_mb_fmt">%1$.1f MB tamaño</string>
     <string name="update_now">Actualizar</string>
     <string name="update_skip">Omitir</string>
     <string name="update_install">Instalar actualización</string>
@@ -1253,7 +1253,7 @@
     <string name="layout_mode_controls">Botones</string>
     <string name="layout_pick_platform">Seleccionar plataforma</string>
     <string name="pause_bezels">Marcos</string>
-    <string name="pause_shaders">Shaders</string>
+    <string name="pause_shaders">Sombreadores</string>
     <string name="ctrl_bezel_fmt">Marco grafico (%1$s)</string>
     <string name="bezel_picker_title">Marcos graficos del sistema</string>
     <string name="bezel_picker_subtitle">Bordes artisticos con ajuste vertical y horizontal automatico</string>
@@ -1278,7 +1278,7 @@
     <string name="shader_pass_editor_short">Pasadas</string>
     <string name="shader_apply_changes">Aplicar cambios</string>
     <string name="shader_apply_changes_sub">Aplicar al instante pasadas de shader, filtros, escala FBO y parametros</string>
-    <string name="shader_btn_presets">Presets</string>
+    <string name="shader_btn_presets">Preajustes</string>
     <string name="shader_btn_online">Catalogo online</string>
     <string name="shader_passes_title">Pasadas de shader</string>
     <string name="shader_passes_sub">Definir numero de pasadas (0-8) y asignar shaders .glsl o .slang</string>

@@ -92,7 +92,7 @@
     <string name="card_style_title">Style de carte</string>
     <string name="card_style_3d">Boîte 3D</string>
     <string name="card_style_glass">Verre</string>
-    <string name="card_style_minimal">Minimal</string>
+    <string name="card_style_minimal">Minimaliste</string>
     <string name="display_name_mode">Source du nom de jeu</string>
     <string name="display_name_file">Nom de fichier</string>
     <string name="display_name_header">En-tête ROM</string>
@@ -238,7 +238,7 @@
     <string name="update_latest">Vous avez la dernière version %s</string>
     <string name="update_available_fmt">Mise à jour disponible : %s</string>
     <string name="update_dialog_title">Mise à jour disponible</string>
-    <string name="update_dialog_size_mb_fmt">%.1f Mo</string>
+    <string name="update_dialog_size_mb_fmt">%1$.1f Mo</string>
     <string name="update_now">Mettre à jour</string>
     <string name="update_skip">Ignorer</string>
     <string name="update_install">Installer la mise à jour</string>
@@ -1101,7 +1101,7 @@
     <string name="rom_card_style_glass">Glassmorphisme</string>
     <string name="rom_card_style_solid">Solide</string>
     <string name="rom_card_style_3d">Boîte 3D</string>
-    <string name="rom_card_style_flat">Minimal</string>
+    <string name="rom_card_style_flat">Minimaliste</string>
     <string name="library_badges_section">Badges des cartes</string>
     <string name="badge_show_platform">Afficher le badge plateforme</string>
     <string name="badge_show_region">Afficher le badge région</string>
@@ -1252,7 +1252,7 @@
     <string name="layout_mode_screen">Écran</string>
     <string name="layout_mode_controls">Boutons</string>
     <string name="layout_pick_platform">Choisir la plateforme</string>
-    <string name="pause_bezels">Bezels</string>
+    <string name="pause_bezels">Cadres (Bezels)</string>
     <string name="pause_shaders">Shaders</string>
     <string name="ctrl_bezel_fmt">Cadre graphique (%1$s)</string>
     <string name="bezel_picker_title">Bezels graphiques systeme</string>
@@ -1278,7 +1278,7 @@
     <string name="shader_pass_editor_short">Passes</string>
     <string name="shader_apply_changes">Appliquer les changements</string>
     <string name="shader_apply_changes_sub">Application immediate des passes shader, filtres, echelles FBO et parametres</string>
-    <string name="shader_btn_presets">Presets</string>
+    <string name="shader_btn_presets">Préréglages</string>
     <string name="shader_btn_online">Catalogue en ligne</string>
     <string name="shader_passes_title">Passes de shader</string>
     <string name="shader_passes_sub">Ajuster le nombre de passes (0-8) et choisir un shader .glsl ou .slang</string>
@@ -1375,14 +1375,14 @@
     <string name="profile_copy_from_landscape">Copier paysage</string>
     <string name="profile_macro_empty">Vide</string>
     <string name="profile_macro_seq">Macro</string>
-    <string name="profile_export_json">Export JSON</string>
+    <string name="profile_export_json">Exporter JSON</string>
     <string name="profile_import_json">Importer JSON</string>
     <string name="layout_left_stick">Stick gauche</string>
     <string name="layout_right_stick">Stick droit</string>
     <string name="layout_select">Sélection (Select)</string>
     <string name="layout_start">START</string>
     <string name="layout_enter">Entrée</string>
-    <string name="layout_esc">Esc</string>
+    <string name="layout_esc">Échap</string>
     <string name="compiler_profile_auto">Automatique</string>
     <string name="compiler_profile_auto_desc">Adapte automatiquement STORM COMPILER, le cache et le SIMD au matériel</string>
     <string name="compiler_profile_compatibility">Compatibilité</string>

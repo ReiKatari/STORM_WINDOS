@@ -210,12 +210,12 @@ public static class WindosUiLoc
             ["OsDisksConfiguredFmt"] = "{0}/2 настроено",
             ["SetEnable3dChassis"] = "Показывать 3D-корпус консоли",
             ["DialogWindosRomFilter"] = "Образы игр и дисков STORM WINDOS",
-            ["BezelGalleryTitle"] = "Графические безелы системы (альбомный / портретный авто-подбор)",
+            ["BezelGalleryTitle"] = "Графические безели системы (альбомный / портретный авто-подбор)",
             ["BezelTabLocal"] = "Встроенные",
             ["BezelTabOnline"] = "Онлайн-каталог",
             ["BezelImportBtn"] = "+ Импорт PNG / WebP / CFG",
             ["BezelAutoFitTitle"] = "Автоподстройка экрана под прозрачное окно безела",
-            ["BezelPortraitAdaptTitle"] = "Автоадаптация горизонтальных безелов под вертикальный вид",
+            ["BezelPortraitAdaptTitle"] = "Автоадаптация горизонтальных безелей под вертикальный вид",
             ["BezelOpacityLabel"] = "Прозрачность безела:",
             ["BezelApplyBtn"] = "Применить",
             ["BezelDownloadBtn"] = "Скачать",
@@ -381,6 +381,7 @@ public static class WindosUiLoc
             ["GamepadNoController"] = "Not connected",
             ["SwapDiskLabel"] = "Swap Disk / Media",
 
+            ["OptRaCovers"] = "RetroAchievements Badges",
         },
         ["de"] = new(StringComparer.OrdinalIgnoreCase)
         {
@@ -423,7 +424,7 @@ public static class WindosUiLoc
             ["CompilerModeBalancedDesc"] = "Ausgewogenes Block-Caching mit geringem Energiebedarf und hoher Stabilität",
             ["CompilerModeTurboDesc"] = "Schnelle STORM COMPILER x86 / Z80 / R800-Rekompilation (Empfohlen)",
             ["CompilerModeMaxDesc"] = "Aggressive dynamische Rekompilation mit großem 128MB/32MB-Cache",
-            ["CompilerProfileAuto"] = "Auto",
+            ["CompilerProfileAuto"] = "Automatisch",
             ["CompilerProfileAutoDesc"] = "Passt STORM COMPILER, Cache und SIMD automatisch an die Hardware an",
             ["CompilerProfileCompatibility"] = "Kompatibilität",
             ["CompilerProfileCompatibilityDesc"] = "Sicherer Normal-x86-Kern und 8-MB-Cache für maximale Stabilität",
@@ -468,7 +469,7 @@ public static class WindosUiLoc
             ["BezelGalleryTitle"] = "System-Grafik-Bezels (Auto-Anpassung)",
             ["BezelTabLocal"] = "Integriert",
             ["BezelTabOnline"] = "Online-Katalog",
-            ["BezelImportBtn"] = "+ Import PNG / WebP / CFG",
+            ["BezelImportBtn"] = "+ PNG / WebP / CFG importieren",
             ["BezelAutoFitTitle"] = "Spielbild in Bezel einpassen",
             ["BezelPortraitAdaptTitle"] = "16:9 Bezel automatisch vertikal anpassen",
             ["BezelOpacityLabel"] = "Bezel-Deckkraft:",
@@ -480,7 +481,7 @@ public static class WindosUiLoc
             ["ShaderApplyChanges"] = "Aenderungen anwenden",
             ["ShaderPickPreset"] = "Preset laden...",
             ["ShaderBtnOnline"] = "Online-Katalog",
-            ["ShaderBtnImport"] = "+ Import .glsl/.slang/.zip",
+            ["ShaderBtnImport"] = "+ .glsl/.slang/.zip importieren",
             ["ShaderOffName"] = "Aus",
             ["ShaderPassesTitle"] = "Shader-Passes",
             ["FilterDontCare"] = "Egal",
@@ -492,7 +493,7 @@ public static class WindosUiLoc
             ["ShaderPassFilterFmt"] = "Shader #{0} Filter",
             ["ShaderPassScaleFmt"] = "Shader #{0} Skalierung",
             ["ShaderParamsTitle"] = "Shader-Parameter",
-            ["ResetDefaults"] = "Reset",
+            ["ResetDefaults"] = "Zuruecksetzen",
             ["DeleteGameAction"] = "Spiel löschen",
             ["DeleteGameConfirmTitle"] = "Lokale Spieldatei löschen?",
             ["DeleteGameConfirmMsgFmt"] = "\"{0}\" ({1}) dauerhaft von der Festplatte löschen?",
@@ -508,6 +509,7 @@ public static class WindosUiLoc
             ["GamepadNoController"] = "Nicht verbunden",
             ["SwapDiskLabel"] = "Datenträger wechseln",
 
+            ["OptRaCovers"] = "RetroAchievements-Abzeichen",
         },
         ["fr"] = new(StringComparer.OrdinalIgnoreCase)
         {
@@ -556,7 +558,7 @@ public static class WindosUiLoc
             ["CompilerProfileCompatibilityDesc"] = "Cœur x86 normal sûr et cache 8 Mo pour une stabilité maximale",
             ["CompilerProfileBalanced"] = "Équilibré",
             ["CompilerProfileBalancedDesc"] = "Recompilateur dynamique avec cache 32 Mo, dispatch rapide et SIMD",
-            ["CompilerProfilePerformance"] = "Performance",
+            ["CompilerProfilePerformance"] = "Performances",
             ["CompilerProfilePerformanceDesc"] = "STORM COMPILER rapide avec cache 64 Mo, superblocs et cycles maximum",
             ["CompilerProfileUltra"] = "Ultra",
             ["CompilerProfileUltraDesc"] = "Chaînage maximal, cache 128 Mo, MRU et boost de cycles 1.2x",
@@ -635,6 +637,7 @@ public static class WindosUiLoc
             ["GamepadNoController"] = "Non connecté",
             ["SwapDiskLabel"] = "Changer de disque",
 
+            ["OptRaCovers"] = "Badges RetroAchievements",
         },
         ["es"] = new(StringComparer.OrdinalIgnoreCase)
         {
@@ -762,6 +765,7 @@ public static class WindosUiLoc
             ["GamepadNoController"] = "No conectado",
             ["SwapDiskLabel"] = "Cambiar disco",
 
+            ["OptRaCovers"] = "Insignias de RetroAchievements",
         },
         ["it"] = new(StringComparer.OrdinalIgnoreCase)
         {
@@ -889,6 +893,7 @@ public static class WindosUiLoc
             ["GamepadNoController"] = "Non connesso",
             ["SwapDiskLabel"] = "Cambia disco",
 
+            ["OptRaCovers"] = "Badge RetroAchievements",
         },
         ["pt"] = new(StringComparer.OrdinalIgnoreCase)
         {
@@ -1016,6 +1021,7 @@ public static class WindosUiLoc
             ["GamepadNoController"] = "Não conectado",
             ["SwapDiskLabel"] = "Trocar disco",
 
+            ["OptRaCovers"] = "Emblemas RetroAchievements",
         },
         ["ja"] = new(StringComparer.OrdinalIgnoreCase)
         {
@@ -1143,6 +1149,7 @@ public static class WindosUiLoc
             ["GamepadNoController"] = "未接続",
             ["SwapDiskLabel"] = "ディスク切替",
 
+            ["OptRaCovers"] = "RetroAchievements バッジ",
         },
         ["zh"] = new(StringComparer.OrdinalIgnoreCase)
         {
@@ -1270,6 +1277,7 @@ public static class WindosUiLoc
             ["GamepadNoController"] = "未连接",
             ["SwapDiskLabel"] = "切换磁盘",
 
+            ["OptRaCovers"] = "RetroAchievements 徽章",
         },
         ["ko"] = new(StringComparer.OrdinalIgnoreCase)
         {
@@ -1397,6 +1405,7 @@ public static class WindosUiLoc
             ["GamepadNoController"] = "연결 안 됨",
             ["SwapDiskLabel"] = "디스크 교체",
 
+            ["OptRaCovers"] = "RetroAchievements 배지",
         },
         ["hi"] = new(StringComparer.OrdinalIgnoreCase)
         {
@@ -1524,6 +1533,7 @@ public static class WindosUiLoc
             ["GamepadNoController"] = "कनेक्ट नहीं है",
             ["SwapDiskLabel"] = "डिस्क बदलें",
 
+            ["OptRaCovers"] = "RetroAchievements बैज",
         },
         ["id"] = new(StringComparer.OrdinalIgnoreCase)
         {
@@ -1574,7 +1584,7 @@ public static class WindosUiLoc
             ["CompilerProfileBalancedDesc"] = "Rekompilator dinamis dengan cache 32 MB, fast dispatch, dan SIMD",
             ["CompilerProfilePerformance"] = "Performa",
             ["CompilerProfilePerformanceDesc"] = "STORM COMPILER cepat dengan cache 64 MB, superblock, dan siklus maksimal",
-            ["CompilerProfileUltra"] = "Ultra",
+            ["CompilerProfileUltra"] = "Mode Ultra",
             ["CompilerProfileUltraDesc"] = "Chaining agresif maksimal, cache 128 MB, MRU, dan boost siklus 1.2x",
             ["SetCompilerTelemetry"] = "Tampilkan Telemetri HUD STORM COMPILER",
             ["OsDiskWin3x"] = "Disk OS Windows 3x (.img / .vhd):",
@@ -1607,7 +1617,7 @@ public static class WindosUiLoc
             ["OsDisksExpanderTitle"] = "Image Disk OS (2 slot)",
             ["OsDisksConfiguredFmt"] = "{0}/2 dikonfigurasi",
             ["SetEnable3dChassis"] = "Tampilkan Sasis Konsol 3D",
-            ["DialogWindosRomFilter"] = "STORM WINDOS Disk & Game Images",
+            ["DialogWindosRomFilter"] = "Citra Disk & Game STORM WINDOS",
             ["BezelGalleryTitle"] = "Bezel Grafis Sistem (Otomatis Potret/Lanskap)",
             ["BezelTabLocal"] = "Bawaan",
             ["BezelTabOnline"] = "Katalog Online",
@@ -1627,15 +1637,15 @@ public static class WindosUiLoc
             ["ShaderOffName"] = "Mati",
             ["ShaderPassesTitle"] = "Pass Shader",
             ["FilterDontCare"] = "Bebas",
-            ["FilterNearest"] = "Nearest",
-            ["FilterLinear"] = "Linear",
+            ["FilterNearest"] = "Terdekat",
+            ["FilterLinear"] = "Filter Linear",
             ["ScaleDefault"] = "Default",
-            ["ScaleViewport"] = "Viewport",
+            ["ScaleViewport"] = "Area Pandang",
             ["ShaderPassNumFmt"] = "Shader #{0}",
             ["ShaderPassFilterFmt"] = "Filter Shader #{0}",
             ["ShaderPassScaleFmt"] = "Skala Shader #{0}",
             ["ShaderParamsTitle"] = "Parameter Shader",
-            ["ResetDefaults"] = "Reset",
+            ["ResetDefaults"] = "Atur Ulang",
             ["DeleteGameAction"] = "Hapus Game",
             ["DeleteGameConfirmTitle"] = "Hapus file game lokal?",
             ["DeleteGameConfirmMsgFmt"] = "Hapus permanen \"{0}\" ({1}) dari disk?",
@@ -1650,6 +1660,7 @@ public static class WindosUiLoc
             ["XInputHotkeysTitle"] = "Pintasan Gamepad XInput (Stik / Pemicu / Tombol)",
             ["GamepadNoController"] = "Tidak terhubung",
             ["SwapDiskLabel"] = "Tukar Disk",
+            ["OptRaCovers"] = "Lencana RetroAchievements",
         },
     };
 

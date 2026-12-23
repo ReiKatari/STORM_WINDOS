@@ -92,7 +92,7 @@
     <string name="card_style_title">Gaya Kartu</string>
     <string name="card_style_3d">Kotak 3D</string>
     <string name="card_style_glass">Kaca</string>
-    <string name="card_style_minimal">Minimal</string>
+    <string name="card_style_minimal">Minimalis</string>
     <string name="display_name_mode">Sumber Judul Game</string>
     <string name="display_name_file">Nama Berkas</string>
     <string name="display_name_header">Header ROM</string>
@@ -1101,7 +1101,7 @@
     <string name="rom_card_style_glass">Efek kaca buram</string>
     <string name="rom_card_style_solid">Solid</string>
     <string name="rom_card_style_3d">Kotak 3D</string>
-    <string name="rom_card_style_flat">Minimal</string>
+    <string name="rom_card_style_flat">Minimalis</string>
     <string name="library_badges_section">Lencana Kartu</string>
     <string name="badge_show_platform">Tampilkan Lencana Platform</string>
     <string name="badge_show_region">Tampilkan Lencana Wilayah</string>

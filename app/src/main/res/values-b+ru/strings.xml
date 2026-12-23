@@ -67,7 +67,7 @@
     <string name="set_video_summary">OpenGL ES / Vulkan, AMD FSR 1/3, генерация кадров 120 FPS, шейдеры</string>
     <string name="set_audio_title">Звуковые настройки</string>
     <string name="set_audio_summary">Фильтр ВЧ, интерполяция Эрмита, DRC, громкость 6 каналов</string>
-    <string name="set_controls_title">Управление</string>
+    <string name="set_controls_title">Управление и геймпады</string>
     <string name="set_controls_summary">Размеры экрана для DOS/MSX/Windows, 3D-оболочки ПК, оверлеи, клавиатура и мышь</string>
     <string name="set_multiplayer_title">Мультиплеер</string>
     <string name="set_multiplayer_summary">Сеть IPX по LAN/Wi-Fi (2-8 игроков), COM-модем и локальная петля</string>
@@ -238,7 +238,7 @@
     <string name="update_latest">Установлена актуальная версия %s</string>
     <string name="update_available_fmt">Доступна версия %s</string>
     <string name="update_dialog_title">Доступно обновление</string>
-    <string name="update_dialog_size_mb_fmt">%.1f МБ</string>
+    <string name="update_dialog_size_mb_fmt">%1$.1f МБ</string>
     <string name="update_now">Обновить</string>
     <string name="update_skip">Пропустить</string>
     <string name="update_install">Установить обновление</string>
@@ -565,7 +565,7 @@
     <string name="video_interlock_banner_fsr_vulkan_fmt">Активно: %1$s (Vulkan CPU-апскейл; для GPU-шейдеров выберите OpenGL или .slangp)</string>
     <string name="video_interlock_banner_builtin">Встроенный фильтр активен. Для настройки резкости и пресетов выберите AMD FSR 1 или AMD FSR 3</string>
     <string name="video_interlock_locked_by_slangp">Заблокировано активным пресетом .slangp</string>
-    <string name="video_interlock_locked_by_max_perf_tag">Заблокировано в «Максимальной производительности»</string>
+    <string name="video_interlock_locked_by_max_perf_tag">Блокировка: Производительность</string>
     <string name="video_interlock_frame_gen_locked_max_perf">Заблокировано в режиме «Максимальная производительность». Переключите профиль оптимизации на «Сбалансированный» или «Максимальная точность»</string>
     <string name="fsr_interlock_requires_fsr">Доступно только при выборе фильтра AMD FSR 1 или AMD FSR 3.1</string>
     <string name="video_interlock_frame_gen_vulkan_hz_warn">На Vulkan требуется экран 90+ Гц; на 60 Гц используйте OpenGL</string>
@@ -1252,10 +1252,10 @@
     <string name="layout_mode_screen">Экран</string>
     <string name="layout_mode_controls">Кнопки</string>
     <string name="layout_pick_platform">Выбор платформы</string>
-    <string name="pause_bezels">Безелы</string>
+    <string name="pause_bezels">Безели</string>
     <string name="pause_shaders">Шейдеры</string>
     <string name="ctrl_bezel_fmt">Графический безел (%1$s)</string>
-    <string name="bezel_picker_title">Графические безелы систем</string>
+    <string name="bezel_picker_title">Графические безели систем</string>
     <string name="bezel_picker_subtitle">Оформление рамок с автоподстройкой горизонтали и вертикали</string>
     <string name="bezel_import_btn">Импорт</string>
     <string name="bezel_tab_local">Встроенные</string>
