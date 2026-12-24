@@ -210,7 +210,7 @@ data class ScreenRectConfig(
 
 @Serializable
 data class SystemOverlayProfile(
-    val layoutVersion: Int = 2,
+    val layoutVersion: Int = 3,
     val layoutPreset: String = OverlayLayoutPreset.PC_GAMEPAD.key,
     val buttonStyle: String = "storm_neon",
     val customAccentColorHex: String = "",

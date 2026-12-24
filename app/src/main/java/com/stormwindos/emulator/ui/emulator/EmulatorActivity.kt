@@ -575,13 +575,12 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                         )
                     }
 
-                    val topBarResPx = 0f
-                    val portraitDockResPx = if (!isLandscape && overlayProfile.showVirtualControls && showHotkeyBarTouch) {
-                        with(density) { 54.dp.toPx() }
+                    val topBarResPx = if (!isLandscape && overlayProfile.showVirtualControls && showHotkeyBarTouch) {
+                        with(density) { 52.dp.toPx() }
                     } else {
                         0f
                     }
-                    val effPortraitCtrlTop = (portraitCtrlTop - portraitDockResPx).coerceAtLeast(safeTopPx + 120f)
+                    val effPortraitCtrlTop = portraitCtrlTop.coerceAtLeast(safeTopPx + topBarResPx + 120f)
                     val bottomHotkeysResPx = if (!isLandscape) with(density) { 44.dp.toPx() } else 0f
                     val screenRect = remember(
                         wPx, hPx, isLandscape, activeScreenCfg, bezelPlan, overlayProfile.bezelAutoFitScreen,

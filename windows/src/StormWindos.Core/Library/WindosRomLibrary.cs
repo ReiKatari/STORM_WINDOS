@@ -240,8 +240,67 @@ public sealed partial class WindosRomLibrary
 
                 try
                 {
-                    var files = Directory.EnumerateFiles(dir, "*.*", SearchOption.AllDirectories)
-                        .Where(IsSupportedRomExtension);
+                    var allFiles = Directory.EnumerateFiles(dir, "*.*", SearchOption.AllDirectories).ToList();
+                    var excludedTracks = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                    foreach (string sf in allFiles)
+                    {
+                        string sExt = Path.GetExtension(sf).ToLowerInvariant();
+                        string sDir = Path.GetDirectoryName(sf) ?? dir;
+                        string sStem = Path.GetFileNameWithoutExtension(sf);
+                        if (sExt == ".ccd")
+                        {
+                            excludedTracks.Add(Path.GetFullPath(Path.Combine(sDir, sStem + ".img")));
+                            excludedTracks.Add(Path.GetFullPath(Path.Combine(sDir, sStem + ".sub")));
+                        }
+                        else if (sExt == ".mds")
+                        {
+                            excludedTracks.Add(Path.GetFullPath(Path.Combine(sDir, sStem + ".mdf")));
+                        }
+                        else if (sExt is ".cue" or ".m3u" or ".gdi")
+                        {
+                            if (sExt == ".cue") excludedTracks.Add(Path.GetFullPath(Path.Combine(sDir, sStem + ".bin")));
+                            try
+                            {
+                                var lines = File.ReadLines(sf);
+                                if (sExt == ".gdi") lines = lines.Skip(1);
+                                foreach (string line in lines)
+                                {
+                                    string t = line.Trim();
+                                    if (string.IsNullOrWhiteSpace(t) || (sExt == ".m3u" && t.StartsWith('#'))) continue;
+                                    if (sExt == ".cue" && !t.StartsWith("FILE ", StringComparison.OrdinalIgnoreCase)) continue;
+                                    string? refName = null;
+                                    if (sExt == ".m3u")
+                                    {
+                                        refName = t;
+                                    }
+                                    else
+                                    {
+                                        int q1 = t.IndexOf('"');
+                                        if (q1 >= 0)
+                                        {
+                                            int q2 = t.IndexOf('"', q1 + 1);
+                                            if (q2 > q1) refName = t.Substring(q1 + 1, q2 - q1 - 1).Trim();
+                                        }
+                                        else
+                                        {
+                                            var parts = t.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+                                            int idx = sExt == ".gdi" ? 4 : 1;
+                                            if (parts.Length > idx) refName = parts[idx].Trim();
+                                        }
+                                    }
+                                    if (!string.IsNullOrWhiteSpace(refName))
+                                    {
+                                        excludedTracks.Add(Path.GetFullPath(Path.Combine(sDir, refName)));
+                                    }
+                                }
+                            }
+                            catch { }
+                        }
+                    }
+
+                    var files = allFiles
+                        .Where(IsSupportedRomExtension)
+                        .Where(f => !excludedTracks.Contains(Path.GetFullPath(f)));
 
                     foreach (string file in files)
                     {

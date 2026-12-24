@@ -284,6 +284,7 @@ object RomRepository {
     ) {
         if (depth > 6) return
         val files = dir.listFiles() ?: return
+        val excludedTracks = collectExcludedDiscTracksFromFiles(files)
         for (f in files) {
             if (f.isDirectory) {
                 if (!f.name.startsWith(".")) {
@@ -291,6 +292,7 @@ object RomRepository {
                 }
                 continue
             }
+            if (f.name.lowercase(Locale.ROOT) in excludedTracks) continue
             if (!isSupportedFilename(f.name)) continue
             val abs = f.absolutePath
             if (isRejectedPath(abs)) continue
@@ -313,7 +315,7 @@ object RomRepository {
             out.add(
                 RomEntry(
                     id = sha1Hex(abs),
-                    title = cleanTitle(f.nameWithoutExtension),
+                    title = resolveDisplayTitleFromParent(f.name, f.parentFile?.name),
                     fileName = f.name,
                     path = abs,
                     system = sys,
@@ -342,6 +344,7 @@ object RomRepository {
     ) {
         if (depth > 6) return
         val children = runCatching { dir.listFiles() }.getOrNull() ?: return
+        val excludedTracks = collectExcludedDiscTracksFromSaf(context, children)
         for (child in children) {
             val childName = child.name ?: continue
             val decodedChildLabel = Uri.decode("$relLabel/$childName")
@@ -351,6 +354,7 @@ object RomRepository {
                 }
                 continue
             }
+            if (childName.lowercase(Locale.ROOT) in excludedTracks) continue
             if (!isSupportedFilename(childName)) continue
             val uriStr = child.uri.toString()
             val resolvedFilePath = resolveSafDocToFilePath(child.uri)
@@ -377,10 +381,11 @@ object RomRepository {
             val modTag = RomModTagExtractor.extract(childName, baseName)
             val saveFile = getStateFile(context, uriStr, 0)
 
+            val parentDirName = decodedChildLabel.substringBeforeLast('/', "").substringAfterLast('/').takeIf { it.isNotBlank() }
             out.add(
                 RomEntry(
                     id = sha1Hex(uriStr),
-                    title = cleanTitle(baseName),
+                    title = resolveDisplayTitleFromParent(childName, parentDirName),
                     fileName = childName,
                     path = uriStr,
                     system = sys,
@@ -397,6 +402,81 @@ object RomRepository {
         }
     }
 
+    private fun parseSheetReferences(ext: String, stem: String, text: String?, out: MutableSet<String>) {
+        val quotedRe = Regex("\"([^\"]+)\"")
+        when (ext) {
+            "ccd" -> {
+                out.add("$stem.img")
+                out.add("$stem.sub")
+            }
+            "mds" -> out.add("$stem.mdf")
+            "cue" -> {
+                out.add("$stem.bin")
+                text?.lineSequence()?.forEach { ln ->
+                    val t = ln.trim()
+                    if (!t.startsWith("FILE", ignoreCase = true)) return@forEach
+                    val q = quotedRe.find(t)?.groupValues?.getOrNull(1)
+                    val u = if (q == null) t.split(Regex("\\s+")).getOrNull(1) else null
+                    val ref = (q ?: u)?.replace('\\', '/')?.substringAfterLast('/')?.trim()?.lowercase(Locale.ROOT)
+                    if (!ref.isNullOrEmpty()) out.add(ref)
+                }
+            }
+            "m3u" -> {
+                text?.lineSequence()?.forEach { ln ->
+                    val t = ln.trim()
+                    if (t.isEmpty() || t.startsWith("#")) return@forEach
+                    val ref = t.replace('\\', '/').substringAfterLast('/').trim().lowercase(Locale.ROOT)
+                    if (ref.isNotEmpty()) out.add(ref)
+                }
+            }
+            "gdi" -> {
+                text?.lineSequence()?.drop(1)?.forEach { ln ->
+                    val t = ln.trim()
+                    if (t.isEmpty()) return@forEach
+                    val q = quotedRe.find(t)?.groupValues?.getOrNull(1)
+                    val u = if (q == null) t.split(Regex("\\s+")).getOrNull(4) else null
+                    val ref = (q ?: u)?.replace('\\', '/')?.substringAfterLast('/')?.trim()?.lowercase(Locale.ROOT)
+                    if (!ref.isNullOrEmpty()) out.add(ref)
+                }
+            }
+        }
+    }
+
+    private fun collectExcludedDiscTracksFromFiles(files: Array<File>): Set<String> {
+        val out = HashSet<String>()
+        for (f in files) {
+            if (!f.isFile) continue
+            val ext = f.extension.lowercase(Locale.ROOT)
+            if (ext !in setOf("cue", "ccd", "mds", "gdi", "m3u")) continue
+            val stem = f.nameWithoutExtension.lowercase(Locale.ROOT)
+            val txt = if (ext in setOf("cue", "gdi", "m3u") && f.length() in 1L..(1024L * 1024L)) {
+                runCatching { f.readText(Charsets.UTF_8) }.getOrNull()
+            } else {
+                null
+            }
+            parseSheetReferences(ext, stem, txt, out)
+        }
+        return out
+    }
+
+    private fun collectExcludedDiscTracksFromSaf(context: Context, children: Array<DocumentFile>): Set<String> {
+        val out = HashSet<String>()
+        for (child in children) {
+            if (child.isDirectory) continue
+            val name = child.name ?: continue
+            val ext = name.substringAfterLast('.', "").lowercase(Locale.ROOT)
+            if (ext !in setOf("cue", "ccd", "mds", "gdi", "m3u")) continue
+            val stem = name.substringBeforeLast('.').lowercase(Locale.ROOT)
+            val txt = if (ext in setOf("cue", "gdi", "m3u") && child.length() <= 1024L * 1024L) {
+                runCatching { context.contentResolver.openInputStream(child.uri)?.bufferedReader(Charsets.UTF_8)?.use { it.readText() } }.getOrNull()
+            } else {
+                null
+            }
+            parseSheetReferences(ext, stem, txt, out)
+        }
+        return out
+    }
+
     fun getStateFile(context: Context, romPath: String, slot: Int): File {
         val dir = StormUserStorage.resolveSubdir(context, "states")
         return File(dir, "${sha1Hex(romPath)}.st$slot")
@@ -404,6 +484,28 @@ object RomRepository {
 
     fun getSaveDir(context: Context): File =
         StormUserStorage.resolveSubdir(context, "saves")
+
+    private val GENERIC_ROM_BASENAMES = setOf(
+        "disc", "disk", "cd", "cd1", "cd2", "disc1", "disc2", "disk1", "disk2",
+        "game", "rom", "image", "track", "track01", "track 01", "title", "boot", "eboot", "index",
+    )
+
+    private fun resolveDisplayTitleFromParent(fileName: String, parentFolderName: String?): String {
+        val stem = fileName.substringBeforeLast('.').trim()
+        val normStem = stem.lowercase(Locale.ROOT).replace(Regex("""[\s_-]+"""), " ").trim()
+        val isGeneric = normStem.isEmpty() ||
+            normStem in GENERIC_ROM_BASENAMES ||
+            normStem.matches(Regex("""(?:disc|disk|cd|track)\s*\d+""")) ||
+            fileName.equals("title.tmd", ignoreCase = true)
+        val cleanParent = parentFolderName
+            ?.trim()
+            ?.takeIf { it.isNotBlank() && it.lowercase(Locale.ROOT) !in setOf("roms", "games", "storm windos", "dos", "msx", "win3x", "win9x", "download", "downloads") }
+        return if (isGeneric && cleanParent != null) {
+            cleanTitle(cleanParent)
+        } else {
+            cleanTitle(stem.ifBlank { fileName })
+        }
+    }
 
     private fun cleanTitle(raw: String): String {
         val stripped = raw.replace(Regex("""\s*[\(\[].*?[\)\]]"""), "")

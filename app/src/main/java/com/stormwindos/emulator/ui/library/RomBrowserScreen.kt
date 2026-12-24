@@ -1291,7 +1291,7 @@ private fun FilterChipsRow(
             iconRes = romFilterIconRes(flt),
         )
     }
-    val allPlatformLabel = "${stringResource(R.string.info_platform)}: ${stringResource(R.string.rom_filter_all)}"
+    val allPlatformLabel = stringResource(R.string.sgw_all_platforms)
     val platformOptions = platformFilters.map { flt ->
         val sys = flt.targetConsoleSystem()
         val label = sys?.fullName ?: allPlatformLabel
