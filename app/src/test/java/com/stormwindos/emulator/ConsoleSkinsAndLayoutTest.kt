@@ -150,11 +150,11 @@ class ConsoleSkinsAndLayoutTest {
                 safeBottomPx = 0f,
                 controlsVisible = true,
                 hotkeysVisible = true,
-                topBarReservePx = 0f,
+                topBarReservePx = 52f * density,
                 bottomHotkeysReservePx = 44f * density,
                 leftControlReservePx = 0f,
                 rightControlReservePx = 0f,
-                portraitControlsTopPx = controlsTop - 54f * density,
+                portraitControlsTopPx = controlsTop,
             )
             items.add(NamedRect("screenRect", screenRect))
 
@@ -169,7 +169,7 @@ class ConsoleSkinsAndLayoutTest {
                 dockHeightPx = 46f * density,
                 densityPx = density,
             )
-            assertTrue("Portrait dock must be strictly below screenRect.bottom", portraitDock.top >= screenRect.bottom)
+            assertTrue("Portrait dock must be strictly above screenRect.top", portraitDock.bottom <= screenRect.top)
             items.add(NamedRect("portraitDockBar", portraitDock))
 
             val barW = 196f * density
@@ -178,7 +178,7 @@ class ConsoleSkinsAndLayoutTest {
                 containerW = maxW,
                 containerH = maxH,
                 isLandscape = false,
-                screenRect = screenRect.copy(bottom = portraitDock.bottom + 4f * density),
+                screenRect = screenRect,
                 barWidthPx = barW,
                 barHeightPx = barH,
                 leftSafePx = sideM,

@@ -113,6 +113,7 @@ import com.stormwindos.emulator.ui.common.stormTopSystemBarPadding
 import com.stormwindos.emulator.ui.emulator.skin.Skin3DRepository
 import com.stormwindos.emulator.ui.emulator.skin.Skin3DTouchAlignmentMapper
 import com.stormwindos.emulator.ui.emulator.skin.WindosSkinId
+import com.stormwindos.emulator.ui.theme.SpaceGrotesk
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -162,16 +163,7 @@ internal fun computeWindosPortraitDockRect(
     dockHeightPx: Float,
     densityPx: Float,
 ): Rect {
-    val gapPx = 4f * densityPx
-    val minTop = safeTopPx + gapPx
-    val controlsLimit = if (portraitControlsTopPx > 1f) portraitControlsTopPx else containerH * 0.62f
-    val maxTop = (controlsLimit - dockHeightPx - gapPx).coerceAtLeast(minTop)
-    val baseTop = if (!screenRect.isEmpty && screenRect.bottom > 1f) {
-        screenRect.bottom + gapPx
-    } else {
-        minOf(containerH * 0.44f, maxTop)
-    }
-    val dockTop = baseTop.coerceIn(minTop, maxTop)
+    val dockTop = safeTopPx
     return Rect(
         left = safeLeftPx,
         top = dockTop,
@@ -794,7 +786,7 @@ fun VirtualGamepadOverlay(
         val safeMarginPx = with(density) { (if (isLandscape) 6.dp else 10.dp).toPx() }
         val leftSafePx = insetLeftPx + safeMarginPx
         val rightSafePx = insetRightPx + safeMarginPx
-        val landscapeHotkeyReservePx = if (isLandscape) with(density) { 108.dp.toPx() } else with(density) { 48.dp.toPx() }
+        val landscapeHotkeyReservePx = if (isLandscape) with(density) { 116.dp.toPx() } else with(density) { 54.dp.toPx() }
         val topSafePx = insetTopPx + landscapeHotkeyReservePx
         val bottomSafePx = insetBottomPx + with(density) { (if (isLandscape) 16.dp else 54.dp).toPx() }
 
@@ -2135,8 +2127,9 @@ private fun HoldPillControlButton(
         Text(
             text = label,
             color = Color.White,
-            fontSize = 10.sp,
-            fontWeight = FontWeight.Bold,
+            fontFamily = SpaceGrotesk,
+            fontSize = 11.sp,
+            fontWeight = FontWeight.ExtraBold,
             modifier = Modifier.graphicsLayer {
                 val s = 1f - 0.032f * pressAnim
                 scaleX = s
@@ -2235,8 +2228,9 @@ private fun HoldActionButton(
         Text(
             text = label,
             color = Color.White,
-            fontSize = if (label.length > 3) 10.sp else 12.sp,
-            fontWeight = FontWeight.Bold,
+            fontFamily = SpaceGrotesk,
+            fontSize = if (label.length > 3) 11.sp else 14.sp,
+            fontWeight = FontWeight.ExtraBold,
             modifier = Modifier.graphicsLayer {
                 val s = 1f - 0.032f * pressAnim
                 scaleX = s
@@ -2324,8 +2318,9 @@ private fun TapActionButton(
         Text(
             text = label,
             color = Color.White,
-            fontSize = 10.sp,
-            fontWeight = FontWeight.Bold,
+            fontFamily = SpaceGrotesk,
+            fontSize = if (label.length > 3) 10.5.sp else 12.sp,
+            fontWeight = FontWeight.ExtraBold,
             modifier = Modifier.graphicsLayer {
                 val s = 1f - 0.032f * pressAnim
                 scaleX = s
@@ -2365,7 +2360,7 @@ private fun HoldQuickKeyChip(
             .padding(horizontal = 9.dp, vertical = 6.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Text(label, color = Color.White, fontSize = 10.5.sp, fontWeight = FontWeight.SemiBold)
+        Text(label, color = Color.White, fontFamily = SpaceGrotesk, fontSize = 11.sp, fontWeight = FontWeight.Bold)
     }
 }
 
@@ -2384,7 +2379,7 @@ private fun TapQuickKeyChip(
             .padding(horizontal = 9.dp, vertical = 6.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Text(label, color = Color.White, fontSize = 10.5.sp, fontWeight = FontWeight.SemiBold)
+        Text(label, color = Color.White, fontFamily = SpaceGrotesk, fontSize = 11.sp, fontWeight = FontWeight.Bold)
     }
 }
 
@@ -2543,6 +2538,7 @@ internal fun TouchMouseFloatingControlsBar(
                 color = Color.White,
                 fontSize = 10.5.sp,
                 fontWeight = FontWeight.Bold,
+                fontFamily = SpaceGrotesk,
             )
         }
     }
@@ -2654,6 +2650,7 @@ private fun TouchMouseHoldButton(
             color = if (pressed) Color.White else Color.White.copy(alpha = 0.94f),
             fontSize = 11.sp,
             fontWeight = FontWeight.Bold,
+            fontFamily = SpaceGrotesk,
             modifier = Modifier.graphicsLayer {
                 val s = 1f - 0.032f * pressAnim
                 scaleX = s
