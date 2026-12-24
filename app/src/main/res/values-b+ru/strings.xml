@@ -732,7 +732,7 @@
     <string name="v870_rom_header_sav_status">СТАТУС .SAV</string>
     <string name="v870_rom_header_saves_label">Сохранения</string>
     <string name="v870_rom_header_view_cover">Открыть обложку</string>
-    <string name="rom_filter_mods_all">Все MOD</string>
+    <string name="rom_filter_mods_all">Все моды</string>
     <string name="rom_filter_mod_empty">Игры с выбранным MOD не найдены.</string>
     <string name="update_dialog_update_now">Обновить</string>
     <string name="update_dialog_preparing">Подготовка загрузки...</string>
@@ -1464,7 +1464,7 @@
     <string name="rewind_speed_menu_title">Скорость перемотки</string>
     <string name="rewind_speed_title">Скорость перемотки</string>
     <string name="rewind_speed_sub">Текущая скорость перемотки: %s</string>
-    <string name="rom_filter_all">Все</string>
+    <string name="rom_filter_all">Все игры</string>
     <string name="sgw_direct_play_title">Прямой запуск из STORM GAMES WORLD</string>
     <string name="sgw_direct_play_sub">Показывать игры каталога в библиотеке и запускать напрямую без ручного скачивания</string>
     <string name="storage_volumes_sub">Поиск карт памяти MicroSD и USB OTG накопителей для папок с играми</string>
