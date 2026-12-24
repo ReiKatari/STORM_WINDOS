@@ -2,10 +2,10 @@
   "schema": "storm.emu.qa/1",
   "emulator": "STORM WINDOS",
   "package": "com.stormwindos.emulator",
-  "version": "1.10.11",
-  "version_code": 11011,
-  "artifact_path": "releases/STORM_WINDOS_1.10.11.apk",
-  "artifact_sha256": "c58ca65382a5e90445b3ae736fa7694473641a19de53020bb54f77e9471c3435",
+  "version": "1.10.13",
+  "version_code": 11013,
+  "artifact_path": "F:\\STORM WINDOS\\app\\build\\outputs\\apk\\release\\STORM_WINDOS_1.10.13.apk",
+  "artifact_sha256": "eb8c706129a1d6c63e26020bc953b88c43601954b686121d579210bd3f1f43e5",
   "release_artifacts": {
     "android_apk": {
       "path": "releases/STORM_WINDOS_1.10.11.apk",
