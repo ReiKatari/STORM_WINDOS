@@ -66,39 +66,30 @@ class ConsoleSkinsAndLayoutTest {
             assertEquals(dedicated.size, dedicated.map { it.displayTitle }.toSet().size)
         }
 
-        // Verify Windows WindosConsoleSkinRenderer.cs also assigns >= 10 skins to every WindosPlatform
+        // Verify Windows Rust desktop skins3d_manifest.json + bezels_catalog.json cover all 10 platforms
         val repoRoot = generateSequence(File(System.getProperty("user.dir") ?: ".")) { it.parentFile }
-            .firstOrNull { File(it, "windows/src/StormWindos.UI/Views/Emulation/WindosConsoleSkinRenderer.cs").isFile }
+            .firstOrNull { File(it, "windows/assets/skins3d/skins3d_manifest.json").isFile }
         if (repoRoot != null) {
-            val rendererSrc = File(repoRoot, "windows/src/StormWindos.UI/Views/Emulation/WindosConsoleSkinRenderer.cs").readText()
+            val manifestTxt = File(repoRoot, "windows/assets/skins3d/skins3d_manifest.json").readText()
+            val bezelTxt = File(repoRoot, "windows/assets/bezels/bezels_catalog.json").readText()
             val expectedWinPlatforms = listOf(
-                "WindosPlatform.MsDos",
-                "WindosPlatform.IbmPcJr",
-                "WindosPlatform.TandyVis",
-                "WindosPlatform.Msx",
-                "WindosPlatform.Msx2",
-                "WindosPlatform.Msx2Plus",
-                "WindosPlatform.MsxTurboR",
-                "WindosPlatform.SpectraVideoSv318",
-                "WindosPlatform.Windows3x",
-                "WindosPlatform.Windows9x",
+                "ms_dos",
+                "ibm_pcjr",
+                "tandy_vis",
+                "msx",
+                "msx2",
+                "msx2_plus",
+                "msx_turbo_r",
+                "spectravideo",
+                "windows_3x",
+                "windows_9x",
             )
-            val block = rendererSrc.substringAfter("GetPlatform(WindosHardwareSkin").substringBefore("GetSkinsForPlatform")
-            val arms = block.split("=>").dropLast(1)
             for (wp in expectedWinPlatforms) {
-                val matchingArm = arms.firstOrNull { arm ->
-                    val afterArrow = block.substringAfter(arm + "=>").trimStart()
-                    afterArrow.startsWith(wp)
-                }
-                val enumCount = if (matchingArm != null) {
-                    Regex("""WindosHardwareSkin\.[A-Za-z0-9_]+""").findAll(matchingArm).count()
-                } else {
-                    0
-                }
-                assertTrue(
-                    "Windows $wp must have >= 10 unique 3D skins, found $enumCount",
-                    enumCount >= 10,
-                )
+                val s3dCount = Regex(""""platform"\s*:\s*"$wp"""").findAll(manifestTxt).count()
+                val bezCount = Regex(""""platform"\s*:\s*"$wp"""").findAll(bezelTxt).count()
+                assertTrue("Windows $wp must have >= 5 3D skins, found $s3dCount", s3dCount >= 5)
+                assertTrue("Windows $wp must have >= 6 bezels, found $bezCount", bezCount >= 6)
+                assertTrue("Windows $wp combined visual shells must be >= 10, found ${s3dCount + bezCount}", s3dCount + bezCount >= 10)
             }
         }
     }
@@ -169,7 +160,7 @@ class ConsoleSkinsAndLayoutTest {
                 dockHeightPx = 46f * density,
                 densityPx = density,
             )
-            assertTrue("Portrait dock must be strictly above screenRect.top", portraitDock.bottom <= screenRect.top)
+            assertTrue("Portrait dock must be strictly below screenRect.bottom (STORM NES canonical)", portraitDock.top >= screenRect.bottom)
             items.add(NamedRect("portraitDockBar", portraitDock))
 
             val barW = 196f * density

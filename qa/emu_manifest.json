@@ -2,25 +2,25 @@
   "schema": "storm.emu.qa/1",
   "emulator": "STORM WINDOS",
   "package": "com.stormwindos.emulator",
-  "version": "1.10.13",
-  "version_code": 11013,
-  "artifact_path": "F:\\STORM WINDOS\\app\\build\\outputs\\apk\\release\\STORM_WINDOS_1.10.13.apk",
-  "artifact_sha256": "eb8c706129a1d6c63e26020bc953b88c43601954b686121d579210bd3f1f43e5",
+  "version": "1.10.14",
+  "version_code": 11014,
+  "artifact_path": "F:\\STORM WINDOS\\Files\\STORM_WINDOS_1.10.14.apk",
+  "artifact_sha256": "93b175b2262f84c0c7b6d2a329262dfd19be050ceb83762e74003c0730f8249c",
   "release_artifacts": {
     "android_apk": {
-      "path": "releases/STORM_WINDOS_1.10.11.apk",
-      "sha256": "c58ca65382a5e90445b3ae736fa7694473641a19de53020bb54f77e9471c3435",
-      "size_bytes": 45262465
+      "path": "Files/STORM_WINDOS_1.10.14.apk",
+      "sha256": "93b175b2262f84c0c7b6d2a329262dfd19be050ceb83762e74003c0730f8249c",
+      "size_bytes": 46925070
     },
     "windows_setup": {
-      "path": "releases/STORM_WINDOS_1.10.11_Setup.exe",
-      "sha256": "a32e78c8a1ef67a5c7da4c0699ec083d6c1889cf56c8a44de606c403c2193d46",
-      "size_bytes": 142754224
+      "path": "Files/STORM_WINDOS_1.10.14_Setup.exe",
+      "sha256": "74c831b94dd5261fcc01bdecbda7a56a26f1e768aa1c74d1f15ce5fd127ec6e6",
+      "size_bytes": 79787512
     },
     "windows_zip": {
-      "path": "releases/STORM_WINDOS_1.10.11_Windows.zip",
-      "sha256": "c0791bc07531e2c6a065662fcbfc37db73a05c93302b3479ba7f1b54e10ad249",
-      "size_bytes": 90677340
+      "path": "Files/STORM_WINDOS_1.10.14_Portable.zip",
+      "sha256": "6c0bee76f84f0d3dbdd6619728225de7073ea2dd349fc03b09a434c2383d3386",
+      "size_bytes": 26587800
     }
   },
   "device": {
@@ -80,8 +80,8 @@
     "Sega Mega Play": 58.57
   },
   "notes": "EQ8 Ultra 300-rule release (Block 22: GBCA audio sync & menu hotkey fix, Mali optimization, 6/12ms audio latency & Stereo Panorama 1-12, uniform red hotkey border, 2-block landscape Pause Menu + WINDOS full UI parity, unified Skin+Bezel dialog with cascade-off, bezel-invariant outer landscape controls, gamepad D-Pad Down + L1/R1/Tab block switching + IME safety + Settings cursor restore, TV Calibration Snow & 7 Test Cards)",
-  "verified_at_utc": "2026-12-22T20:52:11Z",
-  "previous_version": "1.10.10",
+  "verified_at_utc": "2026-12-25T09:33:37Z",
+  "previous_version": "1.10.13",
   "platforms_verified": [
     {
       "platform": "MS-DOS",

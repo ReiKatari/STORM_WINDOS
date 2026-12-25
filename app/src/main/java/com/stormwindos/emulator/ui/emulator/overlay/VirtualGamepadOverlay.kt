@@ -163,7 +163,17 @@ internal fun computeWindosPortraitDockRect(
     dockHeightPx: Float,
     densityPx: Float,
 ): Rect {
-    val dockTop = safeTopPx
+    val d = densityPx.coerceIn(1.0f, 4.5f)
+    val gapPx = 6f * d
+    val maxDockBottom = (if (portraitControlsTopPx > 0f) portraitControlsTopPx - gapPx else containerH - gapPx)
+        .coerceAtLeast(safeTopPx + dockHeightPx)
+    val dockTop = if (!screenRect.isEmpty && screenRect.bottom > 1f) {
+        (screenRect.bottom + gapPx)
+            .coerceAtMost((maxDockBottom - dockHeightPx).coerceAtLeast(screenRect.bottom + 1f))
+            .coerceAtLeast(screenRect.bottom + 1f)
+    } else {
+        (maxDockBottom - dockHeightPx).coerceAtLeast(safeTopPx)
+    }
     return Rect(
         left = safeLeftPx,
         top = dockTop,
@@ -220,7 +230,7 @@ fun OverlayTopIconBar(
 
     val crimsonAccent = Color(0xFFEF4444)
     val hotkeyScale = (profile?.overlayScale ?: 1.0f).coerceIn(0.70f, 1.40f)
-    val desiredBtnDp = (46.dp * hotkeyScale).coerceIn(36.dp, 54.dp)
+    val desiredBtnDp = (46.dp * hotkeyScale).coerceIn(44.dp, 54.dp)
     val symmetricBtnDp = minOf(desiredBtnDp, 46.dp).coerceIn(36.dp, 54.dp)
     val wingScale = (symmetricBtnDp.value / 38f).coerceIn(0.94f, 1.42f)
     val dockBarRect = androidx.compose.ui.geometry.Rect(0f, 0f, 1080f, 52f)
@@ -232,7 +242,7 @@ fun OverlayTopIconBar(
     }
 
     if (!isLandscape) {
-        // PortraitDockBar: unified full-width edge-to-edge sharp rectangular hotkey bar strictly BELOW gameRect.bottom (STORM NES / SNES standard)
+        // PortraitDockBar: unified full-width edge-to-edge sharp rectangular hotkey bar strictly BELOW gameRect.bottom (STORM NES standard)
         BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
             val density = LocalDensity.current
             val layoutDirection = LocalLayoutDirection.current
@@ -242,7 +252,8 @@ fun OverlayTopIconBar(
             val safeRightPx = safeInsets.getRight(density, layoutDirection).toFloat()
             val containerW = constraints.maxWidth.toFloat().coerceAtLeast(1f)
             val containerH = constraints.maxHeight.toFloat().coerceAtLeast(1f)
-            val dockHeightPx = with(density) { (if (extrasExpanded) 86.dp else 46.dp).toPx() }
+            val dockHeightDp = if (extrasExpanded) 96.dp else 48.dp
+            val dockHeightPx = with(density) { dockHeightDp.toPx() }
             val computedDock = computeWindosPortraitDockRect(
                 screenRect = screenRect,
                 portraitControlsTopPx = portraitControlsTopPx,
@@ -264,21 +275,21 @@ fun OverlayTopIconBar(
                     (if ("kbd" !in hidden) 1 else 0) +
                     (if ("mouse" !in hidden) 1 else 0) + 1
                 ).coerceAtLeast(1)
-            val availW = (dockWDp - 16.dp).coerceAtLeast(80.dp)
-            val desiredGap = (6.dp * hotkeyScale).coerceIn(4.dp, 8.dp)
-            val desiredPortBtn = (34.dp * hotkeyScale).coerceIn(28.dp, 38.dp)
-            val portGap = if (portCount <= 1) 0.dp else ((availW - desiredPortBtn * portCount) / (portCount - 1)).coerceIn(4.dp, desiredGap)
+            val availW = (dockWDp - 12.dp).coerceAtLeast(80.dp)
+            val desiredGap = (5.dp * hotkeyScale).coerceIn(3.dp, 8.dp)
+            val desiredPortBtn = (44.dp * hotkeyScale).coerceIn(36.dp, 46.dp)
+            val portGap = if (portCount <= 1) 0.dp else ((availW - desiredPortBtn * portCount) / (portCount - 1)).coerceIn(3.dp, desiredGap)
             val maxFitPortBtn = if (portCount <= 1) availW else (availW - portGap * (portCount - 1)) / portCount
-            val portBtnDp = if (maxFitPortBtn >= 28.dp) minOf(desiredPortBtn, maxFitPortBtn).coerceIn(28.dp, 38.dp) else maxFitPortBtn.coerceAtLeast(22.dp)
-            val portScale = (portBtnDp.value / 38f).coerceIn(0.65f, 1.0f)
+            val portBtnDp = minOf(desiredPortBtn, maxFitPortBtn).coerceIn(34.dp, 46.dp)
+            val portScale = (portBtnDp.value / 42f).coerceIn(0.80f, 1.05f)
 
             Column(
                 modifier = Modifier
                     .offset { IntOffset(computedDock.left.roundToInt(), computedDock.top.roundToInt()) }
-                    .size(dockWDp, if (extrasExpanded) 86.dp else 46.dp)
+                    .size(dockWDp, dockHeightDp)
                     .background(Color(0xEB0B0F1A), RectangleShape)
                     .border(0.8.dp, crimsonAccent.copy(alpha = 0.28f), RectangleShape)
-                    .padding(horizontal = 8.dp, vertical = 4.dp)
+                    .padding(horizontal = 6.dp, vertical = 2.dp)
                     .alpha(safeAlpha.coerceIn(0.55f, 1.0f)),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
@@ -744,6 +755,7 @@ fun VirtualGamepadOverlay(
     modifier: Modifier = Modifier,
     skinId: WindosSkinId = WindosSkinId.NONE,
     skinKeyOverride: String? = null,
+    dpadStyleOverride: String = "",
 ) {
     if (!profile.showVirtualControls && !showVirtualKeyboard && !touchMouseEnabled) {
         return
@@ -972,6 +984,7 @@ fun VirtualGamepadOverlay(
                         } else {
                             PcDPadWidget(
                                 style = buttonStyle,
+                                dpadStyle = dpadStyleOverride,
                                 onDirection = onDir,
                             )
                         }
@@ -1424,7 +1437,7 @@ fun VirtualGamepadOverlay(
                     safeLeftPx = leftSafePx,
                     safeTopPx = insetTopPx,
                     safeRightPx = rightSafePx,
-                    dockHeightPx = with(density) { 46.dp.toPx() },
+                    dockHeightPx = with(density) { 48.dp.toPx() },
                     densityPx = density.density,
                 ).bottom + with(density) { 4.dp.toPx() }
             } else {
@@ -1801,8 +1814,10 @@ private fun InvisibleFloatingStickZone(
 @Composable
 private fun PcDPadWidget(
     style: WindosButtonStyle,
+    dpadStyle: String = "sculpted",
     onDirection: (up: Boolean, down: Boolean, left: Boolean, right: Boolean) -> Unit,
 ) {
+    val isClassic = dpadStyle.trim().lowercase() == "classic"
     var dirBits by remember { mutableIntStateOf(0) }
     val latestDir by rememberUpdatedState(onDirection)
     val upDown = (dirBits and 1) != 0
@@ -1879,40 +1894,42 @@ private fun PcDPadWidget(
             },
         contentAlignment = Alignment.Center,
     ) {
-        Canvas(modifier = Modifier.fillMaxSize()) {
-            val c = Offset(size.width * 0.5f, size.height * 0.5f)
-            val radius = size.minDimension * 0.44f
-            val armWidth = radius * 0.56f
-            val armLen = radius * 1.80f
-            val outerCornerR = armWidth * 0.21f
-            val innerFilletR = armWidth * 0.16f
-            val tiltX = rightAnim - leftAnim
-            val tiltY = downAnim - upAnim
-            val press = maxOf(upAnim, downAnim, leftAnim, rightAnim)
+        if (!isClassic) {
+            Canvas(modifier = Modifier.fillMaxSize()) {
+                val c = Offset(size.width * 0.5f, size.height * 0.5f)
+                val radius = size.minDimension * 0.44f
+                val armWidth = radius * 0.56f
+                val armLen = radius * 1.80f
+                val outerCornerR = armWidth * 0.21f
+                val innerFilletR = armWidth * 0.16f
+                val tiltX = rightAnim - leftAnim
+                val tiltY = downAnim - upAnim
+                val press = maxOf(upAnim, downAnim, leftAnim, rightAnim)
 
-            val pad = (armWidth * 0.14f).coerceIn(4f, 11f)
-            val sockPath = buildCross(c.x, c.y + 1.5f, armWidth + pad * 2f, armLen + pad * 2f, outerCornerR + pad * 0.35f, (innerFilletR - pad * 0.15f).coerceAtLeast(1.5f))
-            drawPath(sockPath, Color(0xD805070B))
-            drawPath(sockPath, Color.Black.copy(alpha = 0.72f), style = Stroke(width = 2.4f))
-            drawPath(sockPath, lerp(style.dpadBorder.copy(alpha = 0.38f), style.glow.copy(alpha = 0.70f), press * 0.50f), style = Stroke(width = 1.5f))
+                val pad = (armWidth * 0.14f).coerceIn(4f, 11f)
+                val sockPath = buildCross(c.x, c.y + 1.5f, armWidth + pad * 2f, armLen + pad * 2f, outerCornerR + pad * 0.35f, (innerFilletR - pad * 0.15f).coerceAtLeast(1.5f))
+                drawPath(sockPath, Color(0xD805070B))
+                drawPath(sockPath, Color.Black.copy(alpha = 0.72f), style = Stroke(width = 2.4f))
+                drawPath(sockPath, lerp(style.dpadBorder.copy(alpha = 0.38f), style.glow.copy(alpha = 0.70f), press * 0.50f), style = Stroke(width = 1.5f))
 
-            val capAnchor = Offset(
-                c.x + tiltX * skirtDepthPx * 0.14f,
-                c.y + press * skirtDepthPx * 0.36f + tiltY * skirtDepthPx * 0.22f,
-            )
-            val skirtBase = Offset(
-                c.x - tiltX * skirtDepthPx * 0.24f,
-                c.y + skirtDepthPx * (1f - 0.30f * downAnim + 0.22f * upAnim),
-            )
-            val skirtDark = lerp(style.dpadBgBottom, Color.Black, 0.62f)
-            val skirtMid = lerp(style.dpadBgBottom, Color.Black, 0.38f)
+                val capAnchor = Offset(
+                    c.x + tiltX * skirtDepthPx * 0.14f,
+                    c.y + press * skirtDepthPx * 0.36f + tiltY * skirtDepthPx * 0.22f,
+                )
+                val skirtBase = Offset(
+                    c.x - tiltX * skirtDepthPx * 0.24f,
+                    c.y + skirtDepthPx * (1f - 0.30f * downAnim + 0.22f * upAnim),
+                )
+                val skirtDark = lerp(style.dpadBgBottom, Color.Black, 0.62f)
+                val skirtMid = lerp(style.dpadBgBottom, Color.Black, 0.38f)
 
-            drawPath(buildCross(skirtBase.x, skirtBase.y + 3f, armWidth, armLen, outerCornerR, innerFilletR), Color.Black.copy(alpha = 0.56f))
-            for (step in 5 downTo 1) {
-                val t = step / 5f
-                val lx = skirtBase.x + (capAnchor.x - skirtBase.x) * (1f - t)
-                val ly = skirtBase.y + (capAnchor.y - skirtBase.y) * (1f - t)
-                drawPath(buildCross(lx, ly, armWidth, armLen, outerCornerR, innerFilletR), lerp(skirtMid, skirtDark, t))
+                drawPath(buildCross(skirtBase.x, skirtBase.y + 3f, armWidth, armLen, outerCornerR, innerFilletR), Color.Black.copy(alpha = 0.56f))
+                for (step in 5 downTo 1) {
+                    val t = step / 5f
+                    val lx = skirtBase.x + (capAnchor.x - skirtBase.x) * (1f - t)
+                    val ly = skirtBase.y + (capAnchor.y - skirtBase.y) * (1f - t)
+                    drawPath(buildCross(lx, ly, armWidth, armLen, outerCornerR, innerFilletR), lerp(skirtMid, skirtDark, t))
+                }
             }
         }
 
@@ -1920,6 +1937,7 @@ private fun PcDPadWidget(
             modifier = Modifier
                 .fillMaxSize()
                 .graphicsLayer {
+                    if (isClassic) return@graphicsLayer
                     val tiltX = rightAnim - leftAnim
                     val tiltY = downAnim - upAnim
                     val press = maxOf(upAnim, downAnim, leftAnim, rightAnim)

@@ -402,7 +402,7 @@ object BezelLayoutMath {
             return Rect(left, top, left + outW, top + outH)
         }
 
-        val topReserve = if (hotkeysVisible) topBarReservePx.coerceAtLeast(4f) else 4f
+        val topReserve = if (hotkeysVisible && isLandscape) topBarReservePx.coerceAtLeast(4f) else 4f
         val availLeft: Float
         val availRight: Float
         val availTop: Float
@@ -416,13 +416,14 @@ object BezelLayoutMath {
             availTop = safeT
             availBottom = (ch - safeB).coerceAtLeast(availTop + 64f)
         } else {
+            val bottomReserve = if (hotkeysVisible) bottomHotkeysReservePx.coerceAtLeast(4f) else 4f
             availLeft = safeL + 4f
             availRight = (cw - safeR - 4f).coerceAtLeast(availLeft + 64f)
             availTop = (safeT + topReserve).coerceAtMost(ch * 0.25f)
             availBottom = if (controlsVisible) {
-                min(ch - safeB - 4f, portraitControlsTopPx).coerceAtLeast(availTop + 64f)
+                min(ch - safeB - 4f, portraitControlsTopPx - bottomReserve).coerceAtLeast(availTop + 64f)
             } else {
-                (ch - safeB - 4f).coerceAtLeast(availTop + 64f)
+                (ch - safeB - bottomReserve - 4f).coerceAtLeast(availTop + 64f)
             }
         }
 

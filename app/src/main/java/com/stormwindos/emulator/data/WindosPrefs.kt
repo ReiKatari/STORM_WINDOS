@@ -16,6 +16,7 @@ import androidx.preference.PreferenceManager
 import com.stormwindos.emulator.model.AppOrientation
 import com.stormwindos.emulator.model.ConsoleSystem
 import com.stormwindos.emulator.model.OverlayLayoutPreset
+import com.stormwindos.emulator.model.PerGameWindosConfig
 import com.stormwindos.emulator.model.RomEntry
 import com.stormwindos.emulator.model.RomFilter
 import com.stormwindos.emulator.model.RomSortMode
@@ -795,6 +796,58 @@ object WindosPrefs {
             .putString("ui_theme_key", normalized)
             .putString("theme", normalized)
             .apply()
+    }
+
+    fun getPerGameConfig(romId: String): PerGameWindosConfig {
+        if (!::prefs.isInitialized || romId.isBlank()) return PerGameWindosConfig()
+        val raw = prefs.getString("per_game_cfg_json_$romId", null)
+        val base = if (!raw.isNullOrBlank()) {
+            runCatching { json.decodeFromString<PerGameWindosConfig>(raw) }.getOrDefault(PerGameWindosConfig())
+        } else {
+            PerGameWindosConfig()
+        }
+        return base.copy(
+            backendOverride = if (base.backendOverride != -1) base.backendOverride else prefs.getInt("per_game_backend_$romId", -1),
+            compilerOverride = if (base.compilerOverride != -1) base.compilerOverride else prefs.getInt("per_game_compiler_$romId", -1),
+            rendererOverride = if (base.rendererOverride != -1) base.rendererOverride else prefs.getInt("per_game_renderer_$romId", -1),
+            filterOverride = if (base.filterOverride != -1) base.filterOverride else prefs.getInt("per_game_filter_$romId", -1),
+            audioOverride = if (base.audioOverride != -1) base.audioOverride else prefs.getInt("per_game_audio_$romId", -1),
+            raOverride = if (base.raOverride != -1) base.raOverride else prefs.getInt("per_game_ra_$romId", -1),
+        )
+    }
+
+    fun savePerGameConfig(romId: String, cfg: PerGameWindosConfig) {
+        if (!::prefs.isInitialized || romId.isBlank()) return
+        val editor = prefs.edit().putString("per_game_cfg_json_$romId", json.encodeToString(cfg))
+        fun syncInt(key: String, value: Int) {
+            if (value == -1) editor.remove(key) else editor.putInt(key, value)
+        }
+        syncInt("per_game_backend_$romId", cfg.backendOverride)
+        syncInt("per_game_compiler_$romId", cfg.compilerOverride)
+        syncInt("per_game_renderer_$romId", cfg.rendererOverride)
+        syncInt("per_game_filter_$romId", cfg.filterOverride)
+        syncInt("per_game_audio_$romId", cfg.audioOverride)
+        syncInt("per_game_ra_$romId", cfg.raOverride)
+        editor.apply()
+    }
+
+    fun clearPerGameConfig(romId: String) {
+        if (!::prefs.isInitialized || romId.isBlank()) return
+        prefs.edit()
+            .remove("per_game_cfg_json_$romId")
+            .remove("per_game_backend_$romId")
+            .remove("per_game_compiler_$romId")
+            .remove("per_game_renderer_$romId")
+            .remove("per_game_filter_$romId")
+            .remove("per_game_audio_$romId")
+            .remove("per_game_ra_$romId")
+            .apply()
+    }
+
+    fun getWindosCheatCount(romId: String): Int {
+        if (!::prefs.isInitialized || romId.isBlank()) return 0
+        val raw = prefs.getString("windos_cheats_$romId", null) ?: return 0
+        return runCatching { Regex("\"enabled\"\\s*:\\s*true").findAll(raw).count() }.getOrDefault(0)
     }
 
     private fun loadStringList(key: String): List<String> = runCatching {

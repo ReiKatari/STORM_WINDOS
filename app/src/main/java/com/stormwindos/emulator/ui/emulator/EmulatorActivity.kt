@@ -386,11 +386,13 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
         RomRepository.ensureRuntimeAssetsExtracted(this)
         ShaderRepository.ensureExtracted(this)
 
+        val perGameInit = romEntry?.id?.let { WindosPrefs.getPerGameConfig(it) } ?: com.stormwindos.emulator.model.PerGameWindosConfig()
         val initOverlay = WindosPrefs.getOverlayProfile(activeSystem)
-        runCatching { NativeCore.nativeSetRetroArchShader(initOverlay.retroArchShaderPath) }
+        val initShaderPath = perGameInit.shaderPathOverride.ifBlank { initOverlay.retroArchShaderPath }
+        runCatching { NativeCore.nativeSetRetroArchShader(initShaderPath) }
 
         refreshDisplayHz()
-        val backendPref = WindosPrefs.rendererBackendState.intValue
+        val backendPref = if (perGameInit.rendererOverride in 1..2) perGameInit.rendererOverride else WindosPrefs.rendererBackendState.intValue
         activeGraphicsBackend = backendPref
         activeCustomDriverPath = WindosPrefs.getActiveVulkanDriverPath()
         val wantVulkan = (backendPref != 2) && runCatching { NativeCore.nativeIsVulkanSupported() }.getOrDefault(false)
@@ -417,12 +419,26 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
         // (avoids allocating both EGL and Vulkan surfaces concurrently on Android 13 / Mali TV boxes).
 
         setContent {
-            val overlayProfile = WindosPrefs.getOverlayProfile(activeSystem)
+            val rawOverlayProfile = WindosPrefs.getOverlayProfile(activeSystem)
+            val perGame = remember(romEntry?.id) {
+                romEntry?.id?.let { WindosPrefs.getPerGameConfig(it) } ?: com.stormwindos.emulator.model.PerGameWindosConfig()
+            }
+            val overlayProfile = remember(rawOverlayProfile, perGame) {
+                rawOverlayProfile.copy(
+                    shaderOverlay = if (perGame.filterOverride >= 0) perGame.filterOverride else rawOverlayProfile.shaderOverlay,
+                    retroArchShaderPath = perGame.shaderPathOverride.ifBlank { rawOverlayProfile.retroArchShaderPath },
+                    bezelId = perGame.bezelIdOverride.ifBlank { rawOverlayProfile.bezelId },
+                    layoutPreset = perGame.overlayPresetOverride.ifBlank { rawOverlayProfile.layoutPreset },
+                    buttonStyle = perGame.buttonStyleOverride.ifBlank { rawOverlayProfile.buttonStyle },
+                    portraitScreen = if (perGame.aspectOverride >= 0) rawOverlayProfile.portraitScreen.copy(aspectMode = perGame.aspectOverride) else rawOverlayProfile.portraitScreen,
+                    landscapeScreen = if (perGame.aspectOverride >= 0) rawOverlayProfile.landscapeScreen.copy(aspectMode = perGame.aspectOverride) else rawOverlayProfile.landscapeScreen,
+                )
+            }
             val systemThemeOverride = remember(overlayProfile.uiThemeKey) {
                 overlayProfile.uiThemeKey.takeIf { it.isNotBlank() }?.let { Theme.fromPreference(it) }
             }
             StormWatermelonTheme(themeOverride = systemThemeOverride) {
-                val skinKey = WindosPrefs.getSkinKey(activeSystem)
+                val skinKey = perGame.skinKeyOverride.ifBlank { WindosPrefs.getSkinKey(activeSystem) }
                 val skinDim = WindosPrefs.getSkinDimming(activeSystem)
                 val skinId = remember(skinKey, activeSystem) { WindosSkinId.fromKey(skinKey, activeSystem) }
                 val isVulkanActive = useVulkanState.value
@@ -575,13 +591,13 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                         )
                     }
 
-                    val topBarResPx = if (!isLandscape && overlayProfile.showVirtualControls && showHotkeyBarTouch) {
-                        with(density) { 52.dp.toPx() }
+                    val topBarResPx = 0f
+                    val bottomHotkeysResPx = if (!isLandscape && overlayProfile.showVirtualControls && showHotkeyBarTouch) {
+                        with(density) { (48.dp + 12.dp).toPx() }
                     } else {
                         0f
                     }
-                    val effPortraitCtrlTop = portraitCtrlTop.coerceAtLeast(safeTopPx + topBarResPx + 120f)
-                    val bottomHotkeysResPx = if (!isLandscape) with(density) { 44.dp.toPx() } else 0f
+                    val effPortraitCtrlTop = portraitCtrlTop.coerceAtLeast(safeTopPx + bottomHotkeysResPx + 120f)
                     val screenRect = remember(
                         wPx, hPx, isLandscape, activeScreenCfg, bezelPlan, overlayProfile.bezelAutoFitScreen,
                         videoWidthState.intValue, videoHeightState.intValue,
@@ -784,6 +800,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                                 system = activeSystem,
                                 profile = overlayProfile,
                                 isLandscape = isLandscape,
+                                dpadStyleOverride = perGame.dpadStyleOverride,
                                 showVirtualKeyboard = showKbd,
                                 touchMouseEnabled = touchMouse,
                                 mouseAbsoluteMode = overlayProfile.mouseAbsoluteMode,
@@ -1453,7 +1470,12 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
             override fun onSurfaceCreated(gl: GL10?, config: EGLConfig?) {
                 runCatching { NativeCore.nativeGlesSetCacheDir(cacheDir.absolutePath) }
                 NativeCore.nativeGlesInit("")
-                runCatching { NativeCore.nativeSetRetroArchShader(WindosPrefs.getOverlayProfile(activeSystem).retroArchShaderPath) }
+                runCatching {
+                    val pg = romEntry?.id?.let { WindosPrefs.getPerGameConfig(it) }
+                    val sh = pg?.shaderPathOverride?.ifBlank { WindosPrefs.getOverlayProfile(activeSystem).retroArchShaderPath }
+                        ?: WindosPrefs.getOverlayProfile(activeSystem).retroArchShaderPath
+                    NativeCore.nativeSetRetroArchShader(sh)
+                }
                 syncPostProcessConfig()
             }
 
@@ -1468,7 +1490,8 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                 val h = nativeHandle
                 val vp = resolveActiveViewport(glSurfaceW, glSurfaceH, isOpenGl = true)
                 if (h == 0L || vp == null) return
-                val displayMode = WindosPrefs.getOverlayProfile(activeSystem).shaderOverlay
+                val pg = romEntry?.id?.let { WindosPrefs.getPerGameConfig(it) }
+                val displayMode = if (pg != null && pg.filterOverride >= 0) pg.filterOverride else WindosPrefs.getOverlayProfile(activeSystem).shaderOverlay
                 coreLock.withLock {
                     NativeCore.nativeGlesRender(h, vp[0], vp[1], vp[2], vp[3], displayMode)
                 }
@@ -1491,7 +1514,12 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                     vkFailureStreak.set(0)
                     vulkanReady.set(true)
                     activeBackendLabelState.value = "Vulkan"
-                    runCatching { NativeCore.nativeSetRetroArchShader(WindosPrefs.getOverlayProfile(activeSystem).retroArchShaderPath) }
+                    runCatching {
+                        val pg = romEntry?.id?.let { WindosPrefs.getPerGameConfig(it) }
+                        val sh = pg?.shaderPathOverride?.ifBlank { WindosPrefs.getOverlayProfile(activeSystem).retroArchShaderPath }
+                            ?: WindosPrefs.getOverlayProfile(activeSystem).retroArchShaderPath
+                        NativeCore.nativeSetRetroArchShader(sh)
+                    }
                     syncPostProcessConfig()
                     pendingVkRender.set(true)
                     refreshTelemetryAsync(true)
@@ -1576,7 +1604,8 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
 
     private fun renderVulkanFrame() {
         if (!vulkanReady.get() || nativeHandle == 0L) return
-        val displayMode = WindosPrefs.getOverlayProfile(activeSystem).shaderOverlay
+        val pg = romEntry?.id?.let { WindosPrefs.getPerGameConfig(it) }
+        val displayMode = if (pg != null && pg.filterOverride >= 0) pg.filterOverride else WindosPrefs.getOverlayProfile(activeSystem).shaderOverlay
         val vp = resolveActiveViewport(glSurfaceW, glSurfaceH, isOpenGl = false)
         val ok = vkLock.withLock {
             if (vulkanReady.get()) {
@@ -1611,6 +1640,8 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
     }
 
     private fun resolveEffectiveBackend(system: ConsoleSystem): Int {
+        val perGameBackend = romEntry?.id?.let { WindosPrefs.getPerGameConfig(it).backendOverride } ?: -1
+        if (perGameBackend != -1) return perGameBackend
         val perSystem = WindosPrefs.getSystemBackendOverride(system)
         if (perSystem != NativeCore.CORE_AUTO) return perSystem
         if (!system.isMsx && WindosPrefs.preferredX86BackendState.intValue != NativeCore.CORE_AUTO) {
@@ -1691,7 +1722,9 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                     NativeCore.nativeSetOsDiskImage(h, osDiskPath)
                 }
 
-                NativeCore.nativeSetCompilerMode(h, WindosPrefs.getEffectiveCompilerMode())
+                val perGameBoot = WindosPrefs.getPerGameConfig(rom.id)
+                val effCompilerMode = if (perGameBoot.compilerOverride >= 0) perGameBoot.compilerOverride else WindosPrefs.getEffectiveCompilerMode()
+                NativeCore.nativeSetCompilerMode(h, effCompilerMode)
                 applyCoreOptionsLocked(h)
 
                 val rc = NativeCore.nativeLoadGame(h, playablePath, rom.system.platformId)
@@ -1714,10 +1747,17 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                     diskCountState.intValue = NativeCore.nativeGetDiskCount(h).coerceAtLeast(0)
                     currentDiskIndex = 0
                     val sampleRate = NativeCore.nativeGetAudioSampleRate(h).let { if (it > 0) it else 44100 }
-                    NativeCore.nativeAudioSetLatencyMs(WindosPrefs.audioLatencyMsState.intValue)
-                    NativeCore.nativeAudioSetStereoPanorama(WindosPrefs.audioStereoPanoramaState.intValue)
+                    val effLatency = if (perGameBoot.audioLatencyMsOverride > 0) perGameBoot.audioLatencyMsOverride else WindosPrefs.audioLatencyMsState.intValue
+                    val effPanorama = if (perGameBoot.audioStereoPanoramaOverride >= 0) perGameBoot.audioStereoPanoramaOverride else WindosPrefs.audioStereoPanoramaState.intValue
+                    NativeCore.nativeAudioSetLatencyMs(effLatency)
+                    NativeCore.nativeAudioSetStereoPanorama(effPanorama)
                     NativeCore.nativeAudioStart(sampleRate)
-                    if (prefs.getBoolean("audio_muted", false)) {
+                    val effMuted = when (perGameBoot.audioOverride) {
+                        0 -> true
+                        1 -> false
+                        else -> prefs.getBoolean("audio_muted", false)
+                    }
+                    if (effMuted) {
                         NativeCore.nativeAudioPause(true)
                     }
                     true
@@ -1761,15 +1801,19 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
     }
 
     private fun applyRuntimeConfig() {
+        val pg = romEntry?.id?.let { WindosPrefs.getPerGameConfig(it) }
+        val effCompiler = if (pg != null && pg.compilerOverride >= 0) pg.compilerOverride else WindosPrefs.getEffectiveCompilerMode()
+        val effLatency = if (pg != null && pg.audioLatencyMsOverride > 0) pg.audioLatencyMsOverride else WindosPrefs.audioLatencyMsState.intValue
+        val effPanorama = if (pg != null && pg.audioStereoPanoramaOverride >= 0) pg.audioStereoPanoramaOverride else WindosPrefs.audioStereoPanoramaState.intValue
         coreLock.withLock {
             if (nativeHandle != 0L) {
-                NativeCore.nativeSetCompilerMode(nativeHandle, WindosPrefs.getEffectiveCompilerMode())
+                NativeCore.nativeSetCompilerMode(nativeHandle, effCompiler)
                 applyCoreOptionsLocked(nativeHandle)
             }
         }
         runCatching {
-            NativeCore.nativeAudioSetLatencyMs(WindosPrefs.audioLatencyMsState.intValue)
-            NativeCore.nativeAudioSetStereoPanorama(WindosPrefs.audioStereoPanoramaState.intValue)
+            NativeCore.nativeAudioSetLatencyMs(effLatency)
+            NativeCore.nativeAudioSetStereoPanorama(effPanorama)
             NativeCore.nativeSetEmulationThreadTuning(
                 WindosPrefs.adpfEnabledState.value,
                 WindosPrefs.pinBigCoresState.value,
@@ -1876,7 +1920,8 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
     private fun isVfx1HeadTrackingActive(): Boolean = false
 
     private fun syncPostProcessConfig() {
-        val resScale = WindosPrefs.resolutionScaleState.intValue.coerceIn(1, 4)
+        val pg = romEntry?.id?.let { WindosPrefs.getPerGameConfig(it) }
+        val resScale = (if (pg != null && pg.resolutionScaleOverride in 1..4) pg.resolutionScaleOverride else WindosPrefs.resolutionScaleState.intValue).coerceIn(1, 4)
         val hScale = nativeHandle
         if (hScale != 0L) {
             runCatching { NativeCore.nativeSetUpscale(hScale, resScale, 0) }

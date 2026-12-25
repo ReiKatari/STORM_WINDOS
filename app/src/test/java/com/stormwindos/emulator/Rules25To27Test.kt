@@ -33,7 +33,7 @@ class Rules25To27Test {
     private fun resolveRepoRoot(): File {
         var cur: File? = File(".").canonicalFile
         while (cur != null) {
-            if (File(cur, "app/build.gradle.kts").isFile && File(cur, "windows/src/StormWindos.UI/StormWindos.UI.csproj").isFile) {
+            if (File(cur, "app/build.gradle.kts").isFile && File(cur, "windows/Cargo.toml").isFile) {
                 return cur
             }
             cur = cur.parentFile
@@ -80,8 +80,12 @@ class Rules25To27Test {
         )
         for (icon in expectedIcons) {
             assertTrue("Missing Android icon $icon", File(root, "app/src/main/res/drawable-nodpi/$icon").isFile)
-            assertTrue("Missing Windows icon $icon", File(root, "windows/src/StormWindos.UI/Assets/Icons/Dropdowns/$icon").isFile)
         }
+        assertTrue("Missing Windows icon.png", File(root, "windows/assets/icon.png").isFile)
+        val winAppJs = File(root, "windows/ui/app.js").readText(Charsets.UTF_8)
+        assertTrue(winAppJs.contains("sgwPlatform") && winAppJs.contains("sgwLang") && winAppJs.contains("/api/sgw/catalog"))
+        val winSgwRs = File(root, "windows/src/sgw.rs").readText(Charsets.UTF_8)
+        assertTrue(winSgwRs.contains("fetch_platforms") && winSgwRs.contains("fetch_games"))
     }
 
     @Test
