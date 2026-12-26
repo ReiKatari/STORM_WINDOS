@@ -81,6 +81,8 @@ thread_local bool t_last_pinned = false;
 
 } // namespace
 
+namespace storm { std::string vk_last_driver_info(); }
+
 extern "C" {
 
 JNIEXPORT jstring JNICALL
@@ -538,9 +540,9 @@ JNIEXPORT jstring JNICALL
 Java_ru_stormgames_windos_NativeCore_nativeGetVulkanInfo(JNIEnv* env, jclass) {
     std::string dev, dev_ver, inst_ver;
     if (!storm::vk_probe_info(dev, dev_ver, inst_ver)) {
-        return safe_new_string_utf(env, "||");
+        return safe_new_string_utf(env, "|||");
     }
-    return safe_new_string_utf(env, (dev + "|" + dev_ver + "|" + inst_ver).c_str());
+    return safe_new_string_utf(env, (dev + "|" + dev_ver + "|" + inst_ver + "|" + storm::vk_last_driver_info()).c_str());
 }
 
 JNIEXPORT jstring JNICALL
@@ -553,9 +555,9 @@ Java_ru_stormgames_windos_NativeCore_nativeGetVulkanInfoWithDriver(
             jstring_to_std(env, customDriverPath),
             jstring_to_std(env, nativeLibDir),
             jstring_to_std(env, tmpDir))) {
-        return safe_new_string_utf(env, "||");
+        return safe_new_string_utf(env, "|||");
     }
-    return safe_new_string_utf(env, (dev + "|" + dev_ver + "|" + inst_ver).c_str());
+    return safe_new_string_utf(env, (dev + "|" + dev_ver + "|" + inst_ver + "|" + storm::vk_last_driver_info()).c_str());
 }
 
 JNIEXPORT void JNICALL

@@ -750,7 +750,7 @@ object WindosPrefs {
     fun getActiveVulkanDriverId(): String = activeVulkanDriverIdState.value
     fun setActiveVulkanDriverId(id: String) {
         activeVulkanDriverIdState.value = id
-        prefs.edit().putString("active_vulkan_driver_id", id).apply()
+        prefs.edit().putString("active_vulkan_driver_id", id).commit()
     }
 
     fun getActiveVulkanDriverPath(): String {

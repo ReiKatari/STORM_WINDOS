@@ -2,25 +2,25 @@
   "schema": "storm.emu.qa/1",
   "emulator": "STORM WINDOS",
   "package": "com.stormwindos.emulator",
-  "version": "1.10.14",
-  "version_code": 11014,
-  "artifact_path": "F:\\STORM WINDOS\\Files\\STORM_WINDOS_1.10.14.apk",
-  "artifact_sha256": "93b175b2262f84c0c7b6d2a329262dfd19be050ceb83762e74003c0730f8249c",
+  "version": "1.10.15",
+  "version_code": 11015,
+  "artifact_path": "Files/STORM_WINDOS_1.10.15.apk",
+  "artifact_sha256": "633299f80f0945281dff7d6f2f1bc43be656f305947dff516153827abc1f7704",
   "release_artifacts": {
     "android_apk": {
-      "path": "Files/STORM_WINDOS_1.10.14.apk",
-      "sha256": "93b175b2262f84c0c7b6d2a329262dfd19be050ceb83762e74003c0730f8249c",
-      "size_bytes": 46925070
+      "path": "Files/STORM_WINDOS_1.10.15.apk",
+      "sha256": "633299f80f0945281dff7d6f2f1bc43be656f305947dff516153827abc1f7704",
+      "size_bytes": 46941468
     },
     "windows_setup": {
-      "path": "Files/STORM_WINDOS_1.10.14_Setup.exe",
-      "sha256": "74c831b94dd5261fcc01bdecbda7a56a26f1e768aa1c74d1f15ce5fd127ec6e6",
-      "size_bytes": 79787512
+      "path": "Files/STORM_WINDOS_1.10.15_Setup.exe",
+      "sha256": "ab3c579e1a6d9e89c5c7986aa955613f6da208cc8587b84d65bb60e140defc38",
+      "size_bytes": 146097768
     },
     "windows_zip": {
-      "path": "Files/STORM_WINDOS_1.10.14_Portable.zip",
-      "sha256": "6c0bee76f84f0d3dbdd6619728225de7073ea2dd349fc03b09a434c2383d3386",
-      "size_bytes": 26587800
+      "path": "Files/STORM_WINDOS_1.10.15_Portable.zip",
+      "sha256": "82d6026d6e90e29a0946766a05ceb756f97da053b8bb53c94b5b9adc9a719a63",
+      "size_bytes": 27332258
     }
   },
   "device": {
@@ -32,7 +32,7 @@
     "resolution": "1440x3120",
     "gpu": "Adreno 830"
   },
-  "rules_version_audited": 332,
+  "rules_version_audited": 333,
   "screen_categories_verified": [
     "about_credits",
     "ingame_hud",
@@ -79,9 +79,9 @@
     "Sega Mega-Tech": 59.92,
     "Sega Mega Play": 58.57
   },
-  "notes": "EQ8 Ultra 300-rule release (Block 22: GBCA audio sync & menu hotkey fix, Mali optimization, 6/12ms audio latency & Stereo Panorama 1-12, uniform red hotkey border, 2-block landscape Pause Menu + WINDOS full UI parity, unified Skin+Bezel dialog with cascade-off, bezel-invariant outer landscape controls, gamepad D-Pad Down + L1/R1/Tab block switching + IME safety + Settings cursor restore, TV Calibration Snow & 7 Test Cards)",
-  "verified_at_utc": "2026-12-25T09:33:37Z",
-  "previous_version": "1.10.13",
+  "notes": "EQ8 Ultra 333-rule release 1.10.15 (STORM WINDOS): Rust Aurora Fluid desktop (close exits by default, E333), canonical STORM LIMITS installer, malisx2/Vulkan Driver Center persistence fixes, 3D/Neural shader fixes, and C++ core upgrades.",
+  "verified_at_utc": "2026-12-26T01:32:49Z",
+  "previous_version": "1.10.14",
   "platforms_verified": [
     {
       "platform": "MS-DOS",
@@ -143,5 +143,6 @@
       "fps": 60.0,
       "device": "SM-S938B"
     }
-  ]
+  ],
+  "status": "release"
 }

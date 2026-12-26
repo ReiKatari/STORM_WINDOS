@@ -33,3 +33,6 @@ WORK/
 *.user
 *.suo
 *.log
+# STORM unified ignores
+dist/
+windows/target/

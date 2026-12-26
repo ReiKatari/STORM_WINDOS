@@ -684,7 +684,7 @@ private fun SettingsScreen(
     var librashaderReady by remember { mutableStateOf(false) }
     var shaderPresets by remember { mutableStateOf<List<RetroArchShaderPreset>>(emptyList()) }
 
-    LaunchedEffect(Unit) {
+    LaunchedEffect(WindosPrefs.activeVulkanDriverIdState.value) {
         val (tel, libra) = withContext(Dispatchers.IO) {
             VulkanDriverRepository.readGraphicsTelemetry(context) to
                 runCatching { NativeCore.nativeIsLibrashaderAvailable() }.getOrDefault(false)
@@ -1876,6 +1876,7 @@ private fun WindosSettingsVideoPage(
         append(stringResource(R.string.vid_min_gles_fmt, gfxTelemetry.glesVersion))
         append(" \u2022 ")
         append(if (vkSupported) stringResource(R.string.vid_min_vk_fmt, vkVer) else stringResource(R.string.vid_vk_not_supported))
+        if (gfxTelemetry.driverInfo.isNotBlank()) append(" \u2022 ").append(gfxTelemetry.driverInfo)
     }
 
     StormDsPreferenceCategory(stringResource(R.string.vid_renderer_section))
