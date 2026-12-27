@@ -2,25 +2,25 @@
   "schema": "storm.emu.qa/1",
   "emulator": "STORM WINDOS",
   "package": "com.stormwindos.emulator",
-  "version": "1.10.15",
-  "version_code": 11015,
-  "artifact_path": "Files/STORM_WINDOS_1.10.15.apk",
-  "artifact_sha256": "633299f80f0945281dff7d6f2f1bc43be656f305947dff516153827abc1f7704",
+  "version": "1.10.16",
+  "version_code": 11016,
+  "artifact_path": "Files/STORM_WINDOS_1.10.16.apk",
+  "artifact_sha256": "e792547b92553cf43e20dabe91ea129d52d511225c5ad30e528644cc07067e26",
   "release_artifacts": {
     "android_apk": {
-      "path": "Files/STORM_WINDOS_1.10.15.apk",
-      "sha256": "633299f80f0945281dff7d6f2f1bc43be656f305947dff516153827abc1f7704",
-      "size_bytes": 46941468
+      "path": "Files/STORM_WINDOS_1.10.16.apk",
+      "sha256": "e792547b92553cf43e20dabe91ea129d52d511225c5ad30e528644cc07067e26",
+      "size_bytes": 46992556
     },
     "windows_setup": {
-      "path": "Files/STORM_WINDOS_1.10.15_Setup.exe",
-      "sha256": "ab3c579e1a6d9e89c5c7986aa955613f6da208cc8587b84d65bb60e140defc38",
-      "size_bytes": 146097768
+      "path": "Files/STORM_WINDOS_1.10.16_Setup.exe",
+      "sha256": "8b95fee6b08bf5a9d75eaeaf860b74cbe1d2ed4608a7ec5b7991b850a531b587",
+      "size_bytes": 147895912
     },
     "windows_zip": {
-      "path": "Files/STORM_WINDOS_1.10.15_Portable.zip",
-      "sha256": "82d6026d6e90e29a0946766a05ceb756f97da053b8bb53c94b5b9adc9a719a63",
-      "size_bytes": 27332258
+      "path": "Files/STORM_WINDOS_1.10.16_Portable.zip",
+      "sha256": "691c5b43060640367a2d410eadb71777fdfadf864f1c41439a51cd421a2a22df",
+      "size_bytes": 29283334
     }
   },
   "device": {
@@ -79,9 +79,9 @@
     "Sega Mega-Tech": 59.92,
     "Sega Mega Play": 58.57
   },
-  "notes": "EQ8 Ultra 333-rule release 1.10.15 (STORM WINDOS): Rust Aurora Fluid desktop (close exits by default, E333), canonical STORM LIMITS installer, malisx2/Vulkan Driver Center persistence fixes, 3D/Neural shader fixes, and C++ core upgrades.",
-  "verified_at_utc": "2026-12-26T01:32:49Z",
-  "previous_version": "1.10.14",
+  "notes": "EQ8 Ultra 333-rule Wave 2 release 1.10.16 (STORM WINDOS): In-game SGW Walkthrough overlay (Windows & Android) with levels, bosses, secrets, 1-click cheats, mods & maps; guaranteed complete exit on [X] (E333, 1500ms watchdog, native WM_CLOSE verified); STORM CONNECT installer standard; STORM LIMITS UI (Laws 1-69, Law 66 About tab, 34 WOFF2 fonts).",
+  "verified_at_utc": "2026-12-27T20:27:55Z",
+  "previous_version": "1.10.15",
   "platforms_verified": [
     {
       "platform": "MS-DOS",

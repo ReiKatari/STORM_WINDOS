@@ -1039,6 +1039,16 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                         )
                     }
 
+
+                    // Wave 2: Floating In-Game SGW Walkthrough Overlay (never pauses gameplay)
+                    StormWalkthroughHudHost(
+                        gameTitle = rom.title,
+                        platformName = "MS-DOS",
+                        sgwPlatformId = 136,
+                        isRaHardcore = false,
+                        onApplyCheat = null,
+                    )
+
                     if (showPauseMenuState.value) {
                         PauseMenuOverlay(
                             rom = rom,
