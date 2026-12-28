@@ -239,6 +239,7 @@ Java_ru_stormgames_windos_NativeCore_nativeGetRomInfoJson(JNIEnv* env, jclass, j
 
 JNIEXPORT void JNICALL
 Java_ru_stormgames_windos_NativeCore_nativeRunFrame(JNIEnv*, jclass, jlong handle) {
+    storm::android_audio_poll_xrun();
     auto* ctx = reinterpret_cast<StormWindosContext*>(handle);
     if (!ctx) return;
 
@@ -381,6 +382,12 @@ Java_ru_stormgames_windos_NativeCore_nativeAudioStop(JNIEnv*, jclass) {
 JNIEXPORT void JNICALL
 Java_ru_stormgames_windos_NativeCore_nativeAudioSetFastForward(JNIEnv*, jclass, jfloat mult) {
     storm::android_audio_set_fast_forward(static_cast<float>(mult));
+}
+
+JNIEXPORT void JNICALL
+Java_ru_stormgames_windos_NativeCore_nativeSetFastForward(JNIEnv*, jclass, jlong handle, jfloat mult) {
+    auto* ctx = reinterpret_cast<StormWindosContext*>(handle);
+    if (ctx) storm_windos_set_fast_forward(ctx, static_cast<float>(mult));
 }
 
 JNIEXPORT void JNICALL
@@ -651,14 +658,27 @@ JNIEXPORT jobjectArray JNICALL
 Java_ru_stormgames_windos_NativeCore_nativeNetplayDiscoverLan(JNIEnv* env, jclass, jint timeoutMs) {
     StormNetplayLanRoom rooms[16]{};
     int n = storm_windos_netplay_discover_lan(rooms, 16, static_cast<int>(timeoutMs));
+    if (n < 0) n = 0;
     jclass strCls = env->FindClass("java/lang/String");
-    jobjectArray arr = env->NewObjectArray(n > 0 ? n : 0, strCls, nullptr);
+    if (!strCls || env->ExceptionCheck()) {
+        if (env->ExceptionCheck()) env->ExceptionClear();
+        return nullptr;
+    }
+    jobjectArray arr = env->NewObjectArray(n, strCls, nullptr);
+    if (!arr || env->ExceptionCheck()) {
+        if (env->ExceptionCheck()) env->ExceptionClear();
+        return nullptr;
+    }
     for (int i = 0; i < n; ++i) {
         char line[512]{};
         std::snprintf(line, sizeof(line), "%s|%u|%s|%s|%s|%d",
                       rooms[i].host_ip, static_cast<unsigned>(rooms[i].port),
                       rooms[i].room_name, rooms[i].emulator, rooms[i].game_title, rooms[i].player_count);
-        env->SetObjectArrayElement(arr, i, safe_new_string_utf(env, line));
+        jstring js = safe_new_string_utf(env, line);
+        if (js) {
+            env->SetObjectArrayElement(arr, i, js);
+            env->DeleteLocalRef(js);
+        }
     }
     return arr;
 }
@@ -671,7 +691,10 @@ Java_ru_stormgames_windos_NativeCore_nativeNetplayPushRelayPacket(JNIEnv* env, j
     jsize len = 0;
     if (payload) {
         len = env->GetArrayLength(payload);
-        if (len > 0) ptr = env->GetByteArrayElements(payload, nullptr);
+        if (len > 0) {
+            ptr = env->GetByteArrayElements(payload, nullptr);
+            if (!ptr) return -1;
+        }
     }
     int rc = storm_windos_netplay_push_relay_packet(ctx, static_cast<uint32_t>(frame), static_cast<uint16_t>(channel),
                                              static_cast<uint8_t>(playerSlot), static_cast<uint8_t>(flags),

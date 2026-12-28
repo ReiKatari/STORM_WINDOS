@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="a11y_hotkey_ff">早送り・速度切替</string>
+    <string name="a11y_hotkey_load">クイックロード</string>
+    <string name="a11y_hotkey_menu">ポーズメニューを開く</string>
+    <string name="a11y_hotkey_mode">左操作モード切替</string>
+    <string name="a11y_hotkey_more">その他のツール</string>
+    <string name="a11y_hotkey_rewind">巻き戻し</string>
+    <string name="a11y_hotkey_save">クイックセーブ</string>
+    <string name="a11y_hotkey_screenshot">スクリーンショット撮影</string>
+    <string name="a11y_hotkey_swap">左右コントロール入替</string>
+    <string name="ff_speed_unlimited">MAX</string>
+    <string name="ov_cust_accent_title">コントロールのアクセント色</string>
+    <string name="ov_cust_hk_circle">円形</string>
+    <string name="ov_cust_hk_minimal">ミニマル</string>
+    <string name="ov_cust_hk_pill">コンパクトピル</string>
+    <string name="ov_cust_hk_rounded_square">角丸四角</string>
+    <string name="ov_cust_hotkey_style_title">ホットキースタイル</string>
+    <string name="ov_cust_icon_bolt">稲妻</string>
+    <string name="ov_cust_icon_bookmark">スロット</string>
+    <string name="ov_cust_icon_camera">撮影</string>
+    <string name="ov_cust_icon_ff">早送り</string>
+    <string name="ov_cust_icon_flash">連射</string>
+    <string name="ov_cust_icon_gamepad">ゲームパッド</string>
+    <string name="ov_cust_icon_heart">ハート</string>
+    <string name="ov_cust_icon_history">巻き戻し</string>
+    <string name="ov_cust_icon_load">読込</string>
+    <string name="ov_cust_icon_menu">メニュー</string>
+    <string name="ov_cust_icon_play">スタート</string>
+    <string name="ov_cust_icon_reset">リセット</string>
+    <string name="ov_cust_icon_save">保存</string>
+    <string name="ov_cust_icon_shield">シールド</string>
+    <string name="ov_cust_icon_star">スター</string>
+    <string name="ov_cust_icon_target">ターゲット</string>
+    <string name="ov_cust_icon_text">テキスト</string>
+    <string name="ov_cust_icon_tune">設定</string>
+    <string name="ov_cust_icons_title">ボタンとホットキーアイコン</string>
+    <string name="ov_cust_stick_arcade_octo">八角ゲート</string>
+    <string name="ov_cust_stick_classic">クラシック 3D</string>
+    <string name="ov_cust_stick_minimal_dot">ミニマルドット</string>
+    <string name="ov_cust_stick_neon_ring">ネオンリング</string>
+    <string name="ov_cust_stick_style_title">アナログスティックスタイル</string>
+    <string name="ov_cust_stick_tactile_concave">凹面グリップ</string>
+    <string name="sgw_sort_installed_first">インストール済み優先</string>
+    <string name="sgw_sort_size_asc">サイズ昇順</string>
+</resources>

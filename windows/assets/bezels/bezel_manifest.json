@@ -2438,7 +2438,8 @@
       "cutBottom": 844,
       "file": "hardware_art.webp",
       "portraitFile": "hardware_art_portrait.webp",
-      "sizeBytes": 23550
+      "sizeBytes": 23550,
+      "platform": "all"
     },
     {
       "id": "classic_cartridge",
@@ -2476,7 +2477,8 @@
       "cutBottom": 844,
       "file": "classic_cartridge.webp",
       "portraitFile": "classic_cartridge_portrait.webp",
-      "sizeBytes": 16054
+      "sizeBytes": 16054,
+      "platform": "all"
     },
     {
       "id": "super_border",
@@ -2514,7 +2516,8 @@
       "cutBottom": 844,
       "file": "super_border.webp",
       "portraitFile": "super_border_portrait.webp",
-      "sizeBytes": 14970
+      "sizeBytes": 14970,
+      "platform": "all"
     },
     {
       "id": "cyber_arcade",
@@ -2552,7 +2555,8 @@
       "cutBottom": 844,
       "file": "cyber_arcade.webp",
       "portraitFile": "cyber_arcade_portrait.webp",
-      "sizeBytes": 22956
+      "sizeBytes": 22956,
+      "platform": "all"
     },
     {
       "id": "museum_dark",
@@ -2590,7 +2594,8 @@
       "cutBottom": 844,
       "file": "museum_dark.webp",
       "portraitFile": "museum_dark_portrait.webp",
-      "sizeBytes": 11326
+      "sizeBytes": 11326,
+      "platform": "all"
     },
     {
       "id": "retro_magazine",
@@ -2628,7 +2633,8 @@
       "cutBottom": 844,
       "file": "retro_magazine.webp",
       "portraitFile": "retro_magazine_portrait.webp",
-      "sizeBytes": 32084
+      "sizeBytes": 32084,
+      "platform": "all"
     },
     {
       "id": "bp_msdos_artwork",
@@ -2654,7 +2660,8 @@
       "file": "bp_msdos_artwork.webp",
       "portraitFile": "bp_msdos_artwork_portrait.webp",
       "portraitWidth": 720,
-      "portraitHeight": 1600
+      "portraitHeight": 1600,
+      "platform": "ms_dos"
     },
     {
       "id": "bpsa_msdos_console",
@@ -2680,7 +2687,8 @@
       "file": "bpsa_msdos_console.webp",
       "portraitFile": "bpsa_msdos_console_portrait.webp",
       "portraitWidth": 720,
-      "portraitHeight": 1600
+      "portraitHeight": 1600,
+      "platform": "ms_dos"
     },
     {
       "id": "nosh_msdos_retro",
@@ -2707,7 +2715,8 @@
       "file": "nosh_msdos_retro.webp",
       "portraitFile": "nosh_msdos_retro_portrait.webp",
       "portraitWidth": 720,
-      "portraitHeight": 1600
+      "portraitHeight": 1600,
+      "platform": "ms_dos"
     },
     {
       "id": "duimon_dosbox_day",
@@ -2735,7 +2744,8 @@
       "file": "duimon_dosbox_day.webp",
       "portraitFile": "duimon_dosbox_day_portrait.webp",
       "portraitWidth": 720,
-      "portraitHeight": 1600
+      "portraitHeight": 1600,
+      "platform": "ms_dos"
     },
     {
       "id": "duimon_dosbox_night",
@@ -2763,7 +2773,8 @@
       "file": "duimon_dosbox_night.webp",
       "portraitFile": "duimon_dosbox_night_portrait.webp",
       "portraitWidth": 720,
-      "portraitHeight": 1600
+      "portraitHeight": 1600,
+      "platform": "ms_dos"
     },
     {
       "id": "duimon_ibm_5151",
@@ -2789,7 +2800,8 @@
       "file": "duimon_ibm_5151.webp",
       "portraitFile": "duimon_ibm_5151_portrait.webp",
       "portraitWidth": 720,
-      "portraitHeight": 1600
+      "portraitHeight": 1600,
+      "platform": "ms_dos"
     },
     {
       "id": "duimon_ibm_5153",
@@ -2816,7 +2828,8 @@
       "file": "duimon_ibm_5153.webp",
       "portraitFile": "duimon_ibm_5153_portrait.webp",
       "portraitWidth": 720,
-      "portraitHeight": 1600
+      "portraitHeight": 1600,
+      "platform": "ms_dos"
     },
     {
       "id": "duimon_ibm_5154",
@@ -2843,7 +2856,8 @@
       "file": "duimon_ibm_5154.webp",
       "portraitFile": "duimon_ibm_5154_portrait.webp",
       "portraitWidth": 720,
-      "portraitHeight": 1600
+      "portraitHeight": 1600,
+      "platform": "ms_dos"
     },
     {
       "id": "duimon_pvm20_studio",
@@ -2869,7 +2883,8 @@
       "file": "duimon_pvm20_studio.webp",
       "portraitFile": "duimon_pvm20_studio_portrait.webp",
       "portraitWidth": 720,
-      "portraitHeight": 1600
+      "portraitHeight": 1600,
+      "platform": "all"
     },
     {
       "id": "bp_msx_artwork",
@@ -2896,7 +2911,8 @@
       "file": "bp_msx_artwork.webp",
       "portraitFile": "bp_msx_artwork_portrait.webp",
       "portraitWidth": 720,
-      "portraitHeight": 1600
+      "portraitHeight": 1600,
+      "platform": "msx"
     },
     {
       "id": "duimon_msx_day",
@@ -2923,7 +2939,8 @@
       "file": "duimon_msx_day.webp",
       "portraitFile": "duimon_msx_day_portrait.webp",
       "portraitWidth": 720,
-      "portraitHeight": 1600
+      "portraitHeight": 1600,
+      "platform": "msx"
     },
     {
       "id": "duimon_msx_night",
@@ -2950,7 +2967,8 @@
       "file": "duimon_msx_night.webp",
       "portraitFile": "duimon_msx_night_portrait.webp",
       "portraitWidth": 720,
-      "portraitHeight": 1600
+      "portraitHeight": 1600,
+      "platform": "msx"
     },
     {
       "id": "nosh_msx_banner",
@@ -2977,7 +2995,8 @@
       "file": "nosh_msx_banner.webp",
       "portraitFile": "nosh_msx_banner_portrait.webp",
       "portraitWidth": 720,
-      "portraitHeight": 1600
+      "portraitHeight": 1600,
+      "platform": "msx"
     },
     {
       "id": "bp_msx2_artwork",
@@ -3005,7 +3024,8 @@
       "file": "bp_msx2_artwork.webp",
       "portraitFile": "bp_msx2_artwork_portrait.webp",
       "portraitWidth": 720,
-      "portraitHeight": 1600
+      "portraitHeight": 1600,
+      "platform": "msx2"
     },
     {
       "id": "duimon_msx2_day",
@@ -3032,7 +3052,8 @@
       "file": "duimon_msx2_day.webp",
       "portraitFile": "duimon_msx2_day_portrait.webp",
       "portraitWidth": 720,
-      "portraitHeight": 1600
+      "portraitHeight": 1600,
+      "platform": "msx2"
     },
     {
       "id": "duimon_msx2_night",
@@ -3060,7 +3081,8 @@
       "file": "duimon_msx2_night.webp",
       "portraitFile": "duimon_msx2_night_portrait.webp",
       "portraitWidth": 720,
-      "portraitHeight": 1600
+      "portraitHeight": 1600,
+      "platform": "msx2"
     },
     {
       "id": "bp_msx2plus_artwork",
@@ -3086,7 +3108,8 @@
       "file": "bp_msx2plus_artwork.webp",
       "portraitFile": "bp_msx2plus_artwork_portrait.webp",
       "portraitWidth": 720,
-      "portraitHeight": 1600
+      "portraitHeight": 1600,
+      "platform": "msx2_plus"
     },
     {
       "id": "bp_msxturbor_artwork",
@@ -3112,7 +3135,8 @@
       "file": "bp_msxturbor_artwork.webp",
       "portraitFile": "bp_msxturbor_artwork_portrait.webp",
       "portraitWidth": 720,
-      "portraitHeight": 1600
+      "portraitHeight": 1600,
+      "platform": "msx_turbo_r"
     },
     {
       "id": "storm_msdos_cyber",
@@ -3138,7 +3162,8 @@
       "file": "storm_msdos_cyber.webp",
       "portraitFile": "storm_msdos_cyber_portrait.webp",
       "portraitWidth": 720,
-      "portraitHeight": 1600
+      "portraitHeight": 1600,
+      "platform": "ms_dos"
     },
     {
       "id": "storm_ibm_pcjr_home",
@@ -3165,7 +3190,8 @@
       "file": "storm_ibm_pcjr_home.webp",
       "portraitFile": "storm_ibm_pcjr_home_portrait.webp",
       "portraitWidth": 720,
-      "portraitHeight": 1600
+      "portraitHeight": 1600,
+      "platform": "ibm_pcjr"
     },
     {
       "id": "storm_tandy_vis_av",
@@ -3191,7 +3217,8 @@
       "file": "storm_tandy_vis_av.webp",
       "portraitFile": "storm_tandy_vis_av_portrait.webp",
       "portraitWidth": 720,
-      "portraitHeight": 1600
+      "portraitHeight": 1600,
+      "platform": "tandy_vis"
     },
     {
       "id": "storm_tandy_vis_living",
@@ -3217,7 +3244,8 @@
       "file": "storm_tandy_vis_living.webp",
       "portraitFile": "storm_tandy_vis_living_portrait.webp",
       "portraitWidth": 720,
-      "portraitHeight": 1600
+      "portraitHeight": 1600,
+      "platform": "tandy_vis"
     },
     {
       "id": "storm_vfx1_cybergear",
@@ -3243,7 +3271,8 @@
       "file": "storm_vfx1_cybergear.webp",
       "portraitFile": "storm_vfx1_cybergear_portrait.webp",
       "portraitWidth": 720,
-      "portraitHeight": 1600
+      "portraitHeight": 1600,
+      "platform": "ms_dos"
     },
     {
       "id": "storm_vfx1_grid",
@@ -3269,7 +3298,8 @@
       "file": "storm_vfx1_grid.webp",
       "portraitFile": "storm_vfx1_grid_portrait.webp",
       "portraitWidth": 720,
-      "portraitHeight": 1600
+      "portraitHeight": 1600,
+      "platform": "ms_dos"
     },
     {
       "id": "storm_soviet_iskra",
@@ -3295,7 +3325,8 @@
       "file": "storm_soviet_iskra.webp",
       "portraitFile": "storm_soviet_iskra_portrait.webp",
       "portraitWidth": 720,
-      "portraitHeight": 1600
+      "portraitHeight": 1600,
+      "platform": "ms_dos"
     },
     {
       "id": "storm_soviet_poisk",
@@ -3321,7 +3352,8 @@
       "file": "storm_soviet_poisk.webp",
       "portraitFile": "storm_soviet_poisk_portrait.webp",
       "portraitWidth": 720,
-      "portraitHeight": 1600
+      "portraitHeight": 1600,
+      "platform": "ms_dos"
     },
     {
       "id": "storm_soviet_ms1502",
@@ -3347,7 +3379,8 @@
       "file": "storm_soviet_ms1502.webp",
       "portraitFile": "storm_soviet_ms1502_portrait.webp",
       "portraitWidth": 720,
-      "portraitHeight": 1600
+      "portraitHeight": 1600,
+      "platform": "ms_dos"
     },
     {
       "id": "storm_msx_turbo_gold",
@@ -3374,7 +3407,8 @@
       "file": "storm_msx_turbo_gold.webp",
       "portraitFile": "storm_msx_turbo_gold_portrait.webp",
       "portraitWidth": 720,
-      "portraitHeight": 1600
+      "portraitHeight": 1600,
+      "platform": "msx_turbo_r"
     },
     {
       "id": "storm_msx2p_yjk",
@@ -3401,7 +3435,8 @@
       "file": "storm_msx2p_yjk.webp",
       "portraitFile": "storm_msx2p_yjk_portrait.webp",
       "portraitWidth": 720,
-      "portraitHeight": 1600
+      "portraitHeight": 1600,
+      "platform": "msx2_plus"
     },
     {
       "id": "storm_zemmix_v",
@@ -3427,7 +3462,8 @@
       "file": "storm_zemmix_v.webp",
       "portraitFile": "storm_zemmix_v_portrait.webp",
       "portraitWidth": 720,
-      "portraitHeight": 1600
+      "portraitHeight": 1600,
+      "platform": "msx2"
     },
     {
       "id": "storm_zemmix_white",
@@ -3453,7 +3489,8 @@
       "file": "storm_zemmix_white.webp",
       "portraitFile": "storm_zemmix_white_portrait.webp",
       "portraitWidth": 720,
-      "portraitHeight": 1600
+      "portraitHeight": 1600,
+      "platform": "msx2"
     },
     {
       "id": "storm_svi_318",
@@ -3479,7 +3516,8 @@
       "file": "storm_svi_318.webp",
       "portraitFile": "storm_svi_318_portrait.webp",
       "portraitWidth": 720,
-      "portraitHeight": 1600
+      "portraitHeight": 1600,
+      "platform": "spectravideo_sv318"
     },
     {
       "id": "storm_svi_328",
@@ -3505,7 +3543,8 @@
       "file": "storm_svi_328.webp",
       "portraitFile": "storm_svi_328_portrait.webp",
       "portraitWidth": 720,
-      "portraitHeight": 1600
+      "portraitHeight": 1600,
+      "platform": "spectravideo_sv318"
     },
     {
       "id": "storm_win3x_teal",
@@ -3531,7 +3570,8 @@
       "file": "storm_win3x_teal.webp",
       "portraitFile": "storm_win3x_teal_portrait.webp",
       "portraitWidth": 720,
-      "portraitHeight": 1600
+      "portraitHeight": 1600,
+      "platform": "windows_3x"
     },
     {
       "id": "storm_win3x_thinkpad",
@@ -3558,7 +3598,8 @@
       "file": "storm_win3x_thinkpad.webp",
       "portraitFile": "storm_win3x_thinkpad_portrait.webp",
       "portraitWidth": 720,
-      "portraitHeight": 1600
+      "portraitHeight": 1600,
+      "platform": "windows_3x"
     },
     {
       "id": "storm_win9x_95",
@@ -3584,7 +3625,8 @@
       "file": "storm_win9x_95.webp",
       "portraitFile": "storm_win9x_95_portrait.webp",
       "portraitWidth": 720,
-      "portraitHeight": 1600
+      "portraitHeight": 1600,
+      "platform": "windows_9x"
     },
     {
       "id": "storm_win9x_voodoo",
@@ -3610,7 +3652,8 @@
       "file": "storm_win9x_voodoo.webp",
       "portraitFile": "storm_win9x_voodoo_portrait.webp",
       "portraitWidth": 720,
-      "portraitHeight": 1600
+      "portraitHeight": 1600,
+      "platform": "windows_9x"
     },
     {
       "id": "storm_quantum_all",
@@ -3636,7 +3679,8 @@
       "file": "storm_quantum_all.webp",
       "portraitFile": "storm_quantum_all_portrait.webp",
       "portraitWidth": 720,
-      "portraitHeight": 1600
+      "portraitHeight": 1600,
+      "platform": "all"
     }
   ],
   "onlineCatalog": []

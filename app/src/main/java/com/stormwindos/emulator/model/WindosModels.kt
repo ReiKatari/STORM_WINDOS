@@ -231,7 +231,7 @@ data class SystemOverlayProfile(
     val showFastForwardBtn: Boolean = true,
     val showQuickSaveBtn: Boolean = true,
     val showQuickLoadBtn: Boolean = true,
-    val showScreenshotBtn: Boolean = false,
+    val showScreenshotBtn: Boolean = true,
     val showRightStick: Boolean = false,
     val rightStickMode: RightStickMode = RightStickMode.MOUSE_LOOK,
     val rightStickCustomKeys: List<Int> = listOf(

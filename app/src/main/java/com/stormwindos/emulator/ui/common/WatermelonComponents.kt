@@ -414,17 +414,21 @@ fun StormPopupImmersiveEffect() {
 fun UnifiedBackButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    size: Dp = rememberCompactBackButtonSize(),
+    size: Dp? = null,
     iconSize: Dp = StormBackButtonIconSize,
 ) {
     val colors = watermelon
+    val cfg = LocalConfiguration.current
+    val resolvedSize = size ?: if (cfg.screenWidthDp > cfg.screenHeightDp) 38.dp else 42.dp
+    val interactionSource = remember { MutableInteractionSource() }
+    val isFocused by interactionSource.collectIsFocusedAsState()
     Box(
         modifier = modifier
-            .size(size)
+            .size(resolvedSize)
             .clip(CircleShape)
-            .background(colors.surface2)
-            .border(1.5.dp, colors.green, CircleShape)
-            .bouncingClickable(onClick = onClick),
+            .background(if (isFocused) colors.green.copy(alpha = 0.22f) else colors.surface2)
+            .border(if (isFocused) 2.5.dp else 1.5.dp, colors.green, CircleShape)
+            .bouncingClickable(interactionSource = interactionSource, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         Icon(
@@ -1217,7 +1221,14 @@ fun SettingsDialogScaffold(
                     }
                 }
 
-                UnifiedBackButton(onClick = onDismiss)
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 4.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    UnifiedBackButton(onClick = onDismiss)
+                }
             }
         }
     }

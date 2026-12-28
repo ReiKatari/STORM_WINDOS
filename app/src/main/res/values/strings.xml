@@ -1503,4 +1503,27 @@
     <string name="storm_walkthrough_applied">Cheat enabled live</string>
     <string name="storm_walkthrough_open">Open</string>
     <string name="storm_walkthrough_opacity">Opacity</string>
+    <string name="fps_position_title">FPS Counter Position</string>
+    <string name="fps_pos_top_left">Top Left</string>
+    <string name="fps_pos_top_right">Top Right</string>
+    <string name="fps_pos_bottom_left">Bottom Left</string>
+    <string name="fps_pos_bottom_right">Bottom Right</string>
+    <string name="more_options">More options</string>
+    <string name="clear">Clear</string>
+    <string name="overlay_ctrl_mouse_sens">Mouse Sensitivity</string>
+    <string name="overlay_ctrl_show_controls">Show Virtual Controls</string>
+    <string name="overlay_ctrl_direct_mouse">Direct Touch Mouse Mode</string>
+    <string name="overlay_ctrl_left_ctrl_mode">Left Control Mode</string>
+    <string name="overlay_ctrl_left_ctrl_dpad">D-Pad</string>
+    <string name="overlay_ctrl_left_ctrl_stick">Virtual Stick</string>
+    <string name="overlay_ctrl_left_ctrl_float">Floating Stick</string>
+    <string name="overlay_ctrl_left_handed">Left-Handed Layout (Mirror)</string>
+    <string name="overlay_ctrl_hotkey_bar_buttons">Top Bar Hotkeys</string>
+    <string name="overlay_ctrl_hk_menu">Pause / Menu</string>
+    <string name="overlay_ctrl_hk_rewind">Rewind</string>
+    <string name="overlay_ctrl_hk_ff">Fast Forward</string>
+    <string name="overlay_ctrl_hk_qsave">Quick Save</string>
+    <string name="overlay_ctrl_hk_qload">Quick Load</string>
+    <string name="overlay_ctrl_hk_shot">Screenshot</string>
+    <string name="profile_duplicate">Duplicate</string>
 </resources>

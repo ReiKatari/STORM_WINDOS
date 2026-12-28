@@ -1503,4 +1503,27 @@
     <string name="storm_walkthrough_applied">金手指已启用</string>
     <string name="storm_walkthrough_open">打开</string>
     <string name="storm_walkthrough_opacity">透明度</string>
+    <string name="fps_position_title">FPS 计数器位置</string>
+    <string name="fps_pos_top_left">左上角</string>
+    <string name="fps_pos_top_right">右上角</string>
+    <string name="fps_pos_bottom_left">左下角</string>
+    <string name="fps_pos_bottom_right">右下角</string>
+    <string name="more_options">更多选项</string>
+    <string name="clear">清除</string>
+    <string name="overlay_ctrl_mouse_sens">鼠标灵敏度</string>
+    <string name="overlay_ctrl_show_controls">显示虚拟按键</string>
+    <string name="overlay_ctrl_direct_mouse">直接触控鼠标模式</string>
+    <string name="overlay_ctrl_left_ctrl_mode">左侧控制模式</string>
+    <string name="overlay_ctrl_left_ctrl_dpad">十字方向键</string>
+    <string name="overlay_ctrl_left_ctrl_stick">虚拟摇杆</string>
+    <string name="overlay_ctrl_left_ctrl_float">浮动摇杆</string>
+    <string name="overlay_ctrl_left_handed">左手模式 (镜像)</string>
+    <string name="overlay_ctrl_hotkey_bar_buttons">顶部快捷键</string>
+    <string name="overlay_ctrl_hk_menu">暂停 / 菜单</string>
+    <string name="overlay_ctrl_hk_rewind">倒带</string>
+    <string name="overlay_ctrl_hk_ff">快进</string>
+    <string name="overlay_ctrl_hk_qsave">即时存档</string>
+    <string name="overlay_ctrl_hk_qload">即时读档</string>
+    <string name="overlay_ctrl_hk_shot">截图</string>
+    <string name="profile_duplicate">复制</string>
 </resources>

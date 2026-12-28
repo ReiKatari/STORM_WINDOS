@@ -40,17 +40,17 @@ class StormWindosCoreAndVulkanTest {
         val repoRoot = resolveRepoRoot()
 
         val gradleText = File(repoRoot, "app/build.gradle.kts").readText(Charsets.UTF_8)
-        assertTrue(gradleText.contains("versionCode = 11016"))
-        assertTrue(gradleText.contains("versionName = \"1.10.16\""))
+        assertTrue(gradleText.contains("versionCode = 11017"))
+        assertTrue(gradleText.contains("versionName = \"1.10.17\""))
         assertTrue(gradleText.contains("targets(\"storm_windos_core\")"))
 
         val headerText = File(repoRoot, "core/include/storm_windos_core.h").readText(Charsets.UTF_8)
-        assertTrue(headerText.contains("STORM_WINDOS_VERSION_STRING \"1.10.16\""))
+        assertTrue(headerText.contains("STORM_WINDOS_VERSION_STRING \"1.10.17\""))
 
         val cargoText = File(repoRoot, "windows/Cargo.toml").readText(Charsets.UTF_8)
-        assertTrue(cargoText.contains("version = \"1.10.16\""))
+        assertTrue(cargoText.contains("version = \"1.10.17\""))
         val instText = File(repoRoot, "windows/installer/Program.cs").readText(Charsets.UTF_8)
-        assertTrue(instText.contains("AppVersion = \"1.10.16\""))
+        assertTrue(instText.contains("AppVersion = \"1.10.17\""))
 
         val dynCacheH = File(repoRoot, "core/third_party/dosbox-pure/src/cpu/dyn_cache.h").readText(Charsets.UTF_8)
         assertTrue(dynCacheH.contains("sysconf(_SC_PAGESIZE)"))
@@ -86,7 +86,8 @@ class StormWindosCoreAndVulkanTest {
         assertTrue(oboeCpp.contains("void wsola("))
         assertTrue(oboeCpp.contains("void clear_ring()"))
         assertTrue(oboeCpp.contains("void setRewindMute(bool muted)"))
-        assertTrue(oboeCpp.contains("ff_mult > 4.0f"))
+        assertTrue(oboeCpp.contains("ff_mult > 6.25f"))
+        assertFalse(oboeCpp.contains("ff_mult > 4.0f"))
 
         val jniCpp = File(repoRoot, "core/jni/storm_windos_jni.cpp").readText(Charsets.UTF_8)
         assertTrue(jniCpp.contains("nativeAudioSetFastForward"))

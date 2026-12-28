@@ -1503,4 +1503,27 @@
     <string name="storm_walkthrough_applied">치트 활성화됨</string>
     <string name="storm_walkthrough_open">열기</string>
     <string name="storm_walkthrough_opacity">투명도</string>
+    <string name="fps_position_title">FPS 카운터 위치</string>
+    <string name="fps_pos_top_left">왼쪽 상단</string>
+    <string name="fps_pos_top_right">오른쪽 상단</string>
+    <string name="fps_pos_bottom_left">왼쪽 하단</string>
+    <string name="fps_pos_bottom_right">오른쪽 하단</string>
+    <string name="more_options">더 보기</string>
+    <string name="clear">지우기</string>
+    <string name="overlay_ctrl_mouse_sens">마우스 감도</string>
+    <string name="overlay_ctrl_show_controls">가상 컨트롤 표시</string>
+    <string name="overlay_ctrl_direct_mouse">직접 터치 마우스 모드</string>
+    <string name="overlay_ctrl_left_ctrl_mode">왼쪽 컨트롤 모드</string>
+    <string name="overlay_ctrl_left_ctrl_dpad">십자 패드</string>
+    <string name="overlay_ctrl_left_ctrl_stick">가상 스틱</string>
+    <string name="overlay_ctrl_left_ctrl_float">플로팅 스틱</string>
+    <string name="overlay_ctrl_left_handed">왼손잡이 레이아웃</string>
+    <string name="overlay_ctrl_hotkey_bar_buttons">상단 바 핫키</string>
+    <string name="overlay_ctrl_hk_menu">일시정지 / 메뉴</string>
+    <string name="overlay_ctrl_hk_rewind">되감기</string>
+    <string name="overlay_ctrl_hk_ff">빨리 감기</string>
+    <string name="overlay_ctrl_hk_qsave">빠른 저장</string>
+    <string name="overlay_ctrl_hk_qload">빠른 불러오기</string>
+    <string name="overlay_ctrl_hk_shot">스크린샷</string>
+    <string name="profile_duplicate">복제</string>
 </resources>

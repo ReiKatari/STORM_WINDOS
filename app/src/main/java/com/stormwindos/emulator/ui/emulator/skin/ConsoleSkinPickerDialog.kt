@@ -6,6 +6,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -65,8 +67,6 @@ import com.stormwindos.emulator.ui.common.WatermelonSwitch
 import com.stormwindos.emulator.ui.theme.SpaceGrotesk
 import com.stormwindos.emulator.ui.theme.WatermelonMono
 import com.stormwindos.emulator.ui.theme.watermelon
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.rememberScrollState
 
 @Composable
 fun ConsoleSkinPickerDialog(
@@ -187,14 +187,12 @@ fun ConsoleSkinPickerDialog(
             )
         }
         // 3D Photorealistic Studio Editions (WebP assets/skins3d/<platform>/<style>.webp)
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .horizontalScroll(rememberScrollState())
-                .padding(horizontal = 14.dp, vertical = 4.dp),
+        LazyRow(
+            modifier = Modifier.fillMaxWidth(),
+            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 4.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Skin3DRepository.STYLES.forEach { style ->
+            items(Skin3DRepository.STYLES) { style ->
                 val is3dSel = chassisEnabled && selectedKey.equals(style, ignoreCase = true)
                 Column(
                     modifier = Modifier

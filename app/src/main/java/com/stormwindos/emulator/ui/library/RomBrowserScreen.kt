@@ -975,7 +975,7 @@ private fun WatermelonLibraryHeader(
                     onClick = { onSearchOpenChange(false) },
                     modifier = Modifier.size(38.dp),
                 ) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null, tint = colors.text2, modifier = Modifier.size(20.dp))
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back), tint = colors.text2, modifier = Modifier.size(20.dp))
                 }
                 BasicTextField(
                     value = searchQuery,
@@ -1096,7 +1096,7 @@ private fun WatermelonLibraryHeader(
 
                 Box {
                     IconButton(onClick = { overflowOpen = true }, modifier = Modifier.size(36.dp)) {
-                        Icon(Icons.Filled.MoreVert, contentDescription = null, tint = colors.text2, modifier = Modifier.size(19.dp))
+                        Icon(Icons.Filled.MoreVert, contentDescription = stringResource(R.string.more_options), tint = colors.text2, modifier = Modifier.size(19.dp))
                     }
                     DropdownMenu(expanded = overflowOpen, onDismissRequest = { overflowOpen = false }) {
                         StormPopupImmersiveEffect()

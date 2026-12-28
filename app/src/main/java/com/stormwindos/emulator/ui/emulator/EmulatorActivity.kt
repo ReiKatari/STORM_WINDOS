@@ -76,6 +76,7 @@ import com.stormwindos.emulator.model.ScreenRectConfig
 import com.stormwindos.emulator.ui.common.stormBottomSystemBarPadding
 import com.stormwindos.emulator.ui.common.stormHorizontalSafePadding
 import com.stormwindos.emulator.ui.common.stormTopSystemBarPadding
+import com.stormwindos.emulator.ui.emulator.overlay.BezelCutoutSpec
 import com.stormwindos.emulator.ui.emulator.overlay.CustomGameControlOverlay
 import com.stormwindos.emulator.ui.emulator.overlay.CustomProfileEditorOverlay
 import com.stormwindos.emulator.ui.emulator.overlay.GameControlCatalog
@@ -86,6 +87,7 @@ import com.stormwindos.emulator.ui.emulator.overlay.LayoutEditorActivity
 import com.stormwindos.emulator.model.GamepadAxisBinding
 import com.stormwindos.emulator.ui.emulator.overlay.OverlayPickerDialog
 import com.stormwindos.emulator.ui.emulator.overlay.OverlayTopIconBar
+import com.stormwindos.emulator.ui.emulator.overlay.PlayfieldLayoutSolver
 import com.stormwindos.emulator.ui.emulator.overlay.STORM_FF_SPEED_PRESETS
 import com.stormwindos.emulator.ui.emulator.overlay.STORM_RW_WHEEL_RADIUS_DP
 import com.stormwindos.emulator.ui.emulator.overlay.StormRewindRadialMenu
@@ -227,9 +229,11 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
     private val rewindActiveState = mutableStateOf(false)
     private val fastForwardState = mutableStateOf(false)
     private val rewindLock = Any()
-    private val rewindRing = ArrayDeque<ByteArray>()
+    private val rewindRing = StormWindosCompressedRewindRing()
     private var rewindCaptureCounter = 0
     private val rewindStepper = RewindSpeedStepper()
+    private var lastPeriodicSaveMs = 0L
+    private val autoSavedOnExit = AtomicBoolean(false)
     private val isGamepadConnectedState = mutableStateOf(false)
     private var inputManager: InputManager? = null
     private val inputDeviceListener = object : InputManager.InputDeviceListener {
@@ -598,35 +602,58 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                         0f
                     }
                     val effPortraitCtrlTop = portraitCtrlTop.coerceAtLeast(safeTopPx + bottomHotkeysResPx + 120f)
-                    val screenRect = remember(
-                        wPx, hPx, isLandscape, activeScreenCfg, bezelPlan, overlayProfile.bezelAutoFitScreen,
+                    val isFullscreenMode = activeScreenCfg.screenPreset == 1 ||
+                        activeScreenCfg.screenPreset == 2 ||
+                        (activeScreenCfg.useCustom && activeScreenCfg.widthFraction >= 0.96f && activeScreenCfg.heightFraction >= 0.88f)
+                    val chassisEnabled = if (autoSkinBezel) !isLandscape else WindosPrefs.enable3dChassisState.value
+                    val effectiveSkinId = if (activeBezel != null || !chassisEnabled || (isFullscreenMode && activeScreenCfg.hideSkinInFullscreen)) {
+                        WindosSkinId.NONE
+                    } else {
+                        skinId
+                    }
+
+                    val solvedLayout = remember(
+                        wPx, hPx, isLandscape, activeSystem, effectiveSkinId, activeScreenCfg,
+                        bezelPlan, overlayProfile.bezelAutoFitScreen,
                         videoWidthState.intValue, videoHeightState.intValue,
                         safeLeftPx, safeTopPx, safeRightPx, safeBottomPx,
-                        overlayProfile.showVirtualControls, showGameplayTouch, showHotkeyBarTouch,
-                        leftCtrlReserve, rightCtrlReserve, effPortraitCtrlTop,
+                        density.density, activeBezel,
                     ) {
-                        if (bezelPlan != null && overlayProfile.bezelAutoFitScreen) {
-                            bezelPlan.viewportRect
-                        } else {
-                            computeViewportRect(
-                                containerW = wPx.toFloat(),
-                                containerH = hPx.toFloat(),
-                                cfg = activeScreenCfg,
-                                nativeW = videoWidthState.intValue,
-                                nativeH = videoHeightState.intValue,
-                                safeLeftPx = safeLeftPx,
-                                safeTopPx = safeTopPx,
-                                safeRightPx = safeRightPx,
-                                safeBottomPx = safeBottomPx,
-                                controlsVisible = overlayProfile.showVirtualControls && showGameplayTouch && !showKbd,
-                                hotkeysVisible = overlayProfile.showVirtualControls && showHotkeyBarTouch,
-                                topBarReservePx = topBarResPx,
-                                bottomHotkeysReservePx = bottomHotkeysResPx,
-                                leftControlReservePx = leftCtrlReserve,
-                                rightControlReservePx = rightCtrlReserve,
-                                portraitControlsTopPx = effPortraitCtrlTop,
+                        val bezSpec = activeBezel?.entry?.let { ent ->
+                            val pc = ent.portraitCutout ?: ent.cutout
+                            BezelCutoutSpec(
+                                left = ent.cutout.left,
+                                top = ent.cutout.top,
+                                right = ent.cutout.right,
+                                bottom = ent.cutout.bottom,
+                                portraitLeft = pc.left,
+                                portraitTop = pc.top,
+                                portraitRight = pc.right,
+                                portraitBottom = pc.bottom,
                             )
                         }
+                        PlayfieldLayoutSolver.solve(
+                            containerW = wPx,
+                            containerH = hPx,
+                            nativeW = videoWidthState.intValue,
+                            nativeH = videoHeightState.intValue,
+                            system = activeSystem,
+                            skinId = effectiveSkinId,
+                            aspectMode = activeScreenCfg.aspectMode,
+                            customScreen = activeScreenCfg,
+                            safeLeftPx = safeLeftPx,
+                            safeTopPx = safeTopPx,
+                            safeRightPx = safeRightPx,
+                            safeBottomPx = safeBottomPx,
+                            densityPx = density.density,
+                            bezelCutout = bezSpec,
+                        )
+                    }
+
+                    val screenRect = if (bezelPlan != null && overlayProfile.bezelAutoFitScreen) {
+                        bezelPlan.viewportRect
+                    } else {
+                        solvedLayout.gameRect
                     }
 
                     SideEffect {
@@ -682,16 +709,6 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                         )
                     }
 
-                    val isFullscreenMode = activeScreenCfg.screenPreset == 1 ||
-                        activeScreenCfg.screenPreset == 2 ||
-                        (activeScreenCfg.useCustom && activeScreenCfg.widthFraction >= 0.96f && activeScreenCfg.heightFraction >= 0.88f)
-                    val chassisEnabled = if (autoSkinBezel) !isLandscape else WindosPrefs.enable3dChassisState.value
-                    val effectiveSkinId = if (activeBezel != null || !chassisEnabled || (isFullscreenMode && activeScreenCfg.hideSkinInFullscreen)) {
-                        WindosSkinId.NONE
-                    } else {
-                        skinId
-                    }
-
                     if (effectiveSkinId != WindosSkinId.NONE) {
                         ConsoleSkinOverlayView(
                             skin = effectiveSkinId,
@@ -700,6 +717,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                             dimmingPct = skinDim,
                             modifier = Modifier.fillMaxSize(),
                             skinKeyOverride = skinKey,
+                            resolvedScreenRect = screenRect,
                         )
                     }
 
@@ -1002,14 +1020,27 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                     }
 
                     // Isolated FPS & Compiler Telemetry Badge so 1Hz/2Hz updates never recompose the emulator Box
+                    val fpsPos = WindosPrefs.fpsCounterPositionState.intValue.coerceIn(0, 3)
+                    val fpsAlign = when (fpsPos) {
+                        1 -> Alignment.TopEnd
+                        2 -> Alignment.BottomStart
+                        3 -> Alignment.BottomEnd
+                        else -> Alignment.TopStart
+                    }
+                    val fpsIsTop = fpsPos == 0 || fpsPos == 1
                     FpsBadge(
                         fpsState = fpsCounterState,
                         compilerStatsState = compilerStatsState,
                         modifier = Modifier
-                            .align(Alignment.TopStart)
-                            .stormTopSystemBarPadding()
+                            .align(fpsAlign)
+                            .then(if (fpsIsTop) Modifier.stormTopSystemBarPadding() else Modifier.stormBottomSystemBarPadding())
                             .stormHorizontalSafePadding()
-                            .padding(start = 10.dp, top = 52.dp),
+                            .padding(
+                                start = 10.dp,
+                                end = 10.dp,
+                                top = if (fpsIsTop) 52.dp else 10.dp,
+                                bottom = if (fpsIsTop) 10.dp else 14.dp,
+                            ),
                     )
 
                     statusToastState.value?.let { msg ->
@@ -1102,12 +1133,14 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                                 startActivity(Intent(this@EmulatorActivity, SettingsActivity::class.java))
                             },
                             onReset = {
+                                synchronized(rewindLock) { rewindRing.clear() }
                                 coreLock.withLock {
                                     if (nativeHandle != 0L) NativeCore.nativeReset(nativeHandle)
                                 }
                                 setPaused(false)
                             },
                             onExit = {
+                                performAutoSaveIfConfigured(force = true)
                                 updatePlayTimeStats()
                                 finish()
                             },
@@ -1738,6 +1771,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                 applyCoreOptionsLocked(h)
 
                 val rc = NativeCore.nativeLoadGame(h, playablePath, rom.system.platformId)
+                synchronized(rewindLock) { rewindRing.clear() }
                 if (rc != 0) {
                     NativeCore.nativeDestroy(h)
                     nativeHandle = 0L
@@ -1769,6 +1803,17 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                     }
                     if (effMuted) {
                         NativeCore.nativeAudioPause(true)
+                    }
+                    lastPeriodicSaveMs = System.currentTimeMillis()
+                    autoSavedOnExit.set(false)
+                    if (WindosPrefs.autoLoadOnLaunchState.value && !(RaPrefs.isRaHardcore() && raSessionState.value != null)) {
+                        val autoFile = RomRepository.getStateFile(this@EmulatorActivity, rom.path, 0)
+                        if (autoFile.exists() && autoFile.length() > 0L) {
+                            val bytes = runCatching { autoFile.readBytes() }.getOrNull()
+                            if (bytes != null && bytes.isNotEmpty()) {
+                                NativeCore.nativeLoadState(h, bytes)
+                            }
+                        }
                     }
                     true
                 }
@@ -1997,19 +2042,39 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
 
                 var shouldRender = false
                 val ff = fastForwardState.value
-                val fastForwardMult = if (ff) WindosPrefs.fastForwardMultiplierState.value.coerceIn(1.5f, 8.0f) else 1.0f
-                val ffSteps = if (ff) {
-                    ffStepAccum += fastForwardMult
-                    val whole = ffStepAccum.toInt().coerceAtLeast(1)
-                    ffStepAccum = (ffStepAccum - whole).coerceAtLeast(0f)
-                    whole
-                } else {
-                    ffStepAccum = 0f
-                    1
+                val rawFfMult = WindosPrefs.fastForwardMultiplierState.value
+                val ffIsMax = ff && (rawFfMult <= 0f || rawFfMult >= 10.0f)
+                val ffIsSlow = ff && !ffIsMax && rawFfMult < 0.75f
+                val fastForwardMult = when {
+                    !ff -> 1.0f
+                    ffIsMax -> 16.0f
+                    ffIsSlow -> 0.5f
+                    else -> rawFfMult.coerceIn(1.0f, 6.0f)
+                }
+                val ffSteps = when {
+                    !ff || ffIsSlow -> {
+                        ffStepAccum = 0f
+                        1
+                    }
+                    ffIsMax -> {
+                        ffStepAccum = 0f
+                        8
+                    }
+                    else -> {
+                        ffStepAccum += fastForwardMult
+                        val whole = ffStepAccum.toInt().coerceIn(1, 6)
+                        ffStepAccum = (ffStepAccum - whole).coerceAtLeast(0f)
+                        whole
+                    }
                 }
                 if (fastForwardMult != lastSentFastForwardMult) {
                     lastSentFastForwardMult = fastForwardMult
                     NativeCore.nativeAudioSetFastForward(fastForwardMult)
+                    coreLock.withLock {
+                        if (nativeHandle != 0L) {
+                            NativeCore.nativeSetFastForward(nativeHandle, fastForwardMult)
+                        }
+                    }
                 }
                 coreLock.withLock {
                     if (nativeHandle != 0L) {
@@ -2017,7 +2082,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                             NativeCore.nativeAudioSetRewindMute(true)
                             val steps = rewindStepper.computeSteps(WindosPrefs.rewindSpeedState.value)
                             for (i in 0 until steps) {
-                                val snap = synchronized(rewindLock) { rewindRing.removeLastOrNull() }
+                                val snap = synchronized(rewindLock) { rewindRing.pop() }
                                 if (snap != null) {
                                     NativeCore.nativeLoadState(nativeHandle, snap)
                                 } else {
@@ -2029,17 +2094,23 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                             }
                         } else {
                             rewindStepper.reset()
+                            val runAhead = if (!ff) WindosPrefs.runAheadFramesState.intValue.coerceIn(0, 3) else 0
                             repeat(ffSteps) {
                                 NativeCore.nativeRunFrame(nativeHandle)
                             }
-                            val allowAutoRewind = activeSystem != ConsoleSystem.WINDOWS_9X
-                            if (!ff && allowAutoRewind && (++rewindCaptureCounter >= 30)) {
+                            if (runAhead > 0) {
+                                val raSnap = NativeCore.nativeSaveState(nativeHandle)
+                                if (raSnap != null && raSnap.isNotEmpty() && raSnap.size <= 4 * 1024 * 1024) {
+                                    repeat(runAhead) { NativeCore.nativeRunFrame(nativeHandle) }
+                                    NativeCore.nativeLoadState(nativeHandle, raSnap)
+                                }
+                            }
+                            if (!ff && (++rewindCaptureCounter >= 30)) {
                                 rewindCaptureCounter = 0
                                 val snap = NativeCore.nativeSaveState(nativeHandle)
-                                if (snap != null && snap.isNotEmpty() && snap.size <= 4 * 1024 * 1024) {
+                                if (snap != null && snap.isNotEmpty()) {
                                     synchronized(rewindLock) {
-                                        if (rewindRing.size >= 24) rewindRing.removeFirstOrNull()
-                                        rewindRing.addLast(snap)
+                                        rewindRing.push(snap)
                                     }
                                 }
                             }
@@ -2071,15 +2142,19 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                     fpsCounterState.intValue = ((fpsFrames * 1000L) / (nowMs - fpsWindowStart).coerceAtLeast(1L)).toInt()
                     fpsFrames = 0
                     fpsWindowStart = nowMs
+                    performAutoSaveIfConfigured(force = false)
                 }
 
-                nextTickNs += frameDurationNs
-                val rem = nextTickNs - System.nanoTime()
-                if (rem < -frameDurationNs * 4) {
-                    nextTickNs = System.nanoTime()
-                } else if (rem > 0L && !ff) {
-                    sleepUntilNs(nextTickNs)
-                } else if (ff) {
+                val stepDurationNs = if (ffIsSlow) frameDurationNs * 2L else frameDurationNs
+                if (!ffIsMax) {
+                    nextTickNs += stepDurationNs
+                    val rem = nextTickNs - System.nanoTime()
+                    if (rem < -stepDurationNs * 4) {
+                        nextTickNs = System.nanoTime()
+                    } else if (rem > 0L) {
+                        sleepUntilNs(nextTickNs)
+                    }
+                } else {
                     nextTickNs = System.nanoTime()
                 }
             }
@@ -2189,6 +2264,32 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
         fastForwardState.value = active
     }
 
+    private fun performAutoSaveIfConfigured(force: Boolean) {
+        val rom = romEntry ?: return
+        if (nativeHandle == 0L || (RaPrefs.isRaHardcore() && raSessionState.value != null)) return
+        val now = System.currentTimeMillis()
+        val shouldSave = if (force) {
+            WindosPrefs.autoSaveOnExitState.value && autoSavedOnExit.compareAndSet(false, true)
+        } else {
+            val min = WindosPrefs.periodicAutoSaveMinState.intValue
+            min > 0 && (now - lastPeriodicSaveMs) >= min * 60_000L
+        }
+        if (!shouldSave) return
+        val file = RomRepository.getStateFile(this, rom.path, 0)
+        coreLock.withLock {
+            if (nativeHandle != 0L) {
+                val bytes = NativeCore.nativeSaveState(nativeHandle)
+                if (bytes != null && bytes.isNotEmpty()) {
+                    file.parentFile?.mkdirs()
+                    runCatching {
+                        file.writeBytes(bytes)
+                        lastPeriodicSaveMs = now
+                    }
+                }
+            }
+        }
+    }
+
     private fun setRewindActive(active: Boolean) {
         if (active) {
             if (RaPrefs.isRaHardcore() && raSessionState.value != null) {
@@ -2197,7 +2298,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                 NativeCore.nativeAudioSetRewindMute(false)
                 return
             }
-            val hasFrames = synchronized(rewindLock) { rewindRing.isNotEmpty() }
+            val hasFrames = synchronized(rewindLock) { !rewindRing.isEmpty() }
             if (!hasFrames) {
                 showToast(getString(R.string.toast_rewind_empty))
                 rewindActiveState.value = false
@@ -2399,6 +2500,9 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
         isPaused.set(true)
         NativeCore.nativeAudioPause(true)
         NativeCore.nativeAudioSetFastForward(1.0f)
+        if (isFinishing) {
+            performAutoSaveIfConfigured(force = true)
+        }
         updatePlayTimeStats()
         sensorManager?.unregisterListener(this)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
@@ -2408,25 +2512,30 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
     }
 
     override fun onDestroy() {
+        performAutoSaveIfConfigured(force = true)
         isRunning.set(false)
         isPaused.set(false)
         pendingVkRender.set(false)
         val thread = emuThread
         emuThread = null
         thread?.interrupt()
-        runCatching { thread?.join(2000L) }
         updatePlayTimeStats()
-        coreLock.withLock {
-            if (nativeHandle != 0L) {
-                NativeCore.nativeAudioStop()
-                NativeCore.nativeUnloadGame(nativeHandle)
-                NativeCore.nativeDestroy(nativeHandle)
-                nativeHandle = 0L
+        val handleToDestroy = nativeHandle
+        nativeHandle = 0L
+        val glViewRef = glView
+        glViewRef?.queueEvent { NativeCore.nativeGlesDestroy() }
+        Thread({
+            runCatching { thread?.join(2000L) }
+            coreLock.withLock {
+                runCatching { NativeCore.nativeAudioStop() }
+                if (handleToDestroy != 0L) {
+                    runCatching { NativeCore.nativeUnloadGame(handleToDestroy) }
+                    runCatching { NativeCore.nativeDestroy(handleToDestroy) }
+                }
             }
-        }
-        vulkanReady.set(false)
-        vkLock.withLock { NativeCore.nativeVkDestroy() }
-        glView?.queueEvent { NativeCore.nativeGlesDestroy() }
+            vulkanReady.set(false)
+            vkLock.withLock { runCatching { NativeCore.nativeVkDestroy() } }
+        }, "StormWindosTeardown").start()
         activityScope.cancel()
         runCatching { inputManager?.unregisterInputDeviceListener(inputDeviceListener) }
         super.onDestroy()

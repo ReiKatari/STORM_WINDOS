@@ -1517,7 +1517,7 @@ fun RomCheatsTab(
                             onClick = { persist(cheats.filterNot { it.id == cheat.id }) },
                             modifier = Modifier.size(32.dp),
                         ) {
-                            Icon(Icons.Filled.Delete, contentDescription = null, tint = colors.red, modifier = Modifier.size(16.dp))
+                            Icon(Icons.Filled.Delete, contentDescription = stringResource(R.string.vk_mgr_delete), tint = colors.red, modifier = Modifier.size(16.dp))
                         }
                         Spacer(Modifier.width(4.dp))
                         WatermelonSwitch(

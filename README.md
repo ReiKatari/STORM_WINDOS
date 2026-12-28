@@ -17,7 +17,7 @@
 
 Новый настольный клиент Windows перенесен на единую высокопроизводительную архитектуру **Rust** (`Tao`, `Wry/WebView2`, `Axum`, `Tokio`, `WASAPI`, `XInput`, `WebGL2`) в фирменной дизайн-системе **STORM AURORA FLUID**. Клиент Android построен на **Jetpack Compose** с хранением пользовательских данных в открытой папке `/storage/emulated/0/STORM WINDOS/` и поддержкой полноэкранного режима без системных панелей.
 
-Полезные документы и ссылки: [Политика конфиденциальности](PRIVACY_POLICY.md) | [Сторонние компоненты](THIRD_PARTY_LICENSES.md) | [Страница на STORM GAMES WORLD](https://stormgamesworld.ru/programs?repo=STORM_WINDOS) | [Репозиторий GitHub](https://github.com/ReiKatari/STORM_WINDOS).
+Полезные документы и ссылки: [Политика конфиденциальности](PRIVACY_POLICY.md) | [Сторонние компоненты](LICENSES.md) | [Страница на STORM GAMES WORLD](https://stormgamesworld.ru/programs?repo=STORM_WINDOS) | [Репозиторий GitHub](https://github.com/ReiKatari/STORM_WINDOS).
 
 <details>
 <summary><strong>Скриншоты интерфейса</strong></summary>

@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="a11y_hotkey_ff">快进与倍速切换</string>
+    <string name="a11y_hotkey_load">快速读档</string>
+    <string name="a11y_hotkey_menu">打开暂停菜单</string>
+    <string name="a11y_hotkey_mode">切换左侧操控模式</string>
+    <string name="a11y_hotkey_more">更多控制与工具</string>
+    <string name="a11y_hotkey_rewind">倒带回溯</string>
+    <string name="a11y_hotkey_save">快速存档</string>
+    <string name="a11y_hotkey_screenshot">截取游戏画面</string>
+    <string name="a11y_hotkey_swap">互换左右手柄布局</string>
+    <string name="ff_speed_unlimited">MAX</string>
+    <string name="ov_cust_accent_title">按键与光效配色</string>
+    <string name="ov_cust_hk_circle">圆形</string>
+    <string name="ov_cust_hk_minimal">极简</string>
+    <string name="ov_cust_hk_pill">紧凑胶囊</string>
+    <string name="ov_cust_hk_rounded_square">圆角方形</string>
+    <string name="ov_cust_hotkey_style_title">快捷键样式</string>
+    <string name="ov_cust_icon_bolt">闪电</string>
+    <string name="ov_cust_icon_bookmark">存档位</string>
+    <string name="ov_cust_icon_camera">截图</string>
+    <string name="ov_cust_icon_ff">快进</string>
+    <string name="ov_cust_icon_flash">连发</string>
+    <string name="ov_cust_icon_gamepad">手柄</string>
+    <string name="ov_cust_icon_heart">红心</string>
+    <string name="ov_cust_icon_history">倒带</string>
+    <string name="ov_cust_icon_load">读档</string>
+    <string name="ov_cust_icon_menu">菜单</string>
+    <string name="ov_cust_icon_play">开始</string>
+    <string name="ov_cust_icon_reset">重置</string>
+    <string name="ov_cust_icon_save">存档</string>
+    <string name="ov_cust_icon_shield">护盾</string>
+    <string name="ov_cust_icon_star">星标</string>
+    <string name="ov_cust_icon_target">准星</string>
+    <string name="ov_cust_icon_text">文字</string>
+    <string name="ov_cust_icon_tune">调整</string>
+    <string name="ov_cust_icons_title">按键与快捷键图标</string>
+    <string name="ov_cust_stick_arcade_octo">街机八角门</string>
+    <string name="ov_cust_stick_classic">经典 3D</string>
+    <string name="ov_cust_stick_minimal_dot">极简圆点</string>
+    <string name="ov_cust_stick_neon_ring">霓虹光环</string>
+    <string name="ov_cust_stick_style_title">摇杆样式</string>
+    <string name="ov_cust_stick_tactile_concave">凹面防滑</string>
+    <string name="sgw_sort_installed_first">已安装优先</string>
+    <string name="sgw_sort_size_asc">容量从小到大</string>
+</resources>

@@ -139,7 +139,10 @@ import com.stormwindos.emulator.ui.common.StormPlatformDropdown
 import com.stormwindos.emulator.ui.common.StormSettingsIconBadge
 import com.stormwindos.emulator.ui.common.settingsCategoryAccent
 import com.stormwindos.emulator.ui.emulator.RewindSpeedStepper
+import com.stormwindos.emulator.ui.emulator.overlay.STORM_FF_SPEED_PRESETS
+import com.stormwindos.emulator.ui.emulator.overlay.findClosestSpeedPresetIndex
 import com.stormwindos.emulator.ui.emulator.overlay.formatRewindSpeedLabel
+import com.stormwindos.emulator.ui.emulator.overlay.formatSpeedPresetLabel
 import com.stormwindos.emulator.ui.emulator.shader.StormShaderGalleryDialog
 import com.stormwindos.emulator.ui.common.StormChoiceOption
 import com.stormwindos.emulator.ui.common.StormModalDialog
@@ -536,6 +539,7 @@ private class WindosSettingsUiState(prefs: android.content.SharedPreferences) {
     var showLanguageChoice by mutableStateOf(false)
     var showOrientationChoice by mutableStateOf(false)
     var showUpdateSourceChoice by mutableStateOf(false)
+    var showFpsPositionChoice by mutableStateOf(false)
     var showVulkanDriverSheet by mutableStateOf(false)
     var controlsSystemTab by mutableStateOf(ConsoleSystem.MS_DOS)
     var shaderTabSystem by mutableStateOf(ConsoleSystem.MS_DOS)
@@ -563,7 +567,7 @@ private class WindosSettingsUiState(prefs: android.content.SharedPreferences) {
             showCreditsDialog || showStorageVolumesDialog || showCpuTimingChoice || showCompilerProfileChoice ||
             showOptProfileChoice || showRunAheadChoice || showRewindSpeedChoice || showResScaleChoice ||
             showFsrModeChoice || showFfModeChoice || showFfSpeedChoice || showCardStyleChoice ||
-            showThemeChoice || showAccentChoice || showLanguageChoice || showOrientationChoice || showUpdateSourceChoice
+            showThemeChoice || showAccentChoice || showLanguageChoice || showOrientationChoice || showUpdateSourceChoice || showFpsPositionChoice
 }
 
 @Composable
@@ -1460,6 +1464,7 @@ private fun SettingsScreen(
                         onCheckedChange = { enabled ->
                             autoSaveOnExit = enabled
                             prefs.edit().putBoolean("auto_save_state_on_exit", enabled).apply()
+                            WindosPrefs.autoSaveOnExitState.value = enabled
                         },
                     )
                     StormDsSwitchPreferenceCard(
@@ -1475,6 +1480,7 @@ private fun SettingsScreen(
                         onCheckedChange = { enabled ->
                             autoLoadOnLaunch = enabled
                             prefs.edit().putBoolean("auto_load_state_on_launch", enabled).apply()
+                            WindosPrefs.autoLoadOnLaunchState.value = enabled
                         },
                     )
                     StormDsPreferenceCard(
@@ -1795,7 +1801,7 @@ private fun WindosSettingsSystemPage(
                     },
                 ) {
                     Icon(
-                        imageVector = Icons.Filled.Close,
+                        imageVector = Icons.Filled.Restore,
                         contentDescription = stringResource(R.string.sys_msx_bios_reset),
                         tint = colors.red,
                         modifier = Modifier.size(19.dp),
@@ -1916,7 +1922,7 @@ private fun WindosSettingsVideoPage(
                         },
                     ) {
                         Icon(
-                            imageVector = Icons.Filled.Close,
+                            imageVector = Icons.Filled.Restore,
                             contentDescription = stringResource(R.string.reset),
                             tint = colors.red,
                             modifier = Modifier.size(19.dp),
@@ -1937,6 +1943,20 @@ private fun WindosSettingsVideoPage(
             prefs.edit().putBoolean("show_fps_counter", c).apply()
         },
     )
+    if (WindosPrefs.showFpsCounterState.value) {
+        val fpsPosRes = listOf(
+            R.string.fps_pos_top_left,
+            R.string.fps_pos_top_right,
+            R.string.fps_pos_bottom_left,
+            R.string.fps_pos_bottom_right,
+        )
+        StormDsPreferenceCard(
+            title = stringResource(R.string.fps_position_title),
+            summary = stringResource(fpsPosRes[WindosPrefs.fpsCounterPositionState.intValue.coerceIn(0, 3)]),
+            icon = Icons.Filled.Speed,
+            onClick = { uiState.showFpsPositionChoice = true },
+        )
+    }
     StormDsPreferenceCategory(stringResource(R.string.skin_bezel_unified_title))
     StormDsPreferenceCard(
         title = stringResource(R.string.skin_bezel_unified_title),
@@ -2224,7 +2244,7 @@ private fun WindosSettingsControlsPage(
     )
     StormDsPreferenceCard(
         title = stringResource(R.string.key_ff),
-        summary = "${WindosPrefs.fastForwardSpeedState.intValue}x",
+        summary = formatSpeedPresetLabel(WindosPrefs.fastForwardMultiplierState.value, stringResource(R.string.ff_speed_unlimited)),
         icon = Icons.Filled.Speed,
         onClick = { uiState.showFfSpeedChoice = true },
     )
@@ -2750,6 +2770,7 @@ private fun WindosSettingsDialogsHost(
                 val chosen = intervals.getOrElse(idx) { 0 }
                 uiState.periodicSaveMin = chosen
                 prefs.edit().putInt("periodic_auto_save_interval_minutes", chosen).apply()
+                WindosPrefs.periodicAutoSaveMinState.intValue = chosen
             },
             onDismiss = { uiState.showPeriodicSaveChoice = false },
         )
@@ -2841,6 +2862,7 @@ private fun WindosSettingsDialogsHost(
                 val chosen = frames.getOrElse(idx) { 0 }
                 uiState.runAheadFrames = chosen
                 prefs.edit().putInt("run_ahead_frames", chosen).apply()
+                WindosPrefs.runAheadFramesState.intValue = chosen
             },
             onDismiss = { uiState.showRunAheadChoice = false },
         )
@@ -2919,13 +2941,15 @@ private fun WindosSettingsDialogsHost(
     }
 
     if (uiState.showFfSpeedChoice) {
-        val speeds = listOf(2, 3, 4, 6, 8)
+        val speeds = STORM_FF_SPEED_PRESETS
+        val unlimitedLabel = stringResource(R.string.ff_speed_unlimited)
+        val selIdx = findClosestSpeedPresetIndex(WindosPrefs.fastForwardMultiplierState.value, speeds)
         StormSettingsChoiceDialog(
             title = stringResource(R.string.key_ff),
             icon = Icons.Filled.Speed,
-            options = speeds.map { StormChoiceOption(title = "${it}x") },
-            selectedIndex = speeds.indexOf(WindosPrefs.fastForwardSpeedState.intValue).coerceAtLeast(0),
-            onSelect = { idx -> speeds.getOrNull(idx)?.let { WindosPrefs.setFastForwardSpeed(it) } },
+            options = speeds.map { StormChoiceOption(title = formatSpeedPresetLabel(it, unlimitedLabel)) },
+            selectedIndex = selIdx,
+            onSelect = { idx -> speeds.getOrNull(idx)?.let { WindosPrefs.setFastForwardMultiplier(it) } },
             onDismiss = { uiState.showFfSpeedChoice = false },
         )
     }
@@ -3036,6 +3060,25 @@ private fun WindosSettingsDialogsHost(
                 }
             },
             onDismiss = { uiState.showOrientationChoice = false },
+        )
+    }
+
+    if (uiState.showFpsPositionChoice) {
+        val selIdx = WindosPrefs.fpsCounterPositionState.intValue.coerceIn(0, 3)
+        val opts = listOf(
+            StormChoiceOption(title = stringResource(R.string.fps_pos_top_left)),
+            StormChoiceOption(title = stringResource(R.string.fps_pos_top_right)),
+            StormChoiceOption(title = stringResource(R.string.fps_pos_bottom_left)),
+            StormChoiceOption(title = stringResource(R.string.fps_pos_bottom_right)),
+        )
+        StormSettingsChoiceDialog(
+            title = stringResource(R.string.fps_position_title),
+            subtitle = opts[selIdx].title,
+            icon = Icons.Filled.Speed,
+            options = opts,
+            selectedIndex = selIdx,
+            onSelect = { idx -> WindosPrefs.setFpsCounterPosition(idx) },
+            onDismiss = { uiState.showFpsPositionChoice = false },
         )
     }
 

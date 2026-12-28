@@ -139,23 +139,17 @@ private enum class SgwRegionFilter(val code: String?) {
 }
 
 private enum class SgwSortMode(
-    val labelRes: Int?,
-    val fallbackEn: String,
-    val fallbackRu: String,
+    val labelRes: Int,
 ) {
-    NAME_ASC(R.string.sgw_sort_name_asc, "Name (A-Z)", "Название (А-Я)"),
-    NAME_DESC(R.string.sgw_sort_name_desc, "Name (Z-A)", "Название (Я-А)"),
-    TRANSLATIONS_FIRST(R.string.sgw_sort_translations_first, "Translations first", "Сначала переводы"),
-    INSTALLED_FIRST(null, "Installed first", "Сначала установленные"),
-    SIZE_DESC(R.string.sgw_sort_size_desc, "Size (largest)", "Размер (сначала большие)"),
-    SIZE_ASC(null, "Size (smallest)", "Размер (сначала маленькие)");
+    NAME_ASC(R.string.sgw_sort_name_asc),
+    NAME_DESC(R.string.sgw_sort_name_desc),
+    TRANSLATIONS_FIRST(R.string.sgw_sort_translations_first),
+    INSTALLED_FIRST(R.string.sgw_sort_installed_first),
+    SIZE_DESC(R.string.sgw_sort_size_desc),
+    SIZE_ASC(R.string.sgw_sort_size_asc);
 
     @Composable
-    fun localizedLabel(): String {
-        if (labelRes != null) return stringResource(labelRes)
-        val lang = Locale.getDefault().language.lowercase(Locale.ROOT)
-        return if (lang == "ru") fallbackRu else fallbackEn
-    }
+    fun localizedLabel(): String = stringResource(labelRes)
 }
 
 private data class SgwDisplayItem(

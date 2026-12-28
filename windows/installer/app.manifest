@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <assembly manifestVersion="1.0" xmlns="urn:schemas-microsoft-com:asm.v1">
-  <assemblyIdentity version="1.10.16.0" name="STORM_WINDOS_1.10.16_Setup.app"/>
+  <assemblyIdentity version="1.10.17.0" name="STORM_WINDOS_1.10.17_Setup.app"/>
 
   <compatibility xmlns="urn:schemas-microsoft-com:compatibility.v1">
     <application>

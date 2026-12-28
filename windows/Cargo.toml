@@ -1,6 +1,6 @@
 [package]
 name = "storm_windos"
-version = "1.10.16"
+version = "1.10.17"
 edition = "2021"
 description = "STORM WINDOS - Unified STORM Desktop Emulator"
 

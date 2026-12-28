@@ -1503,4 +1503,27 @@
     <string name="storm_walkthrough_applied">चीट चालू हुआ</string>
     <string name="storm_walkthrough_open">खोलें</string>
     <string name="storm_walkthrough_opacity">पारदर्शिता</string>
+    <string name="fps_position_title">FPS काउंटर की स्थिति</string>
+    <string name="fps_pos_top_left">ऊपर बाएँ</string>
+    <string name="fps_pos_top_right">ऊपर दाएँ</string>
+    <string name="fps_pos_bottom_left">नीचे बाएँ</string>
+    <string name="fps_pos_bottom_right">नीचे दाएँ</string>
+    <string name="more_options">अधिक विकल्प</string>
+    <string name="clear">साफ़ करें</string>
+    <string name="overlay_ctrl_mouse_sens">माउस संवेदनशीलता</string>
+    <string name="overlay_ctrl_show_controls">वर्चुअल नियंत्रण दिखाएं</string>
+    <string name="overlay_ctrl_direct_mouse">डायरेक्ट टच माउस मोड</string>
+    <string name="overlay_ctrl_left_ctrl_mode">बायां नियंत्रण मोड</string>
+    <string name="overlay_ctrl_left_ctrl_dpad">डी-पैड</string>
+    <string name="overlay_ctrl_left_ctrl_stick">वर्चुअल स्टिक</string>
+    <string name="overlay_ctrl_left_ctrl_float">फ्लोटिंग स्टिक</string>
+    <string name="overlay_ctrl_left_handed">बाएं हाथ का लेआउट</string>
+    <string name="overlay_ctrl_hotkey_bar_buttons">शीर्ष बार बटन</string>
+    <string name="overlay_ctrl_hk_menu">पॉज / मेनू</string>
+    <string name="overlay_ctrl_hk_rewind">रिवाइंड</string>
+    <string name="overlay_ctrl_hk_ff">फास्ट फॉरवर्ड</string>
+    <string name="overlay_ctrl_hk_qsave">त्वरित सहेजें</string>
+    <string name="overlay_ctrl_hk_qload">त्वरित लोड</string>
+    <string name="overlay_ctrl_hk_shot">स्क्रीनशॉट</string>
+    <string name="profile_duplicate">डुप्लिकेट</string>
 </resources>

@@ -333,9 +333,6 @@ fun MultiplayerDialog(
                     Icon(Icons.Filled.Cable, contentDescription = null, tint = colors.green, modifier = Modifier.size(22.dp))
                     Spacer(Modifier.width(10.dp))
                     Text(stringResource(R.string.mp_title), color = colors.text, fontFamily = SpaceGrotesk, fontWeight = FontWeight.Bold, fontSize = 17.sp, modifier = Modifier.weight(1f))
-                    IconButton(onClick = onDismiss) {
-                        Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.close), tint = colors.text)
-                    }
                 }
                 Box(Modifier.fillMaxWidth().height(1.dp).background(colors.line))
                 Column(

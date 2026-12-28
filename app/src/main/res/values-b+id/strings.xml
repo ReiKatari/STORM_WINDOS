@@ -1503,4 +1503,27 @@
     <string name="storm_walkthrough_applied">Cheat diaktifkan</string>
     <string name="storm_walkthrough_open">Buka</string>
     <string name="storm_walkthrough_opacity">Transparansi</string>
+    <string name="fps_position_title">Posisi Penghitung FPS</string>
+    <string name="fps_pos_top_left">Kiri Atas</string>
+    <string name="fps_pos_top_right">Kanan Atas</string>
+    <string name="fps_pos_bottom_left">Kiri Bawah</string>
+    <string name="fps_pos_bottom_right">Kanan Bawah</string>
+    <string name="more_options">Opsi lainnya</string>
+    <string name="clear">Kosongkan</string>
+    <string name="overlay_ctrl_mouse_sens">Sensitivitas Mouse</string>
+    <string name="overlay_ctrl_show_controls">Tampilkan Kontrol Virtual</string>
+    <string name="overlay_ctrl_direct_mouse">Mode Mouse Sentuh Langsung</string>
+    <string name="overlay_ctrl_left_ctrl_mode">Mode Kontrol Kiri</string>
+    <string name="overlay_ctrl_left_ctrl_dpad">D-Pad</string>
+    <string name="overlay_ctrl_left_ctrl_stick">Stik Virtual</string>
+    <string name="overlay_ctrl_left_ctrl_float">Stik Mengambang</string>
+    <string name="overlay_ctrl_left_handed">Tata Letak Kidal</string>
+    <string name="overlay_ctrl_hotkey_bar_buttons">Tombol Bilah Atas</string>
+    <string name="overlay_ctrl_hk_menu">Jeda / Menu</string>
+    <string name="overlay_ctrl_hk_rewind">Putar Balik</string>
+    <string name="overlay_ctrl_hk_ff">Maju Cepat</string>
+    <string name="overlay_ctrl_hk_qsave">Simpan Cepat</string>
+    <string name="overlay_ctrl_hk_qload">Muat Cepat</string>
+    <string name="overlay_ctrl_hk_shot">Tangkapan Layar</string>
+    <string name="profile_duplicate">Duplikat</string>
 </resources>

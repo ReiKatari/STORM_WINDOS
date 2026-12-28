@@ -434,7 +434,7 @@ private fun HeroShowcaseCard(
                         ) {
                             Icon(
                                 imageVector = if (rom.isFavorite) Icons.Filled.Star else Icons.Outlined.StarOutline,
-                                contentDescription = null,
+                                contentDescription = stringResource(if (rom.isFavorite) R.string.ctx_fav_remove else R.string.ctx_fav_add),
                                 tint = if (rom.isFavorite) WatermelonColors.favoriteStar else colors.text3,
                                 modifier = Modifier.size(20.dp),
                             )

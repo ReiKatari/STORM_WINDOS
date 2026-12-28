@@ -1503,4 +1503,27 @@
     <string name="storm_walkthrough_applied">Cheat aktiviert</string>
     <string name="storm_walkthrough_open">Öffnen</string>
     <string name="storm_walkthrough_opacity">Deckkraft</string>
+    <string name="fps_position_title">Position des FPS-Zählers</string>
+    <string name="fps_pos_top_left">Oben links</string>
+    <string name="fps_pos_top_right">Oben rechts</string>
+    <string name="fps_pos_bottom_left">Unten links</string>
+    <string name="fps_pos_bottom_right">Unten rechts</string>
+    <string name="more_options">Weitere Optionen</string>
+    <string name="clear">Löschen</string>
+    <string name="overlay_ctrl_mouse_sens">Mausempfindlichkeit</string>
+    <string name="overlay_ctrl_show_controls">Virtuelle Steuerung anzeigen</string>
+    <string name="overlay_ctrl_direct_mouse">Direkter Touch-Maus-Modus</string>
+    <string name="overlay_ctrl_left_ctrl_mode">Linke Steuerung</string>
+    <string name="overlay_ctrl_left_ctrl_dpad">Steuerkreuz</string>
+    <string name="overlay_ctrl_left_ctrl_stick">Virtueller Stick</string>
+    <string name="overlay_ctrl_left_ctrl_float">Schwebender Stick</string>
+    <string name="overlay_ctrl_left_handed">Linkshänder-Layout (Spiegel)</string>
+    <string name="overlay_ctrl_hotkey_bar_buttons">Tasten der oberen Leiste</string>
+    <string name="overlay_ctrl_hk_menu">Pause / Menü</string>
+    <string name="overlay_ctrl_hk_rewind">Zurückspulen</string>
+    <string name="overlay_ctrl_hk_ff">Vorspulen</string>
+    <string name="overlay_ctrl_hk_qsave">Schnellspeichern</string>
+    <string name="overlay_ctrl_hk_qload">Schnellladen</string>
+    <string name="overlay_ctrl_hk_shot">Bildschirmfoto</string>
+    <string name="profile_duplicate">Duplizieren</string>
 </resources>

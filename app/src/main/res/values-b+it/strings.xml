@@ -1503,4 +1503,27 @@
     <string name="storm_walkthrough_applied">Trucco attivato</string>
     <string name="storm_walkthrough_open">Apri</string>
     <string name="storm_walkthrough_opacity">Opacità</string>
+    <string name="fps_position_title">Posizione contatore FPS</string>
+    <string name="fps_pos_top_left">In alto a sinistra</string>
+    <string name="fps_pos_top_right">In alto a destra</string>
+    <string name="fps_pos_bottom_left">In basso a sinistra</string>
+    <string name="fps_pos_bottom_right">In basso a destra</string>
+    <string name="more_options">Altre opzioni</string>
+    <string name="clear">Cancella</string>
+    <string name="overlay_ctrl_mouse_sens">Sensibilità del mouse</string>
+    <string name="overlay_ctrl_show_controls">Mostra controlli virtuali</string>
+    <string name="overlay_ctrl_direct_mouse">Modalità mouse touch diretto</string>
+    <string name="overlay_ctrl_left_ctrl_mode">Controllo sinistro</string>
+    <string name="overlay_ctrl_left_ctrl_dpad">Croce direzionale</string>
+    <string name="overlay_ctrl_left_ctrl_stick">Stick virtuale</string>
+    <string name="overlay_ctrl_left_ctrl_float">Stick fluttuante</string>
+    <string name="overlay_ctrl_left_handed">Layout per mancini (specchio)</string>
+    <string name="overlay_ctrl_hotkey_bar_buttons">Tasti barra superiore</string>
+    <string name="overlay_ctrl_hk_menu">Pausa / Menu</string>
+    <string name="overlay_ctrl_hk_rewind">Riavvolgi</string>
+    <string name="overlay_ctrl_hk_ff">Avanti veloce</string>
+    <string name="overlay_ctrl_hk_qsave">Salvataggio rapido</string>
+    <string name="overlay_ctrl_hk_qload">Caricamento rapido</string>
+    <string name="overlay_ctrl_hk_shot">Schermata</string>
+    <string name="profile_duplicate">Duplica</string>
 </resources>

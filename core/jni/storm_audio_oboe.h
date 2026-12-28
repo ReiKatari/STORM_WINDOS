@@ -14,6 +14,7 @@ void android_audio_set_rewind_mute(bool muted);
 void android_audio_set_latency_ms(int latency_ms);
 void android_audio_set_stereo_panorama(int level);
 void android_audio_clear_ring();
+void android_audio_poll_xrun();
 
 } // namespace storm
 

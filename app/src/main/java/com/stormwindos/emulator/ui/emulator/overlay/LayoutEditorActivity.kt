@@ -1162,16 +1162,6 @@ private fun LayoutEditorScreen(
                             fontSize = 14.5.sp,
                             modifier = Modifier.weight(1f),
                         )
-                        Box(
-                            modifier = Modifier
-                                .size(30.dp)
-                                .clip(RoundedCornerShape(8.dp))
-                                .background(colors.surface2)
-                                .clickable { showElementsModal = false },
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Icon(Icons.Filled.Close, contentDescription = null, tint = colors.text2, modifier = Modifier.size(16.dp))
-                        }
                     }
 
                     ScreenSliderRow(
@@ -1254,16 +1244,6 @@ private fun LayoutEditorScreen(
                             fontSize = 15.sp,
                             modifier = Modifier.weight(1f),
                         )
-                        Box(
-                            modifier = Modifier
-                                .size(30.dp)
-                                .clip(RoundedCornerShape(8.dp))
-                                .background(colors.surface2)
-                                .clickable { showPlatformPicker = false },
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Icon(Icons.Filled.Close, contentDescription = null, tint = colors.text2, modifier = Modifier.size(16.dp))
-                        }
                     }
 
                     Box(
@@ -1396,17 +1376,6 @@ private fun LayoutEditorScreen(
                                 Spacer(Modifier.width(4.dp))
                                 Text("${currentScreenCfg.rotationDeg}°", color = colors.text, fontFamily = WatermelonMono, fontSize = 11.sp)
                             }
-                        }
-                        Spacer(Modifier.width(6.dp))
-                        Box(
-                            modifier = Modifier
-                                .size(30.dp)
-                                .clip(RoundedCornerShape(8.dp))
-                                .background(colors.surface2)
-                                .clickable { showScreenSettingsModal = false },
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Icon(Icons.Filled.Close, contentDescription = null, tint = colors.text2, modifier = Modifier.size(16.dp))
                         }
                     }
 

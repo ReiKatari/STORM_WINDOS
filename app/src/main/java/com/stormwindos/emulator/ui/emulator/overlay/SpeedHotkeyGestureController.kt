@@ -37,6 +37,8 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
@@ -47,7 +49,7 @@ import androidx.compose.foundation.shape.CircleShape
 const val SPEED_HOTKEY_HOLD_THRESHOLD_MS = 260L
 const val SPEED_HOTKEY_DOUBLE_TAP_WINDOW_MS = 450L
 
-val STORM_FF_SPEED_PRESETS: List<Float> = listOf(1.5f, 2.0f, 3.0f, 4.0f, 6.0f, 8.0f)
+val STORM_FF_SPEED_PRESETS: List<Float> = listOf(0.5f, 1.0f, 2.0f, 3.0f, 4.0f, 5.0f, 6.0f, 16.0f)
 
 enum class SpeedHotkeyKind {
     FAST_FORWARD,
@@ -295,6 +297,11 @@ fun OverlaySpeedHotkeyButton(
     Box(
         modifier = Modifier
             .size(btnSizeDp)
+            .semantics {
+                if (contentDescription.isNotBlank()) {
+                    this.contentDescription = contentDescription
+                }
+            }
             .graphicsLayer {
                 scaleX = scaleAnim
                 scaleY = scaleAnim

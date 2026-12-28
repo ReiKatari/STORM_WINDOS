@@ -41,6 +41,7 @@ import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import kotlin.math.roundToInt
 
@@ -214,7 +215,7 @@ enum class WindosSkinId(
 }
 
 
-internal data class Skin3DCutout(
+data class Skin3DCutout(
     val left: Float,
     val top: Float,
     val right: Float,
@@ -226,8 +227,11 @@ internal data class Skin3DManifestEntry(
     val platform: String,
     val style: String,
     val assetFile: String,
+    val portraitAssetFile: String,
+    val landscapeAssetFile: String,
     val dual: Boolean,
     val cutout: Skin3DCutout?,
+    val landscapeCutout: Skin3DCutout?,
 )
 
 object Skin3DRepository {
@@ -314,13 +318,25 @@ object Skin3DRepository {
                         bottom = it.optDouble("bottom", 0.41).toFloat(),
                     )
                 }
+                val lArr = obj.optJSONArray("landscapeCutouts")
+                val l0 = lArr?.optJSONObject(0)?.let {
+                    Skin3DCutout(
+                        left = it.optDouble("left", 0.185).toFloat(),
+                        top = it.optDouble("top", 0.08).toFloat(),
+                        right = it.optDouble("right", 0.815).toFloat(),
+                        bottom = it.optDouble("bottom", 0.92).toFloat(),
+                    )
+                }
                 val entry = Skin3DManifestEntry(
                     id = obj.optString("id", "${plat}__${style}"),
                     platform = plat,
                     style = style,
                     assetFile = asset,
+                    portraitAssetFile = obj.optString("portraitAssetFile", asset).trim().ifEmpty { asset },
+                    landscapeAssetFile = obj.optString("landscapeAssetFile", asset).trim().ifEmpty { asset },
                     dual = obj.optBoolean("dual", false),
                     cutout = c0,
+                    landscapeCutout = l0,
                 )
                 map["$plat/$style"] = entry
             }
@@ -332,13 +348,42 @@ object Skin3DRepository {
         return parsed
     }
 
-    fun loadSkinBitmap(context: Context, platformDir: String, style: String): ImageBitmap? {
-        val cacheKey = "$platformDir/$style"
+    fun getCutout(
+        context: Context,
+        platformDir: String,
+        style: String,
+        isLandscape: Boolean,
+    ): Skin3DCutout {
+        val entry = ensureManifest(context)["$platformDir/$style"]
+        return if (isLandscape) {
+            entry?.landscapeCutout ?: Skin3DCutout(0.185f, 0.08f, 0.815f, 0.92f)
+        } else {
+            entry?.cutout ?: Skin3DCutout(0.0597f, 0.1125f, 0.9403f, 0.41f)
+        }
+    }
+
+    fun loadSkinBitmap(
+        context: Context,
+        platformDir: String,
+        style: String,
+        isLandscape: Boolean = true,
+    ): ImageBitmap? {
+        val orient = if (isLandscape) "L" else "P"
+        val cacheKey = "$platformDir/$style|$orient"
         bitmapCache.get(cacheKey)?.let { return it }
         val manifest = ensureManifest(context)
-        val candidatePath = manifest[cacheKey]?.assetFile ?: "$platformDir/$style.webp"
+        val entry = manifest["$platformDir/$style"]
+        val candidatePath = if (isLandscape) {
+            entry?.landscapeAssetFile ?: entry?.assetFile ?: "$platformDir/$style.webp"
+        } else {
+            entry?.portraitAssetFile ?: entry?.assetFile ?: "$platformDir/${style}_portrait.webp"
+        }
         val bmp = runCatching {
             context.assets.open("skins3d/$candidatePath").use { stream ->
+                android.graphics.BitmapFactory.decodeStream(stream)?.asImageBitmap()
+            }
+        }.getOrNull() ?: runCatching {
+            context.assets.open("skins3d/$platformDir/$style.webp").use { stream ->
                 android.graphics.BitmapFactory.decodeStream(stream)?.asImageBitmap()
             }
         }.getOrNull() ?: return null
@@ -356,6 +401,7 @@ fun ConsoleSkinOverlayView(
     dimmingPct: Int,
     modifier: Modifier = Modifier,
     skinKeyOverride: String? = null,
+    resolvedScreenRect: Rect? = null,
 ) {
     if (skin == WindosSkinId.NONE && !Skin3DRepository.is3DStyleKey(skinKeyOverride)) return
     val context = LocalContext.current
@@ -364,10 +410,13 @@ fun ConsoleSkinOverlayView(
         Skin3DRepository.resolvePlatformDir(skin.system, effectiveKey)
     }
     val style3D = remember(effectiveKey) { Skin3DRepository.extractStyle(effectiveKey) }
-    val webpSkinBitmap by produceState<ImageBitmap?>(initialValue = null, platformDir, style3D) {
+    val webpSkinBitmap by produceState<ImageBitmap?>(initialValue = null, platformDir, style3D, isLandscape) {
         value = withContext(Dispatchers.IO) {
-            Skin3DRepository.loadSkinBitmap(context, platformDir, style3D)
+            Skin3DRepository.loadSkinBitmap(context, platformDir, style3D, isLandscape)
         }
+    }
+    val skinCutout = remember(platformDir, style3D, isLandscape) {
+        Skin3DRepository.getCutout(context, platformDir, style3D, isLandscape)
     }
     val alpha = (dimmingPct.coerceIn(20, 100) / 100f)
     val phosphorMode = WindosPrefs.monitorPhosphorState.value
@@ -382,12 +431,16 @@ fun ConsoleSkinOverlayView(
         val w = wInt.toFloat()
         val h = hInt.toFloat()
 
-        val holeRect = remember(w, h, screenRect, isLandscape) {
-            val hw = w * screenRect.widthFraction.coerceIn(0.3f, 0.98f)
-            val hh = h * screenRect.heightFraction.coerceIn(0.25f, 0.96f)
-            val cx = w * screenRect.centerX
-            val cy = h * screenRect.centerY
-            Rect(cx - hw / 2f, cy - hh / 2f, cx + hw / 2f, cy + hh / 2f)
+        val holeRect = remember(w, h, screenRect, isLandscape, resolvedScreenRect) {
+            if (resolvedScreenRect != null && resolvedScreenRect.width > 8f && resolvedScreenRect.height > 8f) {
+                resolvedScreenRect
+            } else {
+                val hw = w * screenRect.widthFraction.coerceIn(0.3f, 0.98f)
+                val hh = h * screenRect.heightFraction.coerceIn(0.25f, 0.96f)
+                val cx = w * screenRect.centerX
+                val cy = h * screenRect.centerY
+                Rect(cx - hw / 2f, cy - hh / 2f, cx + hw / 2f, cy + hh / 2f)
+            }
         }
         val cornerR = when (skin.chassisStyle) {
             SkinChassisStyle.VFX1_VR_VISOR -> 34f
@@ -419,13 +472,13 @@ fun ConsoleSkinOverlayView(
                     val photoBmp = webpSkinBitmap
                     clipPath(holePath, clipOp = ClipOp.Difference) {
                         if (photoBmp != null) {
-                            val dimFilter = if (alpha < 0.999f) {
-                                ColorFilter.colorMatrix(ColorMatrix().apply { setToScale(alpha, alpha, alpha, 1f) })
-                            } else null
-                            drawImage(
-                                image = photoBmp,
-                                dstSize = IntSize(wInt, hInt),
-                                colorFilter = dimFilter,
+                            drawSkin3DWebpFrame(
+                                bmp = photoBmp,
+                                cw = wInt,
+                                ch = hInt,
+                                screenRect = holeRect,
+                                cutout = skinCutout,
+                                dimFactor = alpha,
                             )
                         } else {
                             drawRect(
@@ -511,6 +564,52 @@ fun ConsoleSkinOverlayView(
             }
         }
     }
+}
+
+private fun DrawScope.drawSkin3DWebpFrame(
+    bmp: ImageBitmap,
+    cw: Int,
+    ch: Int,
+    screenRect: Rect,
+    cutout: Skin3DCutout,
+    dimFactor: Float,
+) {
+    val bw = bmp.width.coerceAtLeast(4)
+    val bh = bmp.height.coerceAtLeast(4)
+    val cutL = cutout.left.coerceIn(0.01f, 0.45f)
+    val cutR = cutout.right.coerceIn(0.55f, 0.99f)
+    val cutT = cutout.top.coerceIn(0.01f, 0.45f)
+    val cutB = cutout.bottom.coerceIn(0.25f, 0.98f)
+
+    val srcCutL = (bw * cutL).roundToInt().coerceIn(4, bw / 2 - 4)
+    val srcCutR = (bw * cutR).roundToInt().coerceIn(bw / 2 + 4, bw - 4)
+    val srcCutT = (bh * cutT).roundToInt().coerceIn(4, bh / 2)
+    val srcCutB = (bh * cutB).roundToInt().coerceIn(srcCutT + 4, bh - 4)
+
+    val dstL = screenRect.left.roundToInt().coerceIn(0, cw)
+    val dstR = screenRect.right.roundToInt().coerceIn(dstL, cw)
+    val dstT = screenRect.top.roundToInt().coerceIn(0, ch)
+    val dstB = screenRect.bottom.roundToInt().coerceIn(dstT, ch)
+    val dstRightW = (cw - dstR).coerceAtLeast(0)
+    val dstBotH = (ch - dstB).coerceAtLeast(0)
+    val midDstW = (dstR - dstL).coerceAtLeast(0)
+    val midSrcW = (srcCutR - srcCutL).coerceAtLeast(1)
+    val midDstH = (dstB - dstT).coerceAtLeast(0)
+    val midSrcH = (srcCutB - srcCutT).coerceAtLeast(1)
+
+    val dimFilter = if (dimFactor < 0.999f) {
+        ColorFilter.colorMatrix(ColorMatrix().apply { setToScale(dimFactor, dimFactor, dimFactor, 1f) })
+    } else null
+
+    drawRect(color = Color(0xFF06080E), size = Size(cw.toFloat(), ch.toFloat()))
+    if (dstL > 0 && dstT > 0) drawImage(bmp, IntOffset.Zero, IntSize(srcCutL, srcCutT), IntOffset.Zero, IntSize(dstL, dstT), colorFilter = dimFilter)
+    if (midDstW > 0 && dstT > 0) drawImage(bmp, IntOffset(srcCutL, 0), IntSize(midSrcW, srcCutT), IntOffset(dstL, 0), IntSize(midDstW, dstT), colorFilter = dimFilter)
+    if (dstRightW > 0 && dstT > 0) drawImage(bmp, IntOffset(srcCutR, 0), IntSize((bw - srcCutR).coerceAtLeast(1), srcCutT), IntOffset(dstR, 0), IntSize(dstRightW, dstT), colorFilter = dimFilter)
+    if (dstL > 0 && midDstH > 0) drawImage(bmp, IntOffset(0, srcCutT), IntSize(srcCutL, midSrcH), IntOffset(0, dstT), IntSize(dstL, midDstH), colorFilter = dimFilter)
+    if (dstRightW > 0 && midDstH > 0) drawImage(bmp, IntOffset(srcCutR, srcCutT), IntSize((bw - srcCutR).coerceAtLeast(1), midSrcH), IntOffset(dstR, dstT), IntSize(dstRightW, midDstH), colorFilter = dimFilter)
+    if (dstL > 0 && dstBotH > 0) drawImage(bmp, IntOffset(0, srcCutB), IntSize(srcCutL, (bh - srcCutB).coerceAtLeast(1)), IntOffset(0, dstB), IntSize(dstL, dstBotH), colorFilter = dimFilter)
+    if (midDstW > 0 && dstBotH > 0) drawImage(bmp, IntOffset(srcCutL, srcCutB), IntSize(midSrcW, (bh - srcCutB).coerceAtLeast(1)), IntOffset(dstL, dstB), IntSize(midDstW, dstBotH), colorFilter = dimFilter)
+    if (dstRightW > 0 && dstBotH > 0) drawImage(bmp, IntOffset(srcCutR, srcCutB), IntSize((bw - srcCutR).coerceAtLeast(1), (bh - srcCutB).coerceAtLeast(1)), IntOffset(dstR, dstB), IntSize(dstRightW, dstBotH), colorFilter = dimFilter)
 }
 
 private fun DrawScope.drawChassisDetails(

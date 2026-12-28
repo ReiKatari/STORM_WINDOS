@@ -109,9 +109,10 @@ public:
     }
 
     void set_fast_forward_mult(float mult) {
-        const float clamped = std::clamp(mult, 0.25f, 16.0f);
+        if (!std::isfinite(mult)) mult = 1.0f;
+        const float clamped = (mult <= 0.01f) ? 16.0f : std::clamp(mult, 0.25f, 16.0f);
         const float prev = ff_mult_.exchange(clamped, std::memory_order_acq_rel);
-        const bool flush_on_ff_exit = (prev > 1.03f && clamped <= 1.03f);
+        const bool flush_on_ff_exit = (prev > 1.03f && clamped >= 0.97f && clamped <= 1.03f) || (prev < 0.97f && clamped >= 0.97f);
         if (flush_on_ff_exit) {
             clear_ring();
         }
@@ -277,11 +278,11 @@ public:
                         grain + kWsolaHopSyn * 2u,
                         kWsolaHopSyn * 2u * sizeof(float));
 
-            float eff_speed = speed;
+            float eff_speed = std::clamp(speed, 0.25f, 6.25f);
             const size_t cur_used = ring_used_approx();
-            if (cur_used > 6144u) {
+            if (eff_speed >= 1.0f && cur_used > 6144u) {
                 const float excess = std::clamp(static_cast<float>(cur_used - 4096u) / 4096.0f, 0.0f, 1.0f);
-                eff_speed = std::min(4.25f, speed * (1.0f + 0.15f * excess));
+                eff_speed = std::min(6.5f, eff_speed * (1.0f + 0.15f * excess));
             }
             wsola_ana_pos_ += static_cast<double>(kWsolaHopSyn) * static_cast<double>(eff_speed);
 
@@ -310,7 +311,7 @@ public:
         const float ff_mult = ff_mult_.load(std::memory_order_relaxed);
         const bool muted = rewind_mute_.load(std::memory_order_acquire) ||
                            paused_.load(std::memory_order_acquire);
-        const bool should_mute = muted || (ff_mult > 4.0f);
+        const bool should_mute = muted;
         constexpr float kFadeStep = 1.0f / static_cast<float>(kFadeFrames);
 
         if (should_mute) {
@@ -336,7 +337,23 @@ public:
             return;
         }
 
-        if (ff_mult >= 1.03f && ff_mult <= 4.0f) {
+        if (ff_mult > 6.25f) {
+            // Smooth attenuated non-blocking decimated audio for MAX speed
+            if (ring_used_approx() >= kMaxBufferedFrames) {
+                return;
+            }
+            const int stride = std::clamp(static_cast<int>(std::lround(ff_mult)), 6, 12);
+            for (int i = 0; i < frame_count; i += stride) {
+                if (ring_used_approx() >= kMaxBufferedFrames) break;
+                push_gain_ = step_gain(push_gain_, 0.35f, kFadeStep);
+                const int16_t l = clamp_s16(static_cast<float>(stereo_frames[i * 2 + 0]) * push_gain_);
+                const int16_t r = clamp_s16(static_cast<float>(stereo_frames[i * 2 + 1]) * push_gain_);
+                write_ring_frame_locked(l, r);
+            }
+            return;
+        }
+
+        if (ff_mult <= 0.97f || (ff_mult >= 1.03f && ff_mult <= 6.25f)) {
             wsola(stereo_frames, frame_count, ff_mult, 1.0f);
             return;
         }
@@ -369,17 +386,20 @@ public:
     void trim_ring_buffer_locked() {
         const int lat_ms = audio_latency_ms_.load(std::memory_order_relaxed);
         const int clamped_target_ms = std::clamp(lat_ms, 24, 64);
-        const int max_ms = std::clamp(std::max(clamped_target_ms * 2, 72), 72, 96);
         const size_t target_frames = std::clamp(
             static_cast<size_t>((static_cast<int64_t>(sample_rate_) * clamped_target_ms) / 1000LL),
             size_t(1024), size_t(3072));
         const size_t max_watermark = std::min(kMaxBufferedFrames, std::max(target_frames * 2u, size_t(2048)));
-        if (ring_used_approx() <= max_watermark) return;
+        const size_t used = ring_used_approx();
+        if (used <= max_watermark) return;
 
-        // SPSC producer never mutates consumer's ring_read_; trigger clear_seq_ on extreme overrun
-        if (ring_used_approx() > max_watermark) {
-            clear_seq_.fetch_add(1u, std::memory_order_release);
-        }
+        // Advance consumer read pointer cleanly to keep target_frames buffered without incrementing clear_seq_
+        // (which drops the entire buffer and zeroes output_gain_).
+        const size_t w = ring_write_.load(std::memory_order_relaxed);
+        const size_t keep = std::min(target_frames, max_watermark);
+        const size_t new_read = (w - keep) & kRingMask;
+        trim_target_.store(new_read, std::memory_order_relaxed);
+        trim_pending_.store(true, std::memory_order_release);
     }
 
     void stop() {
@@ -392,6 +412,15 @@ public:
     }
 
     std::atomic<int32_t> pending_buf_frames_{0};
+
+    void apply_pending_buffer_size_non_rt() {
+        const int32_t req = pending_buf_frames_.exchange(0, std::memory_order_acq_rel);
+        if (req <= 0) return;
+        std::unique_lock<std::mutex> lock(mu_, std::try_to_lock);
+        if (lock.owns_lock() && stream_) {
+            stream_->setBufferSizeInFrames(req);
+        }
+    }
 
     oboe::DataCallbackResult onAudioReady(oboe::AudioStream* stream, void* audioData, int32_t numFrames) override {
         if (!audioData || numFrames <= 0) {
@@ -434,6 +463,14 @@ public:
             if (cseq != prev_cseq_sync_) {
                 prev_cseq_sync_ = cseq;
                 r = w;
+                trim_pending_.store(false, std::memory_order_relaxed);
+            } else if (trim_pending_.exchange(false, std::memory_order_acq_rel)) {
+                const size_t target_r = trim_target_.load(std::memory_order_relaxed);
+                const size_t avail_cur = (w - r) & kRingMask;
+                const size_t avail_new = (w - target_r) & kRingMask;
+                if (avail_new < avail_cur && avail_new > 0u) {
+                    r = target_r;
+                }
             }
             const size_t avail = (w - r) & kRingMask;
             got = std::min(want, avail);
@@ -668,6 +705,8 @@ private:
     uint32_t callback_ticks_ = 0;
     std::atomic<uint32_t> clear_seq_{0};
     uint32_t consumer_clear_seq_ = 0;
+    std::atomic<bool> trim_pending_{false};
+    std::atomic<size_t> trim_target_{0};
 };
 
 static OboeAudioEngine g_oboe;
@@ -681,6 +720,7 @@ void android_audio_set_rewind_mute(bool muted) { g_oboe.setRewindMute(muted); }
 void android_audio_set_latency_ms(int latency_ms) { g_oboe.set_latency_ms(latency_ms); }
 void android_audio_set_stereo_panorama(int level) { g_oboe.set_stereo_panorama(level); }
 void android_audio_clear_ring() { g_oboe.clear_ring(); }
+void android_audio_poll_xrun() { g_oboe.apply_pending_buffer_size_non_rt(); }
 
 } // namespace storm
 

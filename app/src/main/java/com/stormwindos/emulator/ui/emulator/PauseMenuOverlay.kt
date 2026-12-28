@@ -561,7 +561,7 @@ fun PauseMenuOverlay(
     val excludeSpeedTiles = isLandscapePauseSplit
     val ffMultNow = WindosPrefs.fastForwardMultiplierState.value
     val rwSpeedNow = WindosPrefs.rewindSpeedState.value
-    val ffSpeedLabel = formatSpeedPresetLabel(ffMultNow)
+    val ffSpeedLabel = formatSpeedPresetLabel(ffMultNow, stringResource(R.string.ff_speed_unlimited))
     val rwSpeedLabel = formatRewindSpeedLabel(rwSpeedNow)
 
     val displayedTiles = remember(allTiles, isExtended, hiddenKeys, excludeSpeedTiles) {
@@ -1385,18 +1385,21 @@ fun PauseMenuOverlay(
             onDismiss = { subDialog = PauseSubDialog.NONE },
         )
         PauseSubDialog.NONE -> {}
-        PauseSubDialog.SPEED_FF -> StormSettingsChoiceDialog(
-            title = stringResource(R.string.pause_fast_forward),
-            icon = Icons.Filled.FastForward,
-            options = STORM_FF_SPEED_PRESETS.map { StormChoiceOption(title = formatSpeedPresetLabel(it)) },
-            selectedIndex = STORM_FF_SPEED_PRESETS.indexOfFirst { kotlin.math.abs(it - ffMultNow) < 0.2f }.coerceAtLeast(1),
-            onSelect = { idx ->
-                val chosen = STORM_FF_SPEED_PRESETS.getOrElse(idx) { 2.0f }
-                WindosPrefs.setFastForwardMultiplier(chosen)
-                onConfigApplied()
-            },
-            onDismiss = { subDialog = PauseSubDialog.NONE },
-        )
+        PauseSubDialog.SPEED_FF -> {
+            val unlimitedLabel = stringResource(R.string.ff_speed_unlimited)
+            StormSettingsChoiceDialog(
+                title = stringResource(R.string.pause_fast_forward),
+                icon = Icons.Filled.FastForward,
+                options = STORM_FF_SPEED_PRESETS.map { StormChoiceOption(title = formatSpeedPresetLabel(it, unlimitedLabel)) },
+                selectedIndex = com.stormwindos.emulator.ui.emulator.overlay.findClosestSpeedPresetIndex(ffMultNow, STORM_FF_SPEED_PRESETS),
+                onSelect = { idx ->
+                    val chosen = STORM_FF_SPEED_PRESETS.getOrElse(idx) { 2.0f }
+                    WindosPrefs.setFastForwardMultiplier(chosen)
+                    onConfigApplied()
+                },
+                onDismiss = { subDialog = PauseSubDialog.NONE },
+            )
+        }
         PauseSubDialog.SPEED_REWIND -> StormSettingsChoiceDialog(
             title = stringResource(R.string.pause_rewind),
             icon = Icons.Filled.History,
@@ -1648,9 +1651,6 @@ fun InGameCheatsDialog(
                         fontWeight = FontWeight.Bold,
                         modifier = Modifier.weight(1f),
                     )
-                    IconButton(onClick = onDismiss, modifier = Modifier.size(28.dp)) {
-                        Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.close), tint = colors.text)
-                    }
                 }
 
                 if (hardcoreBlocked) {
@@ -1783,13 +1783,13 @@ fun InGameCheatsDialog(
                                     },
                                     modifier = Modifier.size(30.dp),
                                 ) {
-                                    Icon(Icons.Filled.Edit, contentDescription = null, tint = colors.text2, modifier = Modifier.size(16.dp))
+                                    Icon(Icons.Filled.Edit, contentDescription = stringResource(R.string.rom_cheats_edit), tint = colors.text2, modifier = Modifier.size(16.dp))
                                 }
                                 IconButton(
                                     onClick = { persist(cheats.filterNot { it.id == cheat.id }) },
                                     modifier = Modifier.size(30.dp),
                                 ) {
-                                    Icon(Icons.Filled.Delete, contentDescription = null, tint = colors.red, modifier = Modifier.size(16.dp))
+                                    Icon(Icons.Filled.Delete, contentDescription = stringResource(R.string.vk_mgr_delete), tint = colors.red, modifier = Modifier.size(16.dp))
                                 }
                                 Spacer(Modifier.width(4.dp))
                                 WatermelonSwitch(
@@ -1958,7 +1958,6 @@ private fun Vfx1VrSettingsDialog(
                         fontWeight = FontWeight.Bold,
                         modifier = Modifier.weight(1f),
                     )
-                    Icon(Icons.Filled.Close, contentDescription = null, tint = colors.text, modifier = Modifier.size(20.dp).clickable(onClick = onDismiss))
                 }
 
                 Text(
@@ -2128,7 +2127,6 @@ private fun SaveSlotsDialog(
             Column(modifier = Modifier.padding(16.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                     Text(stringResource(R.string.pause_slots), color = colors.text, fontFamily = SpaceGrotesk, fontSize = 16.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                    Icon(Icons.Filled.Close, contentDescription = null, tint = colors.text, modifier = Modifier.size(20.dp).clickable(onClick = onDismiss))
                 }
                 Spacer(Modifier.height(10.dp))
                 Column(
@@ -2551,7 +2549,41 @@ private fun VideoSettingsDialog(
                             prefs.edit().putBoolean("show_fps_counter", c).apply()
                         },
                     )
-            }
+                }
+                if (WindosPrefs.showFpsCounterState.value) {
+                    val fpsPos = WindosPrefs.fpsCounterPositionState.intValue.coerceIn(0, 3)
+                    val fpsPosOpts = listOf(
+                        0 to R.string.fps_pos_top_left,
+                        1 to R.string.fps_pos_top_right,
+                        2 to R.string.fps_pos_bottom_left,
+                        3 to R.string.fps_pos_bottom_right,
+                    )
+                    Text(stringResource(R.string.fps_position_title), color = colors.text2, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold)
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
+                        fpsPosOpts.forEach { (idx, labelRes) ->
+                            val sel = fpsPos == idx
+                            Box(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .background(if (sel) colors.green else colors.surface2)
+                                    .border(1.dp, if (sel) colors.green else colors.line, RoundedCornerShape(8.dp))
+                                    .clickable { WindosPrefs.setFpsCounterPosition(idx) }
+                                    .padding(vertical = 6.dp, horizontal = 4.dp),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Text(
+                                    text = stringResource(labelRes),
+                                    color = if (sel) Color(0xFF05060A) else colors.text,
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                        }
+                    }
+                }
         }
     }
 
@@ -2666,8 +2698,6 @@ private fun AudioSettingsDialog(
                         title = stringResource(R.string.set_audio_title),
                         message = stringResource(R.string.set_audio_summary),
                     )
-                    Spacer(Modifier.width(4.dp))
-                    Icon(Icons.Filled.Close, contentDescription = null, tint = colors.text, modifier = Modifier.size(20.dp).clickable(onClick = onDismiss))
                 }
 
                 Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -2772,8 +2802,6 @@ private fun CompilerSettingsDialog(
                         title = stringResource(R.string.compiler_dialog_title),
                         message = stringResource(R.string.compiler_dialog_desc),
                     )
-                    Spacer(Modifier.width(4.dp))
-                    Icon(Icons.Filled.Close, contentDescription = null, tint = colors.text, modifier = Modifier.size(20.dp).clickable(onClick = onDismiss))
                 }
 
                 Text(

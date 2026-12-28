@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="a11y_hotkey_ff">Vorspulen und Tempo</string>
+    <string name="a11y_hotkey_load">Schnellladen</string>
+    <string name="a11y_hotkey_menu">Pausenmenue oeffnen</string>
+    <string name="a11y_hotkey_mode">Linken Steuerungsmodus wechseln</string>
+    <string name="a11y_hotkey_more">Weitere Werkzeuge und Steuerung</string>
+    <string name="a11y_hotkey_rewind">Zurueckspulen</string>
+    <string name="a11y_hotkey_save">Schnellspeichern</string>
+    <string name="a11y_hotkey_screenshot">Bildschirmfoto aufnehmen</string>
+    <string name="a11y_hotkey_swap">Linke und rechte Steuerung tauschen</string>
+    <string name="ff_speed_unlimited">MAX</string>
+    <string name="ov_cust_accent_title">STEUERUNG AKZENTFARBE</string>
+    <string name="ov_cust_hk_circle">Kreis</string>
+    <string name="ov_cust_hk_minimal">Minimal</string>
+    <string name="ov_cust_hk_pill">Kompakt-Pille</string>
+    <string name="ov_cust_hk_rounded_square">Abgerundet</string>
+    <string name="ov_cust_hotkey_style_title">SCHNELLTASTEN-STIL</string>
+    <string name="ov_cust_icon_bolt">Blitz</string>
+    <string name="ov_cust_icon_bookmark">Speicherplatz</string>
+    <string name="ov_cust_icon_camera">Schnappschuss</string>
+    <string name="ov_cust_icon_ff">Vorspulen</string>
+    <string name="ov_cust_icon_flash">Turbo</string>
+    <string name="ov_cust_icon_gamepad">Gamepad</string>
+    <string name="ov_cust_icon_heart">Herz</string>
+    <string name="ov_cust_icon_history">Zurueck</string>
+    <string name="ov_cust_icon_load">Laden</string>
+    <string name="ov_cust_icon_menu">Menue</string>
+    <string name="ov_cust_icon_play">Start</string>
+    <string name="ov_cust_icon_reset">Zuruecksetzen</string>
+    <string name="ov_cust_icon_save">Speichern</string>
+    <string name="ov_cust_icon_shield">Schild</string>
+    <string name="ov_cust_icon_star">Stern</string>
+    <string name="ov_cust_icon_target">Fadenkreuz</string>
+    <string name="ov_cust_icon_text">Text</string>
+    <string name="ov_cust_icon_tune">Einstellungen</string>
+    <string name="ov_cust_icons_title">TASTEN- UND HOTKEY-SYMBOLE</string>
+    <string name="ov_cust_stick_arcade_octo">Achtkant-Arcade</string>
+    <string name="ov_cust_stick_classic">Klassisch 3D</string>
+    <string name="ov_cust_stick_minimal_dot">Minimalpunkt</string>
+    <string name="ov_cust_stick_neon_ring">Neonring</string>
+    <string name="ov_cust_stick_style_title">ANALOGSTICK-STIL</string>
+    <string name="ov_cust_stick_tactile_concave">Konkaver Griff</string>
+    <string name="sgw_sort_installed_first">Installierte zuerst</string>
+    <string name="sgw_sort_size_asc">Groesse (kleinste)</string>
+</resources>

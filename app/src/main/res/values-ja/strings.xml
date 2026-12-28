@@ -1503,4 +1503,27 @@
     <string name="storm_walkthrough_applied">チートを有効化しました</string>
     <string name="storm_walkthrough_open">開く</string>
     <string name="storm_walkthrough_opacity">透明度</string>
+    <string name="fps_position_title">FPS カウンターの位置</string>
+    <string name="fps_pos_top_left">左上</string>
+    <string name="fps_pos_top_right">右上</string>
+    <string name="fps_pos_bottom_left">左下</string>
+    <string name="fps_pos_bottom_right">右下</string>
+    <string name="more_options">その他のオプション</string>
+    <string name="clear">クリア</string>
+    <string name="overlay_ctrl_mouse_sens">マウス感度</string>
+    <string name="overlay_ctrl_show_controls">仮想コントローラーを表示</string>
+    <string name="overlay_ctrl_direct_mouse">ダイレクトタッチマウス</string>
+    <string name="overlay_ctrl_left_ctrl_mode">左操作モード</string>
+    <string name="overlay_ctrl_left_ctrl_dpad">十字キー</string>
+    <string name="overlay_ctrl_left_ctrl_stick">仮想スティック</string>
+    <string name="overlay_ctrl_left_ctrl_float">フローティングスティック</string>
+    <string name="overlay_ctrl_left_handed">左利きレイアウト</string>
+    <string name="overlay_ctrl_hotkey_bar_buttons">上部バーボタン</string>
+    <string name="overlay_ctrl_hk_menu">一時停止 / メニュー</string>
+    <string name="overlay_ctrl_hk_rewind">巻き戻し</string>
+    <string name="overlay_ctrl_hk_ff">早送り</string>
+    <string name="overlay_ctrl_hk_qsave">クイックセーブ</string>
+    <string name="overlay_ctrl_hk_qload">クイックロード</string>
+    <string name="overlay_ctrl_hk_shot">スクリーンショット</string>
+    <string name="profile_duplicate">複製</string>
 </resources>

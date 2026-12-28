@@ -57,7 +57,8 @@ val STORM_RW_WHEEL_RADIUS_DP = 104.dp
 const val STORM_RW_HUB_RATIO = 0.36f
 const val STORM_RW_LONG_PRESS_MS = 320L
 
-fun formatSpeedPresetLabel(speed: Float): String = when {
+fun formatSpeedPresetLabel(speed: Float, unlimitedLabel: String = "MAX"): String = when {
+    speed <= 0f || speed >= 10.0f -> unlimitedLabel
     speed % 1f == 0f -> "${speed.roundToInt()}x"
     else -> "${String.format(Locale.US, "%.1f", speed)}x"
 }
@@ -69,6 +70,9 @@ fun formatRewindSpeedLabel(speed: Float): String = when {
 
 fun findClosestSpeedPresetIndex(speed: Float, presets: List<Float>): Int {
     if (presets.isEmpty()) return 0
+    if ((speed <= 0f || speed >= 10.0f) && (presets.lastOrNull() ?: 0f) >= 10.0f) {
+        return presets.lastIndex
+    }
     var bestIdx = 0
     var bestDiff = Float.MAX_VALUE
     presets.forEachIndexed { idx, preset ->
@@ -203,6 +207,7 @@ fun StormSpeedRadialMenu(
 ) {
     if (!state.visible || state.presets.isEmpty()) return
     val presets = state.presets
+    val unlimitedLabel = stringResource(R.string.ff_speed_unlimited)
     val sweepDeg = 360f / presets.size.toFloat()
     val density = LocalDensity.current
     val wheelRadiusPx = with(density) { STORM_RW_WHEEL_RADIUS_DP.toPx() }
@@ -368,7 +373,7 @@ fun StormSpeedRadialMenu(
                         .size(52.dp, 28.dp),
                 ) {
                     Text(
-                        text = formatSpeedPresetLabel(preset),
+                        text = formatSpeedPresetLabel(preset, unlimitedLabel),
                         color = if (highlighted) Color.White else Color(0xFFCBD5E1),
                         fontFamily = WatermelonMono,
                         fontSize = if (state.hoveredSector == i) 14.sp else 12.5.sp,
@@ -393,7 +398,7 @@ fun StormSpeedRadialMenu(
                         maxLines = 1,
                     )
                     Text(
-                        text = formatSpeedPresetLabel(shownSpeed),
+                        text = formatSpeedPresetLabel(shownSpeed, unlimitedLabel),
                         color = Color.White,
                         fontFamily = WatermelonMono,
                         fontSize = 13.5.sp,

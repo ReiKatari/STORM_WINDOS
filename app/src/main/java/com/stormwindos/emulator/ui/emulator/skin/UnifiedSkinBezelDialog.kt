@@ -6,7 +6,6 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -317,60 +316,69 @@ fun UnifiedSkinBezelDialog(
                                     )
                                 }
 
-                                Row(
+                                Column(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .horizontalScroll(rememberScrollState())
                                         .padding(vertical = 2.dp),
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    verticalArrangement = Arrangement.spacedBy(8.dp),
                                 ) {
-                                    Skin3DRepository.STYLES.forEach { style ->
-                                        val is3dSel = chassisEnabled && selectedKey.equals(style, ignoreCase = true)
-                                        Column(
-                                            modifier = Modifier
-                                                .width(96.dp)
-                                                .clip(RoundedCornerShape(12.dp))
-                                                .background(if (is3dSel) colors.green.copy(alpha = 0.16f) else colors.surface2)
-                                                .border(
-                                                    width = if (is3dSel) 1.8.dp else 1.dp,
-                                                    color = if (is3dSel) colors.green else colors.line,
-                                                    shape = RoundedCornerShape(12.dp),
-                                                )
-                                                .clickable {
-                                                    WindosPrefs.setSkinKey(activeTab, style)
-                                                    WindosPrefs.setEnable3dChassis(true)
-                                                    refreshTick++
-                                                }
-                                                .padding(6.dp),
-                                            horizontalAlignment = Alignment.CenterHorizontally,
+                                    Skin3DRepository.STYLES.chunked(3).forEach { rowStyles ->
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.spacedBy(8.dp),
                                         ) {
-                                            Box(
-                                                modifier = Modifier
-                                                    .fillMaxWidth()
-                                                    .aspectRatio(0.75f)
-                                                    .clip(RoundedCornerShape(8.dp))
-                                                    .background(Color(0xFF0A0E17)),
-                                            ) {
-                                                SkinMiniPreview(
-                                                    skin = WindosSkinId.fromKey(null, activeTab),
-                                                    dimming = dimming,
-                                                    skinKeyOverride = style,
-                                                    modifier = Modifier.fillMaxSize(),
-                                                )
+                                            rowStyles.forEach { style ->
+                                                val is3dSel = chassisEnabled && selectedKey.equals(style, ignoreCase = true)
+                                                Column(
+                                                    modifier = Modifier
+                                                        .weight(1f)
+                                                        .clip(RoundedCornerShape(12.dp))
+                                                        .background(if (is3dSel) colors.green.copy(alpha = 0.16f) else colors.surface2)
+                                                        .border(
+                                                            width = if (is3dSel) 1.8.dp else 1.dp,
+                                                            color = if (is3dSel) colors.green else colors.line,
+                                                            shape = RoundedCornerShape(12.dp),
+                                                        )
+                                                        .clickable {
+                                                            WindosPrefs.setSkinKey(activeTab, style)
+                                                            WindosPrefs.setEnable3dChassis(true)
+                                                            refreshTick++
+                                                        }
+                                                        .padding(6.dp),
+                                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                                ) {
+                                                    Box(
+                                                        modifier = Modifier
+                                                            .fillMaxWidth()
+                                                            .aspectRatio(0.75f)
+                                                            .clip(RoundedCornerShape(8.dp))
+                                                            .background(Color(0xFF0A0E17)),
+                                                    ) {
+                                                        SkinMiniPreview(
+                                                            skin = WindosSkinId.fromKey(null, activeTab),
+                                                            dimming = dimming,
+                                                            skinKeyOverride = style,
+                                                            modifier = Modifier.fillMaxSize(),
+                                                        )
+                                                    }
+                                                    Spacer(Modifier.height(4.dp))
+                                                    Text(
+                                                        text = stringResource(Skin3DRepository.styleTitleRes(style)),
+                                                        color = if (is3dSel) colors.green else colors.text,
+                                                        fontFamily = SpaceGrotesk,
+                                                        fontSize = 10.sp,
+                                                        fontWeight = if (is3dSel) FontWeight.Bold else FontWeight.Medium,
+                                                        textAlign = TextAlign.Center,
+                                                        maxLines = 2,
+                                                        minLines = 2,
+                                                        overflow = TextOverflow.Ellipsis,
+                                                        lineHeight = 12.sp,
+                                                    )
+                                                }
                                             }
-                                            Spacer(Modifier.height(4.dp))
-                                            Text(
-                                                text = stringResource(Skin3DRepository.styleTitleRes(style)),
-                                                color = if (is3dSel) colors.green else colors.text,
-                                                fontFamily = SpaceGrotesk,
-                                                fontSize = 10.sp,
-                                                fontWeight = if (is3dSel) FontWeight.Bold else FontWeight.Medium,
-                                                textAlign = TextAlign.Center,
-                                                maxLines = 2,
-                                                minLines = 2,
-                                                overflow = TextOverflow.Ellipsis,
-                                                lineHeight = 12.sp,
-                                            )
+                                            repeat(3 - rowStyles.size) {
+                                                Spacer(modifier = Modifier.weight(1f))
+                                            }
                                         }
                                     }
                                 }

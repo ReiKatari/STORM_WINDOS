@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="a11y_hotkey_ff">फास्ट फॉरवर्ड गति</string>
+    <string name="a11y_hotkey_load">त्वरित लोड</string>
+    <string name="a11y_hotkey_menu">पॉज मेनू खोलें</string>
+    <string name="a11y_hotkey_mode">बायां नियंत्रण मोड बदलें</string>
+    <string name="a11y_hotkey_more">अधिक नियंत्रण और उपकरण</string>
+    <string name="a11y_hotkey_rewind">रीवाइंड करें</string>
+    <string name="a11y_hotkey_save">त्वरित सहेजें</string>
+    <string name="a11y_hotkey_screenshot">स्क्रीनशॉट लें</string>
+    <string name="a11y_hotkey_swap">बाएं और दाएं नियंत्रण बदलें</string>
+    <string name="ff_speed_unlimited">MAX</string>
+    <string name="ov_cust_accent_title">नियंत्रण एक्सेंट रंग</string>
+    <string name="ov_cust_hk_circle">गोलाकार</string>
+    <string name="ov_cust_hk_minimal">न्यूनतम</string>
+    <string name="ov_cust_hk_pill">कैप्सूल</string>
+    <string name="ov_cust_hk_rounded_square">गोल वर्ग</string>
+    <string name="ov_cust_hotkey_style_title">हॉटकी शैली</string>
+    <string name="ov_cust_icon_bolt">बिजली</string>
+    <string name="ov_cust_icon_bookmark">स्लॉट</string>
+    <string name="ov_cust_icon_camera">स्नैपशॉट</string>
+    <string name="ov_cust_icon_ff">तेज करें</string>
+    <string name="ov_cust_icon_flash">टर्बो</string>
+    <string name="ov_cust_icon_gamepad">गेमपैड</string>
+    <string name="ov_cust_icon_heart">दिल</string>
+    <string name="ov_cust_icon_history">रीवाइंड</string>
+    <string name="ov_cust_icon_load">लोड करें</string>
+    <string name="ov_cust_icon_menu">मेनू</string>
+    <string name="ov_cust_icon_play">शुरू</string>
+    <string name="ov_cust_icon_reset">रीसेट</string>
+    <string name="ov_cust_icon_save">सहेजें</string>
+    <string name="ov_cust_icon_shield">ढाल</string>
+    <string name="ov_cust_icon_star">तारा</string>
+    <string name="ov_cust_icon_target">लक्ष्य</string>
+    <string name="ov_cust_icon_text">पाठ</string>
+    <string name="ov_cust_icon_tune">सेटिंग</string>
+    <string name="ov_cust_icons_title">बटन और हॉटकी आइकन</string>
+    <string name="ov_cust_stick_arcade_octo">अष्टकोणीय गेट</string>
+    <string name="ov_cust_stick_classic">क्लासिक 3D</string>
+    <string name="ov_cust_stick_minimal_dot">न्यूनतम डॉट</string>
+    <string name="ov_cust_stick_neon_ring">नियॉन रिंग</string>
+    <string name="ov_cust_stick_style_title">एनालॉग स्टिक शैली</string>
+    <string name="ov_cust_stick_tactile_concave">अवतल ग्रिप</string>
+    <string name="sgw_sort_installed_first">इंस्टॉल पहले</string>
+    <string name="sgw_sort_size_asc">आकार (सबसे छोटा)</string>
+</resources>

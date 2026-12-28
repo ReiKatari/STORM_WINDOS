@@ -913,7 +913,7 @@ fun RomListRow(
             ) {
                 Icon(
                     imageVector = Icons.Filled.MoreVert,
-                    contentDescription = null,
+                    contentDescription = stringResource(R.string.more_options),
                     tint = colors.text3,
                     modifier = Modifier.size(19.dp),
                 )

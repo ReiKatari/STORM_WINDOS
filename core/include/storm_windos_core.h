@@ -21,7 +21,7 @@ extern "C" {
   #define STORM_WINDOS_API __attribute__((visibility("default")))
 #endif
 
-#define STORM_WINDOS_VERSION_STRING "1.10.16"
+#define STORM_WINDOS_VERSION_STRING "1.10.17"
 
 /* Target platforms (10 supported systems) */
 enum {
@@ -156,6 +156,7 @@ STORM_WINDOS_API void    storm_windos_set_upscale(StormWindosContext* ctx, int32
 STORM_WINDOS_API int32_t storm_windos_copy_upscaled_frame(const StormWindosContext* ctx, uint32_t* dst, int32_t max_pixels, int32_t pixel_format, int32_t* out_w, int32_t* out_h);
 STORM_WINDOS_API void    storm_windos_get_audio_info(const StormWindosContext* ctx, StormWindosAudioInfo* out_info);
 STORM_WINDOS_API int32_t storm_windos_read_audio(StormWindosContext* ctx, int16_t* dst_stereo, int32_t max_frames);
+STORM_WINDOS_API void    storm_windos_set_fast_forward(StormWindosContext* ctx, float mult);
 
 /* Input: Gamepad, Full Keyboard, Mouse */
 STORM_WINDOS_API void storm_windos_set_gamepad_state(StormWindosContext* ctx, int32_t port, uint32_t buttons_mask, int16_t lx, int16_t ly, int16_t rx, int16_t ry);

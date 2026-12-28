@@ -46,6 +46,7 @@ object WindosPrefs {
     val stormCompilerProfileState = mutableStateOf(NativeCore.COMPILER_PROFILE_AUTO)
     val showCompilerTelemetryState = mutableStateOf(false)
     val showFpsCounterState = mutableStateOf(false)
+    val fpsCounterPositionState = mutableIntStateOf(0)
     val enable3dChassisState = mutableStateOf(false)
     val autoSkinBezelOrientationState = mutableStateOf(false)
     val showTouchControlsState = mutableStateOf(true)
@@ -53,8 +54,12 @@ object WindosPrefs {
     val keepHotkeysOnGamepadState = mutableStateOf(true)
     val fastForwardModeState = mutableStateOf("hold") // "hold" or "toggle"
     val fastForwardSpeedState = mutableIntStateOf(3)
-    val fastForwardMultiplierState = mutableStateOf(3.0f) // 1.5x .. 8.0x
+    val fastForwardMultiplierState = mutableStateOf(3.0f) // 0.5x .. 6.0x, 16.0f = MAX
     val rewindSpeedState = mutableStateOf(1.0f) // 0.5x .. 4.0x
+    val runAheadFramesState = mutableIntStateOf(0)
+    val autoSaveOnExitState = mutableStateOf(false)
+    val autoLoadOnLaunchState = mutableStateOf(false)
+    val periodicAutoSaveMinState = mutableIntStateOf(0)
     val swapPlayersState = mutableStateOf(false)
     val adpfEnabledState = mutableStateOf(true)
     val pinBigCoresState = mutableStateOf(true)
@@ -208,6 +213,7 @@ object WindosPrefs {
                 .apply()
         }
         showFpsCounterState.value = prefs.getBoolean("show_fps_counter", false)
+        fpsCounterPositionState.intValue = prefs.getInt("fps_counter_position", 0).coerceIn(0, 3)
         if (!prefs.getBoolean("v130_disable_3d_chassis_default", false)) {
             prefs.edit()
                 .putBoolean("enable_3d_chassis", false)
@@ -224,12 +230,20 @@ object WindosPrefs {
         hideTouchOnGamepadState.value = prefs.getBoolean("hide_touch_on_gamepad", true)
         keepHotkeysOnGamepadState.value = prefs.getBoolean("keep_hotkeys_on_gamepad", true)
         fastForwardModeState.value = prefs.getString("fast_forward_mode", "hold") ?: "hold"
-        fastForwardSpeedState.intValue = prefs.getInt("fast_forward_speed", 3).coerceIn(2, 8)
-        fastForwardMultiplierState.value = prefs.getFloat(
+        fastForwardSpeedState.intValue = prefs.getInt("fast_forward_speed", 3).coerceIn(1, 16)
+        val rawFfMult = prefs.getFloat(
             "fast_forward_multiplier",
             fastForwardSpeedState.intValue.toFloat(),
-        ).coerceIn(1.5f, 8.0f)
+        )
+        fastForwardMultiplierState.value = when {
+            rawFfMult <= 0f || rawFfMult >= 10.0f -> 16.0f
+            else -> rawFfMult.coerceIn(0.5f, 6.0f)
+        }
         rewindSpeedState.value = prefs.getFloat("rewind_speed", 1.0f).coerceIn(0.5f, 4.0f)
+        runAheadFramesState.intValue = prefs.getInt("run_ahead_frames", 0).coerceIn(0, 3)
+        autoSaveOnExitState.value = prefs.getBoolean("auto_save_state_on_exit", false)
+        autoLoadOnLaunchState.value = prefs.getBoolean("auto_load_state_on_launch", false)
+        periodicAutoSaveMinState.intValue = prefs.getInt("periodic_auto_save_interval_minutes", 0).coerceAtLeast(0)
         swapPlayersState.value = prefs.getBoolean("swap_players", false)
         adpfEnabledState.value = prefs.getBoolean("adpf_enabled", true)
         pinBigCoresState.value = prefs.getBoolean("pin_big_cores", true)
@@ -389,21 +403,24 @@ object WindosPrefs {
         if (::prefs.isInitialized) prefs.edit().putString("fast_forward_mode", norm).apply()
     }
 
+    fun setFpsCounterPosition(pos: Int) {
+        val clamped = pos.coerceIn(0, 3)
+        fpsCounterPositionState.intValue = clamped
+        if (::prefs.isInitialized) prefs.edit().putInt("fps_counter_position", clamped).apply()
+    }
+
     fun setFastForwardSpeed(speed: Int) {
-        val clamped = speed.coerceIn(2, 8)
-        fastForwardSpeedState.intValue = clamped
-        fastForwardMultiplierState.value = clamped.toFloat()
-        if (::prefs.isInitialized) {
-            prefs.edit()
-                .putInt("fast_forward_speed", clamped)
-                .putFloat("fast_forward_multiplier", clamped.toFloat())
-                .apply()
-        }
+        val mult = if (speed <= 0 || speed >= 10) 16.0f else speed.coerceIn(1, 6).toFloat()
+        setFastForwardMultiplier(mult)
     }
 
     fun setFastForwardMultiplier(multiplier: Float) {
-        val clamped = if (multiplier.isNaN()) 3.0f else multiplier.coerceIn(1.5f, 8.0f)
-        val intStep = kotlin.math.round(clamped).toInt().coerceIn(2, 8)
+        val clamped = when {
+            multiplier.isNaN() -> 3.0f
+            multiplier <= 0f || multiplier >= 10.0f -> 16.0f
+            else -> multiplier.coerceIn(0.5f, 6.0f)
+        }
+        val intStep = if (clamped >= 10.0f) 16 else kotlin.math.round(clamped).toInt().coerceIn(1, 6)
         fastForwardMultiplierState.value = clamped
         fastForwardSpeedState.intValue = intStep
         if (::prefs.isInitialized) {

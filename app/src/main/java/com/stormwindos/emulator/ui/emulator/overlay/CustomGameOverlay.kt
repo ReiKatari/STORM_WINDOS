@@ -1025,9 +1025,6 @@ fun CustomProfileEditorOverlay(
                             fontWeight = FontWeight.Bold,
                             modifier = Modifier.weight(1f),
                         )
-                        IconButton(onClick = { showTemplatePicker = false }, modifier = Modifier.size(28.dp)) {
-                            Icon(Icons.Rounded.Close, contentDescription = null, tint = colors.text)
-                        }
                     }
                     GameProfileTemplateId.entries.forEach { tpl ->
                         Box(
@@ -1138,13 +1135,13 @@ private fun WidgetInspectorSheet(
                 modifier = Modifier.weight(1f),
             )
             IconButton(onClick = onDuplicate, modifier = Modifier.size(28.dp)) {
-                Icon(Icons.Rounded.ContentCopy, contentDescription = null, tint = Color(0xFF38BDF8), modifier = Modifier.size(17.dp))
+                Icon(Icons.Rounded.ContentCopy, contentDescription = stringResource(R.string.profile_duplicate), tint = Color(0xFF38BDF8), modifier = Modifier.size(17.dp))
             }
             IconButton(onClick = onDelete, modifier = Modifier.size(28.dp)) {
-                Icon(Icons.Rounded.Delete, contentDescription = null, tint = colors.red, modifier = Modifier.size(18.dp))
+                Icon(Icons.Rounded.Delete, contentDescription = stringResource(R.string.vk_mgr_delete), tint = colors.red, modifier = Modifier.size(18.dp))
             }
             IconButton(onClick = onClose, modifier = Modifier.size(28.dp)) {
-                Icon(Icons.Rounded.Close, contentDescription = null, tint = colors.text, modifier = Modifier.size(18.dp))
+                Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.close), tint = colors.text, modifier = Modifier.size(18.dp))
             }
         }
 
@@ -1694,9 +1691,6 @@ fun GameControlProfileManagerDialog(
                         fontWeight = FontWeight.Bold,
                         modifier = Modifier.weight(1f),
                     )
-                    IconButton(onClick = onDismiss, modifier = Modifier.size(28.dp)) {
-                        Icon(Icons.Rounded.Close, contentDescription = null, tint = colors.text)
-                    }
                 }
 
                 // Mode Switch: Standard vs Per-Game Custom

@@ -33,6 +33,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import com.stormwindos.emulator.ui.common.StormPopupImmersiveEffect
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -248,6 +249,7 @@ fun <T> StormIconDropdown(
                 .background(colors.surface)
                 .border(1.dp, colors.line, RoundedCornerShape(10.dp)),
         ) {
+            StormPopupImmersiveEffect()
             options.forEach { opt ->
                 val isSelected = opt.value == selectedValue
                 DropdownMenuItem(

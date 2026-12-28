@@ -275,7 +275,7 @@ fun RetroAchievementsSettingsContent(
                             IconButton(onClick = { showPassword = !showPassword }) {
                                 Icon(
                                     if (showPassword) Icons.Filled.VisibilityOff else Icons.Filled.Visibility,
-                                    contentDescription = null,
+                                    contentDescription = stringResource(R.string.ra_password),
                                     tint = colors.text,
                                 )
                             }
@@ -587,9 +587,6 @@ fun RetroAchievementsAccountDialog(
                             color = if (profile.connected) Color(0xFF22C55E) else colors.text2,
                             fontSize = 12.sp,
                         )
-                    }
-                    IconButton(onClick = onDismiss) {
-                        Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.close), tint = colors.text)
                     }
                 }
                 Box(Modifier.fillMaxWidth().height(1.dp).background(colors.line))

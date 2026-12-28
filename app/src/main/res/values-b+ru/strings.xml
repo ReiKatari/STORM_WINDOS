@@ -1503,4 +1503,27 @@
     <string name="storm_walkthrough_applied">Чит включен в игре</string>
     <string name="storm_walkthrough_open">Открыть</string>
     <string name="storm_walkthrough_opacity">Прозрачность</string>
+    <string name="fps_position_title">Позиция счетчика FPS</string>
+    <string name="fps_pos_top_left">Сверху слева</string>
+    <string name="fps_pos_top_right">Сверху справа</string>
+    <string name="fps_pos_bottom_left">Снизу слева</string>
+    <string name="fps_pos_bottom_right">Снизу справа</string>
+    <string name="more_options">Дополнительно</string>
+    <string name="clear">Очистить</string>
+    <string name="overlay_ctrl_mouse_sens">Чувствительность мыши</string>
+    <string name="overlay_ctrl_show_controls">Показывать виртуальное управление</string>
+    <string name="overlay_ctrl_direct_mouse">Режим прямой сенсорной мыши</string>
+    <string name="overlay_ctrl_left_ctrl_mode">Левый элемент управления</string>
+    <string name="overlay_ctrl_left_ctrl_dpad">Крестовина</string>
+    <string name="overlay_ctrl_left_ctrl_stick">Виртуальный стик</string>
+    <string name="overlay_ctrl_left_ctrl_float">Плавающий стик</string>
+    <string name="overlay_ctrl_left_handed">Режим для левши (зеркало)</string>
+    <string name="overlay_ctrl_hotkey_bar_buttons">Кнопки на верхней панели</string>
+    <string name="overlay_ctrl_hk_menu">Пауза / Меню</string>
+    <string name="overlay_ctrl_hk_rewind">Перемотка назад</string>
+    <string name="overlay_ctrl_hk_ff">Ускорение</string>
+    <string name="overlay_ctrl_hk_qsave">Быстрое сохранение</string>
+    <string name="overlay_ctrl_hk_qload">Быстрая загрузка</string>
+    <string name="overlay_ctrl_hk_shot">Скриншот</string>
+    <string name="profile_duplicate">Дублировать</string>
 </resources>

@@ -76,6 +76,7 @@ import com.stormwindos.emulator.common.persistSafTreePermission
 import com.stormwindos.emulator.data.ShaderRepository
 import com.stormwindos.emulator.ui.common.OffscreenGlesPreviewEngine
 import com.stormwindos.emulator.ui.common.SettingsDialogScaffold
+import com.stormwindos.emulator.ui.common.StormPopupImmersiveEffect
 import com.stormwindos.emulator.ui.theme.SpaceGrotesk
 import com.stormwindos.emulator.ui.theme.WatermelonColors
 import com.stormwindos.emulator.ui.theme.WatermelonMono
@@ -569,6 +570,7 @@ fun StormShaderGalleryDialog(
                     onDismissRequest = { catMenuExpanded = false },
                     modifier = Modifier.background(colors.surface),
                 ) {
+                    StormPopupImmersiveEffect()
                     categories.forEach { (catId, catLabel) ->
                         val isCur = selectedCategory == catId
                         DropdownMenuItem(

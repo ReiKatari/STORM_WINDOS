@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="a11y_hotkey_ff">Ускорение и выбор скорости</string>
+    <string name="a11y_hotkey_load">Быстрая загрузка</string>
+    <string name="a11y_hotkey_menu">Открыть меню паузы</string>
+    <string name="a11y_hotkey_mode">Сменить режим левого управления</string>
+    <string name="a11y_hotkey_more">Дополнительные инструменты</string>
+    <string name="a11y_hotkey_rewind">Перемотка назад</string>
+    <string name="a11y_hotkey_save">Быстрое сохранение</string>
+    <string name="a11y_hotkey_screenshot">Сделать снимок экрана</string>
+    <string name="a11y_hotkey_swap">Поменять местами левую и правую стороны</string>
+    <string name="ff_speed_unlimited">MAX</string>
+    <string name="ov_cust_accent_title">ЦВЕТ КНОПОК И ПОДСВЕТКИ</string>
+    <string name="ov_cust_hk_circle">Круглые</string>
+    <string name="ov_cust_hk_minimal">Минимальные</string>
+    <string name="ov_cust_hk_pill">Капсулы</string>
+    <string name="ov_cust_hk_rounded_square">Квадратные</string>
+    <string name="ov_cust_hotkey_style_title">СТИЛЬ ГОРЯЧИХ КЛАВИШ</string>
+    <string name="ov_cust_icon_bolt">Молния</string>
+    <string name="ov_cust_icon_bookmark">Слот</string>
+    <string name="ov_cust_icon_camera">Снимок</string>
+    <string name="ov_cust_icon_ff">Ускорение</string>
+    <string name="ov_cust_icon_flash">Турбо</string>
+    <string name="ov_cust_icon_gamepad">Геймпад</string>
+    <string name="ov_cust_icon_heart">Сердце</string>
+    <string name="ov_cust_icon_history">Отмотка</string>
+    <string name="ov_cust_icon_load">Загрузить</string>
+    <string name="ov_cust_icon_menu">Меню</string>
+    <string name="ov_cust_icon_play">Пуск</string>
+    <string name="ov_cust_icon_reset">Сброс</string>
+    <string name="ov_cust_icon_save">Сохранить</string>
+    <string name="ov_cust_icon_shield">Щит</string>
+    <string name="ov_cust_icon_star">Звезда</string>
+    <string name="ov_cust_icon_target">Прицел</string>
+    <string name="ov_cust_icon_text">Текст</string>
+    <string name="ov_cust_icon_tune">Настройки</string>
+    <string name="ov_cust_icons_title">ИКОНКИ КНОПОК И ГОРЯЧИХ КЛАВИШ</string>
+    <string name="ov_cust_stick_arcade_octo">Октагон (Аркада)</string>
+    <string name="ov_cust_stick_classic">Классика 3D</string>
+    <string name="ov_cust_stick_minimal_dot">Минимализм</string>
+    <string name="ov_cust_stick_neon_ring">Неоновое кольцо</string>
+    <string name="ov_cust_stick_style_title">СТИЛЬ СТИКОВ</string>
+    <string name="ov_cust_stick_tactile_concave">Вогнутый хват</string>
+    <string name="sgw_sort_installed_first">Сначала установленные</string>
+    <string name="sgw_sort_size_asc">Размер (сначала маленькие)</string>
+</resources>

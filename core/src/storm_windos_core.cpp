@@ -436,6 +436,7 @@ struct StormWindosContext {
     int32_t frame_h = 240;
     int32_t upscale_scale = 1;
     int32_t upscale_mode = 0;
+    std::atomic<float> fast_forward_mult{1.0f};
     uint32_t frame_pixel_format = RETRO_PIXEL_FORMAT_XRGB8888;
     double fps = 60.0;
     float aspect_ratio = 4.0f / 3.0f;
@@ -1733,6 +1734,12 @@ STORM_WINDOS_API int32_t storm_windos_copy_upscaled_frame(const StormWindosConte
     storm_compiler_upscale_nearest(src_ptr, sw, sh, eff_scale, dst, dw,
                                    pixel_format == STORM_PIXEL_FORMAT_BGRA8888 ? 1 : 0);
     return dw * dh;
+}
+
+STORM_WINDOS_API void storm_windos_set_fast_forward(StormWindosContext* ctx, float mult) {
+    if (!ctx) return;
+    const float clamped = (mult <= 0.0f || !(mult == mult)) ? 16.0f : std::clamp(mult, 0.25f, 16.0f);
+    ctx->fast_forward_mult.store(clamped, std::memory_order_release);
 }
 
 STORM_WINDOS_API void storm_windos_get_audio_info(const StormWindosContext* ctx, StormWindosAudioInfo* out_info) {

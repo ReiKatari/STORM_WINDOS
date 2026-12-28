@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="a11y_hotkey_ff">Avance rapido y velocidad</string>
+    <string name="a11y_hotkey_load">Carga rapida</string>
+    <string name="a11y_hotkey_menu">Abrir menu de pausa</string>
+    <string name="a11y_hotkey_mode">Cambiar modo de control izquierdo</string>
+    <string name="a11y_hotkey_more">Mas controles y herramientas</string>
+    <string name="a11y_hotkey_rewind">Rebobinar</string>
+    <string name="a11y_hotkey_save">Guardado rapido</string>
+    <string name="a11y_hotkey_screenshot">Capturar pantalla</string>
+    <string name="a11y_hotkey_swap">Intercambiar controles izquierdo y derecho</string>
+    <string name="ff_speed_unlimited">MAX</string>
+    <string name="ov_cust_accent_title">COLOR DE ACENTO DE CONTROLES</string>
+    <string name="ov_cust_hk_circle">Circulares</string>
+    <string name="ov_cust_hk_minimal">Minimalista</string>
+    <string name="ov_cust_hk_pill">Capsulas</string>
+    <string name="ov_cust_hk_rounded_square">Cuadrado redondeado</string>
+    <string name="ov_cust_hotkey_style_title">ESTILO DE ATAJOS</string>
+    <string name="ov_cust_icon_bolt">Rayo</string>
+    <string name="ov_cust_icon_bookmark">Ranura</string>
+    <string name="ov_cust_icon_camera">Captura</string>
+    <string name="ov_cust_icon_ff">Acelerar</string>
+    <string name="ov_cust_icon_flash">Turbo</string>
+    <string name="ov_cust_icon_gamepad">Mando</string>
+    <string name="ov_cust_icon_heart">Corazon</string>
+    <string name="ov_cust_icon_history">Rebobinar</string>
+    <string name="ov_cust_icon_load">Cargar</string>
+    <string name="ov_cust_icon_menu">Menu</string>
+    <string name="ov_cust_icon_play">Iniciar</string>
+    <string name="ov_cust_icon_reset">Reiniciar</string>
+    <string name="ov_cust_icon_save">Guardar</string>
+    <string name="ov_cust_icon_shield">Escudo</string>
+    <string name="ov_cust_icon_star">Estrella</string>
+    <string name="ov_cust_icon_target">Mira</string>
+    <string name="ov_cust_icon_text">Texto</string>
+    <string name="ov_cust_icon_tune">Ajustar</string>
+    <string name="ov_cust_icons_title">ICONOS DE BOTONES Y ATAJOS</string>
+    <string name="ov_cust_stick_arcade_octo">Octagonal Arcade</string>
+    <string name="ov_cust_stick_classic">Clasico 3D</string>
+    <string name="ov_cust_stick_minimal_dot">Minimalista</string>
+    <string name="ov_cust_stick_neon_ring">Anillo neon</string>
+    <string name="ov_cust_stick_style_title">ESTILO DEL STICK ANALOGICO</string>
+    <string name="ov_cust_stick_tactile_concave">Agarre concavo</string>
+    <string name="sgw_sort_installed_first">Instalados primero</string>
+    <string name="sgw_sort_size_asc">Tamano (menor)</string>
+</resources>

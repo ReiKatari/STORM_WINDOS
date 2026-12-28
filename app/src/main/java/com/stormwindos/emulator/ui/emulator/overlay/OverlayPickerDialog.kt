@@ -155,232 +155,6 @@ private fun OverlayLayoutPreset.localizedLabel(): String = when (this) {
     OverlayLayoutPreset.CUSTOM -> stringResource(R.string.preset_custom)
 }
 
-private fun activeAppLang(): String {
-    val appLoc = AppCompatDelegate.getApplicationLocales()
-    val locale = if (!appLoc.isEmpty) appLoc[0] else Locale.getDefault()
-    return (locale?.language ?: "en").lowercase(Locale.ROOT)
-}
-
-private fun localizedOverlayControlText(key: String): String {
-    return when (activeAppLang()) {
-        "ru" -> when (key) {
-            "mouse_sens" -> "Чувствительность мыши"
-            "show_controls" -> "Показывать виртуальное управление"
-            "direct_mouse" -> "Режим прямой сенсорной мыши"
-            "left_ctrl_mode" -> "Левый элемент управления"
-            "left_ctrl_dpad" -> "Крестовина"
-            "left_ctrl_stick" -> "Виртуальный стик"
-            "left_ctrl_float" -> "Плавающий стик"
-            "left_handed" -> "Режим для левши (зеркало)"
-            "hotkey_bar_buttons" -> "Кнопки на верхней панели"
-            "hk_menu" -> "Пауза / Меню"
-            "hk_rewind" -> "Перемотка назад"
-            "hk_ff" -> "Ускорение"
-            "hk_qsave" -> "Быстрое сохранение"
-            "hk_qload" -> "Быстрая загрузка"
-            "hk_shot" -> "Скриншот"
-            else -> key
-        }
-        "es" -> when (key) {
-            "mouse_sens" -> "Sensibilidad del raton"
-            "show_controls" -> "Mostrar controles virtuales"
-            "direct_mouse" -> "Modo raton tactil directe"
-            "left_ctrl_mode" -> "Control izquierdo"
-            "left_ctrl_dpad" -> "Cruceta"
-            "left_ctrl_stick" -> "Stick virtual"
-            "left_ctrl_float" -> "Stick flotante"
-            "left_handed" -> "Diseno para zurdos (espejo)"
-            "hotkey_bar_buttons" -> "Botones de barra superior"
-            "hk_menu" -> "Pausa / Menu"
-            "hk_rewind" -> "Rebobinar"
-            "hk_ff" -> "Avance rapido"
-            "hk_qsave" -> "Guardado rapido"
-            "hk_qload" -> "Carga rapida"
-            "hk_shot" -> "Captura"
-            else -> key
-        }
-        "fr" -> when (key) {
-            "mouse_sens" -> "Sensibilite de la souris"
-            "show_controls" -> "Afficher les controles virtuels"
-            "direct_mouse" -> "Mode souris tactile directe"
-            "left_ctrl_mode" -> "Controle gauche"
-            "left_ctrl_dpad" -> "Croix"
-            "left_ctrl_stick" -> "Stick virtuel"
-            "left_ctrl_float" -> "Stick flottant"
-            "left_handed" -> "Mode gaucher (miroir)"
-            "hotkey_bar_buttons" -> "Raccourcis barre superieure"
-            "hk_menu" -> "Pause / Menu"
-            "hk_rewind" -> "Rembobiner"
-            "hk_ff" -> "Avance rapide"
-            "hk_qsave" -> "Sauvegarde rapide"
-            "hk_qload" -> "Chargement rapide"
-            "hk_shot" -> "Capture"
-            else -> key
-        }
-        "de" -> when (key) {
-            "mouse_sens" -> "Mausempfindlichkeit"
-            "show_controls" -> "Virtuelle Steuerung anzeigen"
-            "direct_mouse" -> "Direkter Touch-Maus-Modus"
-            "left_ctrl_mode" -> "Linke Steuerung"
-            "left_ctrl_dpad" -> "Steuerkreuz"
-            "left_ctrl_stick" -> "Virtueller Stick"
-            "left_ctrl_float" -> "Schwebender Stick"
-            "left_handed" -> "Linkshaender-Layout (Spiegel)"
-            "hotkey_bar_buttons" -> "Tasten der oberen Leiste"
-            "hk_menu" -> "Pause / Menue"
-            "hk_rewind" -> "Zurueckspulen"
-            "hk_ff" -> "Vorspulen"
-            "hk_qsave" -> "Schnellspeichern"
-            "hk_qload" -> "Schnellladen"
-            "hk_shot" -> "Bildschirmfoto"
-            else -> key
-        }
-        "it" -> when (key) {
-            "mouse_sens" -> "Sensibilita del mouse"
-            "show_controls" -> "Mostra controlli virtuali"
-            "direct_mouse" -> "Modalita mouse touch diretto"
-            "left_ctrl_mode" -> "Controllo sinistro"
-            "left_ctrl_dpad" -> "Croce direzionale"
-            "left_ctrl_stick" -> "Stick virtuale"
-            "left_ctrl_float" -> "Stick fluttuante"
-            "left_handed" -> "Layout per mancini (specchio)"
-            "hotkey_bar_buttons" -> "Tasti barra superiore"
-            "hk_menu" -> "Pausa / Menu"
-            "hk_rewind" -> "Riavvolgi"
-            "hk_ff" -> "Avanti veloce"
-            "hk_qsave" -> "Salvataggio rapido"
-            "hk_qload" -> "Caricamento rapido"
-            "hk_shot" -> "Schermata"
-            else -> key
-        }
-        "pt" -> when (key) {
-            "mouse_sens" -> "Sensibilidade do mouse"
-            "show_controls" -> "Mostrar controles virtuais"
-            "direct_mouse" -> "Modo mouse toque direto"
-            "left_ctrl_mode" -> "Controle esquerdo"
-            "left_ctrl_dpad" -> "Direcional"
-            "left_ctrl_stick" -> "Stick virtual"
-            "left_ctrl_float" -> "Stick flutuante"
-            "left_handed" -> "Modo canhoto (espelho)"
-            "hotkey_bar_buttons" -> "Atalhos da barra superior"
-            "hk_menu" -> "Pausa / Menu"
-            "hk_rewind" -> "Retroceder"
-            "hk_ff" -> "Avanco rapido"
-            "hk_qsave" -> "Salvamento rapido"
-            "hk_qload" -> "Carregamento rapido"
-            "hk_shot" -> "Captura de tela"
-            else -> key
-        }
-        "ja" -> when (key) {
-            "mouse_sens" -> "マウス感度"
-            "show_controls" -> "仮想コントローラーを表示"
-            "direct_mouse" -> "ダイレクトタッチマウス"
-            "left_ctrl_mode" -> "左操作モード"
-            "left_ctrl_dpad" -> "十字キー"
-            "left_ctrl_stick" -> "仮想スティック"
-            "left_ctrl_float" -> "フローティングスティック"
-            "left_handed" -> "左利きレイアウト"
-            "hotkey_bar_buttons" -> "上部バーボタン"
-            "hk_menu" -> "一時停止 / メニュー"
-            "hk_rewind" -> "巻き戻し"
-            "hk_ff" -> "早送り"
-            "hk_qsave" -> "クイックセーブ"
-            "hk_qload" -> "クイックロード"
-            "hk_shot" -> "スクリーンショット"
-            else -> key
-        }
-        "ko" -> when (key) {
-            "mouse_sens" -> "마우스 감도"
-            "show_controls" -> "가상 컨트롤 표시"
-            "direct_mouse" -> "직접 터치 마우스 모드"
-            "left_ctrl_mode" -> "왼쪽 컨트롤 모드"
-            "left_ctrl_dpad" -> "십자 패드"
-            "left_ctrl_stick" -> "가상 스틱"
-            "left_ctrl_float" -> "플로팅 스틱"
-            "left_handed" -> "왼손잡이 레이아웃"
-            "hotkey_bar_buttons" -> "상단 바 핫키"
-            "hk_menu" -> "일시정지 / 메뉴"
-            "hk_rewind" -> "되감기"
-            "hk_ff" -> "빨리 감기"
-            "hk_qsave" -> "빠른 저장"
-            "hk_qload" -> "빠른 불러오기"
-            "hk_shot" -> "스크린샷"
-            else -> key
-        }
-        "zh" -> when (key) {
-            "mouse_sens" -> "鼠标灵敏度"
-            "show_controls" -> "显示虚拟按键"
-            "direct_mouse" -> "直接触控鼠标模式"
-            "left_ctrl_mode" -> "左侧控制模式"
-            "left_ctrl_dpad" -> "十字方向键"
-            "left_ctrl_stick" -> "虚拟摇杆"
-            "left_ctrl_float" -> "浮动摇杆"
-            "left_handed" -> "左手模式 (镜像)"
-            "hotkey_bar_buttons" -> "顶部快捷键"
-            "hk_menu" -> "暂停 / 菜单"
-            "hk_rewind" -> "倒带"
-            "hk_ff" -> "快进"
-            "hk_qsave" -> "即时存档"
-            "hk_qload" -> "即时读档"
-            "hk_shot" -> "截图"
-            else -> key
-        }
-        "hi" -> when (key) {
-            "mouse_sens" -> "माउस संवेदनशीलता"
-            "show_controls" -> "वर्चुअल नियंत्रण दिखाएं"
-            "direct_mouse" -> "डायरेक्ट टच माउस मोड"
-            "left_ctrl_mode" -> "बायां नियंत्रण मोड"
-            "left_ctrl_dpad" -> "डी-पैड"
-            "left_ctrl_stick" -> "वर्चुअल स्टिक"
-            "left_ctrl_float" -> "फ्लोटिंग स्टिक"
-            "left_handed" -> "बाएं हाथ का लेआउट"
-            "hotkey_bar_buttons" -> "शीर्ष बार बटन"
-            "hk_menu" -> "पॉज / मेनू"
-            "hk_rewind" -> "रिवाइंड"
-            "hk_ff" -> "फास्ट फॉरवर्ड"
-            "hk_qsave" -> "त्वरित सहेजें"
-            "hk_qload" -> "त्वरित लोड"
-            "hk_shot" -> "स्क्रीनशॉट"
-            else -> key
-        }
-        "id", "in" -> when (key) {
-            "mouse_sens" -> "Sensitivitas Mouse"
-            "show_controls" -> "Tampilkan Kontrol Virtual"
-            "direct_mouse" -> "Mode Mouse Sentuh Langsung"
-            "left_ctrl_mode" -> "Mode Kontrol Kiri"
-            "left_ctrl_dpad" -> "D-Pad"
-            "left_ctrl_stick" -> "Stik Virtual"
-            "left_ctrl_float" -> "Stik Mengambang"
-            "left_handed" -> "Tata Letak Kidal"
-            "hotkey_bar_buttons" -> "Tombol Bilah Atas"
-            "hk_menu" -> "Jeda / Menu"
-            "hk_rewind" -> "Putar Balik"
-            "hk_ff" -> "Maju Cepat"
-            "hk_qsave" -> "Simpan Cepat"
-            "hk_qload" -> "Muat Cepat"
-            "hk_shot" -> "Tangkapan Layar"
-            else -> key
-        }
-        else -> when (key) {
-            "mouse_sens" -> "Mouse Sensitivity"
-            "show_controls" -> "Show Virtual Controls"
-            "direct_mouse" -> "Direct Touch Mouse Mode"
-            "left_ctrl_mode" -> "Left Control Mode"
-            "left_ctrl_dpad" -> "D-Pad"
-            "left_ctrl_stick" -> "Virtual Stick"
-            "left_ctrl_float" -> "Floating Stick"
-            "left_handed" -> "Left-Handed Layout (Mirror)"
-            "hotkey_bar_buttons" -> "Top Bar Hotkeys"
-            "hk_menu" -> "Pause / Menu"
-            "hk_rewind" -> "Rewind"
-            "hk_ff" -> "Fast Forward"
-            "hk_qsave" -> "Quick Save"
-            "hk_qload" -> "Quick Load"
-            "hk_shot" -> "Screenshot"
-            else -> key
-        }
-    }
-}
 
 @Composable
 fun OverlayPickerDialog(
@@ -958,7 +732,7 @@ fun OverlayPickerDialog(
                     )
 
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text(localizedOverlayControlText("mouse_sens"), color = colors.text, fontSize = 13.sp)
+                        Text(stringResource(R.string.overlay_ctrl_mouse_sens), color = colors.text, fontSize = 13.sp)
                         Text("${String.format(Locale.US, "%.2f", profile.mouseSensitivity)}x", color = colors.green, fontFamily = WatermelonMono, fontSize = 12.sp)
                     }
                     Slider(
@@ -969,7 +743,7 @@ fun OverlayPickerDialog(
                     )
 
                     Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Text(localizedOverlayControlText("show_controls"), color = colors.text, fontSize = 13.sp, modifier = Modifier.weight(1f))
+                        Text(stringResource(R.string.overlay_ctrl_show_controls), color = colors.text, fontSize = 13.sp, modifier = Modifier.weight(1f))
                         WatermelonSwitch(
                             checked = profile.showVirtualControls,
                             onCheckedChange = { c -> updateProfile { it.copy(showVirtualControls = c) } },
@@ -985,7 +759,7 @@ fun OverlayPickerDialog(
                     }
 
                     Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Text(localizedOverlayControlText("direct_mouse"), color = colors.text, fontSize = 13.sp, modifier = Modifier.weight(1f))
+                        Text(stringResource(R.string.overlay_ctrl_direct_mouse), color = colors.text, fontSize = 13.sp, modifier = Modifier.weight(1f))
                         WatermelonSwitch(
                             checked = profile.directTouchMouse,
                             onCheckedChange = { c -> updateProfile { it.copy(directTouchMouse = c) } },
@@ -993,11 +767,11 @@ fun OverlayPickerDialog(
                     }
 
                     // 3 Left Control Modes (D-Pad <-> Virtual Stick <-> Floating Stick) & Left-Handed Mirror
-                    Text(localizedOverlayControlText("left_ctrl_mode"), color = colors.text2, fontFamily = WatermelonMono, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.overlay_ctrl_left_ctrl_mode), color = colors.text2, fontFamily = WatermelonMono, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                     val ctrlModes = listOf(
-                        0 to localizedOverlayControlText("left_ctrl_dpad"),
-                        1 to localizedOverlayControlText("left_ctrl_stick"),
-                        2 to localizedOverlayControlText("left_ctrl_float"),
+                        0 to stringResource(R.string.overlay_ctrl_left_ctrl_dpad),
+                        1 to stringResource(R.string.overlay_ctrl_left_ctrl_stick),
+                        2 to stringResource(R.string.overlay_ctrl_left_ctrl_float),
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Max)) {
                         ctrlModes.forEach { (modeId, label) ->
@@ -1034,21 +808,21 @@ fun OverlayPickerDialog(
                     }
 
                     Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Text(localizedOverlayControlText("left_handed"), color = colors.text, fontSize = 13.sp, modifier = Modifier.weight(1f))
+                        Text(stringResource(R.string.overlay_ctrl_left_handed), color = colors.text, fontSize = 13.sp, modifier = Modifier.weight(1f))
                         WatermelonSwitch(
                             checked = profile.leftHanded,
                             onCheckedChange = { c -> updateProfile { it.copy(leftHanded = c) } },
                         )
                     }
 
-                    Text(localizedOverlayControlText("hotkey_bar_buttons"), color = colors.text2, fontFamily = WatermelonMono, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.overlay_ctrl_hotkey_bar_buttons), color = colors.text2, fontFamily = WatermelonMono, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                     val dockToggles = listOf(
-                        Triple("menu", localizedOverlayControlText("hk_menu"), profile.showMenuBtn),
-                        Triple("rewind", localizedOverlayControlText("hk_rewind"), profile.showRewindBtn),
-                        Triple("ff", localizedOverlayControlText("hk_ff"), profile.showFastForwardBtn),
-                        Triple("qsave", localizedOverlayControlText("hk_qsave"), profile.showQuickSaveBtn),
-                        Triple("qload", localizedOverlayControlText("hk_qload"), profile.showQuickLoadBtn),
-                        Triple("shot", localizedOverlayControlText("hk_shot"), profile.showScreenshotBtn),
+                        Triple("menu", stringResource(R.string.overlay_ctrl_hk_menu), profile.showMenuBtn),
+                        Triple("rewind", stringResource(R.string.overlay_ctrl_hk_rewind), profile.showRewindBtn),
+                        Triple("ff", stringResource(R.string.overlay_ctrl_hk_ff), profile.showFastForwardBtn),
+                        Triple("qsave", stringResource(R.string.overlay_ctrl_hk_qsave), profile.showQuickSaveBtn),
+                        Triple("qload", stringResource(R.string.overlay_ctrl_hk_qload), profile.showQuickLoadBtn),
+                        Triple("shot", stringResource(R.string.overlay_ctrl_hk_shot), profile.showScreenshotBtn),
                     )
                     dockToggles.chunked(2).forEach { pair ->
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {

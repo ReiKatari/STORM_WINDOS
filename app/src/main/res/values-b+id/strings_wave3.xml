@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="a11y_hotkey_ff">Kecepatan maju cepat</string>
+    <string name="a11y_hotkey_load">Muat cepat</string>
+    <string name="a11y_hotkey_menu">Buka menu jeda</string>
+    <string name="a11y_hotkey_mode">Ganti mode kontrol kiri</string>
+    <string name="a11y_hotkey_more">Kontrol dan alat lainnya</string>
+    <string name="a11y_hotkey_rewind">Putar ulang mundur</string>
+    <string name="a11y_hotkey_save">Simpan cepat</string>
+    <string name="a11y_hotkey_screenshot">Ambil tangkapan layar</string>
+    <string name="a11y_hotkey_swap">Tukar kontrol kiri dan kanan</string>
+    <string name="ff_speed_unlimited">MAX</string>
+    <string name="ov_cust_accent_title">WARNA AKSEN KONTROL</string>
+    <string name="ov_cust_hk_circle">Lingkaran</string>
+    <string name="ov_cust_hk_minimal">Minimal</string>
+    <string name="ov_cust_hk_pill">Kapsul ringkas</string>
+    <string name="ov_cust_hk_rounded_square">Kotak membulat</string>
+    <string name="ov_cust_hotkey_style_title">GAYA TOMBOL PINTAS</string>
+    <string name="ov_cust_icon_bolt">Petir</string>
+    <string name="ov_cust_icon_bookmark">Slot</string>
+    <string name="ov_cust_icon_camera">Cuplikan</string>
+    <string name="ov_cust_icon_ff">Percepat</string>
+    <string name="ov_cust_icon_flash">Turbo</string>
+    <string name="ov_cust_icon_gamepad">Gamepad</string>
+    <string name="ov_cust_icon_heart">Hati</string>
+    <string name="ov_cust_icon_history">Mundur</string>
+    <string name="ov_cust_icon_load">Muat</string>
+    <string name="ov_cust_icon_menu">Menu</string>
+    <string name="ov_cust_icon_play">Mulai</string>
+    <string name="ov_cust_icon_reset">Atur ulang</string>
+    <string name="ov_cust_icon_save">Simpan</string>
+    <string name="ov_cust_icon_shield">Perisai</string>
+    <string name="ov_cust_icon_star">Bintang</string>
+    <string name="ov_cust_icon_target">Target</string>
+    <string name="ov_cust_icon_text">Teks</string>
+    <string name="ov_cust_icon_tune">Pengaturan</string>
+    <string name="ov_cust_icons_title">IKON TOMBOL DAN PINTASAN</string>
+    <string name="ov_cust_stick_arcade_octo">Gerbang Oktagonal</string>
+    <string name="ov_cust_stick_classic">Klasik 3D</string>
+    <string name="ov_cust_stick_minimal_dot">Titik minimal</string>
+    <string name="ov_cust_stick_neon_ring">Cincin neon</string>
+    <string name="ov_cust_stick_style_title">GAYA STIK ANALOG</string>
+    <string name="ov_cust_stick_tactile_concave">Pegangan cekung</string>
+    <string name="sgw_sort_installed_first">Terpasang lebih dulu</string>
+    <string name="sgw_sort_size_asc">Ukuran (terkecil)</string>
+</resources>
